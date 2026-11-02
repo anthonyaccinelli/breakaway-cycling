@@ -8,6 +8,10 @@ import type {CscState} from './spokemon-csc';
 import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
 import type {Profile} from './standalone-route';
+import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
+import {virtualGearTarget} from './virtual-drivetrain';
+import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
+import type {ClickState} from './zwift-click';
 
 type BleDevice = any;
 type Sensor={device:BleDevice;state:CscState;hasWheel:boolean;hasCrank:boolean};
@@ -61,6 +65,13 @@ let recorder:{t:number;distance:number;cadence:number;power?:number;hr?:number}[
 let lastFrameAt=performance.now(),lastRecordAt=0;
 const sensors=new Map<string,Sensor>();
 let trainer:BleDevice|null=null,hrDevice:BleDevice|null=null;
+let controller:FtmsController|null=null;
+let lastResistanceAt=0,lastResistanceGrade=NaN,lastResistanceWatts=NaN,appliedGrade=NaN;
+let lastResistanceFailure='';
+let clickDevice:BleDevice|null=null,clickNotify:any=null,clickWrite:any=null;
+let clickSession=0,clickKeepalive:ReturnType<typeof setInterval>|null=null;
+let clickPressed:ClickState={plus:false,minus:false};
+let clickPackets=0;
 const bluetooth=()=> (navigator as Navigator & {bluetooth?:any}).bluetooth;
 for(const id of ['connect','connectHr','connectClick']){
  const button=get<HTMLButtonElement>(id),parent=button.parentElement!;
@@ -88,13 +99,22 @@ get('stepRide').onclick=()=>nav('ride');
 get('goToRide').onclick=()=>nav('ride');
 get('enjoyRide').onclick=()=>nav('ride');
 get('gear').textContent=String(gear);
-get('down').onclick=()=>{gear=Math.max(1,gear-1);get('gear').textContent=String(gear);};
-get('up').onclick=()=>{gear=Math.min(24,gear+1);get('gear').textContent=String(gear);};
-get('drivetrainMode').onchange=()=>status('Gear preference updated. Smart-trainer virtual resistance is not yet validated in this extraction.');
-get('trainerMode').onchange=()=>status('Trainer control selection saved. Current standalone prototype reads FTMS telemetry; it does not yet command resistance.');
-get('connectClick').onclick=()=>status('Zwift Click control pairing has not been ported to the standalone engine yet.');
-deviceIndicator('connectClick','disconnected','Not available in extraction build');
-get('applyErgWatts').onclick=()=>status('Fixed ERG control remains unavailable until the original trainer command engine is extracted.');
+function shift(delta:number){
+ if(get<HTMLSelectElement>('drivetrainMode').value!=='virtual')return;
+ gear=Math.max(1,Math.min(24,gear+delta));get('gear').textContent=String(gear);
+ lastResistanceAt=0; // Shift updates resistance on next live tick.
+}
+get('down').onclick=()=>shift(-1);
+get('up').onclick=()=>shift(1);
+get('drivetrainMode').onchange=()=>{lastResistanceAt=0;status('Shifting style updated. Resistance follows the selected mode during a real ride.');};
+get('trainerMode').onchange=()=>{lastResistanceAt=0;lastResistanceGrade=NaN;lastResistanceWatts=NaN;status('Trainer mode selected. New settings apply during a real ride.');};
+get('applyErgWatts').onclick=()=>{
+ const watts=get<HTMLInputElement>('fixedErgWatts');
+ const requested=Number(watts.value);
+ if(!Number.isFinite(requested)||requested<30||requested>1000){status('Fixed ERG target must be between 30 and 1000 W.');return;}
+ watts.value=String(Math.round(requested));lastResistanceAt=0;
+ status('Fixed ERG target set: '+watts.value+' W.');
+};
 get('rideFinishNow').onclick=()=>finishRide();
 function renderProfile(){
  const total=profile.totalMeters;
@@ -230,10 +250,10 @@ get('connectHr').onclick=async()=>{
  }catch(e){status('Heart-rate connection failed: '+String(e));}
 };
 get('start').onclick=()=>{
- if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';status('Ride paused.');return;}
+ if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';void releaseResistance();status('Ride paused.');return;}
  const now=Date.now();
  if(!connected(now)){status('No fresh trainer or cadence telemetry. Pair a device, or use the built-in GAME CONTROLS test ride.');return;}
- riding=true;get('start').textContent='PAUSE REAL RIDE';
+ riding=true;lastResistanceAt=0;get('start').textContent='PAUSE REAL RIDE';
  get('rideFinishNow').hidden=false;status('Recording real ride from connected sensor.');
 };
 function tcx(){
@@ -252,8 +272,8 @@ function download(name:string,content:string,type:string){
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function finishRide(){
- if(!recorder.length){riding=false;get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';status('No measured data recorded. Creature progress remains saved.');return;}
- riding=false;get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
+ if(!recorder.length){riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';status('No measured data recorded. Creature progress remains saved.');return;}
+ riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
  const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
  try{
   const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
