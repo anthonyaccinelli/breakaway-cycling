@@ -12,10 +12,10 @@ export function mountPedalkinHandheldDevices():void{
  if(required.some(id=>!el(id)))return;
  const shell=document.createElement('section');
  shell.className='pk-dev-shell';shell.hidden=true;
- shell.setAttribute('aria-label','Spokemon 02 Devices');
+ shell.setAttribute('aria-label','Pedalkin 02 Devices');
  shell.innerHTML=`
  <div class="pk-dev-stage">
-  <img class="pk-dev-art" src="/pedalkin/route-v3.svg" alt="Spokemon handheld console" draggable="false"/>
+  <img class="pk-dev-art" src="/pedalkin/route-v3.svg" alt="Pedalkin handheld console" draggable="false"/>
   <nav class="pk-dev-frame-nav" aria-label="Game navigation">
    <button data-pk-nav="stepRoute" aria-label="01 Route"></button>
    <button data-pk-nav="stepSetup" aria-current="page" aria-label="02 Devices"></button>
@@ -70,7 +70,7 @@ export function mountPedalkinHandheldDevices():void{
        <option value="power">POWER · WATTS</option>
        <option value="cadence">CADENCE · RPM</option>
       </select>
-      <p class="pk-dev-mode-info" data-pk-mode-info aria-live="polite">Choose power or cadence for Spokemon encounters.</p>
+      <p class="pk-dev-mode-info" data-pk-mode-info aria-live="polite">Choose power or cadence for Pedalkin encounters.</p>
       <button class="pk-dev-play-test" data-pk-play-test type="button">PLAY TEST THIS MODE →</button>
       <label for="pkDevShifting">SHIFTING STYLE</label>
       <select id="pkDevShifting" data-pk-shifting><option value="traditional">Traditional Shifting</option><option value="virtual">Virtual Shifting</option></select>
