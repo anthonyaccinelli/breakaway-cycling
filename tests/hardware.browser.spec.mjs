@@ -17,12 +17,23 @@ test('fake FTMS device grants control, SIM changes resistance, and Click V1 only
   const makeDevice=(id,service)=>({
    id,name:id,handlers:[],
    addEventListener(event,callback){if(event==='gattserverdisconnected')this.handlers.push(callback);},
-   gatt:{connected:false,async connect(){this.connected=true;return {
-    async getPrimaryService(){return {async getCharacteristic(uuid){
-     if(service==='ftms')return uuid===0x2ad9?cp:bike;
-     return String(uuid).startsWith('00000002')?notify:write;
-    }}};
-   };},disconnect(){this.connected=false;}}
+   gatt:{
+    connected:false,
+    async connect(){
+     this.connected=true;
+     return {
+      async getPrimaryService(){
+       return {
+        async getCharacteristic(uuid){
+         if(service==='ftms')return uuid===0x2ad9?cp:bike;
+         return String(uuid).startsWith('00000002')?notify:write;
+        }
+       };
+      }
+     };
+    },
+    disconnect(){this.connected=false;}
+   }
   });
   const trainer=makeDevice('trainer','ftms'),click=makeDevice('Zwift Click','click');
   window.__mockTrainer={emitBike:()=>bike.emit([0x44,0,0xC8,0x05,0xA0,0,0xB4,0])};
