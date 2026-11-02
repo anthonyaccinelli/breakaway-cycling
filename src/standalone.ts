@@ -259,7 +259,7 @@ function finishRide(){
   const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
   localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
  }catch(e){console.warn('Ride summary could not save',e);}
- download('spokemon-'+new Date().toISOString().replace(/[:.]/g,'-')+'.tcx',tcx(),'application/xml');
+ download('pedalkin-'+new Date().toISOString().replace(/[:.]/g,'-')+'.tcx',tcx(),'application/xml');
  recorder=[];status('Ride finished. TCX downloaded, summary stored, creature collection retained.');
 }
 async function openOverlay(){
@@ -283,31 +283,31 @@ mountPedalkinRide();
 // nothing is painted on top of the user's Illustrator artboard.
 const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');
 if(controls){
- const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT SPOKEMON SAVE';
+ const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT PEDALKIN SAVE';
  exportButton.onclick=()=>{
   const keys=['spokemon-caught-v1','spokemon-buddy-v1','spokemon-input-choice-v1'];
   const data:Record<string,string|null>={};
   for(const key of keys)data[key]=localStorage.getItem(key);
-  download('spokemon-save-'+new Date().toISOString().slice(0,10)+'.json',
+  download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
    JSON.stringify({format:'spokemon-portable-save',version:1,exportedAt:new Date().toISOString(),data},null,2),
    'application/json');
  };
  const importInput=document.createElement('input');importInput.type='file';importInput.accept='.json,application/json';
- importInput.setAttribute('aria-label','Import Spokemon save file');importInput.hidden=true;
- const importButton=document.createElement('button');importButton.type='button';importButton.textContent='IMPORT SPOKEMON SAVE';
+ importInput.setAttribute('aria-label','Import Pedalkin save file');importInput.hidden=true;
+ const importButton=document.createElement('button');importButton.type='button';importButton.textContent='IMPORT PEDALKIN SAVE';
  importButton.onclick=()=>importInput.click();
  importInput.onchange=async()=>{
   const file=importInput.files?.[0];if(!file)return;
   try{
    if(file.size>1024*1024)throw Error('File is too large');
    const parsed=JSON.parse(await file.text());
-   if(parsed?.format!=='spokemon-portable-save'||parsed.version!==1)throw Error('Unknown Spokemon save format');
+   if(parsed?.format!=='spokemon-portable-save'||parsed.version!==1)throw Error('Unknown Pedalkin save format');
    const data=parsed.data;
    const captured=data?.['spokemon-caught-v1'];
    if(captured!==null&&(typeof captured!=='string'||!Array.isArray(JSON.parse(captured))))throw Error('Collection is invalid');
    if(data['spokemon-buddy-v1']!==null&&typeof data['spokemon-buddy-v1']!=='string')throw Error('Buddy is invalid');
    if(data['spokemon-input-choice-v1']!==null&&!['auto','power','cadence'].includes(data['spokemon-input-choice-v1']))throw Error('Input mode is invalid');
-   if(!window.confirm('Replace this browser’s Spokemon collection with the imported save?'))return;
+   if(!window.confirm('Replace this browser’s Pedalkin collection with the imported save?'))return;
    for(const key of ['spokemon-caught-v1','spokemon-buddy-v1','spokemon-input-choice-v1']){
     const value=data[key];if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
    }
@@ -317,7 +317,7 @@ if(controls){
  controls.append(exportButton,importButton,importInput);
 }
 renderProfile();nav('route');
-status('Standalone Spokemon extraction · Original Illustrator artwork preserved · Test Ride available without hardware.');
+status('Pedalkin standalone playtest · Original Illustrator artwork preserved · Test Ride available without hardware.');
 function publishFrame(now:number){
  const wall=Date.now();const dt=Math.max(0,Math.min(1,(now-lastFrameAt)/1000));lastFrameAt=now;
  const live=connected(wall);
