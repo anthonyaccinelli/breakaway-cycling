@@ -39,10 +39,13 @@ export function mountPedalkinHandheldDevices():void{
      </div>
      <div class="pk-dev-device" data-pk-device="sensor">
       <div class="pk-dev-device-heading"><span class="pk-dev-bluetooth">ᛒ</span>
-       <div class="pk-dev-device-name"><strong>Cadence Sensor</strong><small>Bluetooth CSC · speed sensor optional</small></div>
+       <div class="pk-dev-device-name"><strong>Speed / Cadence</strong><small>Bluetooth CSC · speed-only, cadence-only or combined</small></div>
        <span class="pk-dev-tag">OPTIONAL</span></div>
       <button data-pk-action="sensor">CONNECT SENSOR</button>
       <small class="pk-dev-device-status" data-pk-status="sensor">Not connected</small>
+      <label class="pk-dev-wheel-label" style="display:flex;gap:8px;align-items:center;font-size:11px;margin-top:4px">WHEEL CIRCUMFERENCE (MM)
+       <input data-pk-wheel-mm aria-label="Wheel circumference in millimeters" type="number" min="900" max="3000" step="1" value="2105" style="width:78px;padding:4px"/>
+      </label>
      </div>
      <div class="pk-dev-device" data-pk-device="hr">
       <div class="pk-dev-device-heading"><span class="pk-dev-bluetooth">ᛒ</span>
@@ -69,6 +72,7 @@ export function mountPedalkinHandheldDevices():void{
        <option value="auto">AUTO DETECT (RECOMMENDED)</option>
        <option value="power">POWER · WATTS</option>
        <option value="cadence">CADENCE · RPM</option>
+       <option value="speed">SPEED · MPH</option>
       </select>
       <p class="pk-dev-mode-info" data-pk-mode-info aria-live="polite">Choose power or cadence for Pedalkin encounters.</p>
       <button class="pk-dev-play-test" data-pk-play-test type="button">PLAY TEST THIS MODE →</button>
@@ -122,6 +126,13 @@ export function mountPedalkinHandheldDevices():void{
  const control=q<HTMLSelectElement>('[data-pk-control]');
  const auto=q<HTMLInputElement>('[data-pk-auto]');
  const mass=q<HTMLInputElement>('[data-pk-total-mass]');
+ const circumference=q<HTMLInputElement>('[data-pk-wheel-mm]');
+ try{const saved=Number(localStorage.getItem('pedalkin-wheel-mm'));if(saved>=900&&saved<=3000)circumference.value=String(saved);}catch{}
+ circumference.addEventListener('change',()=>{
+  const mm=Number(circumference.value);
+  if(!Number.isFinite(mm)||mm<900||mm>3000){circumference.value='2105';return;}
+  try{localStorage.setItem('pedalkin-wheel-mm',String(Math.round(mm)));}catch{}
+ });
  try{const saved=Number(localStorage.getItem('pedalkin-total-mass-lb'));if(saved>=90&&saved<=550)mass.value=String(saved);}catch{}
  mass.addEventListener('change',()=>{const lbs=Number(mass.value);if(lbs<90||lbs>550||!Number.isFinite(lbs)){mass.value='220';return;}try{localStorage.setItem('pedalkin-total-mass-lb',String(lbs));}catch{}});
  const watts=q<HTMLInputElement>('[data-pk-watts]');
@@ -168,14 +179,16 @@ export function mountPedalkinHandheldDevices():void{
   q<HTMLElement>('[data-pk-status="sensor"]').textContent=sensorState;
   const sensorReady=document.body.dataset.spokemonCscReady==='true';
   q<HTMLElement>('[data-pk-device="sensor"]').dataset.state=sensorReady?'connected':'disconnected';
-  q<HTMLButtonElement>('[data-pk-action="sensor"]').textContent=sensorReady?'CADENCE READY ✓':'CONNECT SENSOR';
+  q<HTMLButtonElement>('[data-pk-action="sensor"]').textContent=sensorReady?'SENSOR READY ✓':'CONNECT SENSOR';
   q<HTMLElement>('[data-pk-mode-info]').textContent=preferred==='power'
    ?'Power targets (W). Trainer or power meter required for real rides.'
    :preferred==='cadence'
     ?'Cadence targets (RPM). Cadence sensor alone works; distance is estimated without speed.'
-    :'Auto: prefer measured power, otherwise use measured cadence.';
+    :preferred==='speed'
+     ?'Speed targets (MPH). A wheel speed sensor alone works; distance uses wheel circumference. No fabricated cadence or watts.'
+     :'Auto: measured power first, cadence second, wheel speed third.';
   q<HTMLButtonElement>('[data-pk-play-test]').textContent=
-   'PLAY TEST '+(preferred==='power'?'POWER':'CADENCE')+' →';
+   'PLAY TEST '+(preferred==='power'?'POWER':preferred==='speed'?'SPEED':'CADENCE')+' →';
   if(document.activeElement!==control)control.value=real.control.value;
   if(document.activeElement!==auto)auto.checked=real.auto.checked;
   if(real.watts&&document.activeElement!==watts)watts.value=real.watts.value;
@@ -199,7 +212,7 @@ export function mountPedalkinHandheldDevices():void{
   next.innerHTML=trainerConnected||sensorConnected?'READY TO RIDE! <span aria-hidden="true">→</span>':'SKIP DEVICES — 03 RIDE <span aria-hidden="true">→</span>';
   q<HTMLElement>('[data-pk-ready]').textContent=trainerConnected?'● TRAINER READY':sensorConnected?'● SENSORS READY':'● DEVICE OPTIONAL';
   q<HTMLElement>('[data-pk-ready]').dataset.ready=String(trainerConnected||sensorConnected);
-  q<HTMLElement>('[data-pk-banner]').textContent=trainerConnected?'✓ TRAINER CONNECTED. READY FOR THE NEXT STEP.':sensorConnected?'✓ CADENCE SENSOR CONNECTED. READY TO RIDE.':'● NO TRAINER REQUIRED — SELECT A MODE OR PLAY TEST.';
+  q<HTMLElement>('[data-pk-banner]').textContent=trainerConnected?'✓ TRAINER CONNECTED. READY FOR THE NEXT STEP.':sensorConnected?'✓ CYCLING SENSOR CONNECTED. READY TO RIDE.':'● NO TRAINER REQUIRED — SELECT A MODE OR PLAY TEST.';
   q<HTMLElement>('[data-pk-distance]').textContent=(el<HTMLInputElement>('generatedMiles')?.value||'—')+' MI';
  }
  function sync(){
