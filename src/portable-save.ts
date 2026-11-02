@@ -36,7 +36,7 @@ export function parsePortableSave(contents:string):SaveValues{
   }
  }
  if(out['spokemon-buddy-v1']!==null&&out['spokemon-buddy-v1']!.length>128)throw Error('Invalid buddy');
- if(out['spokemon-input-choice-v1']!==null&&!['auto','power','cadence'].includes(out['spokemon-input-choice-v1']!))
+ if(out['spokemon-input-choice-v1']!==null&&!['auto','power','cadence','speed'].includes(out['spokemon-input-choice-v1']!))
   throw Error('Invalid input preference');
  return out;
 }
