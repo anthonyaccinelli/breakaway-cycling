@@ -27,8 +27,11 @@ export function parsePortableSave(contents:string):SaveValues{
   try{caught=JSON.parse(raw);}catch{throw Error('Invalid collection JSON');}
   if(!Array.isArray(caught)||caught.length>1000)throw Error('Invalid collection');
   for(const item of caught){
-   if(!item||typeof item!=='object'||typeof item.id!=='string'||item.id.length>128||
-      !Number.isInteger(item.count)||item.count<1||item.count>100000)
+   if(!item||typeof item!=='object')throw Error('Invalid captured creature');
+   const creature=item as Record<string,unknown>;
+   if(typeof creature.id!=='string'||creature.id.length>128||
+      typeof creature.count!=='number'||!Number.isInteger(creature.count)||
+      creature.count<1||creature.count>100000)
     throw Error('Invalid captured creature');
   }
  }
