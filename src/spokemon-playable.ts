@@ -76,7 +76,7 @@ export function mountSpokemonPlayable(options:{
  const tool=document.createElement('div');
  tool.className='pk-game-toolbar';
  tool.innerHTML='<details><summary>GAME CONTROLS <span class="pk-game-status">OFFLINE</span></summary>'+
-  '<div class="pk-game-toolbar-body"><p data-pk-game-note>No trainer detected. Use Test Ride, or connect a trainer in 02 Devices.</p>'+
+  '<div class="pk-game-toolbar-body"><p data-pk-game-note>Pair a power, cadence or speed sensor, or use Test Ride.</p>'+ 
   '<div class="pk-game-toolbar-buttons"><button data-pk-control="simulate">START TEST RIDE</button>'+
   '<button data-pk-control="session">START / PAUSE REAL RIDE</button>'+
   '<button data-pk-control="encounter">FIND PEDALKIN</button>'+
@@ -86,7 +86,7 @@ export function mountSpokemonPlayable(options:{
   '<label data-pk-demo-power>TEST POWER <output data-pk-game-watts>165 W</output><input data-pk-control="watts" type="range" min="60" max="310" value="165"></label>'+
    '<label data-pk-demo-cadence hidden>TEST CADENCE <output data-pk-game-rpm>82 RPM</output><input data-pk-control="rpm" type="range" min="40" max="115" value="82"></label>'+ 
   '<label data-pk-demo-speed hidden>TEST SPEED <output data-pk-game-mph>12.0 MPH</output><input data-pk-control="mph" type="range" min="4" max="30" step="0.5" value="12"></label>'+
-  '<small>Test rides are simulated and are never recorded or exported. Real rides use your connected trainer and Breakaway recorder.</small></div></details>';
+  '<small>Test rides are simulated and never recorded or exported. Real rides record live sensor data.</small></div></details>';
  host.append(tool);
  const status=tool.querySelector<HTMLElement>('.pk-game-status')!;
  const note=tool.querySelector<HTMLElement>('[data-pk-game-note]')!;
@@ -304,10 +304,10 @@ export function mountSpokemonPlayable(options:{
    }
   };
   const numbers=[
-   ['translate(48 161.5)',(f.powerWatts==null?'—':Math.round(f.powerWatts))+'W'],
+   ['translate(48 161.5)',f.powerWatts==null?'— W':Math.round(f.powerWatts)+' W'],
    ['translate(177 161.5)',''], // Don't show the stale example W/kg.
    ['translate(48 284.3)',f.heartRateBpm==null?'— BPM':Math.round(f.heartRateBpm)+' BPM'],
-   ['translate(48 407.1)',Math.round(f.cadenceRpm||0)+' RPM'],
+   ['translate(48 407.1)',f.cadenceRpm==null?'— RPM':Math.round(f.cadenceRpm)+' RPM'],
    ['translate(48 529.9)',(f.speedMph||0).toFixed(1)+' MPH'],
    ['translate(48 652.8)',f.gradePercent.toFixed(1)+' %'],
    ['translate(48 778.5)',Math.round(f.caloriesKcal||0)+' KCAL'],
