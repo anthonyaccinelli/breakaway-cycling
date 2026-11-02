@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test('navigate all three Spokemon screens and render the original SVG artboards',async({page})=>{
+test('navigate all three Pedalkin screens and render the original SVG artboards',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','route');
@@ -33,7 +33,7 @@ test('save export remains confined to Game Controls and contains player collecti
  await page.locator('.pk-v2-nav-ride').click();
  await page.locator('.pk-game-toolbar summary').click();
  const promise=page.waitForEvent('download');
- await page.getByRole('button',{name:'EXPORT SPOKEMON SAVE'}).click();
+ await page.getByRole('button',{name:'EXPORT PEDALKIN SAVE'}).click();
  const download=await promise;
- expect(download.suggestedFilename()).toMatch(/^spokemon-save-.*\.json$/);
+ expect(download.suggestedFilename()).toMatch(/^pedalkin-save-.*\.json$/);
 });
