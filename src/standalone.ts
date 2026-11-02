@@ -115,6 +115,76 @@ get('applyErgWatts').onclick=()=>{
  watts.value=String(Math.round(requested));lastResistanceAt=0;
  status('Fixed ERG target set: '+watts.value+' W.');
 };
+function stopClick(){
+ clickSession++;
+ if(clickKeepalive!==null){clearInterval(clickKeepalive);clickKeepalive=null;}
+ clickWrite=null;clickNotify=null;clickPressed={plus:false,minus:false};clickPackets=0;
+}
+get('connectClick').onclick=async()=>{
+ if(!bluetooth()){status('Web Bluetooth requires desktop Chrome or Edge.');return;}
+ deviceIndicator('connectClick','connecting','Pairing Zwift Click V1…');
+ try{
+  // Bluetooth chooser must be opened from the original user click.
+  const selected:BleDevice=await bluetooth().requestDevice({
+   filters:[{namePrefix:'Zwift Click'},{namePrefix:'Zwift'}],
+   optionalServices:[CLICK_SERVICE]
+  });
+  if(clickDevice?.gatt?.connected&&clickDevice!==selected)clickDevice.gatt.disconnect();
+  stopClick();clickDevice=selected;
+  const session=clickSession;
+  selected.addEventListener('gattserverdisconnected',()=>{
+   if(clickDevice!==selected)return;
+   stopClick();clickDevice=null;
+   get('clickStatus').textContent='Disconnected';
+   deviceIndicator('connectClick','disconnected','Disconnected');
+   status('Zwift Click disconnected. Press a button and reconnect.');
+  });
+  const gatt=await selected.gatt.connect();
+  let service:any;
+  try{service=await gatt.getPrimaryService(CLICK_SERVICE);}
+  catch{throw Error('Only original Zwift Click V1/BC1 is supported by this protocol. Zwift Click V2 and Play require separate integration.');}
+  const notify=await service.getCharacteristic(CLICK_NOTIFY);
+  clickNotify=notify;
+  notify.addEventListener('characteristicvaluechanged',(event:any)=>{
+   if(session!==clickSession||clickDevice!==selected)return;
+   const view=event.target?.value as DataView|null;if(!view)return;
+   clickPackets++;
+   const bytes=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
+   const state=decodeClickState(bytes);
+   if(!state)return;
+   const {up,down}=pressedGearChanges(clickPressed,state);
+   clickPressed=state;
+   if(up)shift(1);if(down)shift(-1);
+   const label='Click V1 ready · '+clickPackets+' packets · Gear '+gear+'/24';
+   get('clickStatus').textContent=label;
+   deviceIndicator('connectClick','connected',label);
+  });
+  await notify.startNotifications();
+  clickWrite=await service.getCharacteristic(CLICK_WRITE);
+  // Clicking to pair enables virtual drivetrain immediately, like Breakaway.
+  get<HTMLSelectElement>('drivetrainMode').value='virtual';
+  get<HTMLSelectElement>('drivetrainMode').dispatchEvent(new Event('change',{bubbles:true}));
+  const sendRideOn=async()=>{
+   if(session!==clickSession||!clickDevice?.gatt?.connected||!clickWrite)return;
+   const payload=new TextEncoder().encode('RideOn');
+   if(clickWrite.properties?.writeWithoutResponse)await clickWrite.writeValueWithoutResponse(payload);
+   else if(clickWrite.properties?.write)await clickWrite.writeValueWithResponse(payload);
+   else throw Error('Click activation characteristic is not writable');
+  };
+  await sendRideOn();
+  clickKeepalive=setInterval(()=>{void sendRideOn().catch(e=>{
+   if(session===clickSession)status('Zwift Click keepalive failed: '+String(e));
+  });},15000);
+  get('clickStatus').textContent='Connected · Zwift Click V1';
+  deviceIndicator('connectClick','connected','Zwift Click V1 ready');
+  status('Zwift Click V1 paired. + and − now shift virtual gears.');
+ }catch(e){
+  stopClick();clickDevice=null;
+  get('clickStatus').textContent='Connection failed';
+  deviceIndicator('connectClick','disconnected','Not connected');
+  status('Zwift Click connection failed: '+String(e));
+ }
+};
 get('rideFinishNow').onclick=()=>finishRide();
 function renderProfile(){
  const total=profile.totalMeters;
