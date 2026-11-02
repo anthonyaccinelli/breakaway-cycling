@@ -226,15 +226,101 @@ function parseIndoorBikeData(value:DataView){
   if(flags&512){if(!available(1))return;heartRate=value.getUint8(at);at++;}
  }catch(e){console.warn('Incomplete FTMS data',e);}
 }
+/** The on-screen and BLE paths must use the same FTMS control point.
+ * SIM uses route grade; virtual gears use target power computed from the same
+ * drivetrain ratios as Breakaway. No virtual wattage is added to telemetry.
+ */
+async function releaseResistance(){
+ if(!trainerConnected||!controller?.granted)return;
+ const mode=get<HTMLSelectElement>('trainerMode').value;
+ const virtual=get<HTMLSelectElement>('drivetrainMode').value==='virtual';
+ if(virtual||mode!=='sim')await controller.setPower(30);
+ else await controller.setSimulation(0);
+ lastResistanceAt=0;lastResistanceWatts=NaN;lastResistanceGrade=NaN;appliedGrade=NaN;
+}
+let resistanceBusy=false;
+async function updateResistance(grade:number,now:number){
+ const ctl=controller;
+ if(!riding||!trainerConnected||!ctl?.granted||resistanceBusy||!connected(Date.now()))return;
+ const mode=get<HTMLSelectElement>('trainerMode').value;
+ const virtual=get<HTMLSelectElement>('drivetrainMode').value==='virtual';
+ const nextInterval=virtual||mode!=='sim'?750:1000;
+ if(lastResistanceAt&&now-lastResistanceAt<nextInterval)return;
+ let watts=NaN,requestGrade=grade;
+ if(mode==='target'){
+  watts=Number(get<HTMLInputElement>('fixedErgWatts').value);
+  if(!Number.isFinite(watts)||watts<30||watts>1000)return;
+ }else if(virtual){
+  const fresh=liveCadence(Date.now());
+  if(fresh<15)return;
+  const totalPounds=Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220;
+  const massKg=Math.max(40,Math.min(250,totalPounds*.45359237));
+  watts=virtualGearTarget(gear,fresh,{massKg,gradePercent:grade,crr:.004}).watts;
+ }else if(mode==='erg'){
+  // ERG virtual-gear mode only applies if virtual shifting is selected.
+  // Traditional shifting retains real route simulation, never a hidden ERG setpoint.
+  requestGrade=grade;
+ }
+ if(Number.isFinite(watts)){
+  watts=Math.round(Math.max(30,Math.min(1000,watts)));
+  if(watts===lastResistanceWatts&&now-lastResistanceAt<2000)return;
+ }else{
+  appliedGrade=slewGradient(appliedGrade,requestGrade,lastResistanceAt?Math.min(2,(now-lastResistanceAt)/1000):0,2);
+  requestGrade=appliedGrade;
+  if(Number.isFinite(lastResistanceGrade)&&Math.abs(requestGrade-lastResistanceGrade)<.15)return;
+ }
+ resistanceBusy=true;lastResistanceAt=now;
+ try{
+  const ok=Number.isFinite(watts)?await ctl.setPower(watts):await ctl.setSimulation(requestGrade);
+  if(ok){if(Number.isFinite(watts))lastResistanceWatts=watts;else lastResistanceGrade=requestGrade;}
+  else if(ctl.lastError&&lastResistanceFailure!==ctl.lastError){
+   lastResistanceFailure=ctl.lastError;
+   deviceIndicator('connect','connected','Connected · control lost');
+   status('Trainer control stopped: '+ctl.lastError+'. Reconnect trainer to restore resistance.');
+  }
+ }finally{resistanceBusy=false;}
+}
 get('connect').onclick=async()=>{
  if(!bluetooth()){status('Web Bluetooth is unavailable.');return;}
+ deviceIndicator('connect','connecting','Pairing trainer…');
  try{
-  trainer=await bluetooth().requestDevice({filters:[{services:[FTMS]}]});
-  const gatt=await trainer.gatt.connect();trainerConnected=true;
-  trainer.addEventListener('gattserverdisconnected',()=>{trainerConnected=false;lastPowerAt=0;deviceIndicator('connect','disconnected','Disconnected');updateConnection();status('Trainer disconnected. Ride pauses until measurements reconnect.');});
-  await subscribe(gatt,FTMS,BIKE_DATA,parseIndoorBikeData);
-  deviceIndicator('connect','connected','FTMS telemetry connected');updateConnection();status('FTMS trainer connected for live measurement. SIM/ERG resistance controls require further migration.');
- }catch(e){trainerConnected=false;deviceIndicator('connect','disconnected','Not connected');status('Trainer connection failed: '+String(e));}
+  const selected:BleDevice=await bluetooth().requestDevice({acceptAllDevices:true,optionalServices:[FTMS]});
+  if(trainer&&trainer!==selected&&trainer.gatt?.connected)trainer.gatt.disconnect();
+  trainer=selected;
+  const gatt=await selected.gatt.connect();
+  selected.addEventListener('gattserverdisconnected',()=>{
+   if(trainer!==selected)return;
+   trainerConnected=false;controller?.disconnect();controller=null;
+   lastPowerAt=0;lastSpeedAt=0;lastCadenceAt=0;
+   if(!hasCrank){riding=false;get('start').textContent='RESUME REAL RIDE';}
+   deviceIndicator('connect','disconnected','Disconnected');updateConnection();
+   status('Trainer disconnected. Pair again to resume FTMS resistance.');
+  });
+  const service=await gatt.getPrimaryService(FTMS);
+  const cp=await service.getCharacteristic(FTMS_CONTROL_POINT);
+  const bike=await service.getCharacteristic(BIKE_DATA);
+  const newController=new FtmsController(cp);
+  controller=newController;
+  await cp.startNotifications();
+  cp.addEventListener('characteristicvaluechanged',(event:any)=>{
+   const data=event.target?.value as DataView|null;
+   if(data&&controller===newController)newController.receive(data);
+  });
+  await bike.startNotifications();
+  bike.addEventListener('characteristicvaluechanged',(event:any)=>{
+   if(trainer===selected&&event.target?.value)parseIndoorBikeData(event.target.value);
+  });
+  trainerConnected=true;lastResistanceAt=0;lastResistanceFailure='';
+  const granted=await newController.requestControl();
+  deviceIndicator('connect','connected',granted?'Connected · FTMS control ready':'Connected · telemetry only');
+  updateConnection();
+  status(granted?'FTMS connected. SIM and ERG resistance enabled for real rides.':
+   'FTMS data connected but control denied: '+(newController.lastError||'trainer did not grant control')+'. Reconnect to retry.');
+ }catch(e){
+  trainerConnected=false;controller?.disconnect();controller=null;
+  deviceIndicator('connect','disconnected','Not connected');
+  status('Trainer connection failed: '+String(e));
+ }
 };
 get('connectHr').onclick=async()=>{
  if(!bluetooth()){status('Web Bluetooth is unavailable.');return;}
