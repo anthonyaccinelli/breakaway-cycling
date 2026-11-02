@@ -23,6 +23,9 @@ Automated GitHub Actions tests use simulated Bluetooth GATT devices and cannot c
 
 ## Speed/cadence and trainer-free rides
 - Pair **cadence only** (no wheel sensor, trainer, power meter); begin a real ride. Check distance and XP/trust progress based on actual RPM; watts must remain unavailable rather than fabricated.
+- Pair **speed only** (Bluetooth CSC wheel sensor; no cadence, trainer, power meter). Select Speed · MPH in 02 Devices, or Auto. Enter actual tire/wheel circumference (default 2105 mm). Verify measured MPH and distance advance, power and cadence show unavailable, XP and encounter Trust use personalized MPH bands.
+- Allow wheel telemetry to expire (>4.5 seconds after the last valid speed measurement); game movement and capture progress should stop. When measured speed is 0, do not substitute estimated movement.
+- Repeat in Speed · MPH Test Ride using the speed slider. Check that distinct creature temperaments produce different MPH targets. A wheel-only sensor cannot reliably distinguish pedaling from freewheeling, so speed is treated as measured wheel movement rather than guaranteed pedal revolutions.
 - Stop pedaling or remove sensor; after telemetry expires, movement must stop.
 - Pair a physical speed sensor: measured speed must take precedence over estimated cadence pace, including measured 0 mph.
 - Pair an FTMS trainer and HRM. Verify live cadence, power and HR without duplicated counts or mixed sources.
@@ -40,3 +43,4 @@ Automated GitHub Actions tests use simulated Bluetooth GATT devices and cannot c
 - Hardware checks above signed off using actual sensors/trainer and original Click V1.
 - Manual old-domain → new-domain collection export/import performed on a real save.
 - Only then consider merging the migration PR and retiring the old code.
+- User reported passing initial trainer grade, virtual shifting, real watts/cadence recording, encounters during riding, and pause/resume on 2026-11-02; this is user-reported validation, not instrumented verification. Speed-only real sensor test remains required.
