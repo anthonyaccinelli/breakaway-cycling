@@ -451,6 +451,7 @@ function publishFrame(now:number){
  }
  const idx=Math.min(profile.samples.length-2,Math.max(0,Math.floor(distance/profile.totalMeters*(profile.samples.length-1))));
  const grade=(profile.samples[idx+1]-profile.samples[idx])/(profile.totalMeters/(profile.samples.length-1))*100;
+ if(riding)void updateResistance(grade,now);
  get('distance').textContent=(distance/METERS_PER_MILE).toFixed(2);
  get('power').textContent=livePower?String(Math.round(power||0)):'—';
  const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,
