@@ -1,7 +1,7 @@
 import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
-import {evaluateTemperament,evaluateCadenceTemperament,initialTemperamentAttempt} from './spokemon-temperament';
+import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
@@ -11,7 +11,7 @@ export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;
  gradePercent:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
  speedMph?:number;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
- powerAvailable?:boolean;cadenceAvailable?:boolean;
+ powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
 type Scene='explore'|'encounter';
 type SavedCreature={id:string;name:string;capturedAt:string;count:number;xp?:number};
@@ -58,8 +58,9 @@ export function mountSpokemonPlayable(options:{
  let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
  let lastReal:SpokemonRideTelemetry|null=null;
  let lastSourceTime=0,lastTick=performance.now();
- let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simElapsed=0,simKcal=0;
+ let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simSpeed=12,simElapsed=0,simKcal=0;
  let cadenceBaseline=82,cadenceSampleSeconds=0;
+ let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
  let progressDistance=0;
  let lastXpElapsed=0;
@@ -83,7 +84,8 @@ export function mountSpokemonPlayable(options:{
   '<button data-pk-control="fullscreen">FULL SCREEN</button>'+
   '<button data-pk-control="finish">SAVE & FINISH REAL RIDE</button></div>'+
   '<label data-pk-demo-power>TEST POWER <output data-pk-game-watts>165 W</output><input data-pk-control="watts" type="range" min="60" max="310" value="165"></label>'+
-   '<label data-pk-demo-cadence hidden>TEST CADENCE <output data-pk-game-rpm>82 RPM</output><input data-pk-control="rpm" type="range" min="40" max="115" value="82"></label>'+
+   '<label data-pk-demo-cadence hidden>TEST CADENCE <output data-pk-game-rpm>82 RPM</output><input data-pk-control="rpm" type="range" min="40" max="115" value="82"></label>'+ 
+  '<label data-pk-demo-speed hidden>TEST SPEED <output data-pk-game-mph>12.0 MPH</output><input data-pk-control="mph" type="range" min="4" max="30" step="0.5" value="12"></label>'+
   '<small>Test rides are simulated and are never recorded or exported. Real rides use your connected trainer and Breakaway recorder.</small></div></details>';
  host.append(tool);
  const status=tool.querySelector<HTMLElement>('.pk-game-status')!;
@@ -95,6 +97,9 @@ export function mountSpokemonPlayable(options:{
   const rpmOutput=tool.querySelector<HTMLOutputElement>('[data-pk-game-rpm]')!;
   const demoPower=tool.querySelector<HTMLElement>('[data-pk-demo-power]')!;
   const demoCadence=tool.querySelector<HTMLElement>('[data-pk-demo-cadence]')!;
+ const demoSpeed=tool.querySelector<HTMLElement>('[data-pk-demo-speed]')!;
+ const speedControl=tool.querySelector<HTMLInputElement>('[data-pk-control="mph"]')!;
+ const mphOutput=tool.querySelector<HTMLOutputElement>('[data-pk-game-mph]')!;
  const make=(tag:string,attrs:Record<string,string>,text?:string)=>{
   const el=document.createElementNS(NS,tag);
   Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
@@ -109,9 +114,10 @@ export function mountSpokemonPlayable(options:{
   getSpokemonInputChoice(),
   ready()&&!!lastReal?.powerAvailable,
   ready()&&!!lastReal?.cadenceAvailable,
+  ready()&&!!lastReal?.speedAvailable,
   simulator
  );
- const labelSource=()=>ready()?(inputMode()==='cadence'?'CADENCE SENSOR':'POWER SENSOR'):simulator?'TEST RIDE':'READY';
+ const labelSource=()=>ready()?(inputMode()==='cadence'?'CADENCE SENSOR':inputMode()==='speed'?'SPEED SENSOR':inputMode()==='power'?'POWER SENSOR':'SELECT SENSOR'):simulator?'TEST RIDE':'READY';
  const frame=():SpokemonRideTelemetry=>{
   const route=lastReal&&Array.isArray(lastReal.samples)&&lastReal.samples.length>1?lastReal:null;
   const samples=route?.samples||Array.from({length:97},(_,i)=>85+31*Math.sin(i*.15)+22*Math.sin(i*.39)+65*Math.sin(i*.055));
@@ -125,7 +131,7 @@ export function mountSpokemonPlayable(options:{
    gradePercent:simulator?slope:0,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?124:null,
-   speedMph:simulator?(inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
+   speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
    running:simulator&&simulationRunning,connected:false,gear:null,powerAvailable:false,cadenceAvailable:false};
  };
  function drawProfile(root:SVGElement,f:SpokemonRideTelemetry){
@@ -211,6 +217,7 @@ export function mountSpokemonPlayable(options:{
    const metric=inputMode();
     const challenge=temperamentFeedback||(metric==='cadence'
      ?evaluateCadenceTemperament(species.personality,cadenceBaseline,0,false,0,temperamentAttempt)
+     :metric==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,0,false,0,temperamentAttempt)
      :evaluateTemperament(species.personality,ftp,0,false,0,temperamentAttempt));
   // The supplied SVG owns the layout. Live data only updates the authored panels.
   svg.querySelector('#pk-game-progression')?.remove();
@@ -369,7 +376,7 @@ export function mountSpokemonPlayable(options:{
     challenge.cue==='BRISK'?'Ride brisk':'Ride easy';
    const requirement=outcome==='captured'?'Your new friend is ready to ride!':
     outcome==='escaped'?'Keep riding to discover another.':
-    cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='cadence'?' RPM':' W')+' to earn its trust!';
+    cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
    set('translate(56 926.7)',announcement,1205);
    set('translate(56 1004.1)',requirement,1205);
   }else{
@@ -386,7 +393,7 @@ export function mountSpokemonPlayable(options:{
    view.remove();
   }
   status.textContent=labelSource();
-  note.textContent=ready()?'Trainer detected. Real cycling data is driving the game.':'No trainer detected. Start a simulated test ride to explore.';
+  note.textContent=ready()?'Live cycling sensor detected. Real measurements are driving the game.':'No cycling sensor detected. Start a simulated test ride to explore.';
   simButton.textContent=simulator?(simulationRunning?'PAUSE TEST RIDE':'RESUME TEST RIDE'):'START TEST RIDE';
   tool.querySelector<HTMLButtonElement>('[data-pk-control="session"]')!.disabled=!ready();
   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
@@ -446,13 +453,15 @@ export function mountSpokemonPlayable(options:{
  }));
  wattsControl.addEventListener('input',()=>{simPower=Number(wattsControl.value);output.textContent=simPower+' W';paint();});
  cadenceControl.addEventListener('input',()=>{simCadence=Number(cadenceControl.value);rpmOutput.textContent=simCadence+' RPM';paint();});
+ speedControl.addEventListener('input',()=>{simSpeed=Number(speedControl.value);mphOutput.textContent=simSpeed.toFixed(1)+' MPH';paint();});
  function refreshInputControls(){
   const mode=inputMode();
-  demoPower.hidden=mode==='cadence';
+  demoPower.hidden=mode!=='power';
   demoCadence.hidden=mode!=='cadence';
+  demoSpeed.hidden=mode!=='speed';
   note.textContent=ready()?('REAL RIDE · '+(mode==='none'?'Waiting for selected sensor':mode.toUpperCase()+' MODE'))
    :simulator?('PLAY TEST · '+mode.toUpperCase()+' MODE · Test rides are simulated and are never recorded or exported.')
-   :'No sensors connected. Choose Power or Cadence in 02 Devices, then start a test ride.';
+   :'No sensors connected. Choose Power, Cadence or Speed in 02 Devices, then start a test ride.';
   status.textContent=ready()?mode.toUpperCase():simulator?'DEMO · '+mode.toUpperCase():'OFFLINE';
  }
  const demoStart=()=>{
@@ -485,7 +494,7 @@ export function mountSpokemonPlayable(options:{
   if(!ready()&&simulator&&simulationRunning){
    // 5x traversal speed is exclusively a trainer-free game test. The native
    // Breakaway activity recorder never receives synthetic data.
-   simElapsed+=dt*5;simDistance+=(inputMode()==='cadence'?simCadence*.0105:simPower*.042)*dt*5;
+   simElapsed+=dt*5;simDistance+=(inputMode()==='speed'?simSpeed/2.236936:inputMode()==='cadence'?simCadence*.0105:simPower*.042)*dt*5;
    if(inputMode()==='power')simKcal+=simPower*dt*5/4184;
   }
   // The smart trainer keeps running normally, but Trust/Patience and new
@@ -494,6 +503,7 @@ export function mountSpokemonPlayable(options:{
   const f=frame(),mode=inputMode();
   const moving=Boolean(f.running&&(mode==='cadence'
    ?(f.cadenceRpm||0)>=20
+   :mode==='speed'?(f.speedMph||0)>=2
    :(mode==='power'&&(f.powerWatts||0)>50&&(f.cadenceRpm===undefined||f.cadenceRpm>35))));
   if(mode!==encounterInputMode){
    encounterInputMode=mode;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
@@ -502,6 +512,12 @@ export function mountSpokemonPlayable(options:{
    const sample=clamp(f.cadenceRpm||0,55,115);
    cadenceBaseline=clamp((cadenceBaseline*cadenceSampleSeconds+sample*dt)/(cadenceSampleSeconds+dt),60,110);
    cadenceSampleSeconds+=dt;
+  }
+  if(moving&&mode==='speed'&&getScene()==='explore'&&ready()&&speedSampleSeconds<24){
+   // Learn rider's natural speed before setting adaptive challenges.
+   const sample=clamp(f.speedMph||0,4,30);
+   speedBaselineMph=clamp((speedBaselineMph*speedSampleSeconds+sample*dt)/(speedSampleSeconds+dt),4,30);
+   speedSampleSeconds+=dt;
   }
   refreshInputControls();
   const measuredDistance=Math.max(0,f.distanceMeters);
@@ -526,6 +542,7 @@ export function mountSpokemonPlayable(options:{
     patience=Math.max(0,patience-dt);
     const challenge=mode==='cadence'
      ?evaluateCadenceTemperament(species.personality,cadenceBaseline,f.cadenceRpm||0,moving,dt,temperamentAttempt)
+     :mode==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,f.speedMph||0,moving,dt,temperamentAttempt)
      :evaluateTemperament(species.personality,f.ftpWatts||250,f.powerWatts||0,moving,dt,temperamentAttempt);
     temperamentAttempt=challenge.next;
     temperamentFeedback=challenge;
