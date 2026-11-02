@@ -242,13 +242,16 @@ get<HTMLInputElement>('gpx').onchange=async event=>{
  catch(e){status('Could not read GPX: '+String(e));}
 };
 function liveCadence(now:number){return now-lastCadenceAt<4500?cadence:0;}
-function connected(now:number){return (lastCadenceAt>0&&now-lastCadenceAt<4500)||(lastPowerAt>0&&now-lastPowerAt<4500);}
+function connected(now:number){
+ const fresh=(ts:number)=>ts>0&&now>=ts&&now-ts<4500;
+ return fresh(lastCadenceAt)||fresh(lastSpeedAt)||fresh(lastPowerAt);
+}
 function updateConnection(){
  const flags=[...sensors.values()];
  hasWheel=flags.some(x=>x.hasWheel);hasCrank=flags.some(x=>x.hasCrank);
  const el=get('speedCadenceStatus');
  el.textContent=flags.length?('Speed '+(hasWheel?'✓':'—')+' · Cadence '+(hasCrank?'✓':'—')):'Not connected';
- document.body.dataset.spokemonCscReady=String(hasCrank||trainerConnected);
+ document.body.dataset.spokemonCscReady=String(hasWheel||hasCrank||trainerConnected);
 }
 async function subscribe(gatt:any,service:number,characteristic:number,fn:(value:DataView)=>void){
  const serviceRef=await gatt.getPrimaryService(service);
@@ -268,7 +271,7 @@ get('connectSpeedCadence').onclick=async()=>{
   device.addEventListener('gattserverdisconnected',()=>{sensors.delete(device.id);updateConnection();status('Cadence sensor disconnected. Real-ride progression paused if no other sensor is active.');});
   await subscribe(gatt,CSC,CSC_DATA,value=>{
    try{
-    const result=parseCscMeasurement(value,sensor.state);
+    const result=parseCscMeasurement(value,sensor.state,Math.max(900,Math.min(3000,Number(document.querySelector<HTMLInputElement>('[data-pk-wheel-mm]')?.value)||2105)));
     sensor.state=result.state;sensor.hasWheel=result.wheelPresent;sensor.hasCrank=result.crankPresent;
     const now=Date.now();
     if(result.cadenceRpm!==null){cadence=result.cadenceRpm;lastCadenceAt=now;}
@@ -276,7 +279,7 @@ get('connectSpeedCadence').onclick=async()=>{
     updateConnection();
    }catch(e){console.error('CSC parse failure',e);}
   });
-  updateConnection();status('Bluetooth sensor paired. Start Real Ride on 03 Ride; cadence-only movement is estimated.');
+  updateConnection();status('Bluetooth CSC sensor paired. Wheel speed drives real distance; cadence-only movement uses estimated speed.');
  }catch(e){status('Sensor connection failed or was cancelled: '+String(e));}
 };
 function parseIndoorBikeData(value:DataView){
@@ -410,7 +413,7 @@ get('connectHr').onclick=async()=>{
 get('start').onclick=()=>{
  if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';void releaseResistance();status('Ride paused.');return;}
  const now=Date.now();
- if(!connected(now)){status('No fresh trainer or cadence telemetry. Pair a device, or use the built-in GAME CONTROLS test ride.');return;}
+ if(!connected(now)){status('No fresh power, speed, or cadence telemetry. Pair a cycling sensor, or use GAME CONTROLS for a test ride.');return;}
  riding=true;lastResistanceAt=0;get('start').textContent='PAUSE REAL RIDE';
  get('rideFinishNow').hidden=false;status('Recording real ride from connected sensor.');
 };
@@ -545,6 +548,7 @@ function publishFrame(now:number){
   powerWatts:livePower?power:undefined,powerAvailable:livePower,
   cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,
   cadenceAvailable:lastCadenceAt>0&&wall-lastCadenceAt<4500,
+  speedAvailable:liveSpeed&&(hasWheel||trainerConnected),
   heartRateBpm:heartRate,speedMph:progress.speedMps*2.236936,
   gear,ftpWatts:Number(get<HTMLInputElement>('ftp').value)||250,
   running:riding&&live,connected:live};
