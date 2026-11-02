@@ -8,6 +8,8 @@ import type {CscState} from './spokemon-csc';
 import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
 import type {Profile} from './standalone-route';
+import {SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
+import type {SaveValues} from './portable-save';
 import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
@@ -459,38 +461,52 @@ mountPedalkinRide();
 // nothing is painted on top of the user's Illustrator artboard.
 const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');
 if(controls){
+ const readSave=():SaveValues=>{
+  const data={} as SaveValues;
+  for(const key of SAVE_KEYS)data[key]=localStorage.getItem(key);
+  return data;
+ };
  const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT PEDALKIN SAVE';
  exportButton.onclick=()=>{
-  const keys=['spokemon-caught-v1','spokemon-buddy-v1','spokemon-input-choice-v1'];
-  const data:Record<string,string|null>={};
-  for(const key of keys)data[key]=localStorage.getItem(key);
-  download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
-   JSON.stringify({format:'spokemon-portable-save',version:1,exportedAt:new Date().toISOString(),data},null,2),
-   'application/json');
+  try{
+   download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
+    exportPortableSave(readSave()),'application/json');
+   status('Portable creature collection, XP, buddy and input mode exported. Keep the JSON file safe.');
+  }catch(e){status('Save export failed: '+String(e));}
  };
- const importInput=document.createElement('input');importInput.type='file';importInput.accept='.json,application/json';
- importInput.setAttribute('aria-label','Import Pedalkin save file');importInput.hidden=true;
+ const importInput=document.createElement('input');importInput.type='file';
+ importInput.accept='.json,application/json';importInput.hidden=true;
+ importInput.setAttribute('aria-label','Import Pedalkin save file');
  const importButton=document.createElement('button');importButton.type='button';importButton.textContent='IMPORT PEDALKIN SAVE';
  importButton.onclick=()=>importInput.click();
  importInput.onchange=async()=>{
-  const file=importInput.files?.[0];if(!file)return;
+  const file=importInput.files?.[0];importInput.value='';
+  if(!file)return;
   try{
-   if(file.size>1024*1024)throw Error('File is too large');
-   const parsed=JSON.parse(await file.text());
-   if(parsed?.format!=='spokemon-portable-save'||parsed.version!==1)throw Error('Unknown Pedalkin save format');
-   const data=parsed.data;
-   const captured=data?.['spokemon-caught-v1'];
-   if(captured!==null&&(typeof captured!=='string'||!Array.isArray(JSON.parse(captured))))throw Error('Collection is invalid');
-   if(data['spokemon-buddy-v1']!==null&&typeof data['spokemon-buddy-v1']!=='string')throw Error('Buddy is invalid');
-   if(data['spokemon-input-choice-v1']!==null&&!['auto','power','cadence'].includes(data['spokemon-input-choice-v1']))throw Error('Input mode is invalid');
-   if(!window.confirm('Replace this browser’s Pedalkin collection with the imported save?'))return;
-   for(const key of ['spokemon-caught-v1','spokemon-buddy-v1','spokemon-input-choice-v1']){
-    const value=data[key];if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+   if(file.size>1024*1024)throw Error('Save exceeds 1 MB');
+   const data=parsePortableSave(await file.text());
+   if(!window.confirm('Import this collection? This replaces the local creature collection and buddy. A recovery backup will be saved in this browser.'))return;
+   const previous=readSave();
+   const backup=exportPortableSave(previous);
+   localStorage.setItem('pedalkin-preimport-backup-v1',backup);
+   try{
+    for(const key of SAVE_KEYS){
+     const value=data[key];
+     if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+    }
+   }catch(error){
+    for(const key of SAVE_KEYS){
+     try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]!);}catch{}
+    }
+    throw error;
    }
+   status('Save imported. Reloading to populate your creature collection.');
    location.reload();
-  }catch(e){status('Save import failed: '+String(e));}
+  }catch(e){status('Save import failed. Previous collection kept: '+String(e));}
  };
- controls.append(exportButton,importButton,importInput);
+ const note=document.createElement('small');
+ note.textContent='Moving from Breakaway? Export your Spokemon save on the old site, then import it here. Existing creature XP and buddy are preserved.';
+ controls.append(exportButton,importButton,importInput,note);
 }
 renderProfile();nav('route');
 status('Pedalkin standalone playtest · Original Illustrator artwork preserved · Test Ride available without hardware.');
