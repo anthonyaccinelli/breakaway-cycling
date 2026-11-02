@@ -470,7 +470,7 @@ export function mountPedalkinRide():void {
    untouched.dataset.artboard=stageName;
    untouched.type='image/svg+xml';
    untouched.data=svgUrl(stageName);
-   untouched.setAttribute('aria-label','Original Spokemon '+(stageName==='explore'?'Explore':'Encounter')+' Illustrator screen');
+   untouched.setAttribute('aria-label','Original Pedalkin '+(stageName==='explore'?'Explore':'Encounter')+' Illustrator screen');
    untouched.addEventListener('load',()=>{
     // Illustrator uses font-family: Minecraft, but does not embed its TTF.
     // An external SVG document cannot inherit @font-face from the page.
@@ -511,7 +511,7 @@ export function mountPedalkinRide():void {
     sprite.setAttribute('viewBox','730 355 460 370');
     sprite.setAttribute('preserveAspectRatio','xMidYMid meet');
     sprite.setAttribute('role','img');
-    sprite.setAttribute('aria-label',currentSpecies.name+' — example Spokemon placement');
+    sprite.setAttribute('aria-label',currentSpecies.name+' — example Pedalkin placement');
     sprite.setAttribute('shape-rendering','crispEdges');
     addWorkingCreatureSilhouette(sprite,currentSpecies);
     sprite.querySelector('#pk-working-creature > text')?.remove();
@@ -647,14 +647,14 @@ export function mountPedalkinRide():void {
  });
  host.querySelectorAll<HTMLButtonElement>('[data-pk-action]').forEach(button=>button.addEventListener('click',()=>{
   switch(button.dataset.pkAction){
-   case 'journal':popupOpen('SPOKEMON JOURNAL',exactArtwork?(playable?.getCollection().map(c=>c.name+' ×'+c.count).join('\n')||'No Spokemon collected yet.'):PINE_FOREST_SPOKEMON.map((c,i)=>(i+1)+'. '+c.name).join('\n'));break;
+   case 'journal':popupOpen('PEDALKIN JOURNAL',exactArtwork?(playable?.getCollection().map(c=>c.name+' ×'+c.count).join('\n')||'No Pedalkin collected yet.'):PINE_FOREST_SPOKEMON.map((c,i)=>(i+1)+'. '+c.name).join('\n'));break;
    case 'buddy':{
-    if(!exactArtwork||!playable){popupOpen('YOUR BUDDY','Befriend your first Spokemon to choose a companion.');break;}
+    if(!exactArtwork||!playable){popupOpen('YOUR BUDDY','Befriend your first Pedalkin to choose a companion.');break;}
     const captured=playable.getCollection();
     const selected=playable.getBuddy();
     popupOpen('YOUR BUDDY',captured.length?
      'ACTIVE: '+(selected?.name||'None')+'\nChoose a caught Spokemon below to make it your companion.':
-     'Catch your first Spokemon to fill the Creature window.');
+     'Catch your first Pedalkin to fill the Creature window.');
     const container=popup.querySelector<HTMLElement>('.pk-popup-body')!;
     const choices=document.createElement('div');choices.className='pk-buddy-choices';
     for(const caught of captured){
