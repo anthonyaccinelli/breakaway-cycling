@@ -83,8 +83,9 @@ export function mountPedalkinHandheldDevices():void{
       <div class="pk-dev-gear" data-pk-gear>
        <label>VIRTUAL GEAR</label>
        <div class="pk-dev-gear-controls"><button data-pk-action="down" aria-label="Shift down">−</button><output data-pk-gear-value>06 / 24</output><button data-pk-action="up" aria-label="Shift up">+</button></div>
+       <label class="pk-dev-mass-label">RIDER + BIKE WEIGHT (LB) <input data-pk-total-mass aria-label="Rider and bicycle combined weight in pounds" type="number" min="90" max="550" step="1" value="220" style="width:84px;margin-left:8px"/></label>
       </div>
-      <p class="pk-dev-control-note">SIM follows the route gradient.<br/> ERG target appears when selected.</p>
+      <p class="pk-dev-control-note">SIM follows the actual route grade; virtual shifting uses FTMS power targets. Fixed ERG ignores hills. Original Zwift Click V1 supported.</p>
       <p class="pk-dev-ready" data-pk-ready>● TRAINER OPTIONAL</p>
      </div>
     </section>
@@ -120,6 +121,9 @@ export function mountPedalkinHandheldDevices():void{
  const shifting=q<HTMLSelectElement>('[data-pk-shifting]');
  const control=q<HTMLSelectElement>('[data-pk-control]');
  const auto=q<HTMLInputElement>('[data-pk-auto]');
+ const mass=q<HTMLInputElement>('[data-pk-total-mass]');
+ try{const saved=Number(localStorage.getItem('pedalkin-total-mass-lb'));if(saved>=90&&saved<=550)mass.value=String(saved);}catch{}
+ mass.addEventListener('change',()=>{const lbs=Number(mass.value);if(lbs<90||lbs>550||!Number.isFinite(lbs)){mass.value='220';return;}try{localStorage.setItem('pedalkin-total-mass-lb',String(lbs));}catch{}});
  const watts=q<HTMLInputElement>('[data-pk-watts]');
  const input=q<HTMLSelectElement>('[data-pk-input]');
  input.value=getSpokemonInputChoice();
@@ -195,7 +199,7 @@ export function mountPedalkinHandheldDevices():void{
   next.innerHTML=trainerConnected||sensorConnected?'READY TO RIDE! <span aria-hidden="true">→</span>':'SKIP DEVICES — 03 RIDE <span aria-hidden="true">→</span>';
   q<HTMLElement>('[data-pk-ready]').textContent=trainerConnected?'● TRAINER READY':sensorConnected?'● SENSORS READY':'● DEVICE OPTIONAL';
   q<HTMLElement>('[data-pk-ready]').dataset.ready=String(trainerConnected||sensorConnected);
-  q<HTMLElement>('[data-pk-banner]').textContent=trainerConnected?'✓ TRAINER CONNECTED. READY FOR THE NEXT STEP.':sensorConnected?'✓ SPEED + CADENCE CONNECTED. READY TO RIDE.':'● NO TRAINER REQUIRED — SELECT A MODE OR PLAY TEST.';
+  q<HTMLElement>('[data-pk-banner]').textContent=trainerConnected?'✓ TRAINER CONNECTED. READY FOR THE NEXT STEP.':sensorConnected?'✓ CADENCE SENSOR CONNECTED. READY TO RIDE.':'● NO TRAINER REQUIRED — SELECT A MODE OR PLAY TEST.';
   q<HTMLElement>('[data-pk-distance]').textContent=(el<HTMLInputElement>('generatedMiles')?.value||'—')+' MI';
  }
  function sync(){
