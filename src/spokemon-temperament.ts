@@ -36,24 +36,42 @@ export function evaluateCadenceTemperament(
 ):TemperamentFeedback{
  return evaluateTemperament(personality,baselineRpm,cadenceRpm,moving,seconds,previous,'cadence');
 }
+/** Speed-only wheel sensor fallback. Calibrated against the rider's own steady
+ * speed so terrain, gearing and wheel setups are not forced to match others.
+ * May not distinguish pedaling from freewheeling: no RPM/watts are fabricated.
+ */
+const speedSettings:typeof settings={
+ gentle:{easy:[.78,.92]},
+ shy:{easy:[.89,1.03]},
+ stubborn:{easy:[.98,1.09],holdSeconds:4},
+ curious:{easy:[.83,.96],brisk:[1.03,1.13],holdSeconds:5},
+ playful:{easy:[.85,.97],brisk:[1.04,1.14],holdSeconds:4}
+};
+export function evaluateSpeedTemperament(
+ personality:SpokemonTemperament,baselineMph:number,speedMph:number,
+ moving:boolean,seconds:number,previous:TemperamentAttempt
+):TemperamentFeedback{
+ return evaluateTemperament(personality,baselineMph,speedMph,moving,seconds,previous,'speed');
+}
 export function initialTemperamentAttempt():TemperamentAttempt{
  return {phase:'easy',heldSeconds:0,offTargetSeconds:0,lastWatts:null};
 }
 export function evaluateTemperament(
  personality:SpokemonTemperament,ftpWatts:number,powerWatts:number,
- moving:boolean,seconds:number,previous:TemperamentAttempt,metric:'power'|'cadence'='power'
+ moving:boolean,seconds:number,previous:TemperamentAttempt,metric:'power'|'cadence'|'speed'='power'
 ):TemperamentFeedback{
- const ftp=clamp(Number.isFinite(ftpWatts)?ftpWatts:(metric==='cadence'?82:250),metric==='cadence'?55:50,metric==='cadence'?115:1000);
+ const ftp=clamp(Number.isFinite(ftpWatts)?ftpWatts:(metric==='speed'?12:metric==='cadence'?82:250),
+  metric==='speed'?4:metric==='cadence'?55:50,metric==='speed'?30:metric==='cadence'?115:1000);
  const effort=Number.isFinite(powerWatts)?Math.max(0,powerWatts):0;
  const dt=clamp(Number.isFinite(seconds)?seconds:0,0,1.5);
- const rule=(metric==='cadence'?cadenceSettings:settings)[personality],alternating=!!rule.brisk;
+ const rule=(metric==='speed'?speedSettings:metric==='cadence'?cadenceSettings:settings)[personality],alternating=!!rule.brisk;
  const phase=alternating?previous.phase:'easy';
  const [low,high]=phase==='brisk'&&rule.brisk?rule.brisk:rule.easy;
  const targetMin=Math.round(ftp*low),targetMax=Math.round(ftp*high);
  // 3s-averaged telemetry + 2.5s grace protects virtual shifts and hills.
- const tolerance=metric==='cadence'?2.5:Math.max(6,ftp*.025);
+ const tolerance=metric==='speed'?.5:metric==='cadence'?2.5:Math.max(6,ftp*.025);
  const within=effort>=ftp*low-tolerance&&effort<=ftp*high+tolerance;
- const smooth=previous.lastWatts===null||Math.abs(effort-previous.lastWatts)<=(metric==='cadence'?7:Math.max(15,ftp*.075));
+ const smooth=previous.lastWatts===null||Math.abs(effort-previous.lastWatts)<=(metric==='speed'?1.5:metric==='cadence'?7:Math.max(15,ftp*.075));
  const matched=moving&&within&&(personality!=='shy'||smooth);
  const next={...previous,lastWatts:moving?effort:previous.lastWatts};
  const cue=alternating?(phase==='easy'?'EASY':'BRISK'):personality==='stubborn'?'HOLD STRONG':personality==='gentle'?'RIDE GENTLY':'STAY STEADY';
@@ -65,8 +83,8 @@ export function evaluateTemperament(
  if(!matched){
   next.offTargetSeconds+=dt;
   if(next.offTargetSeconds>2.5)next.heldSeconds=0;
-  const feedback=effort<ftp*low-tolerance?(metric==='cadence'?'PEDAL A LITTLE FASTER':'A LITTLE MORE POWER'):
-   effort>ftp*high+tolerance?(metric==='cadence'?'PEDAL A LITTLE SLOWER':'EASE OFF A LITTLE'):
+  const feedback=effort<ftp*low-tolerance?(metric==='speed'?'INCREASE SPEED A LITTLE':metric==='cadence'?'PEDAL A LITTLE FASTER':'A LITTLE MORE POWER'):
+   effort>ftp*high+tolerance?(metric==='speed'?'EASE YOUR SPEED':metric==='cadence'?'PEDAL A LITTLE SLOWER':'EASE OFF A LITTLE'):
    'SMOOTH OUT YOUR PEDALING';
   return {next,trustGain:0,targetMin,targetMax,cue,feedback,matched:false};
  }
