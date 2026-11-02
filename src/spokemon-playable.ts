@@ -55,7 +55,7 @@ export function mountSpokemonPlayable(options:{
  let temperamentAttempt=initialTemperamentAttempt();
  let temperamentFeedback:TemperamentFeedback|null=null;
  let outcome:'captured'|'escaped'|null=null;
- let message='Cruising through Pinepath Trail. Stay steady to attract nearby Spokemon.';
+ let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
  let lastReal:SpokemonRideTelemetry|null=null;
  let lastSourceTime=0,lastTick=performance.now();
  let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simElapsed=0,simKcal=0;
@@ -71,14 +71,14 @@ export function mountSpokemonPlayable(options:{
  view.setAttribute('preserveAspectRatio','none');
  view.classList.add('pk-game-dynamic-art');
  view.setAttribute('role','img');
- view.setAttribute('aria-label','Live Spokemon ride information');
+ view.setAttribute('aria-label','Live Pedalkin ride information');
  const tool=document.createElement('div');
  tool.className='pk-game-toolbar';
  tool.innerHTML='<details><summary>GAME CONTROLS <span class="pk-game-status">OFFLINE</span></summary>'+
   '<div class="pk-game-toolbar-body"><p data-pk-game-note>No trainer detected. Use Test Ride, or connect a trainer in 02 Devices.</p>'+
   '<div class="pk-game-toolbar-buttons"><button data-pk-control="simulate">START TEST RIDE</button>'+
   '<button data-pk-control="session">START / PAUSE REAL RIDE</button>'+
-  '<button data-pk-control="encounter">FIND SPOKEMON</button>'+
+  '<button data-pk-control="encounter">FIND PEDALKIN</button>'+
   '<button data-pk-control="collection">COLLECTION</button>'+ 
   '<button data-pk-control="fullscreen">FULL SCREEN</button>'+
   '<button data-pk-control="finish">SAVE & FINISH REAL RIDE</button></div>'+
@@ -414,7 +414,7 @@ export function mountSpokemonPlayable(options:{
   outcome=null;trust=0;patience=65;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
-  message='Cruising through Pinepath Trail. Stay steady to attract nearby Spokemon.';
+  message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   switchScene('explore');
   encounterCooldown=progressDistance+650+Math.random()*950;
   paint();
@@ -428,9 +428,9 @@ export function mountSpokemonPlayable(options:{
   paint();
  }
  const journal=()=>{
-  const lines=collection.length?collection.map(c=>c.name+' ×'+c.count).join('\n'):'No Spokemon collected yet.';
+  const lines=collection.length?collection.map(c=>c.name+' ×'+c.count).join('\n'):'No Pedalkin collected yet.';
   if(options.onCollection)options.onCollection(collection.slice());
-  else window.alert('SPOKEMON COLLECTION\n\n'+lines+'\n\n'+collection.length+' / '+PINE_FOREST_SPOKEMON.length+' species');
+  else window.alert('PEDALKIN COLLECTION\n\n'+lines+'\n\n'+collection.length+' / '+PINE_FOREST_SPOKEMON.length+' species');
  };
  tool.querySelectorAll<HTMLButtonElement>('button[data-pk-control]').forEach(button=>button.addEventListener('click',()=>{
   const action=button.dataset.pkControl;
@@ -552,7 +552,7 @@ export function mountSpokemonPlayable(options:{
   trust=0;patience=65;outcome=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   encounterCooldown=350;
-  message='Cruising through Pinepath Trail. Stay steady to attract nearby Spokemon.';
+  message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   if(active())paint();
  }
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
