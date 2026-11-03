@@ -67,9 +67,11 @@ test('portable legacy save import migrates creature XP and refuses invalid files
   'spokemon-buddy-v1':'dear','spokemon-input-choice-v1':'cadence'};
  const payload=JSON.stringify({format:'spokemon-portable-save',version:1,exportedAt:'2026-11-02',data:values});
  const chooser=page.locator('input[aria-label="Import Pedalkin save file"]');
+ const reload=page.waitForEvent('load');
  await chooser.setInputFiles({name:'legacy-save.json',mimeType:'application/json',buffer:Buffer.from(payload)});
+ await reload; // Imported saves deliberately reload before the collection is rendered.
  await expect.poll(async()=>{try{return await page.evaluate(()=>localStorage.getItem('spokemon-buddy-v1'));}catch{return null;}},{timeout:10000}).toBe('dear');
- expect(await page.evaluate(()=>localStorage.getItem('spokemon-caught-v1'))).toContain('"xp":540');
+ await expect.poll(async()=>{try{return await page.evaluate(()=>localStorage.getItem('spokemon-caught-v1'));}catch{return null;}},{timeout:10000}).toContain('"xp":540');
  await chooser.setInputFiles({name:'invalid-save.json',mimeType:'application/json',buffer:Buffer.from('{bad')});
  await expect(page.locator('#standalone-banner')).toContainText('Save import failed');
  expect(await page.evaluate(()=>localStorage.getItem('spokemon-buddy-v1'))).toBe('dear');
