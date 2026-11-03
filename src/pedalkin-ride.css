@@ -336,7 +336,7 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode button.pk-hitspot{
 }
 
 
-/* A same-origin SVG object is used for Spokemon gameplay. Its contents are
+/* A same-origin SVG object is used for Pedalkin gameplay. Its contents are
    isolated from global page CSS; existing Illustrator text baselines and
    bitmap artwork remain pixel accurate. */
 body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-svg-slot>object.pk-exact-artboard{
@@ -350,7 +350,7 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-svg-slot>object.pk-exact-
 }
 
 
-/* Restore four always-visible Spokemon navigation buttons.
+/* Restore four always-visible Pedalkin navigation buttons.
  * Earlier exact-artboard CSS hid .pk-ride-nav and let the 16:9 artwork
  * occupy 100dvh. Keep the Illustrator SVG itself unscaled/cropped, but
  * reserve 52px OUTSIDE its canvas for real, keyboard-accessible controls. */
@@ -417,8 +417,8 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode:has(.pk-profile-bar[hidden]) 
 body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-game-toolbar{
  top:62px!important;
 }
-/* Native finish dialog and genuine ride summary MUST appear above Spokemon,
- * rather than hiding Spokemon and revealing the obsolete #screenRide UI. */
+/* Native finish dialog and genuine ride summary MUST appear above Pedalkin,
+ * rather than hiding Pedalkin and revealing the obsolete #screenRide UI. */
 body[data-ride-experience="pedalkin"] #manualFinishPrompt,
 body[data-ride-experience="pedalkin"] .stationary-ride-overlay{
  z-index:2147483200!important;
