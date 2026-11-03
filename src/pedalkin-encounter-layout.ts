@@ -46,7 +46,9 @@ export function paintEncounterTerrainAndPrompt(
  const tmin=Number.isFinite(info.targetMin)?info.targetMin:0;
  const tmax=Number.isFinite(info.targetMax)?Math.max(tmin+1,info.targetMax):tmin+1;
  const span=tmax-tmin;
- const from=(v:number)=>Math.max(0,Math.min(1,.36+(v-tmin)/span*.32));
+ // Keep under-target effort visible: zero-width fill used to hide the
+ // yellow warning entirely when the rider was far below the target.
+ const from=(v:number)=>Number.isFinite(v)?Math.max(.025,Math.min(.975,.36+(v-tmin)/span*.32)):.025;
  const left=.36,right=.68;
  // A bar that moves left/right while holding a consistent target window.
  const fraction=from(info.currentEffort);
