@@ -1,8 +1,9 @@
 import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
+import {friendshipProgress} from './pedalkin-friendship';
 import './pedaldex.css';
 
-type CollectedCreature={id:string;name:string;count:number};
+type CollectedCreature={id:string;name:string;count:number;xp?:number};
 const NS='http://www.w3.org/2000/svg';
 const TOTAL_PINE_FOREST=40;
 const aliases:Record<string,string>={'bob-moss':'mossgob'};
@@ -51,11 +52,13 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
    svg.classList.add('pk-pedaldex-artboard');
    svg.setAttribute('role','img');
    svg.setAttribute('aria-label','Pine Forest Pedaldex with forty creature spaces');
-   const existing=new Set(getCollection().map(creature=>aliases[creature.id]||creature.id));
+   const existing=new Map(getCollection().map(creature=>[aliases[creature.id]||creature.id,creature] as const));
    let count=0;
    for(let i=0;i<TOTAL_PINE_FOREST;i++){
     const species:SpokemonSpecies|undefined=orderedSpecies[i];
     if(!species||!existing.has(species.id))continue;
+    const caught=existing.get(species.id)!;
+    const progress=friendshipProgress(caught.xp||0);
     count++;
     const rect=svg.querySelector<SVGRectElement>('[data-pedaldex-slot="'+i+'"]');
     if(!rect)continue;
@@ -64,18 +67,44 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
     rect.style.setProperty('fill','#fcf0d6');
     rect.style.setProperty('stroke','none');
     const image=el('image',{
-     x:String(x+10),y:String(y+5),width:'143.8',height:'130',
+     x:String(x+10),y:String(y+22),width:'143.8',height:'103',
      href:species.artSrc||'',preserveAspectRatio:'xMidYMid meet',
      'image-rendering':'pixelated'
     });
     if(species.artSrc)svg.append(image);
     const label=el('text',{
-     x:String(x+81.9),y:String(y+154),fill:'#214f55',
-     'font-family':'Minecraft, monospace','font-size':'17',
+     x:String(x+81.9),y:String(y+135),fill:'#214f55',
+     'font-family':'Minecraft, monospace','font-size':'16',
      'text-anchor':'middle'
     });
     label.textContent=species.name.toUpperCase();
     svg.append(label);
+    // Small species-specific badges fit inside the existing 163.8-unit slot.
+    // A single record keeps all duplicate captures and Friendship XP.
+    const countLabel=el('text',{
+     x:String(x+9),y:String(y+18),fill:'#214f55',
+     'font-family':'Minecraft, monospace','font-size':'15'
+    });
+    countLabel.textContent='CAUGHT ×'+caught.count;
+    svg.append(countLabel);
+    const levelLabel=el('text',{
+     x:String(x+81.9),y:String(y+150),fill:'#214f55',
+     'font-family':'Minecraft, monospace','font-size':'12','text-anchor':'middle'
+    });
+    levelLabel.textContent='FRIENDSHIP LV. '+progress.level;
+    svg.append(levelLabel);
+    const base=el('rect',{
+     x:String(x+9),y:String(y+155),width:'145.8',height:'5',rx:'2',
+     fill:'#9fb8ae'
+    });
+    svg.append(base);
+    if(progress.ratio>0)svg.append(el('rect',{
+     x:String(x+9),y:String(y+155),width:String(145.8*progress.ratio),
+     height:'5',rx:'2',fill:'#6aad38'
+    }));
+    const description=el('title');
+    description.textContent=species.name+', caught '+caught.count+' times, Friendship level '+progress.level+', '+progress.earned+' of '+progress.required+' XP';
+    rect.appendChild(description);
    }
    const counter=svg.querySelector('[data-pedaldex-count]');
    if(counter)counter.textContent='PEDALKIN COLLECTED '+count+' / '+TOTAL_PINE_FOREST;
