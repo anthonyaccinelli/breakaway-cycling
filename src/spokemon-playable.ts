@@ -3,6 +3,7 @@ import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
+import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
@@ -380,8 +381,21 @@ export function mountSpokemonPlayable(options:{
    const requirement=outcome==='captured'?'Your new friend is ready to ride!':
     outcome==='escaped'?'Keep riding to discover another.':
     cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
+   // Preserve the approved dialogue copy and its Illustrator typography.
+   // Creature art remains unobstructed. The lower-right menu area now shows
+   // actual upcoming terrain; the original route/FTMS gradient is unchanged.
    set('translate(56 926.7)',announcement,1205);
    set('translate(56 1004.1)',requirement,1205);
+   paintEncounterTerrainAndPrompt(svg,hud,f,{
+    name:species.name,temperament:species.personality,cue,
+    targetMin:challenge.targetMin,targetMax:challenge.targetMax,
+    unit:metric==='cadence'?'RPM':metric==='speed'?'MPH':'W',
+    trust,patience,outcome,
+    currentEffort:metric==='cadence'?(f.cadenceRpm||0):metric==='speed'?(f.speedMph||0):(f.powerWatts||0),
+    moving:Boolean(f.running&&metric!=='none'&&
+      (metric==='cadence'?(f.cadenceRpm||0)>=20:
+       metric==='speed'?(f.speedMph||0)>=2:(f.powerWatts||0)>50))
+   });
   }else{
    set('translate(56 946)',message,1212);
    set('translate(56 1001.0032)',ready()?'REAL RIDE · '+labelSource():simulator?'TEST RIDE · '+inputMode().toUpperCase():'CONNECT SENSORS OR START TEST RIDE',1212);

@@ -512,7 +512,14 @@ if(controls){
  note.textContent='Moving from Breakaway? Export your creature collection on the old site, then import it here. Existing creature XP and buddy are preserved.';
  controls.append(exportButton,importButton,importInput,note);
 }
-renderProfile();nav('route');
+renderProfile();
+const layoutPreview=new URLSearchParams(location.search).get('pedalkinPreview');
+nav(layoutPreview==='encounter'?'ride':'route');
+if(layoutPreview==='encounter'){
+ // Explicit preview-only, non-recorded simulated ride. This activates live
+ // effort feedback and a capture attempt without connecting any BLE hardware.
+ window.dispatchEvent(new Event('spokemon:demo-start'));
+}
 status('Pedalkin standalone playtest · Original Illustrator artwork preserved · Test Ride available without hardware.');
 function publishFrame(now:number){
  const wall=Date.now();const dt=Math.max(0,Math.min(1,(now-lastFrameAt)/1000));lastFrameAt=now;
