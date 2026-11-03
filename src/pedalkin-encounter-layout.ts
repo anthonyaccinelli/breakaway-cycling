@@ -39,8 +39,10 @@ export function paintEncounterTerrainAndPrompt(
  // Encounter artboard. Draw only INSIDE the track; never a second cream box.
  // Single cream track, aligned within the character scene. The colour
  // fill and vertical markers are inset, never spilling outside the track.
- rect(441,749,972,49,'#fcf0d6','#102f36',3,10);
- const x=464,y=760,w=946,h=31;
+ // Existing 972×49 bar size, centered on both the 1160px creature
+ // scene (center x=960) and the PEDALKIN heading (center x≈959.95).
+ rect(474,749,972,49,'#fcf0d6','#102f36',3,10);
+ const x=497,y=760,w=946,h=31;
  const tmin=Number.isFinite(info.targetMin)?info.targetMin:0;
  const tmax=Number.isFinite(info.targetMax)?Math.max(tmin+1,info.targetMax):tmin+1;
  const span=tmax-tmin;
@@ -57,9 +59,25 @@ export function paintEncounterTerrainAndPrompt(
  line(x+w*right,y+1,x+w*right,y+h-1,'#102f36',3);
  // The underlying dialogue box is retained: this is the game instruction area.
  // Bottom-right original MENU region becomes the upcoming terrain graph.
- const chartX=1284,chartY=845,chartW=582,chartH=189;
- rect(chartX-8,chartY-8,chartW+16,chartH+16,'#15363d','#102f36',5,10);
- const plotX=chartX+5,plotY=chartY+7,plotW=chartW-10,plotH=chartH-16;
+ // The Illustrator MENU cream rectangle is x=1312..1896 and
+ // y=836.2..1056 (6px stroke). A generous 22px cream margin
+ // surrounds this entire chart. No part of it crosses that border.
+ const chartX=1336,chartY=859,chartW=536,chartH=173;
+ rect(chartX,chartY,chartW,chartH,'#15363d','#102f36',3,9);
+ const plotX=chartX+11,plotY=chartY+43,plotW=chartW-22,plotH=chartH-56;
+ const clip=add('clipPath',{id:'pk-encounter-terrain-clip'});
+ const clipRect=svg.ownerDocument.createElementNS(NS,'rect');
+ for(const [k,v] of Object.entries({x:String(plotX),y:String(plotY),width:String(plotW),height:String(plotH)}))clipRect.setAttribute(k,v);
+ clip.appendChild(clipRect);
+ const plot=add('g',{'clip-path':'url(#pk-encounter-terrain-clip)'});
+ const plotElement=(tag:string,attrs:Record<string,string>)=>{
+  const node=svg.ownerDocument.createElementNS(NS,tag);
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+  plot.appendChild(node);return node;
+ };
+ const plotLine=(x1:number,y1:number,x2:number,y2:number,color:string,width=3)=>plotElement('line',{
+  x1:String(x1),y1:String(y1),x2:String(x2),y2:String(y2),stroke:color,'stroke-width':String(width)
+ });
  const heights=frame.samples.filter(Number.isFinite);
  if(heights.length<2||!Number.isFinite(frame.totalMeters)||frame.totalMeters<=0){
   txt(chartX+chartW/2,chartY+105,'ELEVATION UNAVAILABLE',18,'#fcf0d6','middle');return;
@@ -77,13 +95,13 @@ export function paintEncounterTerrainAndPrompt(
  const points=Array.from({length:97},(_,i)=>sample(start+(end-start)*i/96));
  const min=Math.min(...points),max=Math.max(...points),elevationSpan=Math.max(15,max-min);
  const yy=(v:number)=>plotY+plotH-4-(v-min)/elevationSpan*(plotH-23);
- for(let j=1;j<4;j++)line(plotX,plotY+j*plotH/4,plotX+plotW,plotY+j*plotH/4,'#355d63',1);
+ for(let j=1;j<4;j++)plotLine(plotX,plotY+j*plotH/4,plotX+plotW,plotY+j*plotH/4,'#355d63',1);
  const path='M '+points.map((v,i)=>(plotX+plotW*i/96).toFixed(1)+' '+yy(v).toFixed(1)).join(' L ');
- add('path',{d:path+' L '+(plotX+plotW)+' '+(plotY+plotH)+' L '+plotX+' '+(plotY+plotH)+' Z',fill:'#6aad38'});
- add('path',{d:path,fill:'none',stroke:'#f6d58c','stroke-width':'5','stroke-linejoin':'round'});
+ plotElement('path',{d:path+' L '+(plotX+plotW)+' '+(plotY+plotH)+' L '+plotX+' '+(plotY+plotH)+' Z',fill:'#6aad38'});
+ plotElement('path',{d:path,fill:'none',stroke:'#f6d58c','stroke-width':'5','stroke-linejoin':'round'});
  const mx=plotX+plotW*(pos-start)/(end-start),my=yy(sample(pos));
- line(mx,plotY+2,mx,plotY+plotH,'#fcf0d6',2);
- add('circle',{cx:String(mx),cy:String(my),r:'9',fill:'#f6d58c',stroke:'#102f36','stroke-width':'3'});
+ plotLine(mx,plotY+2,mx,plotY+plotH,'#fcf0d6',2);
+ plotElement('circle',{cx:String(mx),cy:String(my),r:'8',fill:'#f6d58c',stroke:'#102f36','stroke-width':'3'});
  const grade=Number.isFinite(frame.gradePercent)?frame.gradePercent:0;
  txt(chartX+18,chartY+29,grade.toFixed(1)+'% GRADE',19,'#fcf0d6');
 }
