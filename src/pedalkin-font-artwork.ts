@@ -28,5 +28,5 @@ export async function enableSpokemonHandheldFont(host:HTMLElement):Promise<void>
  existing.replaceWith(svg);
  // Route and Devices now inherit the exact same Minecraft face as Ride.
  // Refresh once the font has loaded; the SVG paths themselves never change.
- try{await document.fonts.load('700 20px "Spokemon Minecraft"');}catch{}
+ try{await document.fonts.load('700 20px "Pedalkin Minecraft"');}catch{}
 }
