@@ -5,6 +5,8 @@ import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
+import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
+import type {CaptureResult} from './pedalkin-friendship';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
@@ -18,8 +20,8 @@ export type SpokemonRideTelemetry={
 };
 type Scene='explore'|'encounter';
 type SavedCreature={id:string;name:string;capturedAt:string;count:number;xp?:number};
-const levelAt=(xp:number)=>Math.floor(Math.sqrt(Math.max(0,xp)/120))+1;
-const threshold=(level:number)=>120*level*level;
+const levelAt=friendshipLevel;
+const threshold=friendshipThreshold;
 const NS='http://www.w3.org/2000/svg';
 const STORAGE='spokemon-caught-v1';
 const BUDDY_STORAGE='spokemon-buddy-v1';
@@ -58,6 +60,7 @@ export function mountSpokemonPlayable(options:{
  let temperamentAttempt=initialTemperamentAttempt();
  let temperamentFeedback:TemperamentFeedback|null=null;
  let outcome:'captured'|'escaped'|null=null;
+ let captureResult:CaptureResult|null=null;
  let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
  let lastReal:SpokemonRideTelemetry|null=null;
  let lastSourceTime=0,lastTick=performance.now();
@@ -371,14 +374,17 @@ export function mountSpokemonPlayable(options:{
   // Text lives in its original authored SVG positions, not in new popups.
   if(scene==='encounter'){
    const announcement=outcome==='captured'
-    ?species.name+' joined your collection!'
+    ?captureResult?.duplicate?species.name+'! +'+captureResult.bonusXp+' FRIENDSHIP XP':species.name+' joined your collection!'
     :outcome==='escaped'?species.name+' wandered away.'
     :'A '+species.personality.toUpperCase()+' '+species.name+' appeared!';
    const cue=species.personality==='shy'?'Stay steady':
     species.personality==='gentle'?'Ride gently':
     species.personality==='stubborn'?'Hold strong':
     challenge.cue==='BRISK'?'Ride brisk':'Ride easy';
-   const requirement=outcome==='captured'?'Your new friend is ready to ride!':
+   const requirement=outcome==='captured'?(captureResult?.duplicate
+     ?'CAPTURED ×'+captureResult.totalCaptures+' · FRIENDSHIP LV. '+captureResult.levelAfter
+     +(captureResult.levelAfter>captureResult.levelBefore?' · LEVEL UP!':'')
+     :'Your new friend is ready to ride!'):
     outcome==='escaped'?'Keep riding to discover another.':
     cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
    // Preserve the approved dialogue copy and its Illustrator typography.
@@ -415,21 +421,21 @@ export function mountSpokemonPlayable(options:{
   tool.querySelector<HTMLButtonElement>('[data-pk-control="session"]')!.disabled=!ready();
   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
  }
- function saveCreature(){
-  // A Test Ride is a non-recording preview: never add demo captures to
-  // the rider's real collection or localStorage.
-  if(simulator&&!ready())return;
-  const old=collection.find(x=>x.id===species.id);
-  if(old)old.count+=1;
-  else collection.push({id:species.id,name:species.name,capturedAt:new Date().toISOString(),count:1,xp:0});
+ function saveCreature():CaptureResult|null{
+  // A Test Ride is non-recording: do not award XP or capture counts.
+  if(simulator&&!ready())return null;
+  const result=applyFriendshipCapture(collection,species);
+  if(result.levelAfter>result.levelBefore&&result.creature.id===selectedBuddyId)
+   levelFlashUntil=performance.now()+3500;
   try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
   if(!selectedBuddyId)setBuddy(species.id);
   else paint();
+  return result;
  }
  function encounter(){
   if(getScene()==='encounter'||!active())return;
   species=choosePineForestSpokemon();
-  trust=0;patience=65;outcome=null;resolveAt=0;
+  trust=0;patience=65;outcome=null;captureResult=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
   encounterCount++;
@@ -450,15 +456,17 @@ export function mountSpokemonPlayable(options:{
   if(outcome)return;
   outcome=success?'captured':'escaped';
   if(success){
-   saveCreature();
-   message=simulator&&!ready()?species.name+' joined your team in this TEST RIDE (not saved).':species.name+' joined your collection! '+collection.length+' species discovered.';
+   captureResult=saveCreature();
+   message=simulator&&!ready()?species.name+' joined your team in this TEST RIDE (not saved).':
+    captureResult?.duplicate?species.name+' captured ×'+captureResult.totalCaptures+'! +'+captureResult.bonusXp+' Friendship XP.':
+    species.name+' joined your collection! '+collection.length+' species discovered.';
   }
   else message=species.name+' wandered away. Another chance awaits on the trail.';
   resolveAt=performance.now()+3600;
   paint();
  }
  const journal=()=>{
-  const lines=collection.length?collection.map(c=>c.name+' ×'+c.count).join('\n'):'No Pedalkin collected yet.';
+  const lines=collection.length?collection.map(c=>c.name+' ×'+c.count+' · Friendship Lv. '+levelAt(c.xp||0)).join('\n'):'No Pedalkin collected yet.';
   if(options.onCollection)options.onCollection(collection.slice());
   else window.alert('PEDALKIN COLLECTION\n\n'+lines+'\n\n'+collection.length+' / '+PINE_FOREST_SPOKEMON.length+' species');
  };
