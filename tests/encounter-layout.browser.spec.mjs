@@ -27,6 +27,7 @@ test('encounter preview renders original artwork with bounded live effort bar an
  await page.screenshot({path:'test-results/encounter-effort-elevation.png',fullPage:true});
 });
 test('effort bar color changes for low target and high target in simulated encounter',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('spokemon-input-choice-v1','power'));
  await page.goto('/?pedalkinPreview=encounter');
  const color=()=>page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
@@ -36,11 +37,11 @@ test('effort bar color changes for low target and high target in simulated encou
  });
  // Simulated test explicitly does not write a real ride or creature rewards.
  await expect.poll(()=>page.locator('.pk-game-toolbar').count()).toBeGreaterThan(0);
- const watts=page.locator('.pk-game-toolbar input[type=range]').first();
- if(await watts.count()){
-  await watts.fill('80');
-  await expect.poll(color).toBe('#f6d58c');
-  await watts.fill('430');
-  await expect.poll(color).toBe('#f45853');
- }
+ await page.locator('.pk-game-toolbar summary').click();
+ const watts=page.locator('.pk-game-toolbar [data-pk-control="watts"]');
+ await expect(watts).toBeVisible();
+ await watts.fill('60');
+ await expect.poll(color).toBe('#f6d58c');
+ await watts.fill('310');
+ await expect.poll(color).toBe('#f45853');
 });
