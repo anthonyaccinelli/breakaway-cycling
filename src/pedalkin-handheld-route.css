@@ -309,20 +309,20 @@ body.pk-v2-route-active #screenRoute .pk-v2-live .pk-v2-lock-control{
 }
 body.pk-v2-route-active #screenRoute .pk-v2-live .pk-v2-route-stats{
  left:51.83%!important;top:33.8%!important;width:17.35%!important;height:12.5%!important;
- padding:0!important;font:700 .81cqw/1.4 "Spokemon Minecraft",monospace!important;
+ padding:0!important;font:700 .81cqw/1.4 "Pedalkin Minecraft",monospace!important;
 }
 body.pk-v2-route-active #screenRoute .pk-v2-live .pk-v2-route-stats>div{
  height:1.27cqw!important;line-height:1.32!important;
 }
 body.pk-v2-route-active #screenRoute .pk-v2-live .pk-v2-route-stats b{
- font-family:"Spokemon Minecraft",monospace!important;font-weight:700!important;
+ font-family:"Pedalkin Minecraft",monospace!important;font-weight:700!important;
 }
 body.pk-v2-route-active #screenRoute .pk-v2-live .pk-v2-live-chart{
  left:31.6667%!important;top:58.9815%!important;width:36.7708%!important;height:7.1296%!important;
 }
 body.pk-v2-route-active #screenRoute .pk-v2-live .pk-v2-scrub{
  left:31.4063%!important;top:67.5%!important;width:25.7%!important;height:3.1481%!important;
- font-family:"Spokemon Minecraft",monospace!important;
+ font-family:"Pedalkin Minecraft",monospace!important;
 }
 /* Artwork already contains the exact six-button typography, fills and borders.
    Keep the transparent hit targets aligned to the *existing* vector buttons. */
@@ -357,7 +357,7 @@ body.pk-v2-route-active #screenRoute .pk-v2-live button.pk-v2-nav-overlay{
  left:61.35%!important;top:5.40%!important;width:10.85%!important;height:7.38%!important;
 }
 body.pk-v2-route-active #screenRoute .pk-v2-live :is(input,select){
- font-family:"Spokemon Minecraft",monospace!important;font-weight:700!important;
+ font-family:"Pedalkin Minecraft",monospace!important;font-weight:700!important;
  background:#f3f4f6!important;
 }
 
@@ -382,7 +382,7 @@ body.pk-v2-route-active #screenRoute .pk-v2-stage .pk-v2-live > :is(input.pk-v2-
  padding:0 .42cqw!important;margin:0!important;border:0!important;
  border-radius:.28cqw!important;
  background:#f3f4f6!important;
- font:700 .90cqw/1 "Spokemon Minecraft",monospace!important;
+ font:700 .90cqw/1 "Pedalkin Minecraft",monospace!important;
  text-align:left!important;
  box-shadow:none!important;
  outline-offset:-.10cqw!important;
@@ -397,7 +397,7 @@ body.pk-v2-route-active #screenRoute .pk-v2-stage .pk-v2-live .pk-v2-route-stats
  padding:0!important;margin:0!important;border:0!important;
  background:#fff!important;box-shadow:none!important;
  color:#10292f!important;overflow:hidden!important;
- font:700 .84cqw/1.12 "Spokemon Minecraft",monospace!important;
+ font:700 .84cqw/1.12 "Pedalkin Minecraft",monospace!important;
  display:flex!important;flex-direction:column!important;z-index:4!important;
 }
 body.pk-v2-route-active #screenRoute .pk-v2-stage .pk-v2-live .pk-v2-route-stats>div{
@@ -427,5 +427,5 @@ body.pk-v2-route-active #screenRoute .pk-v2-stage .pk-v2-live .pk-v2-live-chart 
 body.pk-v2-route-active #screenRoute .pk-v2-stage .pk-v2-live .pk-v2-scrub{
  left:31.85%!important;top:67.40%!important;width:25.4%!important;height:2.65%!important;
  padding-left:0!important;background:#f3f4f6!important;
- font:700 .65cqw/1 "Spokemon Minecraft",monospace!important;
+ font:700 .65cqw/1 "Pedalkin Minecraft",monospace!important;
 }
