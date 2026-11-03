@@ -12,7 +12,7 @@ import './spokemon-playable.css';
 export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;
  gradePercent:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
- speedMph?:number;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
+ speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
 type Scene='explore'|'encounter';
