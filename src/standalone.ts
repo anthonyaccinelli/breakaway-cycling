@@ -1,0 +1,567 @@
+import './standalone.css';
+import './pedalkin-universal-font.css';
+import {mountPedalkinRide} from './pedalkin-ride';
+import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
+import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
+import {parseCscMeasurement} from './spokemon-csc';
+import type {CscState} from './spokemon-csc';
+import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
+import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
+import type {Profile} from './standalone-route';
+import {SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
+import type {SaveValues} from './portable-save';
+import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
+import {virtualGearTarget} from './virtual-drivetrain';
+import {estimatedCaloriesDelta} from './estimated-calories';
+import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
+import type {ClickState} from './zwift-click';
+
+type BleDevice = any;
+type Sensor={device:BleDevice;state:CscState;hasWheel:boolean;hasCrank:boolean};
+const CSC=0x1816,CSC_DATA=0x2a5b,FTMS=0x1826,BIKE_DATA=0x2ad2,HR=0x180d,HR_DATA=0x2a37;
+const METERS_PER_MILE=1609.344;
+const app=document.getElementById('app')!;
+app.innerHTML=[
+ '<div id="engine" aria-hidden="true">',
+ '<button id="stepRoute"></button><button id="stepSetup"></button><button id="stepRide"></button>',
+ '<button id="nativeProfile"></button><button id="start">START REAL RIDE</button>',
+ '<button id="rideFinishNow" hidden>FINISH RIDE</button>',
+ '<button id="goToRide"></button><button id="enjoyRide"></button>',
+ '<button id="connect"></button><button id="connectSpeedCadence"></button>',
+ '<button id="connectHr"></button><button id="connectClick"></button>',
+ '<button id="down"></button><button id="up"></button><button id="applyErgWatts"></button>',
+ '<select id="drivetrainMode"><option value="traditional">Traditional</option><option value="virtual">Virtual</option></select>',
+ '<select id="trainerMode"><option value="sim">SIM</option><option value="erg">ERG</option><option value="target">Fixed ERG</option></select>',
+ '<input id="fixedErgWatts" type="number" value="180"><input id="autoBluetooth" type="checkbox">',
+ '<span id="speedCadenceStatus">Not connected</span><span id="hrStatus">Not connected</span>',
+ '<span id="clickStatus">Not connected</span><span id="gear">6</span>',
+ '<span id="distance">0.00</span><span id="power">—</span>',
+ '<input id="ftp" type="number" value="250">',
+ '<span id="studioScrubMiles">0.00 mi</span><span id="studioScrubElevation">0 ft</span><span id="studioScrubGrade">0%</span>',
+ '</div>',
+ '<section id="screenRoute">',
+ '<label>Distance <input id="generatedMiles" type="number" min="0.01" value="15"></label>',
+ '<label>Terrain <select id="generatedTerrain"><option value="rolling">Rolling</option><option value="flat">Flat</option><option value="mountain">Mountain</option><option value="punchy">Punchy</option></select></label>',
+ '<label>Gain (ft) <input id="generatedGain" type="number"></label>',
+ '<label>Seed <input id="generatedSeed" type="number"></label><input id="lockGeneratedSeed" type="checkbox">',
+ '<input id="gpx" type="file" accept=".gpx,.xml">',
+ '<button id="generateRoute">Generate</button><button id="surpriseRoute">Surprise</button><button id="endlessRoute">Endless</button>',
+ '<button class="quick-preset-button" data-presets="recovery">Recovery</button>',
+ '<button class="quick-preset-button" data-presets="rolling">Rolling</button>',
+ '<button class="quick-preset-button" data-presets="climb">Climb</button>',
+ '<div id="studioLiveChart"></div>',
+ '<span id="studioPreviewMiles"></span><span id="studioPreviewGain"></span>',
+ '<span id="studioDifficulty"></span><span id="studioEstimatedTime"></span><span id="studioSteepestGrade"></span>',
+ '</section>',
+ '<section id="screenRide"></section>',
+ '<div id="standalone-banner" aria-live="polite"></div>'
+].join('');
+const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
+const banner=get('standalone-banner');
+let profile:Profile=generateProfile(15,'rolling',117349);
+let isEndless=false;
+let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
+let cadence=0,speedMps=0,power:number|undefined,heartRate:number|null=null;
+let lastCadenceAt=0,lastSpeedAt=0,lastPowerAt=0;
+let hasWheel=false,hasCrank=false,trainerConnected=false;
+let recorder:{t:number;distance:number;cadence:number;power?:number;hr?:number}[]=[];
+let lastFrameAt=performance.now(),lastRecordAt=0;
+const sensors=new Map<string,Sensor>();
+let trainer:BleDevice|null=null,hrDevice:BleDevice|null=null;
+let controller:FtmsController|null=null;
+let lastResistanceAt=0,lastResistanceGrade=NaN,lastResistanceWatts=NaN,appliedGrade=NaN;
+let lastResistanceFailure='';
+let clickDevice:BleDevice|null=null,clickNotify:any=null,clickWrite:any=null;
+let clickSession=0,clickKeepalive:ReturnType<typeof setInterval>|null=null;
+let clickPressed:ClickState={plus:false,minus:false};
+let clickPackets=0;
+const bluetooth=()=> (navigator as Navigator & {bluetooth?:any}).bluetooth;
+for(const id of ['connect','connectHr','connectClick']){
+ const button=get<HTMLButtonElement>(id),parent=button.parentElement!;
+ const tile=document.createElement('div');tile.className='setup-device-tile';tile.dataset.connectionState='disconnected';
+ const indicator=document.createElement('span');indicator.className='setup-connection-indicator';indicator.textContent='Not connected';
+ parent.insertBefore(tile,button);tile.append(button,indicator);
+}
+function deviceIndicator(id:string,state:'connected'|'disconnected'|'connecting',label:string){
+ const tile=get(id).closest<HTMLElement>('.setup-device-tile');
+ if(tile)tile.dataset.connectionState=state;
+ const node=tile?.querySelector<HTMLElement>('.setup-connection-indicator');
+ if(node)node.textContent=label;
+}
+function status(message:string){banner.textContent=message;}
+function nav(page:'route'|'setup'|'ride'){
+ document.body.dataset.breakawayScreen=page;
+ get('screenRoute').hidden=page!=='route';
+ get('screenRide').hidden=page!=='ride';
+}
+document.body.dataset.rideExperience='pedalkin';
+document.body.dataset.breakawayScreen='route';
+get('stepRoute').onclick=()=>nav('route');
+get('stepSetup').onclick=()=>nav('setup');
+get('stepRide').onclick=()=>nav('ride');
+get('goToRide').onclick=()=>nav('ride');
+get('enjoyRide').onclick=()=>nav('ride');
+get('gear').textContent=String(gear);
+function shift(delta:number){
+ if(get<HTMLSelectElement>('drivetrainMode').value!=='virtual')return;
+ gear=Math.max(1,Math.min(24,gear+delta));get('gear').textContent=String(gear);
+ lastResistanceAt=0; // Shift updates resistance on next live tick.
+}
+get('down').onclick=()=>shift(-1);
+get('up').onclick=()=>shift(1);
+get('drivetrainMode').onchange=()=>{lastResistanceAt=0;status('Shifting style updated. Resistance follows the selected mode during a real ride.');};
+get('trainerMode').onchange=()=>{lastResistanceAt=0;lastResistanceGrade=NaN;lastResistanceWatts=NaN;status('Trainer mode selected. New settings apply during a real ride.');};
+get('applyErgWatts').onclick=()=>{
+ const watts=get<HTMLInputElement>('fixedErgWatts');
+ const requested=Number(watts.value);
+ if(!Number.isFinite(requested)||requested<30||requested>1000){status('Fixed ERG target must be between 30 and 1000 W.');return;}
+ watts.value=String(Math.round(requested));lastResistanceAt=0;
+ status('Fixed ERG target set: '+watts.value+' W.');
+};
+function stopClick(){
+ clickSession++;
+ if(clickKeepalive!==null){clearInterval(clickKeepalive);clickKeepalive=null;}
+ clickWrite=null;clickNotify=null;clickPressed={plus:false,minus:false};clickPackets=0;
+}
+get('connectClick').onclick=async()=>{
+ if(!bluetooth()){status('Web Bluetooth requires desktop Chrome or Edge.');return;}
+ deviceIndicator('connectClick','connecting','Pairing Zwift Click V1…');
+ try{
+  // Bluetooth chooser must be opened from the original user click.
+  const selected:BleDevice=await bluetooth().requestDevice({
+   filters:[{namePrefix:'Zwift Click'},{namePrefix:'Zwift'}],
+   optionalServices:[CLICK_SERVICE]
+  });
+  if(clickDevice?.gatt?.connected&&clickDevice!==selected)clickDevice.gatt.disconnect();
+  stopClick();clickDevice=selected;
+  const session=clickSession;
+  selected.addEventListener('gattserverdisconnected',()=>{
+   if(clickDevice!==selected)return;
+   stopClick();clickDevice=null;
+   get('clickStatus').textContent='Disconnected';
+   deviceIndicator('connectClick','disconnected','Disconnected');
+   status('Zwift Click disconnected. Press a button and reconnect.');
+  });
+  const gatt=await selected.gatt.connect();
+  let service:any;
+  try{service=await gatt.getPrimaryService(CLICK_SERVICE);}
+  catch{throw Error('Only original Zwift Click V1/BC1 is supported by this protocol. Zwift Click V2 and Play require separate integration.');}
+  const notify=await service.getCharacteristic(CLICK_NOTIFY);
+  clickNotify=notify;
+  notify.addEventListener('characteristicvaluechanged',(event:any)=>{
+   if(session!==clickSession||clickDevice!==selected)return;
+   const view=event.target?.value as DataView|null;if(!view)return;
+   clickPackets++;
+   const bytes=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
+   const state=decodeClickState(bytes);
+   if(!state)return;
+   const {up,down}=pressedGearChanges(clickPressed,state);
+   clickPressed=state;
+   if(up)shift(1);if(down)shift(-1);
+   const label='Click V1 ready · '+clickPackets+' packets · Gear '+gear+'/24';
+   get('clickStatus').textContent=label;
+   deviceIndicator('connectClick','connected',label);
+  });
+  await notify.startNotifications();
+  clickWrite=await service.getCharacteristic(CLICK_WRITE);
+  // Clicking to pair enables virtual drivetrain immediately, like Breakaway.
+  get<HTMLSelectElement>('drivetrainMode').value='virtual';
+  get<HTMLSelectElement>('drivetrainMode').dispatchEvent(new Event('change',{bubbles:true}));
+  const sendRideOn=async()=>{
+   if(session!==clickSession||!clickDevice?.gatt?.connected||!clickWrite)return;
+   const payload=new TextEncoder().encode('RideOn');
+   if(clickWrite.properties?.writeWithoutResponse)await clickWrite.writeValueWithoutResponse(payload);
+   else if(clickWrite.properties?.write)await clickWrite.writeValueWithResponse(payload);
+   else throw Error('Click activation characteristic is not writable');
+  };
+  await sendRideOn();
+  clickKeepalive=setInterval(()=>{void sendRideOn().catch(e=>{
+   if(session===clickSession)status('Zwift Click keepalive failed: '+String(e));
+  });},15000);
+  get('clickStatus').textContent='Connected · Zwift Click V1';
+  deviceIndicator('connectClick','connected','Zwift Click V1 ready');
+  status('Zwift Click V1 paired. + and − now shift virtual gears.');
+ }catch(e){
+  stopClick();clickDevice=null;
+  get('clickStatus').textContent='Connection failed';
+  deviceIndicator('connectClick','disconnected','Not connected');
+  status('Zwift Click connection failed: '+String(e));
+ }
+};
+get('rideFinishNow').onclick=()=>finishRide();
+function renderProfile(){
+ const total=profile.totalMeters;
+ get('studioPreviewMiles').textContent=(total/METERS_PER_MILE).toFixed(1)+' mi';
+ get('studioPreviewGain').textContent=Math.round(profile.gainMeters*3.28084)+' ft';
+ get('studioDifficulty').textContent=profile.terrain;
+ get('studioEstimatedTime').textContent=Math.round(total/METERS_PER_MILE/12*60)+' min';
+ get('studioSteepestGrade').textContent=profile.steepestPercent.toFixed(1)+'%';
+ const points=profile.samples,minimum=Math.min(...points),maximum=Math.max(...points),range=Math.max(1,maximum-minimum);
+ const path=points.map((e,i)=>(i?'L':'M')+(i/(points.length-1)*1000).toFixed(1)+' '+(190-(e-minimum)/range*166).toFixed(1)).join(' ');
+ get('studioLiveChart').innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Terrain elevation profile"><path d="'+path+'" fill="none" stroke="#f4d58c" stroke-width="5"/></svg>';
+}
+function setRoute(next:Profile,endless=false){
+ if(riding){status('Pause and finish the current recorded ride before replacing its route.');return;}
+ profile=next;isEndless=endless;distance=0;elapsed=0;caloriesKcal=0;recorder=[];
+ renderProfile();
+ status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
+}
+function selectedSeed(){
+ const seedInput=get<HTMLInputElement>('generatedSeed');
+ const lock=get<HTMLInputElement>('lockGeneratedSeed').checked;
+ const entered=Number(seedInput.value);
+ const seed=(lock&&Number.isInteger(entered)&&entered>0)?entered:Math.floor(Math.random()*1000000000)+1;
+ seedInput.value=String(seed);
+ return seed;
+}
+function generated(endless=false){
+ const miles=Math.max(.1,Math.min(1000,Number(get<HTMLInputElement>('generatedMiles').value)||15));
+ const terrain=get<HTMLSelectElement>('generatedTerrain').value;
+ const gainText=get<HTMLInputElement>('generatedGain').value;
+ const requestedGain=gainText.trim()?Math.max(0,Number(gainText))/3.28084:undefined;
+ setRoute(generateProfile(endless?100:miles,terrain,selectedSeed(),requestedGain),endless);
+}
+get('generateRoute').onclick=()=>generated();
+get('endlessRoute').onclick=()=>generated(true);
+get('surpriseRoute').onclick=()=>{
+ get<HTMLInputElement>('lockGeneratedSeed').checked=false;
+ get<HTMLInputElement>('generatedMiles').value=String(5+Math.round(Math.random()*15));
+ get<HTMLSelectElement>('generatedTerrain').value=['flat','rolling','mountain','punchy'][Math.floor(Math.random()*4)];
+ get<HTMLInputElement>('generatedGain').value='';
+ generated();
+};
+document.querySelectorAll<HTMLButtonElement>('[data-presets]').forEach(b=>b.onclick=()=>{
+ const preset=b.dataset.presets;
+ get<HTMLSelectElement>('generatedTerrain').value=preset==='climb'?'mountain':preset==='recovery'?'flat':'rolling';
+ get<HTMLInputElement>('generatedMiles').value=preset==='climb'?'60':preset==='recovery'?'30':'45';
+ get<HTMLInputElement>('generatedGain').value='';
+ generated();
+});
+get<HTMLInputElement>('gpx').onchange=async event=>{
+ const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;
+ try{setRoute(parseGpxRoute(await file.text()));status('GPX route loaded.');}
+ catch(e){status('Could not read GPX: '+String(e));}
+};
+function liveCadence(now:number){return now-lastCadenceAt<4500?cadence:0;}
+function connected(now:number){
+ const fresh=(ts:number)=>ts>0&&now>=ts&&now-ts<4500;
+ return fresh(lastCadenceAt)||fresh(lastSpeedAt)||fresh(lastPowerAt);
+}
+function updateConnection(){
+ const flags=[...sensors.values()];
+ hasWheel=flags.some(x=>x.hasWheel);hasCrank=flags.some(x=>x.hasCrank);
+ const el=get('speedCadenceStatus');
+ el.textContent=flags.length?('Speed '+(hasWheel?'✓':'—')+' · Cadence '+(hasCrank?'✓':'—')):'Not connected';
+ document.body.dataset.spokemonCscReady=String(hasWheel||hasCrank||trainerConnected);
+}
+async function subscribe(gatt:any,service:number,characteristic:number,fn:(value:DataView)=>void){
+ const serviceRef=await gatt.getPrimaryService(service);
+ const characteristicRef=await serviceRef.getCharacteristic(characteristic);
+ await characteristicRef.startNotifications();
+ characteristicRef.addEventListener('characteristicvaluechanged',(event:any)=>{
+  const value=event.target?.value as DataView|null;if(value)fn(value);
+ });
+}
+get('connectSpeedCadence').onclick=async()=>{
+ if(!bluetooth()){status('Web Bluetooth requires desktop Chrome or Edge over HTTPS.');return;}
+ try{
+  const device:BleDevice=await bluetooth().requestDevice({filters:[{services:[CSC]}]});
+  const gatt=await device.gatt.connect();
+  const sensor:Sensor={device,state:{},hasWheel:false,hasCrank:false};
+  sensors.set(device.id,sensor);
+  device.addEventListener('gattserverdisconnected',()=>{sensors.delete(device.id);updateConnection();status('Cadence sensor disconnected. Real-ride progression paused if no other sensor is active.');});
+  await subscribe(gatt,CSC,CSC_DATA,value=>{
+   try{
+    const result=parseCscMeasurement(value,sensor.state,Math.max(900,Math.min(3000,Number(document.querySelector<HTMLInputElement>('[data-pk-wheel-mm]')?.value)||2105)));
+    sensor.state=result.state;sensor.hasWheel=result.wheelPresent;sensor.hasCrank=result.crankPresent;
+    const now=Date.now();
+    if(result.cadenceRpm!==null){cadence=result.cadenceRpm;lastCadenceAt=now;}
+    if(result.speedMps!==null){speedMps=result.speedMps;lastSpeedAt=now;}
+    updateConnection();
+   }catch(e){console.error('CSC parse failure',e);}
+  });
+  updateConnection();status('Bluetooth CSC sensor paired. Wheel speed drives real distance; cadence-only movement uses estimated speed.');
+ }catch(e){status('Sensor connection failed or was cancelled: '+String(e));}
+};
+function parseIndoorBikeData(value:DataView){
+ if(value.byteLength<2)return;
+ const flags=value.getUint16(0,true);let at=2;
+ const available=(bytes:number)=>at+bytes<=value.byteLength;
+ const u16=()=>{if(!available(2))throw Error('Short FTMS packet');const v=value.getUint16(at,true);at+=2;return v;};
+ const s16=()=>{if(!available(2))throw Error('Short FTMS packet');const v=value.getInt16(at,true);at+=2;return v;};
+ try{
+  if(!(flags&1)){speedMps=u16()/100/3.6;lastSpeedAt=Date.now();}
+  if(flags&2)u16();
+  if(flags&4){cadence=u16()/2;lastCadenceAt=Date.now();}
+  if(flags&8)u16();
+  if(flags&16){if(!available(3))return;at+=3;}
+  if(flags&32)s16();
+  if(flags&64){power=s16();lastPowerAt=Date.now();}
+  if(flags&128)s16();
+  if(flags&256){if(!available(5))return;at+=5;}
+  if(flags&512){if(!available(1))return;heartRate=value.getUint8(at);at++;}
+ }catch(e){console.warn('Incomplete FTMS data',e);}
+}
+/** The on-screen and BLE paths must use the same FTMS control point.
+ * SIM uses route grade; virtual gears use target power computed from the same
+ * drivetrain ratios as Breakaway. No virtual wattage is added to telemetry.
+ */
+async function releaseResistance(){
+ if(!trainerConnected||!controller?.granted)return;
+ const mode=get<HTMLSelectElement>('trainerMode').value;
+ const virtual=get<HTMLSelectElement>('drivetrainMode').value==='virtual';
+ if(virtual||mode!=='sim')await controller.setPower(30);
+ else await controller.setSimulation(0);
+ lastResistanceAt=0;lastResistanceWatts=NaN;lastResistanceGrade=NaN;appliedGrade=NaN;
+}
+let resistanceBusy=false;
+async function updateResistance(grade:number,now:number){
+ const ctl=controller;
+ if(!riding||!trainerConnected||!ctl?.granted||resistanceBusy||!connected(Date.now()))return;
+ const mode=get<HTMLSelectElement>('trainerMode').value;
+ const virtual=get<HTMLSelectElement>('drivetrainMode').value==='virtual';
+ const nextInterval=virtual||mode!=='sim'?750:1000;
+ if(lastResistanceAt&&now-lastResistanceAt<nextInterval)return;
+ let watts=NaN,requestGrade=grade;
+ if(mode==='target'){
+  watts=Number(get<HTMLInputElement>('fixedErgWatts').value);
+  if(!Number.isFinite(watts)||watts<30||watts>1000)return;
+ }else if(virtual){
+  const fresh=liveCadence(Date.now());
+  if(fresh<15)return;
+  const totalPounds=Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220;
+  const massKg=Math.max(40,Math.min(250,totalPounds*.45359237));
+  watts=virtualGearTarget(gear,fresh,{massKg,gradePercent:grade,crr:.004}).watts;
+ }else if(mode==='erg'){
+  // ERG virtual-gear mode only applies if virtual shifting is selected.
+  // Traditional shifting retains real route simulation, never a hidden ERG setpoint.
+  requestGrade=grade;
+ }
+ if(Number.isFinite(watts)){
+  watts=Math.round(Math.max(30,Math.min(1000,watts)));
+  if(watts===lastResistanceWatts&&now-lastResistanceAt<2000)return;
+ }else{
+  appliedGrade=slewGradient(appliedGrade,requestGrade,lastResistanceAt?Math.min(2,(now-lastResistanceAt)/1000):0,2);
+  requestGrade=appliedGrade;
+  if(Number.isFinite(lastResistanceGrade)&&Math.abs(requestGrade-lastResistanceGrade)<.15)return;
+ }
+ resistanceBusy=true;lastResistanceAt=now;
+ try{
+  const ok=Number.isFinite(watts)?await ctl.setPower(watts):await ctl.setSimulation(requestGrade);
+  if(ok){if(Number.isFinite(watts))lastResistanceWatts=watts;else lastResistanceGrade=requestGrade;}
+  else if(ctl.lastError&&lastResistanceFailure!==ctl.lastError){
+   lastResistanceFailure=ctl.lastError;
+   deviceIndicator('connect','connected','Connected · control lost');
+   status('Trainer control stopped: '+ctl.lastError+'. Reconnect trainer to restore resistance.');
+  }
+ }finally{resistanceBusy=false;}
+}
+get('connect').onclick=async()=>{
+ if(!bluetooth()){status('Web Bluetooth is unavailable.');return;}
+ deviceIndicator('connect','connecting','Pairing trainer…');
+ try{
+  const selected:BleDevice=await bluetooth().requestDevice({acceptAllDevices:true,optionalServices:[FTMS]});
+  if(trainer&&trainer!==selected&&trainer.gatt?.connected)trainer.gatt.disconnect();
+  trainer=selected;
+  const gatt=await selected.gatt.connect();
+  selected.addEventListener('gattserverdisconnected',()=>{
+   if(trainer!==selected)return;
+   trainerConnected=false;controller?.disconnect();controller=null;
+   lastPowerAt=0;lastSpeedAt=0;lastCadenceAt=0;
+   if(!hasCrank){riding=false;get('start').textContent='RESUME REAL RIDE';}
+   deviceIndicator('connect','disconnected','Disconnected');updateConnection();
+   status('Trainer disconnected. Pair again to resume FTMS resistance.');
+  });
+  const service=await gatt.getPrimaryService(FTMS);
+  const cp=await service.getCharacteristic(FTMS_CONTROL_POINT);
+  const bike=await service.getCharacteristic(BIKE_DATA);
+  const newController=new FtmsController(cp);
+  controller=newController;
+  await cp.startNotifications();
+  cp.addEventListener('characteristicvaluechanged',(event:any)=>{
+   const data=event.target?.value as DataView|null;
+   if(data&&controller===newController)newController.receive(data);
+  });
+  await bike.startNotifications();
+  bike.addEventListener('characteristicvaluechanged',(event:any)=>{
+   if(trainer===selected&&event.target?.value)parseIndoorBikeData(event.target.value);
+  });
+  trainerConnected=true;lastResistanceAt=0;lastResistanceFailure='';
+  const granted=await newController.requestControl();
+  deviceIndicator('connect','connected',granted?'Connected · FTMS control ready':'Connected · telemetry only');
+  updateConnection();
+  status(granted?'FTMS connected. SIM and ERG resistance enabled for real rides.':
+   'FTMS data connected but control denied: '+(newController.lastError||'trainer did not grant control')+'. Reconnect to retry.');
+ }catch(e){
+  trainerConnected=false;controller?.disconnect();controller=null;
+  deviceIndicator('connect','disconnected','Not connected');
+  status('Trainer connection failed: '+String(e));
+ }
+};
+get('connectHr').onclick=async()=>{
+ if(!bluetooth()){status('Web Bluetooth is unavailable.');return;}
+ try{
+  hrDevice=await bluetooth().requestDevice({filters:[{services:[HR]}]});
+  const gatt=await hrDevice.gatt.connect();
+  hrDevice.addEventListener('gattserverdisconnected',()=>{heartRate=null;get('hrStatus').textContent='Disconnected';deviceIndicator('connectHr','disconnected','Disconnected');});
+  await subscribe(gatt,HR,HR_DATA,v=>{
+   const large=!!(v.getUint8(0)&1);heartRate=large?v.getUint16(1,true):v.getUint8(1);
+   get('hrStatus').textContent=String(heartRate)+' bpm';
+  });
+  get('hrStatus').textContent='Connected';deviceIndicator('connectHr','connected','Heart-rate connected');status('Heart-rate sensor connected.');
+ }catch(e){status('Heart-rate connection failed: '+String(e));}
+};
+get('start').onclick=()=>{
+ if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';void releaseResistance();status('Ride paused.');return;}
+ const now=Date.now();
+ if(!connected(now)){status('No fresh power, speed, or cadence telemetry. Pair a cycling sensor, or use GAME CONTROLS for a test ride.');return;}
+ riding=true;lastResistanceAt=0;get('start').textContent='PAUSE REAL RIDE';
+ get('rideFinishNow').hidden=false;status('Recording real ride from connected sensor.');
+};
+function tcx(){
+ const esc=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const started=new Date(Date.now()-elapsed*1000).toISOString();
+ const points=recorder.map(p=>{
+  const powerField=p.power===undefined?'':'<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>'+Math.round(p.power)+'</Watts></TPX></Extensions>';
+  return '<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time><DistanceMeters>'+p.distance.toFixed(2)+'</DistanceMeters>'+
+   (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+
+   (p.hr?'<HeartRateBpm><Value>'+Math.round(p.hr)+'</Value></HeartRateBpm>':'')+powerField+'</Trackpoint>';
+ }).join('');
+ return '<?xml version="1.0" encoding="utf-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>'+esc(started)+'</Id><Lap StartTime="'+esc(started)+'"><TotalTimeSeconds>'+elapsed.toFixed(0)+'</TotalTimeSeconds><DistanceMeters>'+distance.toFixed(2)+'</DistanceMeters><Track>'+points+'</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
+}
+function download(name:string,content:string,type:string){
+ const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function finishRide(){
+ if(!recorder.length){riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';status('No measured data recorded. Creature progress remains saved.');return;}
+ riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
+ const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
+ try{
+  const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
+  localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
+ }catch(e){console.warn('Ride summary could not save',e);}
+ download('pedalkin-'+new Date().toISOString().replace(/[:.]/g,'-')+'.tcx',tcx(),'application/xml');
+ recorder=[];status('Ride finished. TCX downloaded, summary stored, creature collection retained.');
+}
+async function openOverlay(){
+ const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
+ if(!api?.requestWindow){status('Always-on-top overlay requires supported desktop Chrome.');return;}
+ try{
+  const pane=await api.requestWindow({width:900,height:170});
+  pane.document.body.style.cssText='background:#0f292f;color:#fff0d4;font:700 20px monospace;margin:0;padding:12px';
+  const label=pane.document.createElement('div');pane.document.body.append(label);
+  const timer=window.setInterval(()=>{
+   if(pane.closed){clearInterval(timer);return;}
+   label.textContent='PEDALKIN · '+(distance/METERS_PER_MILE).toFixed(2)+' mi · '+Math.round(liveCadence(Date.now()))+' RPM · '+(power===undefined?'—':Math.round(power)+' W')+' · '+Math.round(gear)+'/24';
+  },500);
+ }catch(e){status('Overlay could not open: '+String(e));}
+}
+get('nativeProfile').onclick=()=>void openOverlay();
+mountPedalkinHandheldRoute();
+mountPedalkinHandheldDevices();
+mountPedalkinRide();
+// Save portability controls live inside the existing Game Controls menu;
+// nothing is painted on top of the user's Illustrator artboard.
+const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');
+if(controls){
+ const readSave=():SaveValues=>{
+  const data={} as SaveValues;
+  for(const key of SAVE_KEYS)data[key]=localStorage.getItem(key);
+  return data;
+ };
+ const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT PEDALKIN SAVE';
+ exportButton.onclick=()=>{
+  try{
+   download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
+    exportPortableSave(readSave()),'application/json');
+   status('Portable creature collection, XP, buddy and input mode exported. Keep the JSON file safe.');
+  }catch(e){status('Save export failed: '+String(e));}
+ };
+ const importInput=document.createElement('input');importInput.type='file';
+ importInput.accept='.json,application/json';importInput.hidden=true;
+ importInput.setAttribute('aria-label','Import Pedalkin save file');
+ const importButton=document.createElement('button');importButton.type='button';importButton.textContent='IMPORT PEDALKIN SAVE';
+ importButton.onclick=()=>importInput.click();
+ importInput.onchange=async()=>{
+  const file=importInput.files?.[0];importInput.value='';
+  if(!file)return;
+  try{
+   if(file.size>1024*1024)throw Error('Save exceeds 1 MB');
+   const data=parsePortableSave(await file.text());
+   if(!window.confirm('Import this collection? This replaces the local creature collection and buddy. A recovery backup will be saved in this browser.'))return;
+   const previous=readSave();
+   const backup=exportPortableSave(previous);
+   localStorage.setItem('pedalkin-preimport-backup-v1',backup);
+   try{
+    for(const key of SAVE_KEYS){
+     const value=data[key];
+     if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+    }
+   }catch(error){
+    for(const key of SAVE_KEYS){
+     try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]!);}catch{}
+    }
+    throw error;
+   }
+   status('Save imported. Reloading to populate your creature collection.');
+   location.reload();
+  }catch(e){status('Save import failed. Previous collection kept: '+String(e));}
+ };
+ const note=document.createElement('small');
+ note.textContent='Moving from Breakaway? Export your creature collection on the old site, then import it here. Existing creature XP and buddy are preserved.';
+ controls.append(exportButton,importButton,importInput,note);
+}
+renderProfile();nav('route');
+status('Pedalkin standalone playtest · Original Illustrator artwork preserved · Test Ride available without hardware.');
+function publishFrame(now:number){
+ const wall=Date.now();const dt=Math.max(0,Math.min(1,(now-lastFrameAt)/1000));lastFrameAt=now;
+ const live=connected(wall);
+ const liveSpeed=lastSpeedAt>0&&wall-lastSpeedAt<4500;
+ const livePower=lastPowerAt>0&&wall-lastPowerAt<4500;
+ const progress=advanceCadenceSensorRide({
+  nowMs:wall,lastSpeedAtMs:lastSpeedAt,lastCadenceAtMs:lastCadenceAt,
+  speedSensorConnected:hasWheel||trainerConnected, speedMps, cadenceRpm:cadence,
+  distanceMeters:distance,stepSeconds:riding?dt:0,routeLimitMeters:isEndless?Infinity:profile.totalMeters
+ });
+ // Power-only trainers with speed data also progress. Stale speed never extrapolates forever.
+ if(riding&&live){
+  distance=progress.distanceMeters;
+  elapsed+=dt;
+  const freshCadence=lastCadenceAt>0&&wall-lastCadenceAt<4500;
+  const totalPounds=Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220;
+  caloriesKcal+=estimatedCaloriesDelta({
+   seconds:dt,moving:livePower?Math.max(0,power||0)>0:progress.speedMps>=.75||freshCadence&&cadence>=20,
+   powerWatts:livePower?power:undefined,
+   cadenceRpm:freshCadence?cadence:undefined,
+   speedMph:liveSpeed?progress.speedMps*2.236936:undefined,
+   riderMassKg:Math.max(35,(totalPounds-20)*.45359237)
+  });
+  if(wall-lastRecordAt>=1000){
+   recorder.push({t:wall,distance,cadence:liveCadence(wall),power:livePower?power:undefined,hr:heartRate||undefined});
+   lastRecordAt=wall;
+  }
+ }
+ if(isEndless&&distance>profile.totalMeters-16000){
+  const extra=generateProfile(100,profile.terrain,profile.seed+Math.floor(profile.totalMeters/1000));
+  const offset=profile.samples[profile.samples.length-1]-extra.samples[0];
+  profile={...profile,samples:profile.samples.concat(extra.samples.slice(1).map(x=>x+offset)),totalMeters:profile.totalMeters+extra.totalMeters};
+  renderProfile();
+ }
+ const idx=Math.min(profile.samples.length-2,Math.max(0,Math.floor(distance/profile.totalMeters*(profile.samples.length-1))));
+ const grade=(profile.samples[idx+1]-profile.samples[idx])/(profile.totalMeters/(profile.samples.length-1))*100;
+ if(riding)void updateResistance(grade,now);
+ get('distance').textContent=(distance/METERS_PER_MILE).toFixed(2);
+ get('power').textContent=livePower?String(Math.round(power||0)):'—';
+ const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,
+  elapsedSeconds:elapsed,gradePercent:grade,caloriesKcal,
+  powerWatts:livePower?power:undefined,powerAvailable:livePower,
+  cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,
+  cadenceAvailable:lastCadenceAt>0&&wall-lastCadenceAt<4500,
+  speedAvailable:liveSpeed&&(hasWheel||trainerConnected),
+  heartRateBpm:heartRate,speedMph:progress.speedMps*2.236936,
+  gear:get<HTMLSelectElement>('drivetrainMode').value==='virtual'?gear:null,ftpWatts:Number(get<HTMLInputElement>('ftp').value)||250,
+  running:riding&&live,connected:live};
+ window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:frame}));
+}
+window.setInterval(()=>publishFrame(performance.now()),250);
