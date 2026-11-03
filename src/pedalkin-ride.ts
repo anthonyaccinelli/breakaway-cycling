@@ -495,7 +495,7 @@ export function mountPedalkinRide():void {
        for(const rule of Array.from(sheet.cssRules)){
         if(rule.type!==CSSRule.FONT_FACE_RULE)continue;
         const face=rule as CSSFontFaceRule;
-        if(!face.style.fontFamily.includes('Spokemon Minecraft'))continue;
+        if(!face.style.fontFamily.includes('Pedalkin Minecraft'))continue;
         source=face.style.getPropertyValue('src');
         if(source)break;
        }
