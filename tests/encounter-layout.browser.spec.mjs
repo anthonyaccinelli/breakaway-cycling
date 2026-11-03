@@ -21,8 +21,9 @@ test('encounter preview renders original artwork with bounded live effort bar an
  });
  expect(state.artboard).toBe('/pedalkin/encounter.svg');
  expect(state.texts.some(t=>t.includes('GRADE'))).toBe(true);
- expect(state.rectangles.some(r=>r.y===749&&r.x===433)).toBe(true);
+ expect(state.rectangles.some(r=>r.y===749&&r.x===441&&r.width===972)).toBe(true);
  expect(state.rectangles.some(r=>r.y===837&&r.x===1276)).toBe(true);
+ expect(await page.evaluate(()=>!!document.querySelector('object.pk-exact-artboard')?.contentDocument?.querySelector('rect.st17[x="380"][y="110.7"]'))).toBe(false);
  expect(pageErrors).toEqual([]);
  await page.screenshot({path:'test-results/encounter-effort-elevation.png',fullPage:true});
 });
@@ -32,7 +33,7 @@ test('effort bar color changes for low target and high target in simulated encou
  const color=()=>page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   const hud=svg?.querySelector('#pk-game-progression');
-  const bars=Array.from(hud?.querySelectorAll('rect')||[]).filter(r=>Number(r.getAttribute('y'))===760);
+  const bars=Array.from(hud?.querySelectorAll('rect')||[]).filter(r=>Number(r.getAttribute('y'))===763);
   return bars.at(-1)?.getAttribute('fill')||'';
  });
  // Simulated test explicitly does not write a real ride or creature rewards.
