@@ -25,14 +25,14 @@ export function slewGradient(current:number,next:number,dtSeconds:number,maxPerc
   return current+Math.max(-limit,Math.min(limit,next-current));
 }
 export class FtmsController{
-  private pending:((data:DataView)=>void)|null=null;
+  private pending:{opcode:number;resolve:(data:DataView)=>void}|null=null;
   private chain:Promise<unknown>=Promise.resolve();
   private active=true;
   granted=false;
   lastError='';
   constructor(private writer:ControlWriter,private timeoutMs=3000){}
   receive(data:DataView){
-    if(this.active&&data.byteLength>=3&&data.getUint8(0)===0x80)this.pending?.(data);
+    if(this.active&&data.byteLength>=3&&data.getUint8(0)===0x80&&this.pending?.opcode===data.getUint8(1))this.pending.resolve(data);
   }
   disconnect(){
     this.active=false;this.granted=false;this.pending=null;
@@ -43,7 +43,7 @@ export class FtmsController{
       let timer:ReturnType<typeof setTimeout>|undefined;
       try{
         const result=new Promise<DataView>((resolve,reject)=>{
-          this.pending=resolve;
+          this.pending={opcode:bytes[0],resolve};
           timer=setTimeout(()=>reject(Error('FTMS acknowledgement timeout')),this.timeoutMs);
         });
         if(this.writer.writeValueWithResponse)await this.writer.writeValueWithResponse(bytes);
