@@ -3,6 +3,7 @@ import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
+import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
@@ -380,8 +381,16 @@ export function mountSpokemonPlayable(options:{
    const requirement=outcome==='captured'?'Your new friend is ready to ride!':
     outcome==='escaped'?'Keep riding to discover another.':
     cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
-   set('translate(56 926.7)',announcement,1205);
-   set('translate(56 1004.1)',requirement,1205);
+   // Move capture details above the creature and display live elevation in
+   // the lower dialogue area. Route progress and trainer commands are unchanged.
+   set('translate(56 926.7)','',1205);
+   set('translate(56 1004.1)','',1205);
+   paintEncounterTerrainAndPrompt(svg,hud,f,{
+    name:species.name,temperament:species.personality,cue,
+    targetMin:challenge.targetMin,targetMax:challenge.targetMax,
+    unit:metric==='cadence'?'RPM':metric==='speed'?'MPH':'W',
+    trust,patience,outcome
+   });
   }else{
    set('translate(56 946)',message,1212);
    set('translate(56 1001.0032)',ready()?'REAL RIDE · '+labelSource():simulator?'TEST RIDE · '+inputMode().toUpperCase():'CONNECT SENSORS OR START TEST RIDE',1212);
