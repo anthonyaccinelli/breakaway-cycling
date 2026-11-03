@@ -47,7 +47,7 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
    if(!overlay.isConnected)return;
    const doc=new DOMParser().parseFromString(source,'image/svg+xml');
    if(doc.querySelector('parsererror'))throw new Error('Invalid artboard');
-   const svg=document.importNode(doc.documentElement,true) as SVGSVGElement;
+   const svg=document.importNode(doc.documentElement,true) as unknown as SVGSVGElement;
    svg.classList.add('pk-pedaldex-artboard');
    svg.setAttribute('role','img');
    svg.setAttribute('aria-label','Pine Forest Pedaldex with forty creature spaces');
