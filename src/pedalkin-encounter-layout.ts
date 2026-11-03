@@ -13,6 +13,13 @@ export function paintEncounterTerrainAndPrompt(
   currentEffort:number;moving:boolean;
  }
 ):void{
+ // Illustrator has two scene frames at the same 1160×700 position:
+ // st1 is dark teal, st17 is the cream overdraw. Keep the dark outline
+ // and remove only the redundant cream frame from the live encounter SVG.
+ svg.querySelectorAll<SVGRectElement>('rect.st17').forEach(node=>{
+  if(node.getAttribute('x')==='380'&&node.getAttribute('y')==='110.7'
+    &&node.getAttribute('width')==='1160'&&node.getAttribute('height')==='700')node.remove();
+ });
  const NS='http://www.w3.org/2000/svg';
  const add=(tag:string,attributes:Record<string,string>,label?:string)=>{
   const node=svg.ownerDocument.createElementNS(NS,tag);
