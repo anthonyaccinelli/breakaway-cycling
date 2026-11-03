@@ -4,7 +4,7 @@ async function wordmarkDelta(page,insideObject=false){
  return page.evaluate(async inside=>{
   const root=inside
    ?document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement
-   :document.querySelector('svg.pk-v2-art,svg.pk-dev-art');
+   :[...document.querySelectorAll('svg.pk-v2-art,svg.pk-dev-art')].find(svg=>svg.getBoundingClientRect().width>0);
   if(!root)return null;
   const title=[...root.querySelectorAll('text')].find(t=>t.textContent?.trim()==='PEDALKIN');
   if(!title)return null;
