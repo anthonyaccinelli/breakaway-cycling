@@ -2,6 +2,7 @@ import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon} from './pedalkin-creature
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
+import {estimatedCaloriesDelta} from './estimated-calories';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
@@ -303,6 +304,8 @@ export function mountSpokemonPlayable(options:{
     t.style.fontSize=(baseSize*ratio).toFixed(2)+'px';
    }
   };
+  const virtualShifting=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';
+  set('translate(52 738.5)',virtualShifting?'VIRTUAL GEAR':'CALORIES (EST.)',295);
   const numbers=[
    ['translate(48 161.5)',f.powerWatts==null?'— W':Math.round(f.powerWatts)+' W'],
    ['translate(177 161.5)',''], // Don't show the stale example W/kg.
@@ -310,7 +313,7 @@ export function mountSpokemonPlayable(options:{
    ['translate(48 407.1)',f.cadenceRpm==null?'— RPM':Math.round(f.cadenceRpm)+' RPM'],
    ['translate(48 529.9)',(f.speedMph||0).toFixed(1)+' MPH'],
    ['translate(48 652.8)',f.gradePercent.toFixed(1)+' %'],
-   ['translate(48 778.5)',f.gear==null?'—':String(Math.max(1,Math.min(24,Math.round(f.gear)))).padStart(2,'0')+' / 24'],
+   ['translate(48 778.5)',virtualShifting?String(Math.max(1,Math.min(24,Math.round(f.gear||Number(document.getElementById('gear')?.textContent)||6)))).padStart(2,'0')+' / 24':Math.max(0,Math.round(f.caloriesKcal||0))+' KCAL'],
    ['translate(1590.5 183.8)',scene==='encounter'?Math.floor(trust)+'%':''],
    ['translate(1586.3 368)',scene==='encounter'?Math.ceil(patience)+' s':'']
   ] as const;
@@ -495,7 +498,15 @@ export function mountSpokemonPlayable(options:{
    // 5x traversal speed is exclusively a trainer-free game test. The native
    // Breakaway activity recorder never receives synthetic data.
    simElapsed+=dt*5;simDistance+=(inputMode()==='speed'?simSpeed/2.236936:inputMode()==='cadence'?simCadence*.0105:simPower*.042)*dt*5;
-   if(inputMode()==='power')simKcal+=simPower*dt*5/4184;
+   const mode=inputMode();
+   const lbs=Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220;
+   simKcal+=estimatedCaloriesDelta({
+    seconds:dt*5,moving:mode==='power'?simPower>0:mode==='cadence'?simCadence>=20:simSpeed>=2,
+    powerWatts:mode==='power'?simPower:undefined,
+    cadenceRpm:mode==='cadence'?simCadence:undefined,
+    speedMph:mode==='speed'?simSpeed:undefined,
+    riderMassKg:Math.max(35,(lbs-20)*.45359237)
+   });
   }
   // The smart trainer keeps running normally, but Trust/Patience and new
   // encounters pause while the wipe conceals and reveals the scene.
