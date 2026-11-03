@@ -37,6 +37,9 @@ export function paintEncounterTerrainAndPrompt(
  // Preserve the centre stage for full-size creature art (460x370 Illustrator slot).
  // Illustrator's existing cream effort-track bounds on the 1920 x 1080
  // Encounter artboard. Draw only INSIDE the track; never a second cream box.
+ // Single cream track, aligned within the character scene. The colour
+ // fill and vertical markers are inset, never spilling outside the track.
+ rect(441,749,972,49,'#fcf0d6','#102f36',3,10);
  const x=464,y=760,w=946,h=31;
  const tmin=Number.isFinite(info.targetMin)?info.targetMin:0;
  const tmax=Number.isFinite(info.targetMax)?Math.max(tmin+1,info.targetMax):tmin+1;
