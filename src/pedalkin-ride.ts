@@ -169,7 +169,18 @@ export function mountPedalkinRide():void {
   if(cadence)updateText('92 RPM',cadence.toUpperCase().includes('RPM')?cadence:cadence+' RPM');
   if(speed)updateText('14.7 MPH',speed.toUpperCase().includes('MPH')?speed:speed+' MPH');
   if(grade)updateText('2.0 %',grade.includes('%')?grade:grade+' %');
-  if(gear){const virtual=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';const current=Number(gear);updateText('06 / 24',virtual&&current>=1&&current<=24?String(Math.round(current)).padStart(2,'0')+' / 24':'—');}
+  const virtual=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';
+  const replacePanel=(transform:string,value:string)=>{
+   const node=slot.querySelector<SVGTextElement>('text[transform="'+transform+'"]');
+   const tspan=node?.querySelector('tspan');
+   if(tspan)tspan.textContent=value;else if(node)node.textContent=value;
+  };
+  replacePanel('translate(52 738.5)',virtual?'VIRTUAL GEAR':'CALORIES (EST.)');
+  const current=Number(gear);
+  const kcal=Math.max(0,Math.round(liveFrame?.caloriesKcal||0));
+  replacePanel('translate(48 778.5)',virtual&&current>=1&&current<=24
+   ?String(Math.round(current)).padStart(2,'0')+' / 24'
+   :virtual?'—':kcal+' KCAL');
   if(elapsed)updateText('1:23:47',elapsed);
  }
 
