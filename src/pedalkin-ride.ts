@@ -514,7 +514,7 @@ export function mountPedalkinRide():void {
    });
    slot.replaceChildren(untouched);
    if(stageName==='encounter'){
-    // Show one existing, original Pine Forest Spokemon without changing a
+    // Show one existing, original Pine Forest Pedalkin without changing a
     // single pixel in the user's encounter.svg file. Render the temporary
     // Mossprout artwork as a separate transparent 460x370 layer positioned
     // at the exact creature slot (x=730, y=355) from the Illustrator canvas.
@@ -665,7 +665,7 @@ export function mountPedalkinRide():void {
     const captured=playable.getCollection();
     const selected=playable.getBuddy();
     popupOpen('YOUR BUDDY',captured.length?
-     'ACTIVE: '+(selected?.name||'None')+'\nChoose a caught Spokemon below to make it your companion.':
+     'ACTIVE: '+(selected?.name||'None')+'\nChoose a caught Pedalkin below to make it your companion.':
      'Catch your first Pedalkin to fill the Creature window.');
     const container=popup.querySelector<HTMLElement>('.pk-popup-body')!;
     const choices=document.createElement('div');choices.className='pk-buddy-choices';
@@ -696,16 +696,16 @@ export function mountPedalkinRide():void {
  function finishThroughNative(){
   const finish=document.getElementById('rideFinishNow') as HTMLButtonElement|null;
   // Only real recorded rides have an available native Finish button.
-  // The old handler hid the Spokemon viewport even if no ride existed,
+  // The old handler hid the Pedalkin viewport even if no ride existed,
   // exposing the legacy Survival-themed #screenRide underneath.
   if(finish&&!finish.hidden&&!finish.disabled){
-   // Keep Spokemon visible; the native dialog and summary are now stacked
+   // Keep Pedalkin visible; the native dialog and summary are now stacked
    // above the artboard, and Keep Riding simply closes the native dialog.
    finish.click();
    return;
   }
   // No native activity exists: creature catches already persist locally.
-  // End a trainer-free test and return to Spokemon's OWN 01 Route screen.
+  // End a trainer-free test and return to Pedalkin's own 01 Route screen.
   playable?.stopTestRide();
   stageName='explore';
   popup.hidden=true;
@@ -732,7 +732,7 @@ export function mountPedalkinRide():void {
   isTransitioning:()=>classicWipe?.isRunning()===true,
   canPaintDuringTransition:()=>classicWipe?.hasSwapped()===true,
   onFinishRide:finishThroughNative,
-  onCollection:(items)=>popupOpen('YOUR COLLECTION',items.length?items.map(c=>c.name+' ×'+c.count).join('\n')+'\n\n'+items.length+' of '+PINE_FOREST_SPOKEMON.length+' species discovered.':'No Spokemon collected yet. Keep riding to find a friend.')
+  onCollection:(items)=>popupOpen('YOUR COLLECTION',items.length?items.map(c=>c.name+' ×'+c.count).join('\n')+'\n\n'+items.length+' of '+PINE_FOREST_SPOKEMON.length+' species discovered.':'No Pedalkin collected yet. Keep riding to find a friend.')
  });
  function sync(){
   const on=active();host.hidden=!on;
