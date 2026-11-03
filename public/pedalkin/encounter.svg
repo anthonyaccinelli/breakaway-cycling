@@ -266,12 +266,12 @@
   <rect class="st0" x="24" y="712" width="325.3" height="99.3" rx="10" ry="10"/>
   <g class="st10">
     <g class="st10">
-      <text class="st9" transform="translate(52 738.5)"><tspan x="0" y="0">VIRTUAL GEAR</tspan></text>
+      <text class="st9" transform="translate(52 738.5)"><tspan x="0" y="0">CALORIES (EST.)</tspan></text>
     </g>
   </g>
   <g class="st10">
     <g class="st10">
-      <text class="st14" transform="translate(48 778.5)"><tspan x="0" y="0">06 / 24</tspan></text>
+      <text class="st14" transform="translate(48 778.5)"><tspan x="0" y="0">0 KCAL</tspan></text>
     </g>
   </g>
   <path class="st24" d="M54,785h244c3.9,0,7,3.1,7,7h0c0,3.9-3.1,7-7,7H54c-3.9,0-7-3.1-7-7h0c0-3.9,3.1-7,7-7Z"/>
