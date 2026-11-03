@@ -11,7 +11,7 @@ export function parsePortableSave(contents:string):SaveValues{
  if(contents.length>1024*1024)throw Error('Save exceeds 1 MB');
  const doc=JSON.parse(contents) as Record<string,unknown>;
  if(!doc||typeof doc!=='object'||doc.format!==PORTABLE_FORMAT||doc.version!==1||!doc.data||typeof doc.data!=='object'||Array.isArray(doc.data))
-  throw Error('Not a compatible Spokemon/Pedalkin v1 save');
+  throw Error('Not a compatible Pedalkin save (legacy Breakaway exports are supported)');
  const values=doc.data as Record<string,unknown>;
  const out={} as SaveValues;
  for(const key of SAVE_KEYS){
