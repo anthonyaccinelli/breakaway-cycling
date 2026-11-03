@@ -509,7 +509,7 @@ if(controls){
   }catch(e){status('Save import failed. Previous collection kept: '+String(e));}
  };
  const note=document.createElement('small');
- note.textContent='Moving from Breakaway? Export your Spokemon save on the old site, then import it here. Existing creature XP and buddy are preserved.';
+ note.textContent='Moving from Breakaway? Export your creature collection on the old site, then import it here. Existing creature XP and buddy are preserved.';
  controls.append(exportButton,importButton,importInput,note);
 }
 renderProfile();nav('route');
