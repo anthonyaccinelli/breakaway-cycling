@@ -50,7 +50,7 @@ export function createSpokemonClassicWipe(options:{
  function transition(swap:()=>Promise<void>|void){
   if(running)return false;
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   Promise.resolve().then(swap).catch(e=>console.error('Spokemon scene swap failed',e)).finally(options.onDone);
+   Promise.resolve().then(swap).catch(e=>console.error('Pedalkin scene swap failed',e)).finally(options.onDone);
    return true;
   }
   running=true;swapped=false;opening=false;swapStarted=false;
@@ -72,7 +72,7 @@ export function createSpokemonClassicWipe(options:{
     swapped=true;
     // Never uncover the raw 48% sample value in the uploaded SVG.
     // Wait until its object onload handler applies the live readouts.
-    Promise.resolve().then(swap).catch(e=>console.error('Spokemon scene swap failed',e)).finally(()=>{
+    Promise.resolve().then(swap).catch(e=>console.error('Pedalkin scene swap failed',e)).finally(()=>{
      if(!running)return;
      opening=true;
      start=performance.now();
