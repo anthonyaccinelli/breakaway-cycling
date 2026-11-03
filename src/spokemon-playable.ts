@@ -3,6 +3,7 @@ import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
+import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
@@ -517,10 +518,9 @@ export function mountSpokemonPlayable(options:{
   // encounters pause while the wipe conceals and reveals the scene.
   if(options.isTransitioning?.())return;
   const f=frame(),mode=inputMode();
-  const moving=Boolean(f.running&&(mode==='cadence'
-   ?(f.cadenceRpm||0)>=20
-   :mode==='speed'?(f.speedMph||0)>=2
-   :(mode==='power'&&(f.powerWatts||0)>50&&(f.cadenceRpm===undefined||f.cadenceRpm>35))));
+  const activity={mode,running:!!f.running,cadenceRpm:f.cadenceRpm,
+   powerWatts:f.powerWatts,speedMph:f.speedMph};
+  const moving=isQualifyingActivity(activity);
   if(mode!==encounterInputMode){
    encounterInputMode=mode;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   }
@@ -542,7 +542,7 @@ export function mountSpokemonPlayable(options:{
    // Simulated/test rides must not mutate real collection XP.
    if(ready()&&moving&&buddy()){
     const current=buddy()!;
-    const delta=dt;
+    const delta=qualifyingActivitySeconds(dt,ready(),activity);
     const previous=levelAt(current.xp||0);
     current.xp=(current.xp||0)+Math.max(0,delta);
     if(levelAt(current.xp)>previous)levelFlashUntil=performance.now()+3500;
