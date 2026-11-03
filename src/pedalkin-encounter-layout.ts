@@ -1,78 +1,78 @@
 import type {SpokemonRideTelemetry} from './spokemon-playable';
 
-/** Encounter-only HUD artwork. Draw in the original SVG coordinate system.
- * The real route profile and trainer gradient remain unchanged.
+/** Approved concept preview: creature remains central, trust-zone feedback
+ * across the bottom of the scene, route profile in the lower-right menu box.
+ * Uses the existing Illustrator SVG coordinate space, colours and font.
+ * Does not alter the ride profile or trainer resistance control.
  */
 export function paintEncounterTerrainAndPrompt(
- svg:SVGSVGElement,hud:SVGGElement|SVGElement,
- frame:SpokemonRideTelemetry,
- info:{name:string;temperament:string;cue:string;targetMin:number;targetMax:number;unit:string;trust:number;patience:number;outcome:'captured'|'escaped'|null}
+ svg:SVGSVGElement, hud:SVGElement, frame:SpokemonRideTelemetry,
+ info:{
+  name:string;temperament:string;cue:string;targetMin:number;targetMax:number;
+  unit:string;trust:number;patience:number;outcome:'captured'|'escaped'|null;
+  currentEffort:number;moving:boolean;
+ }
 ):void{
  const NS='http://www.w3.org/2000/svg';
- const el=(tag:string,attributes:Record<string,string>,label?:string)=>{
+ const add=(tag:string,attributes:Record<string,string>,label?:string)=>{
   const node=svg.ownerDocument.createElementNS(NS,tag);
   for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
   if(label!==undefined)node.textContent=label;
-  hud.appendChild(node);
-  return node;
+  hud.appendChild(node);return node;
  };
- const rect=(x:number,y:number,w:number,h:number,fill:string,stroke='#102f36',sw=5)=>
-  el('rect',{x:String(x),y:String(y),width:String(w),height:String(h),rx:'8',fill,stroke,'stroke-width':String(sw)});
- const text=(x:number,y:number,value:string,size=23,color='#102f36',anchor='start')=>
-  el('text',{x:String(x),y:String(y),fill:color,'font-size':String(size),'font-family':'Minecraft, monospace','font-weight':'700','text-anchor':anchor},value);
+ const rect=(x:number,y:number,w:number,h:number,fill:string,stroke='none',sw=0,rx=0)=>
+  add('rect',{x:String(x),y:String(y),width:String(w),height:String(h),fill,stroke,'stroke-width':String(sw),rx:String(rx)});
+ const txt=(x:number,y:number,s:string,size=24,color='#102f36',anchor='start')=>
+  add('text',{x:String(x),y:String(y),fill:color,'font-size':String(size),'font-family':'Minecraft, Spokemon Minecraft, monospace','font-weight':'700','text-anchor':anchor},s);
  const line=(x1:number,y1:number,x2:number,y2:number,color:string,width=3)=>
-  el('line',{x1:String(x1),y1:String(y1),x2:String(x2),y2:String(y2),stroke:color,'stroke-width':String(width)});
- // Two independently readable components: requirement above the creature;
- // map in the lower-left panel, never over the actual creature illustration.
- rect(420,104,1090,208,'#fcf0d6');
- text(454,153,'WILD '+info.name.toUpperCase(),30);
- rect(1190,116,284,57,'#9eca96','#214f55',3);
- text(1332,155,info.temperament.toUpperCase(),24,'#102f36','middle');
- if(info.outcome){
-  text(454,223,info.outcome==='captured'?'CAPTURED! NEW FRIEND JOINED':'THE PEDALKIN WANDERED AWAY',28);
-  text(454,271,'Keep pedaling to continue your journey',21);
- }else{
-  text(454,218,info.cue.toUpperCase()+' '+info.targetMin+' - '+info.targetMax+' '+info.unit,29);
-  text(454,271,'Stay in range to build Trust  ·  Patience '+Math.ceil(info.patience)+'s',21);
- }
- // The Illustrator dialogue panel is retained geometrically; only its live
- // contents are replaced by the profile. Use opaque cream backing to prevent
- // legacy prompt text bleeding through the new chart.
- rect(39,841,1218,210,'#fcf0d6');
- text(66,876,'YOUR ROUTE  /  UPCOMING TERRAIN',23);
- const left=69,right=1209,top=902,bottom=1006,width=right-left,height=bottom-top;
- rect(left,top,width,height,'#17363d','#214f55',2);
+  add('line',{x1:String(x1),y1:String(y1),x2:String(x2),y2:String(y2),stroke:color,'stroke-width':String(width)});
+ // LIVE EFFORT BAR: the two black markers bound the acceptable effort zone.
+ // Preserve the centre stage for full-size creature art (460x370 Illustrator slot).
+ const x=441,y=757,w=972,h=40;
+ rect(x-8,y-8,w+16,h+16,'#fcf0d6','#102f36',4,11);
+ const tmin=Number.isFinite(info.targetMin)?info.targetMin:0;
+ const tmax=Number.isFinite(info.targetMax)?Math.max(tmin+1,info.targetMax):tmin+1;
+ const span=tmax-tmin;
+ const from=(v:number)=>Math.max(0,Math.min(1,.36+(v-tmin)/span*.32));
+ const left=.36,right=.68;
+ // A bar that moves left/right while holding a consistent target window.
+ const fraction=from(info.currentEffort);
+ const isLow=info.currentEffort<tmin,isHigh=info.currentEffort>tmax;
+ const active=info.outcome===null&&info.moving;
+ const fill=active?(isLow?'#f6d58c':isHigh?'#f45853':'#6aad38'):'#a0b3ae';
+ const width=Math.max(0,w*fraction);
+ if(width>0)rect(x+3,y+3,Math.min(w-6,width),h-6,fill,'none',0,3);
+ line(x+w*left,y-3,x+w*left,y+h+3,'#102f36',3);
+ line(x+w*right,y-3,x+w*right,y+h+3,'#102f36',3);
+ // The underlying dialogue box is retained: this is the game instruction area.
+ // Bottom-right original MENU region becomes the upcoming terrain graph.
+ const chartX=1284,chartY=845,chartW=582,chartH=189;
+ rect(chartX-8,chartY-8,chartW+16,chartH+16,'#15363d','#102f36',5,10);
+ const plotX=chartX+5,plotY=chartY+7,plotW=chartW-10,plotH=chartH-16;
  const heights=frame.samples.filter(Number.isFinite);
- if(heights.length<2||!(frame.totalMeters>0)){
-  text(639,964,'ROUTE ELEVATION UNAVAILABLE',23,'#fff0d4','middle');
-  return;
+ if(heights.length<2||!Number.isFinite(frame.totalMeters)||frame.totalMeters<=0){
+  txt(chartX+chartW/2,chartY+105,'ELEVATION UNAVAILABLE',18,'#fcf0d6','middle');return;
  }
  const pos=Math.max(0,Math.min(1,frame.distanceMeters/frame.totalMeters));
- // A rolling window shows some distance behind and more terrain ahead.
- const windowSize=Math.min(1,Math.max(.035,3000/frame.totalMeters));
- const start=Math.max(0,Math.min(1-windowSize,pos-windowSize*.23));
- const end=Math.min(1,start+windowSize);
- const at=(p:number)=>{
-  const t=Math.max(0,Math.min(heights.length-1,p*(heights.length-1)));
-  const i=Math.min(heights.length-2,Math.floor(t));
-  return heights[i]+(heights[i+1]-heights[i])*(t-i);
+ const rangeMeters=Math.min(frame.totalMeters,4500);
+ const spanFraction=Math.max(.02,rangeMeters/frame.totalMeters);
+ const start=Math.max(0,Math.min(1-spanFraction,pos-spanFraction*.25));
+ const end=Math.min(1,start+spanFraction);
+ const sample=(p:number)=>{
+  const v=Math.max(0,Math.min(heights.length-1,p*(heights.length-1)));
+  const i=Math.min(heights.length-2,Math.floor(v));
+  return heights[i]+(heights[i+1]-heights[i])*(v-i);
  };
- const values=Array.from({length:97},(_,i)=>at(start+(end-start)*i/96));
- const low=Math.min(...values),high=Math.max(...values),range=Math.max(10,high-low);
- const py=(n:number)=>bottom-11-(n-low)/range*(height-26);
- for(let i=1;i<4;i++)line(left,top+i*height/4,right,top+i*height/4,'#406167',1);
- const points=values.map((v,i)=>[left+width*i/96,py(v)]);
- let outline='M '+points.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join(' L ');
- const fill=outline+' L '+right+' '+bottom+' L '+left+' '+bottom+' Z';
- el('path',{d:fill,fill:'#6aad38','fill-opacity':'.84',stroke:'none'});
- el('path',{d:outline,fill:'none',stroke:'#f6d58c','stroke-width':'5','stroke-linejoin':'round'});
- const markerX=left+width*(pos-start)/(end-start);
- const markerY=py(at(pos));
- line(markerX,top+4,markerX,bottom-4,'#fff0d4',3);
- el('circle',{cx:String(markerX),cy:String(markerY),r:'9',fill:'#fff0d4',stroke:'#102f36','stroke-width':'3'});
+ const points=Array.from({length:97},(_,i)=>sample(start+(end-start)*i/96));
+ const min=Math.min(...points),max=Math.max(...points),elevationSpan=Math.max(15,max-min);
+ const yy=(v:number)=>plotY+plotH-4-(v-min)/elevationSpan*(plotH-23);
+ for(let j=1;j<4;j++)line(plotX,plotY+j*plotH/4,plotX+plotW,plotY+j*plotH/4,'#355d63',1);
+ const path='M '+points.map((v,i)=>(plotX+plotW*i/96).toFixed(1)+' '+yy(v).toFixed(1)).join(' L ');
+ add('path',{d:path+' L '+(plotX+plotW)+' '+(plotY+plotH)+' L '+plotX+' '+(plotY+plotH)+' Z',fill:'#6aad38'});
+ add('path',{d:path,fill:'none',stroke:'#f6d58c','stroke-width':'5','stroke-linejoin':'round'});
+ const mx=plotX+plotW*(pos-start)/(end-start),my=yy(sample(pos));
+ line(mx,plotY+2,mx,plotY+plotH,'#fcf0d6',2);
+ add('circle',{cx:String(mx),cy:String(my),r:'9',fill:'#f6d58c',stroke:'#102f36','stroke-width':'3'});
  const grade=Number.isFinite(frame.gradePercent)?frame.gradePercent:0;
- rect(Math.max(left+8,Math.min(right-143,markerX-66)),top+7,132,41,'#fcf0d6','#214f55',2);
- text(Math.max(left+74,Math.min(right-77,markerX)),top+36,grade.toFixed(1)+'% NOW',19,'#102f36','middle');
- text(75,1034,(frame.distanceMeters/1609.344).toFixed(1)+' mi ridden',20);
- text(1189,1034,'NEXT '+Math.round((end-pos)*frame.totalMeters/1609.344*10)/10+' mi',19,'#102f36','end');
+ txt(chartX+18,chartY+29,grade.toFixed(1)+'% GRADE',19,'#fcf0d6');
 }
