@@ -296,12 +296,12 @@
   <path class="st28" d="M54,785h244c3.87,0,7,3.13,7,7h0c0,3.87-3.13,7-7,7H54c-3.87,0-7-3.13-7-7h0c0-3.87,3.13-7,7-7Z"/>
   <path class="st39" d="M54,788h155.8c2.21,0,4,1.79,4,4h0c0,2.21-1.79,4-4,4H54c-2.21,0-4-1.79-4-4h0c0-2.21,1.79-4,4-4Z"/>
   <g class="st33">
-    <text class="st12" transform="translate(777.19 77.5)"><tspan x="0" y="0">SPOKEMON</tspan></text>
+    <text class="st12" transform="translate(777.19 77.5)"><tspan x="0" y="0">PEDALKIN</tspan></text>
   </g>
   <rect class="st0" x="746.35" y="16.5" width="427.3" height="75.5" rx="37.7" ry="37.7"/>
   <use id="wShoCz12" data-name="wShoCz1" transform="translate(380 111.27) scale(1.75 1.78)" xlink:href="#image"/>
   <rect class="st6" x="380" y="111.27" width="1160" height="700.03"/>
-  <text class="st16" transform="translate(1590.5015 126.1968)"><tspan x="0" y="0">SPOKEMON TRUST</tspan></text>
+  <text class="st16" transform="translate(1590.5015 126.1968)"><tspan x="0" y="0">PEDALKIN TRUST</tspan></text>
   <rect class="st35" x="1592.9" y="199.3" width="138.6" height="40.5" rx="4.8" ry="4.8"/>
   <text class="st24" transform="translate(1590.5015 183.81)"><tspan x="0" y="0">48%</tspan></text>
   <line class="st2" x1="1586.33" y1="439.41" x2="1880.33" y2="439.41"/>
