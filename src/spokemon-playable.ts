@@ -421,9 +421,9 @@ export function mountSpokemonPlayable(options:{
   tool.querySelector<HTMLButtonElement>('[data-pk-control="session"]')!.disabled=!ready();
   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
  }
- function saveCreature():CaptureResult|null{
+ function saveCreature():CaptureResult|undefined{
   // A Test Ride is non-recording: do not award XP or capture counts.
-  if(simulator&&!ready())return null;
+  if(simulator&&!ready())return;
   const result=applyFriendshipCapture(collection,species);
   if(result.levelAfter>result.levelBefore&&result.creature.id===selectedBuddyId)
    levelFlashUntil=performance.now()+3500;
@@ -456,7 +456,7 @@ export function mountSpokemonPlayable(options:{
   if(outcome)return;
   outcome=success?'captured':'escaped';
   if(success){
-   captureResult=saveCreature();
+   captureResult=saveCreature()??null;
    message=simulator&&!ready()?species.name+' joined your team in this TEST RIDE (not saved).':
     captureResult?.duplicate?species.name+' captured ×'+captureResult.totalCaptures+'! +'+captureResult.bonusXp+' Friendship XP.':
     species.name+' joined your collection! '+collection.length+' species discovered.';
