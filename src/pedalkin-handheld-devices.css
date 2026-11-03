@@ -1,4 +1,4 @@
-/* SPOKEMON 02 Devices — fixed 1920×1080 Illustrator handheld.
+/* PEDALKIN 02 Devices — fixed 1920×1080 Illustrator handheld.
    CSS places new controls ONLY inside the existing white screen. */
 .pk-dev-shell[hidden]{display:none!important}
 body.pk-dev-active{background:#21484e!important;overflow:hidden!important}
