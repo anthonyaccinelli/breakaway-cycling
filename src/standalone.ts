@@ -561,6 +561,7 @@ function publishFrame(now:number){
   cadenceAvailable:lastCadenceAt>0&&wall-lastCadenceAt<4500,
   speedAvailable:liveSpeed&&(hasWheel||trainerConnected),
   heartRateBpm:heartRate,speedMph:progress.speedMps*2.236936,
+  speedEstimated:progress.source==='cadence'||progress.source==='power',
   gear:get<HTMLSelectElement>('drivetrainMode').value==='virtual'?gear:null,ftpWatts:Number(get<HTMLInputElement>('ftp').value)||250,
   running:riding&&live,connected:live};
  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:frame}));
