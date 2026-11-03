@@ -14,6 +14,7 @@ type PedalkinRideFrame={
  samples:number[];
  elapsedSeconds:number;
  gradePercent:number;
+ caloriesKcal?:number;
 };
 
 /**
