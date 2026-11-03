@@ -520,11 +520,12 @@ function publishFrame(now:number){
  const liveSpeed=lastSpeedAt>0&&wall-lastSpeedAt<4500;
  const livePower=lastPowerAt>0&&wall-lastPowerAt<4500;
  const progress=advanceCadenceSensorRide({
-  nowMs:wall,lastSpeedAtMs:lastSpeedAt,lastCadenceAtMs:lastCadenceAt,
-  speedSensorConnected:hasWheel||trainerConnected, speedMps, cadenceRpm:cadence,
+  nowMs:wall,lastSpeedAtMs:lastSpeedAt,lastCadenceAtMs:lastCadenceAt,lastPowerAtMs:lastPowerAt,
+  speedSensorConnected:hasWheel||trainerConnected, speedMps, cadenceRpm:cadence, powerWatts:power,
   distanceMeters:distance,stepSeconds:riding?dt:0,routeLimitMeters:isEndless?Infinity:profile.totalMeters
  });
- // Power-only trainers with speed data also progress. Stale speed never extrapolates forever.
+ // Real wheel speed takes precedence. Cadence and power-only virtual movement are estimates.
+ // Stale speed, cadence and power never extrapolate indefinitely.
  if(riding&&live){
   distance=progress.distanceMeters;
   elapsed+=dt;
@@ -560,6 +561,7 @@ function publishFrame(now:number){
   cadenceAvailable:lastCadenceAt>0&&wall-lastCadenceAt<4500,
   speedAvailable:liveSpeed&&(hasWheel||trainerConnected),
   heartRateBpm:heartRate,speedMph:progress.speedMps*2.236936,
+  speedEstimated:progress.source==='cadence'||progress.source==='power',
   gear:get<HTMLSelectElement>('drivetrainMode').value==='virtual'?gear:null,ftpWatts:Number(get<HTMLInputElement>('ftp').value)||250,
   running:riding&&live,connected:live};
  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:frame}));

@@ -3,6 +3,7 @@ import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
+import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
@@ -11,7 +12,7 @@ import './spokemon-playable.css';
 export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;
  gradePercent:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
- speedMph?:number;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
+ speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
 type Scene='explore'|'encounter';
@@ -64,7 +65,6 @@ export function mountSpokemonPlayable(options:{
  let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
  let progressDistance=0;
- let lastXpElapsed=0;
  let levelFlashUntil=0;
  let encounterCount=0;
  let savedAt=0;
@@ -402,6 +402,9 @@ export function mountSpokemonPlayable(options:{
   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
  }
  function saveCreature(){
+  // A Test Ride is a non-recording preview: never add demo captures to
+  // the rider's real collection or localStorage.
+  if(simulator&&!ready())return;
   const old=collection.find(x=>x.id===species.id);
   if(old)old.count+=1;
   else collection.push({id:species.id,name:species.name,capturedAt:new Date().toISOString(),count:1,xp:0});
@@ -432,7 +435,10 @@ export function mountSpokemonPlayable(options:{
  function resolve(success:boolean){
   if(outcome)return;
   outcome=success?'captured':'escaped';
-  if(success){saveCreature();message=species.name+' joined your collection! '+collection.length+' species discovered.';}
+  if(success){
+   saveCreature();
+   message=simulator&&!ready()?species.name+' joined your team in this TEST RIDE (not saved).':species.name+' joined your collection! '+collection.length+' species discovered.';
+  }
   else message=species.name+' wandered away. Another chance awaits on the trail.';
   resolveAt=performance.now()+3600;
   paint();
@@ -512,10 +518,9 @@ export function mountSpokemonPlayable(options:{
   // encounters pause while the wipe conceals and reveals the scene.
   if(options.isTransitioning?.())return;
   const f=frame(),mode=inputMode();
-  const moving=Boolean(f.running&&(mode==='cadence'
-   ?(f.cadenceRpm||0)>=20
-   :mode==='speed'?(f.speedMph||0)>=2
-   :(mode==='power'&&(f.powerWatts||0)>50&&(f.cadenceRpm===undefined||f.cadenceRpm>35))));
+  const activity={mode,running:!!f.running,cadenceRpm:f.cadenceRpm,
+   powerWatts:f.powerWatts,speedMph:f.speedMph};
+  const moving=isQualifyingActivity(activity);
   if(mode!==encounterInputMode){
    encounterInputMode=mode;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   }
@@ -533,15 +538,16 @@ export function mountSpokemonPlayable(options:{
   refreshInputControls();
   const measuredDistance=Math.max(0,f.distanceMeters);
   if(ready()||simulator){progressDistance=measuredDistance;}
-   if(moving&&buddy()){
+   // Companion XP is ACTIVE PEDALING TIME only, never elapsed ride time.
+   // Simulated/test rides must not mutate real collection XP.
+   if(ready()&&moving&&buddy()){
     const current=buddy()!;
-    const delta=ready()?clamp(f.elapsedSeconds-lastXpElapsed,0,dt+0.5):dt*5;
+    const delta=qualifyingActivitySeconds(dt,ready(),activity);
     const previous=levelAt(current.xp||0);
     current.xp=(current.xp||0)+Math.max(0,delta);
     if(levelAt(current.xp)>previous)levelFlashUntil=performance.now()+3500;
     try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
    }
-   lastXpElapsed=f.elapsedSeconds;
   if(getScene()==='explore'&&moving&&progressDistance>=encounterCooldown){
    encounter();
   }
