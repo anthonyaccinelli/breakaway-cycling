@@ -510,6 +510,9 @@ export function mountPedalkinRide():void {
       svg.querySelector('defs')?.appendChild(style) || svg.insertBefore(style,svg.firstChild);
      }
     }
+    child?.querySelectorAll('text,tspan').forEach(node=>{
+     if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
+    });
     playable?.paint();
     onReady?.();
    });
