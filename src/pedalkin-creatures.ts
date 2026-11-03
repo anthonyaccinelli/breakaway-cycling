@@ -1,5 +1,5 @@
 /** Pedalkin – Biome 01 encounter catalogue.
- * Working species names from docs/spokemon-names.md.
+ * Working species names from the original creature catalog.
  * Rarity affects *selection weight*, not effort required to capture.
  * Artwork is provisional until each species has approved 460x370 art.
  */
