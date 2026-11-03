@@ -21,9 +21,17 @@ test('encounter preview renders original artwork with bounded live effort bar an
  });
  expect(state.artboard).toBe('/pedalkin/encounter.svg');
  expect(state.texts.some(t=>t.includes('GRADE'))).toBe(true);
- expect(state.rectangles.some(r=>r.y===749&&r.x===441&&r.width===972)).toBe(true);
- expect(state.rectangles.some(r=>r.y===837&&r.x===1276)).toBe(true);
+ expect(state.rectangles.some(r=>r.y===749&&r.x===474&&r.width===972)).toBe(true);
+ expect(state.rectangles.some(r=>r.y===859&&r.x===1336&&r.width===536)).toBe(true);
  expect(await page.evaluate(()=>!!document.querySelector('object.pk-exact-artboard')?.contentDocument?.querySelector('rect.st17[x="380"][y="110.7"]'))).toBe(false);
+ // Enforce the original cream frame as a true containment boundary.
+ expect(state.rectangles.filter(r=>r.y===859&&r.x===1336).every(r=>r.x>=1318&&r.x+r.width<=1890)).toBe(true);
+ expect(await page.evaluate(()=>{
+  const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
+  const hud=svg?.querySelector('#pk-game-progression');
+  return !!hud?.querySelector('#pk-encounter-terrain-clip')&&
+    !!hud?.querySelector('g[clip-path="url(#pk-encounter-terrain-clip)"]');
+ })).toBe(true);
  expect(pageErrors).toEqual([]);
  await page.screenshot({path:'test-results/encounter-effort-elevation.png',fullPage:true});
 });
