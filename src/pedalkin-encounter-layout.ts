@@ -28,8 +28,9 @@ export function paintEncounterTerrainAndPrompt(
   add('line',{x1:String(x1),y1:String(y1),x2:String(x2),y2:String(y2),stroke:color,'stroke-width':String(width)});
  // LIVE EFFORT BAR: the two black markers bound the acceptable effort zone.
  // Preserve the centre stage for full-size creature art (460x370 Illustrator slot).
- const x=441,y=757,w=972,h=40;
- rect(x-8,y-8,w+16,h+16,'#fcf0d6','#102f36',4,11);
+ // Illustrator's existing cream effort-track bounds on the 1920 x 1080
+ // Encounter artboard. Draw only INSIDE the track; never a second cream box.
+ const x=464,y=760,w=946,h=31;
  const tmin=Number.isFinite(info.targetMin)?info.targetMin:0;
  const tmax=Number.isFinite(info.targetMax)?Math.max(tmin+1,info.targetMax):tmin+1;
  const span=tmax-tmin;
@@ -41,9 +42,9 @@ export function paintEncounterTerrainAndPrompt(
  const active=info.outcome===null&&info.moving;
  const fill=active?(isLow?'#f6d58c':isHigh?'#f45853':'#6aad38'):'#a0b3ae';
  const width=Math.max(0,w*fraction);
- if(width>0)rect(x+3,y+3,Math.min(w-6,width),h-6,fill,'none',0,3);
- line(x+w*left,y-3,x+w*left,y+h+3,'#102f36',3);
- line(x+w*right,y-3,x+w*right,y+h+3,'#102f36',3);
+ if(width>0)rect(x+3,y+3,Math.min(w-6,Math.max(0,width-6)),h-6,fill,'none',0,3);
+ line(x+w*left,y+1,x+w*left,y+h-1,'#102f36',3);
+ line(x+w*right,y+1,x+w*right,y+h-1,'#102f36',3);
  // The underlying dialogue box is retained: this is the game instruction area.
  // Bottom-right original MENU region becomes the upcoming terrain graph.
  const chartX=1284,chartY=845,chartW=582,chartH=189;
