@@ -252,7 +252,7 @@ body.pk-dev-active .pk-dev-gear{padding-top:.36cqw!important;gap:.35cqw!importan
 body.pk-dev-active .pk-dev-device .pk-dev-tag{color:#4e735a!important;background:#e9f4e8!important;border-color:#b1d8b2!important}
 body.pk-dev-active .pk-dev-screen,
 body.pk-dev-active .pk-dev-screen :is(input,select,button,div,label,span,small,h1,h2,p,strong,output){
- font-family:"Spokemon Minecraft",monospace!important;font-weight:700!important;
+ font-family:"Pedalkin Minecraft",monospace!important;font-weight:700!important;
 }
 
 /* Compact four sensor tiles and the input choice inside the original Illustrator screen. */
