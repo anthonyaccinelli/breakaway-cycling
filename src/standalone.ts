@@ -12,6 +12,7 @@ import {SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
 import type {SaveValues} from './portable-save';
 import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
+import {estimatedCaloriesDelta} from './estimated-calories';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
 import type {ClickState} from './zwift-click';
 
@@ -59,7 +60,7 @@ const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementByI
 const banner=get('standalone-banner');
 let profile:Profile=generateProfile(15,'rolling',117349);
 let isEndless=false;
-let riding=false,elapsed=0,distance=0,gear=6;
+let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
 let cadence=0,speedMps=0,power:number|undefined,heartRate:number|null=null;
 let lastCadenceAt=0,lastSpeedAt=0,lastPowerAt=0;
 let hasWheel=false,hasCrank=false,trainerConnected=false;
@@ -201,7 +202,7 @@ function renderProfile(){
 }
 function setRoute(next:Profile,endless=false){
  if(riding){status('Pause and finish the current recorded ride before replacing its route.');return;}
- profile=next;isEndless=endless;distance=0;elapsed=0;recorder=[];
+ profile=next;isEndless=endless;distance=0;elapsed=0;caloriesKcal=0;recorder=[];
  renderProfile();
  status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
 }
@@ -527,6 +528,15 @@ function publishFrame(now:number){
  if(riding&&live){
   distance=progress.distanceMeters;
   elapsed+=dt;
+  const freshCadence=lastCadenceAt>0&&wall-lastCadenceAt<4500;
+  const totalPounds=Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220;
+  caloriesKcal+=estimatedCaloriesDelta({
+   seconds:dt,moving:livePower?Math.max(0,power||0)>0:progress.speedMps>=.75||freshCadence&&cadence>=20,
+   powerWatts:livePower?power:undefined,
+   cadenceRpm:freshCadence?cadence:undefined,
+   speedMph:liveSpeed?progress.speedMps*2.236936:undefined,
+   riderMassKg:Math.max(35,(totalPounds-20)*.45359237)
+  });
   if(wall-lastRecordAt>=1000){
    recorder.push({t:wall,distance,cadence:liveCadence(wall),power:livePower?power:undefined,hr:heartRate||undefined});
    lastRecordAt=wall;
@@ -544,7 +554,7 @@ function publishFrame(now:number){
  get('distance').textContent=(distance/METERS_PER_MILE).toFixed(2);
  get('power').textContent=livePower?String(Math.round(power||0)):'—';
  const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,
-  elapsedSeconds:elapsed,gradePercent:grade,
+  elapsedSeconds:elapsed,gradePercent:grade,caloriesKcal,
   powerWatts:livePower?power:undefined,powerAvailable:livePower,
   cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,
   cadenceAvailable:lastCadenceAt>0&&wall-lastCadenceAt<4500,
