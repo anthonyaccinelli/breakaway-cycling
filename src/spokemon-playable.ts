@@ -132,7 +132,7 @@ export function mountSpokemonPlayable(options:{
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?124:null,
    speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
-   running:simulator&&simulationRunning,connected:false,gear:null,powerAvailable:false,cadenceAvailable:false};
+   running:simulator&&simulationRunning,connected:false,gear:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual'?Number(document.getElementById('gear')?.textContent||'6'):null,powerAvailable:false,cadenceAvailable:false};
  };
  function drawProfile(root:SVGElement,f:SpokemonRideTelemetry){
   // Exact measured chart inset in the user's 1920x1080 Illustrator SVG.
@@ -310,7 +310,7 @@ export function mountSpokemonPlayable(options:{
    ['translate(48 407.1)',f.cadenceRpm==null?'— RPM':Math.round(f.cadenceRpm)+' RPM'],
    ['translate(48 529.9)',(f.speedMph||0).toFixed(1)+' MPH'],
    ['translate(48 652.8)',f.gradePercent.toFixed(1)+' %'],
-   ['translate(48 778.5)',Math.round(f.caloriesKcal||0)+' KCAL'],
+   ['translate(48 778.5)',f.gear==null?'—':String(Math.max(1,Math.min(24,Math.round(f.gear)))).padStart(2,'0')+' / 24'],
    ['translate(1590.5 183.8)',scene==='encounter'?Math.floor(trust)+'%':''],
    ['translate(1586.3 368)',scene==='encounter'?Math.ceil(patience)+' s':'']
   ] as const;
