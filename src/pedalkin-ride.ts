@@ -163,13 +163,13 @@ export function mountPedalkinRide():void {
   // Read real UI telemetry only; no synthetic wattage, no trainer control.
   const value=(id:string)=>(document.getElementById(id)?.textContent||'').trim();
   const power=value('power'),cadence=value('cadence'),hr=value('heartRate'),speed=value('speed'),grade=value('profileBarGrade')||value('grade'),
-    calories=value('calories')||value('energyKcal'),elapsed=value('elapsedTime');
+    gear=value('gear'),elapsed=value('elapsedTime');
   if(power){const metric=textNodes().find(x=>x.textContent?.startsWith('182W '));const spans=metric?.querySelectorAll('tspan');if(spans?.[0])spans[0].textContent=power.replace(/\s*W.*$/i,'')+'W ';}
   if(hr)updateText('123 BPM',hr.toUpperCase().includes('BPM')?hr:hr+' BPM');
   if(cadence)updateText('92 RPM',cadence.toUpperCase().includes('RPM')?cadence:cadence+' RPM');
   if(speed)updateText('14.7 MPH',speed.toUpperCase().includes('MPH')?speed:speed+' MPH');
   if(grade)updateText('2.0 %',grade.includes('%')?grade:grade+' %');
-  if(calories)updateText('984 KCAL',calories.toUpperCase().includes('KCAL')?calories:calories+' KCAL');
+  if(gear){const virtual=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';const current=Number(gear);updateText('06 / 24',virtual&&current>=1&&current<=24?String(Math.round(current)).padStart(2,'0')+' / 24':'—');}
   if(elapsed)updateText('1:23:47',elapsed);
  }
 
