@@ -37,7 +37,8 @@ test('effort bar color changes for low target and high target in simulated encou
  });
  // Simulated test explicitly does not write a real ride or creature rewards.
  await expect.poll(()=>page.locator('.pk-game-toolbar').count()).toBeGreaterThan(0);
- await page.locator('.pk-game-toolbar summary').click();
+ const details=page.locator('.pk-game-toolbar details');
+ if(await details.getAttribute('open')===null)await page.locator('.pk-game-toolbar summary').click();
  const watts=page.locator('.pk-game-toolbar [data-pk-control="watts"]');
  await expect(watts).toBeVisible();
  await watts.fill('60');
