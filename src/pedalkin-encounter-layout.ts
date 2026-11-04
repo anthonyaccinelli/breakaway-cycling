@@ -33,32 +33,7 @@ export function paintEncounterTerrainAndPrompt(
   add('text',{x:String(x),y:String(y),fill:color,'font-size':String(size),'font-family':'Minecraft, Spokemon Minecraft, monospace','font-weight':'700','text-anchor':anchor},s);
  const line=(x1:number,y1:number,x2:number,y2:number,color:string,width=3)=>
   add('line',{x1:String(x1),y1:String(y1),x2:String(x2),y2:String(y2),stroke:color,'stroke-width':String(width)});
- // LIVE EFFORT BAR: the two black markers bound the acceptable effort zone.
- // Preserve the centre stage for full-size creature art (460x370 Illustrator slot).
- // Illustrator's existing cream effort-track bounds on the 1920 x 1080
- // Encounter artboard. Draw only INSIDE the track; never a second cream box.
- // Single cream track, aligned within the character scene. The colour
- // fill and vertical markers are inset, never spilling outside the track.
- // Existing 972×49 bar size, centered on both the 1160px creature
- // scene (center x=960) and the PEDALKIN heading (center x≈959.95).
- rect(474,749,972,49,'#fcf0d6','#102f36',3,10);
- const x=497,y=760,w=946,h=31;
- const tmin=Number.isFinite(info.targetMin)?info.targetMin:0;
- const tmax=Number.isFinite(info.targetMax)?Math.max(tmin+1,info.targetMax):tmin+1;
- const span=tmax-tmin;
- // Keep under-target effort visible: zero-width fill used to hide the
- // yellow warning entirely when the rider was far below the target.
- const from=(v:number)=>Number.isFinite(v)?Math.max(.025,Math.min(.975,.36+(v-tmin)/span*.32)):.025;
- const left=.36,right=.68;
- // A bar that moves left/right while holding a consistent target window.
- const fraction=from(info.currentEffort);
- const isLow=info.currentEffort<tmin,isHigh=info.currentEffort>tmax;
- const active=info.outcome===null&&info.moving;
- const fill=active?(isLow?'#f6d58c':isHigh?'#f45853':'#6aad38'):'#a0b3ae';
- const width=Math.max(0,w*fraction);
- if(width>0)rect(x+3,y+3,Math.min(w-6,Math.max(0,width-6)),h-6,fill,'none',0,3);
- line(x+w*left,y+1,x+w*left,y+h-1,'#102f36',3);
- line(x+w*right,y+1,x+w*right,y+h-1,'#102f36',3);
+ // The moving tame gauge is a persistent SVG layer owned by pedalkin-tame-gauge.ts.
  // The underlying dialogue box is retained: this is the game instruction area.
  // Bottom-right original MENU region becomes the upcoming terrain graph.
  // The Illustrator MENU cream rectangle is x=1312..1896 and

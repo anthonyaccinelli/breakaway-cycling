@@ -15,6 +15,7 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
  group.setAttribute('aria-label',species.name+' — provisional pixel-art silhouette');
  group.setAttribute('role','img');
  group.setAttribute('shape-rendering','crispEdges');
+ if(species.variant==='golden')group.setAttribute('style','filter:sepia(1) saturate(2.4) hue-rotate(338deg) brightness(1.13)');
  if(species.artSrc){
   // Display the EXACT approved pixel artwork, not the provisional silhouette.
   // The 64x64 image retains its transparent pixels and uses nearest-neighbor

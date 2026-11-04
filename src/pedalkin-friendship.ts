@@ -2,7 +2,7 @@ import type {SpokemonRarity} from './pedalkin-creatures';
 
 /** One saved record per species; backwards-compatible with spokemon-caught-v1. */
 export type FriendshipCreature={
- id:string;name:string;capturedAt:string;count:number;xp?:number;
+ id:string;name:string;capturedAt:string;count:number;xp?:number;variantCount?:number;
 };
 export const DUPLICATE_FRIENDSHIP_XP:Readonly<Record<SpokemonRarity,number>>={
  common:75,uncommon:125,rare:200,'extremely rare':350

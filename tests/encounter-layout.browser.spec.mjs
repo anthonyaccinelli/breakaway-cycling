@@ -21,7 +21,11 @@ test('encounter preview renders original artwork with bounded live effort bar an
  });
  expect(state.artboard).toBe('/pedalkin/encounter.svg');
  expect(state.texts.some(t=>t.includes('GRADE'))).toBe(true);
- expect(state.rectangles.some(r=>r.y===749&&r.x===474&&r.width===972)).toBe(true);
+ expect(await page.evaluate(()=>{
+  const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
+  const track=svg?.querySelector('#pk-tame-gauge > rect');
+  return track?.getAttribute('x')==='474'&&track?.getAttribute('width')==='972';
+ })).toBe(true);
  expect(state.rectangles.some(r=>r.y===859&&r.x===1336&&r.width===536)).toBe(true);
  expect(await page.evaluate(()=>!!document.querySelector('object.pk-exact-artboard')?.contentDocument?.querySelector('rect.st17[x="380"][y="110.7"]'))).toBe(false);
  // Enforce the original cream frame as a true containment boundary.
@@ -40,9 +44,7 @@ test('effort bar color changes for low target and high target in simulated encou
  await page.goto('/?pedalkinPreview=encounter');
  const color=()=>page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
-  const hud=svg?.querySelector('#pk-game-progression');
-  const bars=Array.from(hud?.querySelectorAll('rect')||[]).filter(r=>Number(r.getAttribute('y'))===763);
-  return bars.at(-1)?.getAttribute('fill')||'';
+  return Array.from(svg?.querySelectorAll('#pk-tame-gauge > rect[clip-path]')||[]).at(-1)?.getAttribute('fill')||'';
  });
  // Simulated test explicitly does not write a real ride or creature rewards.
  await expect.poll(()=>page.locator('.pk-game-toolbar').count()).toBeGreaterThan(0);
@@ -53,5 +55,11 @@ test('effort bar color changes for low target and high target in simulated encou
  await watts.fill('60');
  await expect.poll(color).toBe('#f6d58c');
  await watts.fill('310');
- await expect.poll(color).toBe('#f45853');
+ await expect.poll(color).toBe('#cf716e');
+ // Zone is a persistent SVG element even while the HUD is rebuilt.
+ const layer=()=>page.evaluate(()=>{
+  const doc=document.querySelector('object.pk-exact-artboard')?.contentDocument;
+  return doc?.querySelectorAll('#pk-tame-gauge').length||0;
+ });
+ await expect.poll(layer).toBe(1);
 });

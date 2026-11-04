@@ -6,7 +6,11 @@ import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon,nextPreviewSpokemon} from 
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {pixelateElevation} from './pedalkin-pixel-elevation';
+import {terrainViewport} from './pedalkin-terrain-viewport';
 import {openPedaldex} from './pedaldex';
+import {openPedalkinFinishCard} from './pedalkin-finish-card';
+import {saveHistoricalRide,summarizeSamples} from './pedalkin-history';
+import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
 
 type PedalkinRideFrame={
@@ -15,6 +19,7 @@ type PedalkinRideFrame={
  samples:number[];
  elapsedSeconds:number;
  gradePercent:number;
+ endless?:boolean;
  caloriesKcal?:number;
 };
 
@@ -34,7 +39,7 @@ export function mountPedalkinRide():void {
  // Dynamic rendering remains available for subsequent, separately approved work.
  const exactArtwork=new URLSearchParams(location.search).get('spokemonDynamic')!=='1';
  const playingPreview=previewChoice==='playing'||previewChoice==='encounters';
- const demo=playingPreview||['route','setup','ride','encounter','explore'].includes(previewChoice||'');
+ const demo=playingPreview||['route','setup','ride','encounter','explore','endless'].includes(previewChoice||'');
  // The full-screen gameplay view shows no developer controls, but the route
  // marker and illustrative data still animate without a trainer connection.
  const showPlaytestControls=demo&&!playingPreview;
@@ -107,6 +112,27 @@ export function mountPedalkinRide():void {
  const navButtons=host.querySelectorAll<HTMLButtonElement>('[data-pk-nav]');
  const active=()=>document.body.dataset.rideExperience==='pedalkin'&&document.body.dataset.breakawayScreen==='ride';
  let playable:ReturnType<typeof mountSpokemonPlayable>|null=null;
+ // Save & Finish is owned by the native recorder. A completed *real* ride
+ // emits this event only after the TCX is generated and its summary is saved.
+ window.addEventListener('pedalkin:ride-finished',((event:Event)=>{
+  const detail=(event as CustomEvent<Pick<HistoricalRide,'date'|'distanceMeters'|'seconds'|'climbingFeet'|'terrain'|'seed'|'endless'|'points'>>).detail;
+  if(!detail)return;
+  const captures=playable?.getRideCaptures()||[];
+  const metrics=summarizeSamples(detail.points);
+  const record:HistoricalRide={
+   ...detail,...metrics,captures,
+   id:detail.date+'-'+Math.round(detail.distanceMeters)+'-'+detail.points.length
+  };
+  // Save the history record independently: a storage failure must NEVER
+  // prevent the already prepared TCX or the share-card from being accessible.
+  void saveHistoricalRide(record).catch(error=>{
+   console.warn('Pedalkin ride history could not save:',error);
+   const banner=document.getElementById('standalone-banner');
+   if(banner)banner.textContent='Ride TCX downloaded, but local history backup failed. Keep the TCX file.';
+  });
+  openPedalkinFinishCard({...detail,...metrics,captures});
+ }) as EventListener);
+
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
  const svgUrl=(s:string)=>'/pedalkin/'+s+'.svg';
  function loadArt(){
@@ -191,8 +217,9 @@ export function mountPedalkinRide():void {
  // route elevations. No modification is made to the source artwork or trainer.
  const profileMinX=383,profileMaxX=1498;
  const clamp01=(n:number)=>Math.max(0,Math.min(1,Number.isFinite(n)?n:0));
- function paintRealElevation(frame:PedalkinRideFrame|null){
+ function paintRealElevation(actual:PedalkinRideFrame|null){
   if(stageName!=='explore')return;
+  const frame=actual?{...actual,...terrainViewport(actual.samples,actual.totalMeters,actual.distanceMeters,!!actual.endless)}:null;
   const svg=slot.querySelector<SVGSVGElement>('svg');
   // The latest Illustrator master uses path.st8 (a CLOSED fill); the earlier
   // source used path.st32 (an open elevation trace). Support both exactly.
@@ -305,8 +332,9 @@ export function mountPedalkinRide():void {
   const svg=slot.querySelector('svg');
   const path=svg?.querySelector<SVGPathElement>('#pk-smooth-profile-source');
   if(!svg||!path)return;
+  const riderView=liveFrame?terrainViewport(liveFrame.samples,liveFrame.totalMeters,liveFrame.distanceMeters,!!liveFrame.endless):null;
   const fraction=demo?clamp01(demoKm/demoTotalKm):
-   (liveFrame?clamp01(liveFrame.distanceMeters/liveFrame.totalMeters):0);
+   (riderView?clamp01(riderView.distanceMeters/riderView.totalMeters):0);
   const targetX=profileMinX+(profileMaxX-profileMinX)*fraction;
   // Invert the authored profile's path length to find X at a real
   // distance fraction. Elevation changes never accelerate the marker.
@@ -668,9 +696,11 @@ export function mountPedalkinRide():void {
     if(!exactArtwork||!playable){popupOpen('YOUR BUDDY','Befriend your first Pedalkin to choose a companion.');break;}
     const captured=playable.getCollection();
     const selected=playable.getBuddy();
-    popupOpen('YOUR BUDDY',captured.length?
-     'ACTIVE: '+(selected?.name||'None')+'\nChoose a caught Pedalkin below to make it your companion.':
-     'Catch your first Pedalkin to fill the Creature window.');
+    const eggs=playable.getEggs();
+    const activeEgg=playable.getActiveEgg();
+    popupOpen('ACTIVE COMPANION',
+     'ACTIVE: '+(activeEgg?.name||selected?.name||'None')+
+     '\\nChoose a caught Pedalkin below or select an egg. Only the selected companion earns XP.');
     const container=popup.querySelector<HTMLElement>('.pk-popup-body')!;
     const choices=document.createElement('div');choices.className='pk-buddy-choices';
     for(const caught of captured){
@@ -682,6 +712,22 @@ export function mountPedalkinRide():void {
       playable?.setBuddy(caught.id);
       popup.hidden=true;
      });
+     choices.append(option);
+     if((caught.variantCount||0)>0){
+      const gold=document.createElement('button');
+      gold.type='button';gold.className='pk-buddy-choice';
+      gold.textContent='★ GOLDEN '+caught.name+' ×'+caught.variantCount;
+      gold.setAttribute('aria-pressed',String(caught.id===selected?.id&&playable?.getBuddyVariant()==='golden'));
+      gold.addEventListener('click',()=>{playable?.setBuddy(caught.id,'golden');popup.hidden=true;});
+      choices.append(gold);
+     }
+    }
+    for(const egg of eggs){
+     const option=document.createElement('button');
+     option.type='button';option.className='pk-buddy-choice';
+     option.textContent=(egg.id===activeEgg?.id?'★ ':'')+'🥚 '+egg.name+' · '+Math.floor(egg.xp)+' / '+egg.requiredXp+' XP';
+     option.setAttribute('aria-pressed',String(egg.id===activeEgg?.id));
+     option.addEventListener('click',()=>{playable?.selectEgg(egg.id);popup.hidden=true;});
      choices.append(option);
     }
     container.append(choices);

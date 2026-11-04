@@ -14,3 +14,17 @@ export function nextEncounterDistance(progressMeters:number,rng:()=>number=Math.
 export function adjustTrustGain(normalGain:number):number{
  return Math.max(0,normalGain)*TRUST_GAIN_MULTIPLIER;
 }
+
+/** Adaptive encounter pacing: short routes feel lively while endurance routes
+ * have increasingly spacious stretches. Expected starts (at steady progress)
+ * are approximately 4 / 10 / 18 for 5 / 20 / 40 miles.
+ * Endless uses an ongoing 20-mile pacing window.
+ */
+export function nextAdaptiveEncounterDistance(progressMeters:number,totalMeters:number,endless=false,rng:()=>number=Math.random):number{
+ const effectiveMeters=endless?20*1609.344:Math.max(1609.344,totalMeters);
+ const miles=effectiveMeters/1609.344;
+ const target=Math.max(2,Math.round(2+0.4*miles));
+ const spacing=effectiveMeters/target;
+ const jitter=0.8+Math.min(1,Math.max(0,rng()))*0.4;
+ return progressMeters+spacing*jitter;
+}

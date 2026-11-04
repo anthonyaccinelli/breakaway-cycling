@@ -7,12 +7,18 @@ import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
+import {terrainViewport} from './pedalkin-terrain-viewport';
+import {pedalkinTcxFilename} from './pedalkin-tcx-name';
+import {openHistoricalRideList} from './pedalkin-history';
 import type {Profile} from './standalone-route';
 import {SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
 import type {SaveValues} from './portable-save';
 import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
 import {estimatedCaloriesDelta} from './estimated-calories';
+import {openPedalkinFinishCard} from './pedalkin-finish-card';
+import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
+import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
 import type {ClickState} from './zwift-click';
 
@@ -54,17 +60,24 @@ app.innerHTML=[
  '<span id="studioDifficulty"></span><span id="studioEstimatedTime"></span><span id="studioSteepestGrade"></span>',
  '</section>',
  '<section id="screenRide"></section>',
+ '<button type="button" id="pedalkin-history" hidden>RIDE HISTORY</button>',
  '<div id="standalone-banner" aria-live="polite"></div>'
 ].join('');
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const banner=get('standalone-banner');
+const historyButton=get<HTMLButtonElement>('pedalkin-history');
+historyButton.onclick=()=>{void openHistoricalRideList();};
 let profile:Profile=generateProfile(15,'rolling',117349);
 let isEndless=false;
+let lastViewportTenth=-1;
 let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
 let cadence=0,speedMps=0,power:number|undefined,heartRate:number|null=null;
 let lastCadenceAt=0,lastSpeedAt=0,lastPowerAt=0;
 let hasWheel=false,hasCrank=false,trainerConnected=false;
 let recorder:{t:number;distance:number;cadence:number;power?:number;hr?:number}[]=[];
+let pendingRecovery:LiveRideCheckpoint|null=null;
+let checkpointQueue:Promise<void>=Promise.resolve();
+let lastCheckpointAt=0;
 let lastFrameAt=performance.now(),lastRecordAt=0;
 const sensors=new Map<string,Sensor>();
 let trainer:BleDevice|null=null,hrDevice:BleDevice|null=null;
@@ -90,6 +103,7 @@ function deviceIndicator(id:string,state:'connected'|'disconnected'|'connecting'
 }
 function status(message:string){banner.textContent=message;}
 function nav(page:'route'|'setup'|'ride'){
+ historyButton.hidden=page!=='route';
  document.body.dataset.breakawayScreen=page;
  get('screenRoute').hidden=page!=='route';
  get('screenRide').hidden=page!=='ride';
@@ -196,13 +210,15 @@ function renderProfile(){
  get('studioDifficulty').textContent=profile.terrain;
  get('studioEstimatedTime').textContent=Math.round(total/METERS_PER_MILE/12*60)+' min';
  get('studioSteepestGrade').textContent=profile.steepestPercent.toFixed(1)+'%';
- const points=profile.samples,minimum=Math.min(...points),maximum=Math.max(...points),range=Math.max(1,maximum-minimum);
+ const view=terrainViewport(profile.samples,profile.totalMeters,distance,isEndless);
+ const points=view.samples,minimum=Math.min(...points),maximum=Math.max(...points),range=Math.max(1,maximum-minimum);
  const path=points.map((e,i)=>(i?'L':'M')+(i/(points.length-1)*1000).toFixed(1)+' '+(190-(e-minimum)/range*166).toFixed(1)).join(' ');
+ get('studioLiveChart').setAttribute('aria-label',isEndless?'Rolling five-mile elevation preview':'Full route elevation');
  get('studioLiveChart').innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Terrain elevation profile"><path d="'+path+'" fill="none" stroke="#f4d58c" stroke-width="5"/></svg>';
 }
 function setRoute(next:Profile,endless=false){
  if(riding){status('Pause and finish the current recorded ride before replacing its route.');return;}
- profile=next;isEndless=endless;distance=0;elapsed=0;caloriesKcal=0;recorder=[];
+ profile=next;isEndless=endless;lastViewportTenth=-1;distance=0;elapsed=0;caloriesKcal=0;recorder=[];
  renderProfile();
  status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
 }
@@ -412,9 +428,12 @@ get('connectHr').onclick=async()=>{
  }catch(e){status('Heart-rate connection failed: '+String(e));}
 };
 get('start').onclick=()=>{
+ if(pendingRecovery){status('Recover or discard the previous recording before starting another ride.');return;}
  if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';void releaseResistance();status('Ride paused.');return;}
  const now=Date.now();
  if(!connected(now)){status('No fresh power, speed, or cadence telemetry. Pair a cycling sensor, or use GAME CONTROLS for a test ride.');return;}
+ if(recorder.length===0&&elapsed===0)
+  window.dispatchEvent(new Event('pedalkin:ride-start'));
  riding=true;lastResistanceAt=0;get('start').textContent='PAUSE REAL RIDE';
  get('rideFinishNow').hidden=false;status('Recording real ride from connected sensor.');
 };
@@ -433,16 +452,37 @@ function download(name:string,content:string,type:string){
  const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+function routeClimbFeetUntil(meters:number):number{
+ const samples=profile.samples;
+ if(!Array.isArray(samples)||samples.length<2||profile.totalMeters<=0)return 0;
+ const segments=Math.max(0,Math.min(samples.length-1,meters/profile.totalMeters*(samples.length-1)));
+ let gain=0;
+ for(let i=1;i<=Math.floor(segments);i++)gain+=Math.max(0,samples[i]-samples[i-1]);
+ const part=segments-Math.floor(segments),i=Math.floor(segments);
+ if(part>0&&i<samples.length-1)gain+=Math.max(0,samples[i+1]-samples[i])*part;
+ return Math.round(gain*3.28084);
+}
 function finishRide(){
  if(!recorder.length){status('No measured data recorded yet. Keep riding to create a TCX.');return;}
+ const exportXml=tcx();
+ if(!exportXml.includes('<Trackpoint>')||!exportXml.includes('</TrainingCenterDatabase>'))throw Error('Invalid TCX: ride remains recoverable');
  riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
  const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
  try{
   const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
   localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
  }catch(e){console.warn('Ride summary could not save',e);}
- download('pedalkin-'+new Date().toISOString().replace(/[:.]/g,'-')+'.tcx',tcx(),'application/xml');
- recorder=[];status('Ride finished. TCX download requested, summary stored, creature collection retained.');
+ download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
+ window.dispatchEvent(new CustomEvent('pedalkin:ride-finished',{detail:{
+  date:saved.date,distanceMeters:saved.distanceMeters,seconds:saved.seconds,
+  climbingFeet:routeClimbFeetUntil(saved.distanceMeters),
+  terrain:profile.terrain,seed:profile.seed,endless:isEndless,points:recorder.map(point=>({...point}))
+ }}));
+ recorder=[];
+ // A browser cannot confirm whether a user saved a download. History contains
+ // the full sample archive; clear the temporary checkpoint after export request.
+ void checkpointQueue.then(()=>clearLiveCheckpoint()).catch(err=>console.warn('Checkpoint cleanup failed',err));
+ status('Ride finished. TCX download requested, summary stored, creature collection retained.');
 }
 // Synchronous handshake from the illustrated Save & Close control.
 // Never claim success or leave the ride if no recorded trackpoints exist.
@@ -527,7 +567,26 @@ if(controls){
 }
 renderProfile();
 const layoutPreview=new URLSearchParams(location.search).get('pedalkinPreview');
-nav(layoutPreview==='encounter'?'ride':'route');
+nav(['encounter','explore'].includes(layoutPreview||'')?'ride':'route');
+if(layoutPreview==='endless'){
+ get('endlessRoute').click();
+ nav('ride');
+ window.dispatchEvent(new Event('spokemon:demo-start'));
+}
+if(layoutPreview==='history')void openHistoricalRideList();
+if(layoutPreview==='finish'){
+ // Share-screen concept preview; these captures are sample artwork only.
+ // The preview does not finish a ride, store captures, or download a TCX.
+ openPedalkinFinishCard({
+  date:new Date().toISOString(),distanceMeters:20.1*METERS_PER_MILE,seconds:4832,
+  climbingFeet:770,preview:true,captures:[
+   {id:'dear',name:'Dear',count:1,newDiscovery:true},
+   {id:'peary',name:'Peary',count:1,newDiscovery:true},
+   {id:'fernie',name:'Fernie',count:2,newDiscovery:false},
+   {id:'mossgob',name:'Bob Moss',count:1,newDiscovery:true}
+  ]
+ });
+}
 if(layoutPreview==='encounter'){
  // Explicit preview-only, non-recorded simulated ride. This activates live
  // effort feedback and a capture attempt without connecting any BLE hardware.
@@ -562,6 +621,16 @@ function publishFrame(now:number){
    recorder.push({t:wall,distance,cadence:liveCadence(wall),power:livePower?power:undefined,hr:heartRate||undefined});
    lastRecordAt=wall;
   }
+  if(recorder.length>0&&wall-lastCheckpointAt>=12000){
+   lastCheckpointAt=wall;
+   const snapshot:LiveRideCheckpoint={version:1,savedAt:wall,elapsed,distance,
+    route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice()},
+    endless:isEndless,points:recorder.map(p=>({...p}))};
+   checkpointQueue=checkpointQueue.then(()=>saveLiveCheckpoint(snapshot)).catch(err=>{
+    console.warn('Pedalkin autosave failed',err);
+    status('Ride is recording, but local recovery checkpoint could not be saved.');
+   });
+  }
  }
  if(isEndless&&distance>profile.totalMeters-16000){
   const extra=generateProfile(100,profile.terrain,profile.seed+Math.floor(profile.totalMeters/1000));
@@ -572,9 +641,12 @@ function publishFrame(now:number){
  const idx=Math.min(profile.samples.length-2,Math.max(0,Math.floor(distance/profile.totalMeters*(profile.samples.length-1))));
  const grade=(profile.samples[idx+1]-profile.samples[idx])/(profile.totalMeters/(profile.samples.length-1))*100;
  if(riding)void updateResistance(grade,now);
+ if(isEndless&&Math.floor(distance/(METERS_PER_MILE*.10))!==lastViewportTenth){
+  lastViewportTenth=Math.floor(distance/(METERS_PER_MILE*.10));renderProfile();
+ }
  get('distance').textContent=(distance/METERS_PER_MILE).toFixed(2);
  get('power').textContent=livePower?String(Math.round(power||0)):'—';
- const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,
+ const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,endless:isEndless,
   elapsedSeconds:elapsed,gradePercent:grade,caloriesKcal,
   powerWatts:livePower?power:undefined,powerAvailable:livePower,
   cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,
@@ -587,3 +659,59 @@ function publishFrame(now:number){
  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:frame}));
 }
 window.setInterval(()=>publishFrame(performance.now()),250);
+
+/** Restore the last real recording independently of trainer connection.
+ * The rider chooses to resume, export the saved samples, or explicitly discard.
+ */
+void readLiveCheckpoint().then(snapshot=>{
+ if(!snapshot||snapshot.points.length===0||!Number.isFinite(snapshot.savedAt))return;
+ if(snapshot.savedAt>Date.now()+60000)return;
+ pendingRecovery=snapshot;
+ const panel=document.createElement('section');
+ panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Recover previous Pedalkin ride');
+ panel.style.cssText='position:fixed;z-index:2147483646;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,24,29,.85);padding:20px;';
+ const card=document.createElement('div');
+ card.style.cssText='max-width:520px;width:100%;padding:24px;background:#fcf0d6;border:5px solid #102f36;border-radius:12px;color:#102f36;font:700 18px monospace;display:grid;gap:16px;max-height:90vh;overflow:auto;';
+ const headline=document.createElement('h2');headline.textContent='RECOVER PREVIOUS RIDE';headline.style.margin='0';
+ const info=document.createElement('p');info.style.margin='0';
+ info.textContent=(snapshot.distance/METERS_PER_MILE).toFixed(2)+' miles · '+Math.round(snapshot.elapsed/60)+' minutes · '+snapshot.points.length+' recorded samples saved locally.';
+ const buttons=document.createElement('div');buttons.style.cssText='display:flex;flex-wrap:wrap;gap:8px;';
+ const makeAction=(name:string,fn:()=>void)=>{
+  const button=document.createElement('button');button.type='button';button.textContent=name;
+  button.style.cssText='padding:12px;background:#102f36;color:#fff1d7;border:0;border-radius:6px;cursor:pointer;font:inherit;';
+  button.onclick=fn;buttons.append(button);
+ };
+ makeAction('RESUME',()=>{
+  if(!pendingRecovery)return;
+  recorder=pendingRecovery.points.map(p=>({...p}));
+  distance=pendingRecovery.distance;elapsed=pendingRecovery.elapsed;
+  isEndless=pendingRecovery.endless;
+  const savedProfile=pendingRecovery.route,samples=savedProfile.samples,segment=savedProfile.totalMeters/Math.max(1,samples.length-1);
+  let gain=0,steepest=0;
+  for(let i=1;i<samples.length;i++){const rise=samples[i]-samples[i-1];gain+=Math.max(0,rise);steepest=Math.max(steepest,rise/Math.max(1,segment)*100);}
+  profile={...savedProfile,gainMeters:gain,steepestPercent:steepest};
+  lastRecordAt=recorder[recorder.length-1]?.t||0;
+  get('rideFinishNow').hidden=false;
+  get('start').textContent='RESUME REAL RIDE';
+  pendingRecovery=null;panel.remove();renderProfile();
+  status('Ride restored from local checkpoint. Reconnect your sensors to resume or choose Finish Ride to export.');
+ });
+ makeAction('EXPORT TCX',()=>{
+  if(!pendingRecovery)return;
+  try{
+   const xml=recoveredTcx(pendingRecovery);
+   if(new DOMParser().parseFromString(xml,'application/xml').querySelector('parsererror'))throw Error('Invalid TCX XML');
+   download('pedalkin-recovered-'+new Date(pendingRecovery.savedAt).toISOString().slice(0,10)+'.tcx',xml,'application/xml');
+   status('Recovered TCX download requested. Check your Downloads folder before discarding the checkpoint.');
+  }catch(error){status('Recovery export failed: '+String(error));}
+ });
+ makeAction('DISCARD',()=>{
+  if(!window.confirm('Discard the recoverable recording? This cannot be undone.'))return;
+  pendingRecovery=null;panel.remove();
+  void clearLiveCheckpoint().catch(err=>status('Unable to clear checkpoint: '+String(err)));
+  status('Old checkpoint discarded. Ready for a new ride.');
+ });
+ const note=document.createElement('p');note.style.cssText='margin:0;font-size:13px';
+ note.textContent='Your old samples are saved in this browser. Export requests cannot guarantee that the file was actually saved. No trainer resistance will be applied during recovery.';
+ card.append(headline,info,buttons,note);panel.append(card);document.body.append(panel);
+}).catch(error=>console.warn('Ride recovery unavailable',error));

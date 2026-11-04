@@ -6,7 +6,7 @@ export type SpokemonTemperament='shy'|'curious'|'stubborn'|'gentle'|'playful';
 export type TemperamentPhase='easy'|'brisk';
 export type TemperamentAttempt={
  phase:TemperamentPhase;heldSeconds:number;offTargetSeconds:number;
- lastWatts:number|null;
+ lastWatts:number|null;transitionSeconds?:number;
 };
 export type TemperamentFeedback={
  next:TemperamentAttempt;trustGain:number;
@@ -54,7 +54,7 @@ export function evaluateSpeedTemperament(
  return evaluateTemperament(personality,baselineMph,speedMph,moving,seconds,previous,'speed');
 }
 export function initialTemperamentAttempt():TemperamentAttempt{
- return {phase:'easy',heldSeconds:0,offTargetSeconds:0,lastWatts:null};
+ return {phase:'easy',heldSeconds:0,offTargetSeconds:0,lastWatts:null,transitionSeconds:0};
 }
 export function evaluateTemperament(
  personality:SpokemonTemperament,ftpWatts:number,powerWatts:number,
@@ -73,7 +73,8 @@ export function evaluateTemperament(
  const within=effort>=ftp*low-tolerance&&effort<=ftp*high+tolerance;
  const smooth=previous.lastWatts===null||Math.abs(effort-previous.lastWatts)<=(metric==='speed'?1.5:metric==='cadence'?7:Math.max(15,ftp*.075));
  const matched=moving&&within&&(personality!=='shy'||smooth);
- const next={...previous,lastWatts:moving?effort:previous.lastWatts};
+ const next={...previous,lastWatts:moving?effort:previous.lastWatts,
+  transitionSeconds:Math.max(0,(previous.transitionSeconds||0)-dt)};
  const cue=alternating?(phase==='easy'?'EASY':'BRISK'):personality==='stubborn'?'HOLD STRONG':personality==='gentle'?'RIDE GENTLY':'STAY STEADY';
  if(!moving){
   next.offTargetSeconds+=dt;
@@ -81,6 +82,12 @@ export function evaluateTemperament(
   return {next,trustGain:0,targetMin,targetMax,cue,feedback:'KEEP PEDALING TO EARN TRUST',matched:false};
  }
  if(!matched){
+  // When a creature changes phases, the rider has 2 seconds to follow the
+  // moving band. No lost hold streak or escalating penalty during the move.
+  if(next.transitionSeconds>0){
+   return {next,trustGain:0,targetMin,targetMax,cue,
+    feedback:'ADJUST TO THE NEW TAME ZONE',matched:false};
+  }
   next.offTargetSeconds+=dt;
   if(next.offTargetSeconds>2.5)next.heldSeconds=0;
   const feedback=effort<ftp*low-tolerance?(metric==='speed'?'INCREASE SPEED A LITTLE':metric==='cadence'?'PEDAL A LITTLE FASTER':'A LITTLE MORE POWER'):
@@ -98,10 +105,16 @@ export function evaluateTemperament(
    trustGain+=8;
    next.phase=phase==='easy'?'brisk':'easy';
    next.heldSeconds=0;
+   next.transitionSeconds=2;
    feedback='NICE CHANGE! NOW '+next.phase.toUpperCase();
   }else feedback='HOLD '+cue+' FOR '+Math.ceil(hold-next.heldSeconds)+'S';
  }else if(personality==='stubborn'&&next.heldSeconds<4){
   feedback='HOLD STEADY FOR '+Math.ceil(4-next.heldSeconds)+'S';
  }
- return {next,trustGain,targetMin,targetMax,cue,feedback,matched:true};
+ // Report NEXT phase boundaries immediately; never show yesterday's
+ // range while gameplay is already evaluating the new requirement.
+ const selected=next.phase==='brisk'&&rule.brisk?rule.brisk:rule.easy;
+ return {next,trustGain,targetMin:Math.round(ftp*selected[0]),
+  targetMax:Math.round(ftp*selected[1]),
+  cue:next.phase===phase?cue:next.phase.toUpperCase(),feedback,matched:true};
 }

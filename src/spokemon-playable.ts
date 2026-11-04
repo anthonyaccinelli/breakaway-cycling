@@ -4,9 +4,15 @@ import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
-import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,adjustTrustGain} from './encounter-balance';
+import {terrainViewport} from './pedalkin-terrain-viewport';
+import {EffortWindow} from './pedalkin-effort-window';
+import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
+import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
+import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS} from './pedalkin-eggs';
+import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
+import type {OwnedEgg} from './pedalkin-eggs';
 import type {CaptureResult} from './pedalkin-friendship';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
@@ -14,13 +20,13 @@ import type {TemperamentFeedback} from './spokemon-temperament';
 import './spokemon-playable.css';
 
 export type SpokemonRideTelemetry={
- distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;
+ distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;endless?:boolean;
  gradePercent:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
  speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
 type Scene='explore'|'encounter';
-type SavedCreature={id:string;name:string;capturedAt:string;count:number;xp?:number};
+type SavedCreature={id:string;name:string;capturedAt:string;count:number;xp?:number;variantCount?:number};
 const levelAt=friendshipLevel;
 const threshold=friendshipThreshold;
 const NS='http://www.w3.org/2000/svg';
@@ -43,14 +49,36 @@ export function mountSpokemonPlayable(options:{
 }){
  const {host,slot,active,getScene,switchScene,onFinishRide}=options;
  let collection=loadCollection();
+ const rideCaptures=new Map<string,{id:string;name:string;count:number;newDiscovery:boolean}>();
+ let eggs=loadEggs();
+ // Preview launch: one sample egg, not the future egg-drop economy.
+ if(new URLSearchParams(location.search).get('pedalkinPreview')==='egg'&&!eggs.length&&!collection.some(c=>c.id===SAMPLE_WOODLAND_EGG.speciesId)){
+  eggs=[{...SAMPLE_WOODLAND_EGG}];
+  try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
+ }
+ let selectedEggId='';
+ try{selectedEggId=localStorage.getItem(ACTIVE_EGG_STORAGE)||'';}catch{}
+ if(!eggs.some(e=>e.id===selectedEggId))selectedEggId='';
+ let demoEggXp=0,demoHatched=false;
+ const activeEgg=()=>eggs.find(e=>e.id===selectedEggId);
+ const selectEgg=(id:string)=>{
+  if(!eggs.some(e=>e.id===id))return false;
+  selectedEggId=id;demoEggXp=0;demoHatched=false;
+  try{localStorage.setItem(ACTIVE_EGG_STORAGE,id);}catch{}
+  paint();return true;
+ };
  let selectedBuddyId='';
+ let selectedBuddyVariant:'standard'|'golden'='standard';
+ try{if(localStorage.getItem('pedalkin-buddy-variant-v1')==='golden')selectedBuddyVariant='golden';}catch{}
  try{selectedBuddyId=localStorage.getItem(BUDDY_STORAGE)||'';}catch{}
  if(!collection.some(c=>c.id===selectedBuddyId))selectedBuddyId=collection[0]?.id||'';
- const buddy=()=>collection.find(c=>c.id===selectedBuddyId);
- const setBuddy=(id:string)=>{
-  if(!collection.some(c=>c.id===id))return false;
+ const buddy=()=>activeEgg()&&!demoHatched?undefined:collection.find(c=>c.id===selectedBuddyId);
+ const setBuddy=(id:string,variant:'standard'|'golden'='standard')=>{
+  if(!collection.some(c=>c.id===id&&(variant==='standard'||(c.variantCount||0)>0)))return false;
+  selectedBuddyVariant=variant;
   selectedBuddyId=id;
-  try{localStorage.setItem(BUDDY_STORAGE,id);}catch{}
+  selectedEggId='';demoEggXp=0;demoHatched=false;
+  try{localStorage.setItem(BUDDY_STORAGE,id);localStorage.setItem('pedalkin-buddy-variant-v1',variant);localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
   paint();return true;
  };
  const previewSpeciesId=new URLSearchParams(location.search).has('pedalkinPreview')
@@ -58,8 +86,11 @@ export function mountSpokemonPlayable(options:{
  let species:SpokemonSpecies=PINE_FOREST_SPOKEMON.find(x=>x.id===previewSpeciesId)
   ||PINE_FOREST_SPOKEMON.find(x=>x.id==='mossprout')||PINE_FOREST_SPOKEMON[0];
  let trust=0,patience=ENCOUNTER_PATIENCE_SECONDS,encounterCooldown=0,resolveAt=0;
+ let specialColorEncounter=false;
  let temperamentAttempt=initialTemperamentAttempt();
  let temperamentFeedback:TemperamentFeedback|null=null;
+ const effortWindow=new EffortWindow();
+ let filteredEffort=0;
  let outcome:'captured'|'escaped'|null=null;
  let captureResult:CaptureResult|null=null;
  let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
@@ -70,6 +101,7 @@ export function mountSpokemonPlayable(options:{
  let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
  let progressDistance=0;
+ let eggDiscoveryAt=EGG_DROP_FIRST_METERS;
  let levelFlashUntil=0;
  let encounterCount=0;
  let savedAt=0;
@@ -116,8 +148,12 @@ export function mountSpokemonPlayable(options:{
  const text=(parent:SVGElement,x:number,y:number,label:string,size=38,color='#17343b')=>parent.appendChild(make('text',{x:String(x),y:String(y),'font-size':String(size),'font-family':'Minecraft, Pedalkin Minecraft, monospace','font-weight':'700',fill:color},label));
  const line=(parent:SVGElement,x1:number,y1:number,x2:number,y2:number,color:string,width=3)=>parent.appendChild(make('line',{x1:String(x1),y1:String(y1),x2:String(x2),y2:String(y2),stroke:color,'stroke-width':String(width)}));
  const ready=()=>Boolean(lastReal?.connected&&Date.now()-lastSourceTime<7000);
+ // Explicit preview mode is session-only; do not alter saved device selection.
+ const previewInput=new URLSearchParams(location.search).has('pedalkinPreview')
+  ?new URLSearchParams(location.search).get('testInput'):null;
  const inputMode=():SpokemonInputMode=>resolveSpokemonInput(
-  getSpokemonInputChoice(),
+  simulator&&(previewInput==='power'||previewInput==='cadence'||previewInput==='speed')
+   ?previewInput:getSpokemonInputChoice(),
   ready()&&!!lastReal?.powerAvailable,
   ready()&&!!lastReal?.cadenceAvailable,
   ready()&&!!lastReal?.speedAvailable,
@@ -133,14 +169,60 @@ export function mountSpokemonPlayable(options:{
   // Never use stale real power, calories, speed or distance in offline mode.
   const i=clamp(Math.floor(simDistance/totalMeters*(samples.length-1)),0,samples.length-2);
   const slope=(samples[i+1]-samples[i])/Math.max(1,totalMeters/(samples.length-1))*100;
-  return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,
+  return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,
    gradePercent:simulator?slope:0,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?124:null,
    speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
    running:simulator&&simulationRunning,connected:false,gear:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual'?Number(document.getElementById('gear')?.textContent||'6'):null,powerAvailable:false,cadenceAvailable:false};
  };
- function drawProfile(root:SVGElement,f:SpokemonRideTelemetry){
+ function hideAuthoredExploreProfile(svg:SVGSVGElement){
+  // The authored Explore artboard contains a static, filled sample elevation
+  // (path.st8 starting at x=380.12; legacy artboard uses path.st32).
+  // When the background was made transparent it became visible beneath the
+  // live route, creating TWO elevation contours. Hide only that source shape.
+  // Never hide the forest image, cream frame, or non-profile SVG elements.
+  const originals=svg.querySelectorAll<SVGPathElement>(
+   'path.st8[d^="M380.12"],path.st32[d^="M380.12"]'
+  );
+  originals.forEach(path=>path.setAttribute('visibility','hidden'));
+  // Illustrator Explore also contains a completely separate opaque chart
+  // BACKGROUND polygon. Hiding the filled contour alone leaves this dark
+  // rectangle over the forest. Hide only the exact original chart backdrop,
+  // authored grid, old static rider marker, and obsolete distance labels.
+  // The dynamic route overlay draws one profile, clipped gradient bands,
+  // its own live rider marker, and fresh distance labels.
+  svg.querySelectorAll<SVGPolygonElement>('polygon.st34').forEach(polygon=>{
+   const points=(polygon.getAttribute('points')||'').trim();
+   if(points.startsWith('380.12 435.42 1540.12 435.42'))
+    polygon.setAttribute('visibility','hidden');
+  });
+  svg.querySelectorAll<SVGLineElement>('line.st4,line.st5,line.st1').forEach(el=>{
+   const x1=Number(el.getAttribute('x1')),y1=Number(el.getAttribute('y1'));
+   if(x1>=380&&x1<=1540&&y1>=435&&y1<=811)
+    el.setAttribute('visibility','hidden');
+  });
+  // The final stray horizontal line is the TOP stroke of Illustrator's
+  // unfilled chart boundary rect.st7, not a <line>. Hide that obsolete
+  // chart-only rectangle but retain the full cream outer scene frame.
+  svg.querySelectorAll<SVGRectElement>('rect.st7').forEach(el=>{
+   if(el.getAttribute('x')==='380.12'&&el.getAttribute('y')==='435.42'
+      &&el.getAttribute('width')==='1160'&&el.getAttribute('height')==='375.3')
+    el.setAttribute('visibility','hidden');
+  });
+  svg.querySelectorAll<SVGCircleElement>('circle.st30').forEach(el=>{
+   if(el.getAttribute('cx')==='818.12'&&el.getAttribute('cy')==='646.42')
+    el.setAttribute('visibility','hidden');
+  });
+  svg.querySelectorAll<SVGTextElement>('text[transform]').forEach(el=>{
+   const position=el.getAttribute('transform')||'';
+   if(position==='translate(415.12 765.42)'||position==='translate(1435.1187 765.4152)')
+    el.setAttribute('visibility','hidden');
+  });
+ }
+ function drawProfile(root:SVGElement,frame:SpokemonRideTelemetry){
+  const viewport=terrainViewport(frame.samples,frame.totalMeters,frame.distanceMeters,!!frame.endless);
+  const f={...frame,...viewport};
   // Exact measured chart inset in the user's 1920x1080 Illustrator SVG.
   // Repaint ONLY this rectangle, preserving forest, cream frame and other UI.
   // In the Illustrator master, the cream frame is rect x=380..1540
@@ -157,10 +239,11 @@ export function mountSpokemonPlayable(options:{
   root.appendChild(clipDefs);
   const plot=make('g',{'clip-path':'url(#pk-spokemon-frame-clip)'});
   root.appendChild(plot);
-  rect(plot,minX,top,width,bottom-top,'#102e35');
+  // Transparent Explore profile: keep original forest visible above terrain.
+  // Dynamic elevation bands and rider dot remain drawn over the scene.
   const heights=f.samples.filter(Number.isFinite);
   if(heights.length<2)return;
-  for(let j=0;j<5;j++)line(plot,minX+4,480+j*63,maxX-4,480+j*63,'#355d63',1.4);
+  // No full-width grid over the forest; only terrain-clipped scanlines.
   const low=Math.min(...heights),high=Math.max(...heights),span=Math.max(1,high-low);
   const py=(i:number)=>bottom-21-(heights[i]-low)/span*215;
   const meters=Math.max(1,f.totalMeters),step=meters/(heights.length-1);
@@ -204,8 +287,8 @@ export function mountSpokemonPlayable(options:{
   const riderY=py(leftIndex)+(py(leftIndex+1)-py(leftIndex))*fraction;
   line(plot,x,top+9,x,bottom-5,'#f6d58c',2);
   plot.appendChild(make('circle',{cx:String(x),cy:String(riderY),r:'10',fill:'#f6d58c',stroke:'#17343b','stroke-width':'3'}));
-  text(plot,415,766,(f.distanceMeters/METERS_PER_MILE).toFixed(1)+' mi',24,'#17343b');
-  const endLabel=text(plot,1520,766,(meters/METERS_PER_MILE).toFixed(1)+' mi',24,'#17343b');
+  text(plot,415,766,(frame.distanceMeters/METERS_PER_MILE).toFixed(1)+' mi',24,'#17343b');
+  const endLabel=text(plot,1520,766,(frame.endless?(viewport.endMeters/METERS_PER_MILE).toFixed(1):(meters/METERS_PER_MILE).toFixed(1))+' mi',24,'#17343b');
   endLabel.setAttribute('text-anchor','end');
  }
  function paint(){
@@ -218,6 +301,7 @@ export function mountSpokemonPlayable(options:{
   // Keep the original SVG isolated; it is not rebuilt on every telemetry tick.
   if(!svg||svg.localName!=='svg')return;
   const f=frame();
+  const egg=activeEgg();
   const currentBuddy=buddy();
    const ftp=Math.max(50,Math.min(1000,f.ftpWatts||250));
    const metric=inputMode();
@@ -232,10 +316,12 @@ export function mountSpokemonPlayable(options:{
   const currentXp=Math.max(0,currentBuddy?.xp||0);
   const currentLevel=levelAt(currentXp);
   const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
-  const xpRatio=clamp((currentXp-xpLower)/(xpUpper-xpLower),0,1);
+  const xpRatio=egg&&!demoHatched?clamp((egg.xp+demoEggXp)/egg.requiredXp,0,1):clamp((currentXp-xpLower)/(xpUpper-xpLower),0,1);
   // Shared companion card, using exactly the artist's XP bar bounds.
   rect(hud,1581,716,306,88,'#fcf0d6',0);
   text(hud,1586.3,745.3,
+   demoHatched?'SPRIGLET HATCHED! (TEST RIDE)':
+   egg?'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP':
    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower),
    17,'#102f36');
   rect(hud,1592.9,758.2,274.9,40.5,'#fcf0d6',6.8);
@@ -256,13 +342,19 @@ export function mountSpokemonPlayable(options:{
    borderedBar(1588.3,383.9,233.7,40.5,patience/ENCOUNTER_PATIENCE_SECONDS,'#f4d58e',6.3);
   }
   const existingBuddy=svg.querySelector('#pk-active-buddy');
-  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(currentBuddy?.id||'')){
+  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'spriglet':(currentBuddy?.id||'')+':'+selectedBuddyVariant))){
    existingBuddy?.remove();
-   if(currentBuddy){
-    const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===currentBuddy.id);
+   if(egg&&!demoHatched){
+    const group=make('g',{id:'pk-active-buddy','data-creature-id':'egg:'+egg.id});
+    rect(group,1660,607,131,113,'#fcf0d6');
+    group.appendChild(make('ellipse',{cx:'1725',cy:'659',rx:'35',ry:'47',fill:'#92bd7e',stroke:'#315a42','stroke-width':'7'}));
+    group.appendChild(make('path',{d:'M1708 644 L1720 653 L1731 639 L1744 650',fill:'none',stroke:'#f6d58c','stroke-width':'5'}));
+    svg.append(group);
+   }else if(currentBuddy||demoHatched){
+    const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'spriglet':currentBuddy?.id));
     if(creature){
      const group=doc!.createElementNS(NS,'g');
-     group.id='pk-active-buddy';group.setAttribute('data-creature-id',creature.id);
+     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+selectedBuddyVariant);
      const backdrop=doc!.createElementNS(NS,'rect');
      for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
      group.append(backdrop);
@@ -270,16 +362,16 @@ export function mountSpokemonPlayable(options:{
      for(const [k,v] of Object.entries({x:'1659',y:'608',width:'132',height:'112',viewBox:'730 355 460 370',preserveAspectRatio:'xMidYMid meet'}))sprite.setAttribute(k,v);
      sprite.setAttribute('role','img');sprite.setAttribute('aria-label',creature.name+' active buddy');
      sprite.setAttribute('shape-rendering','crispEdges');
-     addWorkingCreatureSilhouette(sprite,creature);
+     addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature);
      sprite.querySelector('#pk-working-creature > text')?.remove();
      group.append(sprite);svg.append(group);
     }
    }
   }
   const example=svg.querySelector('circle[cx="1724"][cy="652.8"],circle[cx="1722.5"][cy="652"]');
-  if(example&&currentBuddy)example.setAttribute('visibility','hidden');
+  if(example&&(currentBuddy||egg))example.setAttribute('visibility','hidden');
   const exampleText=svg.querySelector('text[transform="translate(1675.3999 689.9976)"]');
-  if(exampleText)exampleText.setAttribute('visibility','hidden');
+  if(exampleText)exampleText.setAttribute('visibility',currentBuddy||egg?'hidden':'visible');
   const set=(transform:string,value:string,maxWidth?:number)=>{
    const match=/translate\(([-\d.]+)\s+([-\d.]+)\)/.exec(transform);
    const t=svg.querySelector<SVGTextElement>('text[transform="'+transform+'"]')||
@@ -377,7 +469,7 @@ export function mountSpokemonPlayable(options:{
    const announcement=outcome==='captured'
     ?captureResult?.duplicate?species.name+'! +'+captureResult.bonusXp+' FRIENDSHIP XP':species.name+' joined your collection!'
     :outcome==='escaped'?species.name+' wandered away.'
-    :'A '+species.personality.toUpperCase()+' '+species.name+' appeared!';
+    :'A '+(specialColorEncounter?'GOLDEN ':'')+species.personality.toUpperCase()+' '+species.name+' appeared!';
    const cue=species.personality==='shy'?'Stay steady':
     species.personality==='gentle'?'Ride gently':
     species.personality==='stubborn'?'Hold strong':
@@ -398,7 +490,7 @@ export function mountSpokemonPlayable(options:{
     targetMin:challenge.targetMin,targetMax:challenge.targetMax,
     unit:metric==='cadence'?'RPM':metric==='speed'?'MPH':'W',
     trust,patience,outcome,
-    currentEffort:metric==='cadence'?(f.cadenceRpm||0):metric==='speed'?(f.speedMph||0):(f.powerWatts||0),
+    currentEffort:filteredEffort,
     moving:Boolean(f.running&&metric!=='none'&&
       (metric==='cadence'?(f.cadenceRpm||0)>=20:
        metric==='speed'?(f.speedMph||0)>=2:(f.powerWatts||0)>50))
@@ -408,8 +500,22 @@ export function mountSpokemonPlayable(options:{
    set('translate(56 1001.0032)',ready()?'REAL RIDE · '+labelSource():simulator?'TEST RIDE · '+inputMode().toUpperCase():'CONNECT SENSORS OR START TEST RIDE',1212);
   }
   svg.appendChild(hud);
+  if(scene==='encounter'){
+   const base=metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:ftp;
+   const effort=filteredEffort;
+   updateTameGauge(svg,{
+    effort,targetMin:challenge.targetMin,targetMax:challenge.targetMax,
+    axisMin:base*.35,axisMax:base*1.30,
+    moving:Boolean(f.running&&metric!=='none'&&isQualifyingActivity({
+      mode:metric,running:!!f.running,cadenceRpm:f.cadenceRpm,
+      speedMph:f.speedMph,powerWatts:f.powerWatts
+    })),
+    outcome
+   });
+  }else removeTameGauge(svg);
   // The original elevation artwork is replaced only within its exact bounds.
   if(getScene()==='explore'){
+   hideAuthoredExploreProfile(svg);
    if(view.parentNode!==slot)slot.append(view);
    view.replaceChildren();
    drawProfile(view,f);
@@ -426,19 +532,26 @@ export function mountSpokemonPlayable(options:{
   // A Test Ride is non-recording: do not award XP or capture counts.
   if(simulator&&!ready())return;
   const result=applyFriendshipCapture(collection,species);
+  awardSpecialColor(result.creature,specialColorEncounter);
+  const entry=rideCaptures.get(species.id);
+  rideCaptures.set(species.id,{id:species.id,name:species.name,
+   count:(entry?.count||0)+1,newDiscovery:(entry?.newDiscovery||false)||!result.duplicate});
   if(result.levelAfter>result.levelBefore&&result.creature.id===selectedBuddyId)
    levelFlashUntil=performance.now()+3500;
   try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
-  if(!selectedBuddyId)setBuddy(species.id);
+  if(!selectedBuddyId&&!activeEgg())setBuddy(species.id);
   else paint();
   return result;
  }
  function encounter(){
   if(getScene()==='encounter'||!active())return;
-  species=choosePineForestSpokemon();
+  const selected=choosePineForestSpokemon();
+  specialColorEncounter=rollSpecialColor();
+  species=specialColorEncounter?{...selected,variant:'golden',accent:'#e4b64e',dark:'#89602c'}:selected;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
+  effortWindow.reset();filteredEffort=0;
   encounterCount++;
   message='A wild '+species.name+' appeared! Keep pedaling steadily to earn Trust.';
   switchScene('encounter',species);
@@ -450,7 +563,7 @@ export function mountSpokemonPlayable(options:{
   temperamentFeedback=null;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   switchScene('explore');
-  encounterCooldown=nextEncounterDistance(progressDistance);
+  encounterCooldown=nextAdaptiveEncounterDistance(progressDistance,frame().totalMeters,Boolean(frame().endless));
   paint();
  }
  function resolve(success:boolean){
@@ -460,7 +573,7 @@ export function mountSpokemonPlayable(options:{
    captureResult=saveCreature()??null;
    message=simulator&&!ready()?species.name+' joined your team in this TEST RIDE (not saved).':
     captureResult?.duplicate?species.name+' captured ×'+captureResult.totalCaptures+'! +'+captureResult.bonusXp+' Friendship XP.':
-    species.name+' joined your collection! '+collection.length+' species discovered.';
+    (specialColorEncounter?'GOLDEN ':'')+species.name+' joined your collection! '+collection.length+' species discovered.';
   }
   else message=species.name+' wandered away. Another chance awaits on the trail.';
   resolveAt=performance.now()+3600;
@@ -546,7 +659,15 @@ export function mountSpokemonPlayable(options:{
   const moving=isQualifyingActivity(activity);
   if(mode!==encounterInputMode){
    encounterInputMode=mode;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
+   effortWindow.reset();filteredEffort=0;
   }
+  // One filtered effort drives both the capture rules and the gauge.
+  // Do not blend paused, disconnected, or stale readings into a later encounter.
+  const rawEffort=mode==='power'?(f.powerWatts||0):
+   mode==='cadence'?(f.cadenceRpm||0):mode==='speed'?(f.speedMph||0):0;
+  if(!f.running||mode==='none'||(!ready()&&!simulator)){
+   effortWindow.reset();filteredEffort=0;
+  }else filteredEffort=effortWindow.push(mode,rawEffort,now,dt);
   if(moving&&mode==='cadence'&&getScene()==='explore'&&ready()&&cadenceSampleSeconds<24){
    const sample=clamp(f.cadenceRpm||0,55,115);
    cadenceBaseline=clamp((cadenceBaseline*cadenceSampleSeconds+sample*dt)/(cadenceSampleSeconds+dt),60,110);
@@ -561,15 +682,44 @@ export function mountSpokemonPlayable(options:{
   refreshInputControls();
   const measuredDistance=Math.max(0,f.distanceMeters);
   if(ready()||simulator){progressDistance=measuredDistance;}
+  if(ready()&&moving&&getScene()==='explore'&&progressDistance>=eggDiscoveryAt){
+   const found=discoverEgg();
+   eggDiscoveryAt=nextEggDiscoveryDistance(progressDistance);
+   if(found){eggs.push(found);try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
+    message='You discovered a '+found.name+'! Open Buddy to incubate it.';}
+  }
    // Companion XP is ACTIVE PEDALING TIME only, never elapsed ride time.
    // Simulated/test rides must not mutate real collection XP.
-   if(ready()&&moving&&buddy()){
+   const activeSeconds=qualifyingActivitySeconds(dt,ready(),activity);
+   if(ready()&&moving&&activeEgg()){
+    const selected=activeEgg()!;
+    const progress=incubate(selected,activeSeconds);
+    selected.xp=progress.egg.xp;
+    if(progress.hatched){
+     const hatchedSpecies=PINE_FOREST_SPOKEMON.find(c=>c.id===selected.speciesId);
+     if(hatchedSpecies){
+      const hatch=applyFriendshipCapture(collection,hatchedSpecies);
+      const specialHatch=rollSpecialColor();
+      awardSpecialColor(hatch.creature,specialHatch);
+      selectedBuddyVariant=specialHatch?'golden':'standard';
+      selectedBuddyId=hatchedSpecies.id;
+      selectedEggId='';
+      eggs=eggs.filter(e=>e.id!==selected.id);
+      try{localStorage.setItem(STORAGE,JSON.stringify(collection));localStorage.setItem(BUDDY_STORAGE,selectedBuddyId);localStorage.setItem('pedalkin-buddy-variant-v1',selectedBuddyVariant);
+       localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
+      message=hatchedSpecies.name+' hatched! It is now your active buddy.';
+     }
+    }
+    try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
+   }else if(ready()&&moving&&buddy()){
     const current=buddy()!;
-    const delta=qualifyingActivitySeconds(dt,ready(),activity);
     const previous=levelAt(current.xp||0);
-    current.xp=(current.xp||0)+Math.max(0,delta);
+    current.xp=(current.xp||0)+Math.max(0,activeSeconds);
     if(levelAt(current.xp)>previous)levelFlashUntil=performance.now()+3500;
     try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
+   }else if(simulator&&simulationRunning&&moving&&activeEgg()&&!demoHatched){
+    demoEggXp+=dt*5; // Test ride is accelerated and NEVER saves hatch progress.
+    if(activeEgg()!.xp+demoEggXp>=activeEgg()!.requiredXp){demoHatched=true;message='Spriglet hatched in TEST RIDE (not saved).';}
    }
   if(getScene()==='explore'&&moving&&progressDistance>=encounterCooldown){
    encounter();
@@ -579,11 +729,11 @@ export function mountSpokemonPlayable(options:{
     if(now>=resolveAt)returnExplore();
    }else{
     if(mode==='none'||(!ready()&&!simulator)||!f.running){paint();return;}
-    patience=Math.max(0,patience-dt);
+    if((temperamentAttempt.transitionSeconds||0)<=0)patience=Math.max(0,patience-dt);
     const challenge=mode==='cadence'
-     ?evaluateCadenceTemperament(species.personality,cadenceBaseline,f.cadenceRpm||0,moving,dt,temperamentAttempt)
-     :mode==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,f.speedMph||0,moving,dt,temperamentAttempt)
-     :evaluateTemperament(species.personality,f.ftpWatts||250,f.powerWatts||0,moving,dt,temperamentAttempt);
+     ?evaluateCadenceTemperament(species.personality,cadenceBaseline,filteredEffort,moving,dt,temperamentAttempt)
+     :mode==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,filteredEffort,moving,dt,temperamentAttempt)
+     :evaluateTemperament(species.personality,f.ftpWatts||250,filteredEffort,moving,dt,temperamentAttempt);
     temperamentAttempt=challenge.next;
     temperamentFeedback=challenge;
     trust=clamp(trust+adjustTrustGain(challenge.trustGain),0,100);
@@ -600,6 +750,8 @@ export function mountSpokemonPlayable(options:{
   }
  },250);
  encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
+ const resetRideCaptures=()=>rideCaptures.clear();
+ window.addEventListener('pedalkin:ride-start',resetRideCaptures);
  function stopTestRide(){
   // This stops ONLY the trainer-free simulator. Captured creatures stay in
   // localStorage, while native FTMS activity and recording remain untouched.
@@ -607,13 +759,16 @@ export function mountSpokemonPlayable(options:{
   simDistance=0;simElapsed=0;simKcal=0;
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
+  demoEggXp=0;demoHatched=false;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
+  effortWindow.reset();filteredEffort=0;
   encounterCooldown=FIRST_ENCOUNTER_METERS;
+  eggDiscoveryAt=EGG_DROP_FIRST_METERS;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   if(active())paint();
  }
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,getBuddy:()=>buddy(),getCollection:()=>collection.slice(),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);view.remove();tool.remove();}};
+ return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);view.remove();tool.remove();}};
 }

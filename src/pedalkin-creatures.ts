@@ -9,8 +9,21 @@ export type SpokemonSpecies={
  kind:'pinecone'|'deer'|'squirrel'|'rabbit'|'mushroom'|'owl'|'bear'|'moth'|'rock'|'fox'|'fungus'|'guardian';
  accent:string;dark:string;personality:'shy'|'curious'|'stubborn'|'gentle'|'playful';
  artSrc?:string;
+ variant?:'golden';
 };
 export const PINE_FOREST_SPOKEMON:readonly SpokemonSpecies[]=[
+ // Egg-exclusive preview hatchling. Weight zero ensures normal wild encounters cannot select it.
+ {id:'spriglet',name:'Spriglet',rarity:'rare',weight:0,kind:'pinecone',accent:'#9bd866',dark:'#476d3d',personality:'gentle'},
+ // Egg-exclusive species: never in the weighted wild encounter pool.
+ {id:'acornel',name:'Acornel',rarity:'rare',weight:0,kind:'squirrel',accent:'#bfa376',dark:'#6f5535',personality:'curious'},
+ {id:'pinelet',name:'Pinelet',rarity:'rare',weight:0,kind:'pinecone',accent:'#a2b965',dark:'#556934',personality:'shy'},
+ {id:'twiglet',name:'Twiglet',rarity:'rare',weight:0,kind:'rabbit',accent:'#be9569',dark:'#735337',personality:'playful'},
+ {id:'bramblekin',name:'Bramblekin',rarity:'rare',weight:0,kind:'fox',accent:'#7da96c',dark:'#3c6550',personality:'stubborn'},
+ {id:'lichenling',name:'Lichenling',rarity:'rare',weight:0,kind:'fungus',accent:'#9bb9a5',dark:'#526a61',personality:'gentle'},
+ {id:'dewfern',name:'Dewfern',rarity:'rare',weight:0,kind:'moth',accent:'#89cbb8',dark:'#467977',personality:'shy'},
+ {id:'rootwarden',name:'Rootwarden',rarity:'extremely rare',weight:0,kind:'guardian',accent:'#a18c64',dark:'#61513f',personality:'stubborn'},
+ {id:'stonebloom',name:'Stonebloom',rarity:'extremely rare',weight:0,kind:'rock',accent:'#b0b997',dark:'#657367',personality:'gentle'},
+ {id:'lumireign',name:'Lumireign',rarity:'extremely rare',weight:0,kind:'guardian',accent:'#b9a4d8',dark:'#6d568f',personality:'curious'},
  {id:'pipcone',name:'Pipcone',rarity:'common',weight:14,kind:'pinecone',accent:'#b9874e',dark:'#67492f',personality:'curious'},
  {id:'mossprout',name:'Mossprout',rarity:'common',weight:14,kind:'deer',accent:'#96bf74',dark:'#55744a',personality:'shy'},
  {id:'dear',name:'Dear',rarity:'common',weight:14,kind:'deer',accent:'#dfaa73',dark:'#6d492f',personality:'gentle',artSrc:'/pedalkin/creatures/dear.png'},

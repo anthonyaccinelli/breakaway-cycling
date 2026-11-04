@@ -20,7 +20,7 @@ test('Experiment C extends target capture time and patience without relaxing 100
  assert.equal(c.ENCOUNTER_PATIENCE_SECONDS,90);
  assert.equal(c.adjustTrustGain(4.7),2.35);
  const src=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- assert.match(src,/nextEncounterDistance\(progressDistance\)/);
+ assert.match(src,/nextAdaptiveEncounterDistance\(progressDistance/);
  assert.match(src,/adjustTrustGain\(challenge\.trustGain\)/);
  assert.match(src,/patience\/ENCOUNTER_PATIENCE_SECONDS/);
  assert.match(src,/if\(trust>=100\)[\s\S]*?resolve\(true\)/);
