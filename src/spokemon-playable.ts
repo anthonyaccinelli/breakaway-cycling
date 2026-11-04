@@ -4,6 +4,7 @@ import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
+import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,adjustTrustGain} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import type {CaptureResult} from './pedalkin-friendship';
@@ -56,7 +57,7 @@ export function mountSpokemonPlayable(options:{
   ?new URLSearchParams(location.search).get('spokemonSpecies'):null;
  let species:SpokemonSpecies=PINE_FOREST_SPOKEMON.find(x=>x.id===previewSpeciesId)
   ||PINE_FOREST_SPOKEMON.find(x=>x.id==='mossprout')||PINE_FOREST_SPOKEMON[0];
- let trust=0,patience=65,encounterCooldown=0,resolveAt=0;
+ let trust=0,patience=ENCOUNTER_PATIENCE_SECONDS,encounterCooldown=0,resolveAt=0;
  let temperamentAttempt=initialTemperamentAttempt();
  let temperamentFeedback:TemperamentFeedback|null=null;
  let outcome:'captured'|'escaped'|null=null;
@@ -252,7 +253,7 @@ export function mountSpokemonPlayable(options:{
      rx:String(r),fill:'none',stroke:'#102f36','stroke-width':'5'}));
    };
    borderedBar(1592.9,199.3,138.6,40.5,trust/100,'#d27573',4.8);
-   borderedBar(1588.3,383.9,233.7,40.5,patience/65,'#f4d58e',6.3);
+   borderedBar(1588.3,383.9,233.7,40.5,patience/ENCOUNTER_PATIENCE_SECONDS,'#f4d58e',6.3);
   }
   const existingBuddy=svg.querySelector('#pk-active-buddy');
   if((existingBuddy?.getAttribute('data-creature-id')||'')!==(currentBuddy?.id||'')){
@@ -435,7 +436,7 @@ export function mountSpokemonPlayable(options:{
  function encounter(){
   if(getScene()==='encounter'||!active())return;
   species=choosePineForestSpokemon();
-  trust=0;patience=65;outcome=null;captureResult=null;resolveAt=0;
+  trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
   encounterCount++;
@@ -444,12 +445,12 @@ export function mountSpokemonPlayable(options:{
   paint();
  }
  function returnExplore(){
-  outcome=null;trust=0;patience=65;
+  outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   switchScene('explore');
-  encounterCooldown=progressDistance+650+Math.random()*950;
+  encounterCooldown=nextEncounterDistance(progressDistance);
   paint();
  }
  function resolve(success:boolean){
@@ -585,7 +586,7 @@ export function mountSpokemonPlayable(options:{
      :evaluateTemperament(species.personality,f.ftpWatts||250,f.powerWatts||0,moving,dt,temperamentAttempt);
     temperamentAttempt=challenge.next;
     temperamentFeedback=challenge;
-    trust=clamp(trust+challenge.trustGain,0,100);
+    trust=clamp(trust+adjustTrustGain(challenge.trustGain),0,100);
     if(trust>=100){
      // At 100% Trust a creature always joins the collection.
      // Escape can still occur if Patience runs out before full Trust;
@@ -598,16 +599,16 @@ export function mountSpokemonPlayable(options:{
    paint();savedAt=now;
   }
  },250);
- encounterCooldown=350; // First natural appearance after roughly 350 m.
+ encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
  function stopTestRide(){
   // This stops ONLY the trainer-free simulator. Captured creatures stay in
   // localStorage, while native FTMS activity and recording remain untouched.
   simulator=false;simulationRunning=false;
   simDistance=0;simElapsed=0;simKcal=0;
   progressDistance=0;
-  trust=0;patience=65;outcome=null;resolveAt=0;
+  trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
-  encounterCooldown=350;
+  encounterCooldown=FIRST_ENCOUNTER_METERS;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   if(active())paint();
  }
