@@ -5,7 +5,7 @@ export type FriendshipCreature={
  id:string;name:string;capturedAt:string;count:number;xp?:number;variantCount?:number;
 };
 export const DUPLICATE_FRIENDSHIP_XP:Readonly<Record<SpokemonRarity,number>>={
- common:75,uncommon:125,rare:200,'extremely rare':350
+ common:75,uncommon:125,rare:200,mystic:350,'extremely rare':350
 };
 export const friendshipLevel=(xp:number)=>Math.floor(Math.sqrt(Math.max(0,Number.isFinite(xp)?xp:0)/120))+1;
 export const friendshipThreshold=(level:number)=>120*Math.max(0,level)**2;
