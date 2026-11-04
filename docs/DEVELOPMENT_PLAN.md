@@ -8,6 +8,17 @@ Last updated: 2026-11-04
 
 Pedalkin is an indoor-cycling creature collector designed to make Zone 2 rides engaging without distracting the rider or compromising recorded activities.
 
+### Official biomes (approved 2026-11-04)
+
+Pedalkin has **four official biomes**:
+
+1. **Coast** — planned; shorelines, tide pools, sea cliffs, and coastal wildlife.
+2. **Forest** — playable today as **Pine Forest**; retain existing species, saves, and progression.
+3. **Mountain** — planned; alpine slopes, rocky summits, and high-elevation wildlife.
+4. **Desert** — planned; dunes, canyons, drylands, and desert wildlife.
+
+Each biome will eventually feature **40 unique species** with the approved **30 wild / 10 egg-exclusive** split and the same **19 Common / 13 Uncommon / 6 Rare / 2 Mystic** total distribution. Four completed biomes therefore mean **160 species total** (120 wild and 40 egg-exclusive). The other three are **design commitments**, not yet playable or populated. The release order beyond the existing Forest biome is still undecided. Retain the existing `pine-forest` identity internally for compatibility; Forest is the player-facing biome family.
+
 ### Biome collection: 40 species, including 10 egg-exclusive
 
 **Confirmed decision (2026-11-04): each biome contains 40 collectible Pedalkin species:**
