@@ -698,22 +698,37 @@ export function mountPedalkinRide():void {
   }
  }));
  function finishThroughNative(){
-  const finish=document.getElementById('rideFinishNow') as HTMLButtonElement|null;
-  // Only real recorded rides have an available native Finish button.
-  // The old handler hid the Pedalkin viewport even if no ride existed,
-  // exposing the legacy Survival-themed #screenRide underneath.
-  if(finish&&!finish.hidden&&!finish.disabled){
-   // Keep Pedalkin visible; the native dialog and summary are now stacked
-   // above the artboard, and Keep Riding simply closes the native dialog.
-   finish.click();
+  // Ask the standalone recorder to finalize before leaving the artboard.
+  // Checking the hidden native button alone can silently lose an activity.
+  const result:{status:'saved'|'empty'|'none'|'error';points:number}={status:'none',points:0};
+  window.dispatchEvent(new CustomEvent('pedalkin:finish-request',{detail:result}));
+  if(result.status==='saved'){
+   playable?.stopTestRide();
+   stageName='explore';
+   popup.hidden=true;
+   triggerNavigation('route');
    return;
   }
-  // No native activity exists: creature catches already persist locally.
-  // End a trainer-free test and return to Pedalkin's own 01 Route screen.
-  playable?.stopTestRide();
-  stageName='explore';
-  popup.hidden=true;
-  triggerNavigation('route');
+  if(result.status==='error'){
+   popupOpen('SAVE FAILED','The TCX could not be prepared. Your ride remains in this tab. Do not reload; try Save & Close again.');
+   return;
+  }
+  if(result.status==='empty'){
+   popupOpen('NO RIDE DATA','Your real ride has not recorded any trackpoints yet. Keep riding until sensor data arrives, then try again. Nothing was discarded.');
+   return;
+  }
+  // No native recording exists. Explicitly explain the simulated test ride
+  // rather than silently navigating away as if a TCX had been exported.
+  popupOpen('TEST RIDE','This is a simulated test ride. Test rides do not record or export TCX files.');
+  const container=popup.querySelector<HTMLElement>('.pk-popup-body')!;
+  const leave=document.createElement('button');
+  leave.type='button';leave.className='pk-ride-leave-confirm';
+  leave.textContent='END TEST RIDE';
+  leave.onclick=()=>{
+   playable?.stopTestRide();
+   stageName='explore';popup.hidden=true;triggerNavigation('route');
+  };
+  container.append(leave);
  }
  function changeSpokemonScene(which:'explore'|'encounter',species?:SpokemonSpecies){
   if(stageName===which||classicWipe?.isRunning())return;

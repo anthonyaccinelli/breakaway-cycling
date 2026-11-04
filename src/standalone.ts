@@ -434,7 +434,7 @@ function download(name:string,content:string,type:string){
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function finishRide(){
- if(!recorder.length){riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';status('No measured data recorded. Creature progress remains saved.');return;}
+ if(!recorder.length){status('No measured data recorded yet. Keep riding to create a TCX.');return;}
  riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
  const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
  try{
@@ -442,8 +442,21 @@ function finishRide(){
   localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
  }catch(e){console.warn('Ride summary could not save',e);}
  download('pedalkin-'+new Date().toISOString().replace(/[:.]/g,'-')+'.tcx',tcx(),'application/xml');
- recorder=[];status('Ride finished. TCX downloaded, summary stored, creature collection retained.');
+ recorder=[];status('Ride finished. TCX download requested, summary stored, creature collection retained.');
 }
+// Synchronous handshake from the illustrated Save & Close control.
+// Never claim success or leave the ride if no recorded trackpoints exist.
+window.addEventListener('pedalkin:finish-request',(event:Event)=>{
+ const result=(event as CustomEvent<{status:'saved'|'empty'|'none'|'error';points:number}>).detail;
+ if(!result)return;
+ if(!recorder.length){
+  result.status=(riding||!get('rideFinishNow').hidden)?'empty':'none';
+  return;
+ }
+ result.points=recorder.length;
+ try{finishRide();result.status=recorder.length===0?'saved':'error';}
+ catch(error){result.status='error';status('TCX export failed: '+String(error));}
+});
 async function openOverlay(){
  const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
  if(!api?.requestWindow){status('Always-on-top overlay requires supported desktop Chrome.');return;}
