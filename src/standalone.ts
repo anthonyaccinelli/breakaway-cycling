@@ -6,6 +6,7 @@ import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
+import {hasPedalingEvidence,advanceAutoStart} from './pedalkin-auto-start';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
 import {terrainViewport} from './pedalkin-terrain-viewport';
 import {pedalkinTcxFilename} from './pedalkin-tcx-name';
@@ -71,6 +72,7 @@ let profile:Profile=generateProfile(15,'rolling',117349);
 let isEndless=false;
 let lastViewportTenth=-1;
 let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
+let autoStartArmed=false,autoStartEvidenceSince:number|null=null;
 let cadence=0,speedMps=0,power:number|undefined,heartRate:number|null=null;
 let lastCadenceAt=0,lastSpeedAt=0,lastPowerAt=0;
 let hasWheel=false,hasCrank=false,trainerConnected=false;
@@ -103,6 +105,11 @@ function deviceIndicator(id:string,state:'connected'|'disconnected'|'connecting'
 }
 function status(message:string){banner.textContent=message;}
 function nav(page:'route'|'setup'|'ride'){
+ // The device screen's NEXT opens the adventure, but the actual recorded ride
+ // starts only when fresh pedaling is measured. Do not re-arm paused rides.
+ autoStartArmed=page==='ride'&&!riding&&elapsed===0&&recorder.length===0;
+ autoStartEvidenceSince=null;
+ if(autoStartArmed)status('Adventure ready. Start pedaling to begin your ride.');
  historyButton.hidden=page!=='route';
  document.body.dataset.breakawayScreen=page;
  get('screenRoute').hidden=page!=='route';
@@ -428,6 +435,7 @@ get('connectHr').onclick=async()=>{
  }catch(e){status('Heart-rate connection failed: '+String(e));}
 };
 get('start').onclick=()=>{
+ autoStartArmed=false;autoStartEvidenceSince=null;
  if(pendingRecovery){status('Recover or discard the previous recording before starting another ride.');return;}
  if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';void releaseResistance();status('Ride paused.');return;}
  const now=Date.now();
@@ -466,7 +474,7 @@ function finishRide(){
  if(!recorder.length){status('No measured data recorded yet. Keep riding to create a TCX.');return;}
  const exportXml=tcx();
  if(!exportXml.includes('<Trackpoint>')||!exportXml.includes('</TrainingCenterDatabase>'))throw Error('Invalid TCX: ride remains recoverable');
- riding=false;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
+ riding=false;autoStartArmed=false;autoStartEvidenceSince=null;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
  const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
  try{
   const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
@@ -598,6 +606,19 @@ function publishFrame(now:number){
  const live=connected(wall);
  const liveSpeed=lastSpeedAt>0&&wall-lastSpeedAt<4500;
  const livePower=lastPowerAt>0&&wall-lastPowerAt<4500;
+ // Real riding begins automatically once the player opens Ride and starts
+ // pedaling. Reuse the normal Start handler for the same recording/FTMS path.
+ if(autoStartArmed&&!riding&&document.body.dataset.breakawayScreen==='ride'&&!pendingRecovery){
+  const moving=live&&hasPedalingEvidence({
+   nowMs:wall,lastCadenceAtMs:lastCadenceAt,cadenceRpm:cadence,
+   lastPowerAtMs:lastPowerAt,powerWatts:power,lastSpeedAtMs:lastSpeedAt,speedMps
+  });
+  const motion=advanceAutoStart(autoStartEvidenceSince,wall,moving);
+  autoStartEvidenceSince=motion.since;
+  if(motion.ready)get<HTMLButtonElement>('start').click();
+ }else if(autoStartArmed){
+  autoStartEvidenceSince=null;
+ }
  const progress=advanceCadenceSensorRide({
   nowMs:wall,lastSpeedAtMs:lastSpeedAt,lastCadenceAtMs:lastCadenceAt,lastPowerAtMs:lastPowerAt,
   speedSensorConnected:hasWheel||trainerConnected, speedMps, cadenceRpm:cadence, powerWatts:power,
