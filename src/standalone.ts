@@ -74,6 +74,7 @@ let lastViewportTenth=-1;
 let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
 let autoStartArmed=false,autoStartEvidenceSince:number|null=null;
 let cadence=0,speedMps=0,power:number|undefined,heartRate:number|null=null;
+let lastHeartRateAt=0;
 let lastCadenceAt=0,lastSpeedAt=0,lastPowerAt=0;
 let hasWheel=false,hasCrank=false,trainerConnected=false;
 let recorder:{t:number;distance:number;cadence:number;power?:number;hr?:number}[]=[];
@@ -322,7 +323,7 @@ function parseIndoorBikeData(value:DataView){
   if(flags&64){power=s16();lastPowerAt=Date.now();}
   if(flags&128)s16();
   if(flags&256){if(!available(5))return;at+=5;}
-  if(flags&512){if(!available(1))return;heartRate=value.getUint8(at);at++;}
+  if(flags&512){if(!available(1))return;heartRate=value.getUint8(at);lastHeartRateAt=Date.now();at++;}
  }catch(e){console.warn('Incomplete FTMS data',e);}
 }
 /** The on-screen and BLE paths must use the same FTMS control point.
@@ -426,9 +427,9 @@ get('connectHr').onclick=async()=>{
  try{
   hrDevice=await bluetooth().requestDevice({filters:[{services:[HR]}]});
   const gatt=await hrDevice.gatt.connect();
-  hrDevice.addEventListener('gattserverdisconnected',()=>{heartRate=null;get('hrStatus').textContent='Disconnected';deviceIndicator('connectHr','disconnected','Disconnected');});
+  hrDevice.addEventListener('gattserverdisconnected',()=>{heartRate=null;lastHeartRateAt=0;get('hrStatus').textContent='Disconnected';deviceIndicator('connectHr','disconnected','Disconnected');});
   await subscribe(gatt,HR,HR_DATA,v=>{
-   const large=!!(v.getUint8(0)&1);heartRate=large?v.getUint16(1,true):v.getUint8(1);
+   const large=!!(v.getUint8(0)&1);heartRate=large?v.getUint16(1,true):v.getUint8(1);lastHeartRateAt=Date.now();
    get('hrStatus').textContent=String(heartRate)+' bpm';
   });
   get('hrStatus').textContent='Connected';deviceIndicator('connectHr','connected','Heart-rate connected');status('Heart-rate sensor connected.');
@@ -673,7 +674,9 @@ function publishFrame(now:number){
   cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,
   cadenceAvailable:lastCadenceAt>0&&wall-lastCadenceAt<4500,
   speedAvailable:liveSpeed&&(hasWheel||trainerConnected),
-  heartRateBpm:heartRate,speedMph:progress.speedMps*2.236936,
+  heartRateBpm:lastHeartRateAt>0&&wall-lastHeartRateAt<4500?heartRate:null,
+  heartRateAvailable:lastHeartRateAt>0&&wall-lastHeartRateAt<4500&&heartRate!==null,
+  speedMph:progress.speedMps*2.236936,
   speedEstimated:progress.source==='cadence'||progress.source==='power',
   gear:get<HTMLSelectElement>('drivetrainMode').value==='virtual'?gear:null,ftpWatts:Number(get<HTMLInputElement>('ftp').value)||250,
   running:riding&&live,connected:live};

@@ -6,6 +6,7 @@ import {estimatedCaloriesDelta} from './estimated-calories';
 import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
 import {terrainViewport} from './pedalkin-terrain-viewport';
 import {EffortWindow} from './pedalkin-effort-window';
+import {loadHeartRateZone,evaluateHeartRateTemperament} from './pedalkin-heart-rate-mode';
 import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
 import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
@@ -22,7 +23,7 @@ import './spokemon-playable.css';
 export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;endless?:boolean;
  gradePercent:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
- speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;
+ speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;heartRateAvailable?:boolean;
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
 type Scene='explore'|'encounter';
@@ -152,14 +153,15 @@ export function mountSpokemonPlayable(options:{
  const previewInput=new URLSearchParams(location.search).has('pedalkinPreview')
   ?new URLSearchParams(location.search).get('testInput'):null;
  const inputMode=():SpokemonInputMode=>resolveSpokemonInput(
-  simulator&&(previewInput==='power'||previewInput==='cadence'||previewInput==='speed')
+  simulator&&(previewInput==='power'||previewInput==='cadence'||previewInput==='speed'||previewInput==='heart-rate')
    ?previewInput:getSpokemonInputChoice(),
   ready()&&!!lastReal?.powerAvailable,
   ready()&&!!lastReal?.cadenceAvailable,
   ready()&&!!lastReal?.speedAvailable,
-  simulator
+  simulator,
+  ready()&&!!lastReal?.heartRateAvailable
  );
- const labelSource=()=>ready()?(inputMode()==='cadence'?'CADENCE SENSOR':inputMode()==='speed'?'SPEED SENSOR':inputMode()==='power'?'POWER SENSOR':'SELECT SENSOR'):simulator?'TEST RIDE':'READY';
+ const labelSource=()=>ready()?(inputMode()==='heart-rate'?'HEART RATE SENSOR':inputMode()==='cadence'?'CADENCE SENSOR':inputMode()==='speed'?'SPEED SENSOR':inputMode()==='power'?'POWER SENSOR':'SELECT SENSOR'):simulator?'TEST RIDE':'READY';
  const frame=():SpokemonRideTelemetry=>{
   const route=lastReal&&Array.isArray(lastReal.samples)&&lastReal.samples.length>1?lastReal:null;
   const samples=route?.samples||Array.from({length:97},(_,i)=>85+31*Math.sin(i*.15)+22*Math.sin(i*.39)+65*Math.sin(i*.055));
@@ -172,7 +174,7 @@ export function mountSpokemonPlayable(options:{
   return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,
    gradePercent:simulator?slope:0,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
-   cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?124:null,
+   cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?130:null,heartRateAvailable:simulator,
    speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
    running:simulator&&simulationRunning,connected:false,gear:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual'?Number(document.getElementById('gear')?.textContent||'6'):null,powerAvailable:false,cadenceAvailable:false};
  };
@@ -305,7 +307,9 @@ export function mountSpokemonPlayable(options:{
   const currentBuddy=buddy();
    const ftp=Math.max(50,Math.min(1000,f.ftpWatts||250));
    const metric=inputMode();
-    const challenge=temperamentFeedback||(metric==='cadence'
+    const challenge=temperamentFeedback||(metric==='heart-rate'
+     ?evaluateHeartRateTemperament(loadHeartRateZone(),0,false,0,temperamentAttempt)
+     :metric==='cadence'
      ?evaluateCadenceTemperament(species.personality,cadenceBaseline,0,false,0,temperamentAttempt)
      :metric==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,0,false,0,temperamentAttempt)
      :evaluateTemperament(species.personality,ftp,0,false,0,temperamentAttempt));
@@ -479,7 +483,7 @@ export function mountSpokemonPlayable(options:{
      +(captureResult.levelAfter>captureResult.levelBefore?' · LEVEL UP!':'')
      :'Your new friend is ready to ride!'):
     outcome==='escaped'?'Keep riding to discover another.':
-    cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
+    cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='heart-rate'?' BPM':metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
    // Preserve the approved dialogue copy and its Illustrator typography.
    // Creature art remains unobstructed. The lower-right menu area now shows
    // actual upcoming terrain; the original route/FTMS gradient is unchanged.
@@ -488,11 +492,12 @@ export function mountSpokemonPlayable(options:{
    paintEncounterTerrainAndPrompt(svg,hud,f,{
     name:species.name,temperament:species.personality,cue,
     targetMin:challenge.targetMin,targetMax:challenge.targetMax,
-    unit:metric==='cadence'?'RPM':metric==='speed'?'MPH':'W',
+    unit:metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W',
     trust,patience,outcome,
     currentEffort:filteredEffort,
     moving:Boolean(f.running&&metric!=='none'&&
-      (metric==='cadence'?(f.cadenceRpm||0)>=20:
+      (metric==='heart-rate'?((f.cadenceRpm||0)>=20||(f.powerWatts||0)>50||(f.speedMph||0)>=2):
+       metric==='cadence'?(f.cadenceRpm||0)>=20:
        metric==='speed'?(f.speedMph||0)>=2:(f.powerWatts||0)>50))
    });
   }else{
@@ -501,11 +506,12 @@ export function mountSpokemonPlayable(options:{
   }
   svg.appendChild(hud);
   if(scene==='encounter'){
-   const base=metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:ftp;
+   const base=metric==='heart-rate'?(loadHeartRateZone().min+loadHeartRateZone().max)/2:metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:ftp;
    const effort=filteredEffort;
    updateTameGauge(svg,{
     effort,targetMin:challenge.targetMin,targetMax:challenge.targetMax,
-    axisMin:base*.35,axisMax:base*1.30,
+    axisMin:metric==='heart-rate'?Math.max(30,loadHeartRateZone().min-25):base*.35,
+    axisMax:metric==='heart-rate'?Math.min(240,loadHeartRateZone().max+25):base*1.30,
     moving:Boolean(f.running&&metric!=='none'&&isQualifyingActivity({
       mode:metric,running:!!f.running,cadenceRpm:f.cadenceRpm,
       speedMph:f.speedMph,powerWatts:f.powerWatts
@@ -663,9 +669,9 @@ export function mountSpokemonPlayable(options:{
   }
   // One filtered effort drives both the capture rules and the gauge.
   // Do not blend paused, disconnected, or stale readings into a later encounter.
-  const rawEffort=mode==='power'?(f.powerWatts||0):
+  const rawEffort=mode==='heart-rate'?(f.heartRateBpm||0):mode==='power'?(f.powerWatts||0):
    mode==='cadence'?(f.cadenceRpm||0):mode==='speed'?(f.speedMph||0):0;
-  if(!f.running||mode==='none'||(!ready()&&!simulator)){
+  if(!f.running||mode==='none'||(!ready()&&!simulator)||(mode==='heart-rate'&&!f.heartRateBpm)){
    effortWindow.reset();filteredEffort=0;
   }else filteredEffort=effortWindow.push(mode,rawEffort,now,dt);
   if(moving&&mode==='cadence'&&getScene()==='explore'&&ready()&&cadenceSampleSeconds<24){
@@ -729,8 +735,12 @@ export function mountSpokemonPlayable(options:{
     if(now>=resolveAt)returnExplore();
    }else{
     if(mode==='none'||(!ready()&&!simulator)||!f.running){paint();return;}
-    if((temperamentAttempt.transitionSeconds||0)<=0)patience=Math.max(0,patience-dt);
-    const challenge=mode==='cadence'
+    // HR takes time to respond. Never penalize the rider for settling into
+    // their personal aerobic band, or for missing HR packets.
+    if(mode!=='heart-rate'&&(temperamentAttempt.transitionSeconds||0)<=0)patience=Math.max(0,patience-dt);
+    const challenge=mode==='heart-rate'
+     ?evaluateHeartRateTemperament(loadHeartRateZone(),filteredEffort,moving,dt,temperamentAttempt)
+     :mode==='cadence'
      ?evaluateCadenceTemperament(species.personality,cadenceBaseline,filteredEffort,moving,dt,temperamentAttempt)
      :mode==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,filteredEffort,moving,dt,temperamentAttempt)
      :evaluateTemperament(species.personality,f.ftpWatts||250,filteredEffort,moving,dt,temperamentAttempt);

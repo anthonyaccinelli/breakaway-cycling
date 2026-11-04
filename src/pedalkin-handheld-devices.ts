@@ -2,6 +2,7 @@ import './pedalkin-handheld-devices.css';
 import {enableSpokemonHandheldFont} from './pedalkin-font-artwork';
 import {getSpokemonInputChoice,setSpokemonInputChoice} from './spokemon-input-mode';
 import type {SpokemonInputChoice} from './spokemon-input-mode';
+import {loadHeartRateZone,saveHeartRateZone,validHeartRateZone} from './pedalkin-heart-rate-mode';
 
 /** 02 Devices — the exact 01 Route console frame, with controls bridged
  * to Breakaway's original BLE and shifting handlers. */
@@ -73,8 +74,18 @@ export function mountPedalkinHandheldDevices():void{
        <option value="power">POWER · WATTS</option>
        <option value="cadence">CADENCE · RPM</option>
        <option value="speed">SPEED · MPH</option>
+       <option value="heart-rate">HEART RATE · ZONE 2</option>
       </select>
-      <p class="pk-dev-mode-info" data-pk-mode-info aria-live="polite">Choose power or cadence for Pedalkin encounters.</p>
+      <div class="pk-dev-hr-zone" data-pk-hr-zone hidden style="margin:6px 0 8px;padding:8px;border:1px solid #102f36;border-radius:4px">
+       <label for="pkDevHrMin">YOUR TARGET HEART RATE (BPM)</label>
+       <div style="display:flex;gap:8px;align-items:center">
+        <input id="pkDevHrMin" data-pk-hr-min type="number" min="50" max="215" step="1" aria-label="Lower heart-rate target" style="width:72px"/>
+        <span>TO</span>
+        <input id="pkDevHrMax" data-pk-hr-max type="number" min="55" max="220" step="1" aria-label="Upper heart-rate target" style="width:72px"/>
+       </div>
+       <small data-pk-hr-error role="status">Set your personal aerobic zone, not a generic age-based estimate. A chest strap is recommended.</small>
+      </div>
+      <p class="pk-dev-mode-info" data-pk-mode-info aria-live="polite">Choose your encounter input.</p>
       <button class="pk-dev-play-test" data-pk-play-test type="button">PLAY TEST THIS MODE →</button>
       <label for="pkDevShifting">SHIFTING STYLE</label>
       <select id="pkDevShifting" data-pk-shifting><option value="traditional">Traditional Shifting</option><option value="virtual">Virtual Shifting</option></select>
@@ -137,6 +148,19 @@ export function mountPedalkinHandheldDevices():void{
  mass.addEventListener('change',()=>{const lbs=Number(mass.value);if(lbs<90||lbs>550||!Number.isFinite(lbs)){mass.value='220';return;}try{localStorage.setItem('pedalkin-total-mass-lb',String(lbs));}catch{}});
  const watts=q<HTMLInputElement>('[data-pk-watts]');
  const input=q<HTMLSelectElement>('[data-pk-input]');
+ const hrMin=q<HTMLInputElement>('[data-pk-hr-min]');
+ const hrMax=q<HTMLInputElement>('[data-pk-hr-max]');
+ const savedHeartZone=loadHeartRateZone();hrMin.value=String(savedHeartZone.min);hrMax.value=String(savedHeartZone.max);
+ const saveZone=()=>{
+  const min=Number(hrMin.value),max=Number(hrMax.value);
+  const valid=validHeartRateZone(min,max);
+  q<HTMLElement>('[data-pk-hr-error]').textContent=valid
+   ?'Personal aerobic zone saved. Actual pedaling is still required.'
+   :'Enter a valid range between 50–220 BPM, at least 5 BPM wide.';
+  if(valid)saveHeartRateZone(min,max);
+ };
+ hrMin.addEventListener('change',saveZone);
+ hrMax.addEventListener('change',saveZone);
  input.value=getSpokemonInputChoice();
  input.addEventListener('change',()=>{setSpokemonInputChoice(input.value as SpokemonInputChoice);refresh();});
  q<HTMLButtonElement>('[data-pk-play-test]').addEventListener('click',()=>{
@@ -175,12 +199,15 @@ export function mountPedalkinHandheldDevices():void{
   if(document.activeElement!==shifting)shifting.value=real.shifting.value;
   if(document.activeElement!==input)input.value=getSpokemonInputChoice();
   const preferred=getSpokemonInputChoice();
+  q<HTMLElement>('[data-pk-hr-zone]').hidden=preferred!=='heart-rate';
   const sensorState=(el('speedCadenceStatus')?.textContent||'Not connected').trim();
   q<HTMLElement>('[data-pk-status="sensor"]').textContent=sensorState;
   const sensorReady=document.body.dataset.spokemonCscReady==='true';
   q<HTMLElement>('[data-pk-device="sensor"]').dataset.state=sensorReady?'connected':'disconnected';
   q<HTMLButtonElement>('[data-pk-action="sensor"]').textContent=sensorReady?'SENSOR READY ✓':'CONNECT SENSOR';
-  q<HTMLElement>('[data-pk-mode-info]').textContent=preferred==='power'
+  q<HTMLElement>('[data-pk-mode-info]').textContent=preferred==='heart-rate'
+   ?'Heart-rate Zone 2 targets (BPM). Pair a HR monitor and power/cadence/speed source to prove movement; HR alone cannot move the bike.'
+   :preferred==='power'
    ?'Power targets (W). Trainer or power meter required for real rides.'
    :preferred==='cadence'
     ?'Cadence targets (RPM). Cadence sensor alone works; distance is estimated without speed.'
@@ -188,7 +215,7 @@ export function mountPedalkinHandheldDevices():void{
      ?'Speed targets (MPH). A wheel speed sensor alone works; distance uses wheel circumference. No fabricated cadence or watts.'
      :'Auto: measured power first, cadence second, wheel speed third.';
   q<HTMLButtonElement>('[data-pk-play-test]').textContent=
-   'PLAY TEST '+(preferred==='power'?'POWER':preferred==='speed'?'SPEED':'CADENCE')+' →';
+   'PLAY TEST '+(preferred==='heart-rate'?'HEART RATE':preferred==='power'?'POWER':preferred==='speed'?'SPEED':'CADENCE')+' →';
   if(document.activeElement!==control)control.value=real.control.value;
   if(document.activeElement!==auto)auto.checked=real.auto.checked;
   if(real.watts&&document.activeElement!==watts)watts.value=real.watts.value;
