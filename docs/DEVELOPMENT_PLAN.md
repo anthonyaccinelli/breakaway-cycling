@@ -13,6 +13,26 @@ Pedalkin is an indoor-cycling creature collector designed to make Zone 2 rides e
 **Confirmed decision (2026-11-04): each biome contains 40 collectible Pedalkin species:**
 - **30 wild-only species** obtainable through riding encounters.
 - **10 egg-exclusive species** obtainable **only by hatching eggs**, never by ordinary wild encounter rolls.
+
+**Confirmed gameplay loop and rarity composition (2026-11-04):**
+- Main loop: ride → encounter wild Pedalkin → complete taming mini-game → equip as Buddy → earn Friendship XP through riding. Special-color variants are collectible appearances, **not** guaranteed evolutions from Friendship XP.
+- Eggs are occasional secondary exploration discoveries: ride → discover egg → choose it in the same Buddy slot → earn incubation XP by qualifying pedaling → automatically hatch into a creature that remains the active Buddy. **No post-hatch taming mini-game or failure roll.**
+- Every biome has **30 wild species**: **15 Common, 10 Uncommon, 4 Rare, 1 Mystic**.
+- Every biome has **10 egg-exclusive species**: **4 Common, 3 Uncommon, 2 Rare, 1 Mystic**.
+- **Total for every biome: 19 Common, 13 Uncommon, 6 Rare, 2 Mystic = 40 species.**
+- Rarity here describes **species classification**, not the precise probabilities of encountering or finding them. Tune appearance weights and egg discovery rates separately. "Common" wild species should generally be encountered on ordinary rides, but not each of the 15 species on every ride.
+- Preserve the 40-species total and stable IDs across biome expansions, as well as separate wild/egg acquisition methods in Pedaldex.
+
+| Rarity | Wild-tameable species | Egg-exclusive species | Total species per biome |
+|---|---:|---:|---:|
+| Common | 15 | 4 | **19** |
+| Uncommon | 10 | 3 | **13** |
+| Rare | 4 | 2 | **6** |
+| Mystic | 1 | 1 | **2** |
+| **Total** | **30** | **10** | **40** |
+
+**Implementation follow-up:** Normalize any existing `extremely rare` code/category to the player-facing **Mystic** classification without breaking legacy saved species/IDs. The current live Pine Forest catalogue and weighted selectors must be audited against this newly approved 15/10/4/1 wild and 4/3/2/1 egg composition before claiming gameplay matches the plan.
+
 - The Pedaldex counts all 40 species toward biome completion.
 - Egg species belong to their originating biome; additional biomes each have their own egg-exclusive catalogue.
 - Incubation progress is based on **qualifying active pedaling time**, accumulated across rides; no high-power effort is required.
@@ -33,7 +53,7 @@ Pedalkin is an indoor-cycling creature collector designed to make Zone 2 rides e
 
 Discovery can be tied to dynamic forest environments (e.g. nests/clearings). Incubation and hatch rewards must respect real-vs-test-ride isolation. Consider a configurable alternate-color hatch probability (5% is only an initial proposal).
 
-**Migration constraint:** Existing Pine Forest catalogue currently contains 14 entries, not the final 40. When growing it to 40, assign 30 to wild and 10 to egg-only; keep existing stable IDs and saved collections intact. Ensure the wild selector filters out egg-only species and that preview/showcase modes do not unintentionally make egg-only species wild.
+**Migration constraint:** Audit the current live Pine Forest catalogue, which began with 14 wild entries and later gained ten provisional egg species. Complete it to 40 using the confirmed 15/10/4/1 wild and 4/3/2/1 egg breakdown; keep existing stable IDs and saved collections intact. Ensure the wild selector filters out egg-only species and that preview/showcase modes do not unintentionally make egg-only species wild.
 
 ## Other selected improvements (2026-11-04)
 
@@ -56,7 +76,7 @@ Discovery can be tied to dynamic forest environments (e.g. nests/clearings). Inc
 ## Acceptance tests for eggs
 
 - Wild encounter selection never yields any of the ten egg-exclusive species.
-- Biome catalogue has exactly 40 distinct stable species IDs: 30 wild and 10 egg-exclusive.
+- Biome catalogue has exactly 40 distinct stable species IDs: 30 wild and 10 egg-exclusive, with exact rarity counts of 19 Common, 13 Uncommon, 6 Rare, and 2 Mystic.
 - Egg XP accrues only for qualifying live riding (power, cadence-only and speed-only where supported); pause/stale signal/disconnect yields no progress.
 - Simulated/test rides never generate permanent eggs, species, Friendship XP or incubation XP.
 - Incubation progress survives reload, browser close and subsequent rides.
