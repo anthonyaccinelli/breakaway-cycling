@@ -3,27 +3,72 @@ export type Profile={totalMeters:number;samples:number[];terrain:string;seed:num
 export const metersForMiles=(miles:number)=>miles*1609.344;
 const terrainStrength:Record<string,number>={flat:.35,rolling:1.1,mountain:3.0,punchy:2.2};
 function rng(seed:number){let state=seed>>>0;return ()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};}
+/** Build a deterministic landscape from variable-length terrain sections instead of
+ * a small set of fixed-frequency sine waves. Adjacent seeds now have different
+ * climb counts, climb locations, plateau lengths, and descent patterns.
+ * Route profiles remain bounded by 12% and are reproducible when seed-locked.
+ */
 export function generateProfile(miles:number,terrain:string,seed:number,targetGain?:number):Profile{
- const totalMeters=metersForMiles(miles),count=256,rand=rng(seed);
- const strength=terrainStrength[terrain]||1;
- const samples=[120];let gainMeters=0,steepestPercent=0;
+ const totalMeters=metersForMiles(miles);
+ const count=Math.min(8192,Math.max(256,Math.ceil(miles*32)));
+ const rand=rng(seed);
+ const strength=terrainStrength[terrain]??1.1;
  const segment=totalMeters/(count-1);
+ const maxGrade=Math.min(.12,.014*strength*3.1);
+ // Each section is a climb, descent, false-flat or gentle rolling grade.
+ // Section widths vary: seed controls the order, extent and elevation balance.
+ const archetype=Math.floor(rand()*5);
+ const anchors:[number,number][]=[[0,0]];
+ let distance=0,previous=0,section=0;
+ const typicalMiles=terrain==='mountain'?2.0:terrain==='flat'?1.8:1.15;
+ while(distance<totalMeters){
+  const widthMiles=typicalMiles*(.35+rand()*2.35);
+  distance=Math.min(totalMeters,distance+metersForMiles(widthMiles));
+  const roll=rand();
+  let magnitude=maxGrade*(.12+.88*rand());
+  let direction=roll<.47?1:roll<.94?-1:0;
+  // Profiles vary by family: mountain passes, staircase climbs, rollers,
+  // ridge/valley, and mixed terrain, without any identical repeating wave.
+  if(archetype===0&&section%5<3)direction=1;
+  if(archetype===1&&section%6<4)direction=-1;
+  if(archetype===2&&section%4===3)direction=0;
+  if(archetype===3&&rand()<.6)direction=-Math.sign(previous)||1;
+  if(archetype===4&&section%7===4)magnitude*=.2;
+  const grade=direction*magnitude;
+  anchors.push([distance,grade]);
+  previous=grade;section++;
+ }
+ const samples:number[]=[120+rand()*180];
+ let anchor=0;
  for(let i=1;i<count;i++){
-  const wave=Math.sin(i*.16+seed*.001)+.65*Math.sin(i*.052+seed*.002)+.3*Math.sin(i*.58+rand());
-  const grade=Math.max(-.12,Math.min(.12,wave*strength*.014));
-  const next=samples[i-1]+grade*segment;
-  gainMeters+=Math.max(0,next-samples[i-1]);steepestPercent=Math.max(steepestPercent,grade*100);
-  samples.push(next);
+  const midpoint=(i-.5)*segment;
+  while(anchor+1<anchors.length-1&&midpoint>anchors[anchor+1][0])anchor++;
+  const [aPos,aGrade]=anchors[anchor];
+  const [bPos,bGrade]=anchors[anchor+1];
+  const t=Math.max(0,Math.min(1,(midpoint-aPos)/Math.max(1,bPos-aPos)));
+  const eased=t*t*(3-2*t);
+  const grade=aGrade+(bGrade-aGrade)*eased;
+  samples.push(samples[i-1]+grade*segment);
  }
- if(targetGain!==undefined&&gainMeters>0){
-  // Scaling the profile preserves the seed shape but can exceed 12%: clamp to safe gradients.
+ let gainMeters=0,steepestPercent=0;
+ for(let i=1;i<samples.length;i++){
+  const rise=samples[i]-samples[i-1];
+  gainMeters+=Math.max(0,rise);
+  steepestPercent=Math.max(steepestPercent,rise/segment*100);
+ }
+ if(targetGain!==undefined&&Number.isFinite(targetGain)&&gainMeters>0){
   const multiplier=Math.max(0,Math.min(12/Math.max(.01,steepestPercent),targetGain/gainMeters));
-  const start=samples[0];for(let i=1;i<samples.length;i++)samples[i]=start+(samples[i]-start)*multiplier;
+  const origin=samples[0];
+  for(let i=1;i<samples.length;i++)samples[i]=origin+(samples[i]-origin)*multiplier;
  }
+ // Shift the profile above sea level without altering gradients.
+ const minimum=Math.min(...samples);
+ if(minimum<15){const offset=15-minimum;for(let i=0;i<samples.length;i++)samples[i]+=offset;}
  gainMeters=0;steepestPercent=0;
  for(let i=1;i<samples.length;i++){
   const rise=samples[i]-samples[i-1];
-  gainMeters+=Math.max(0,rise);steepestPercent=Math.max(steepestPercent,rise/segment*100);
+  gainMeters+=Math.max(0,rise);
+  steepestPercent=Math.max(steepestPercent,rise/segment*100);
  }
  return {totalMeters,samples,terrain,seed,gainMeters,steepestPercent};
 }
