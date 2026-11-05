@@ -38,13 +38,28 @@ export function mountCombinedRideDevices():void {
  document.body.append(shell);
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
  const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,lock:get('lockGeneratedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
- const inputs=[['miles',original.miles],['gain',original.gain],['seed',original.seed]] as const;
+ const inputs=[['miles',original.miles],['seed',original.seed]] as const;
  for(const [name,real] of inputs){
   const input=q<HTMLInputElement>('[data-combined-'+name+']');
   input.value=real.value;
   input.addEventListener('input',()=>{real.value=input.value;real.dispatchEvent(new Event('input',{bubbles:true}));});
   real.addEventListener('change',()=>{if(document.activeElement!==input)input.value=real.value;});
  }
+ // Ascent is both a requested target (when edited) and the actual calculated
+ // route gain (after generation). Never copy the computed number into
+ // generatedGain: that input is the optional manual override in the engine.
+ const ascentInput=q<HTMLInputElement>('[data-combined-gain]');
+ const routeGain=get('studioPreviewGain');
+ function syncAscent(){
+  if(document.activeElement===ascentInput)return;
+  const match=routeGain?.textContent?.trim().match(/^([\\d,]+)\\s*ft$/i);
+  ascentInput.value=match?match[1].replaceAll(',',''):original.gain.value;
+ }
+ ascentInput.addEventListener('input',()=>{
+  original.gain.value=ascentInput.value;
+  original.gain.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ original.gain.addEventListener('change',syncAscent);
  const lock=q<HTMLInputElement>('[data-combined-lock]');
  lock.checked=original.lock.checked;
  lock.addEventListener('change',()=>{original.lock.checked=lock.checked;original.lock.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -83,6 +98,7 @@ export function mountCombinedRideDevices():void {
  function refresh(){
   if(shell.hidden)return;
   for(const [name,real] of inputs){const input=q<HTMLInputElement>('[data-combined-'+name+']');if(document.activeElement!==input)input.value=real.value;}
+  syncAscent();
   if(document.activeElement!==lock)lock.checked=original.lock.checked;
   const chart=original.chart?.querySelector('svg');
   if(chart){const clone=chart.cloneNode(true) as SVGSVGElement;clone.setAttribute('preserveAspectRatio','none');q('[data-combined-chart]').replaceChildren(clone);}
@@ -111,6 +127,7 @@ export function mountCombinedRideDevices():void {
  }
  new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['data-breakaway-screen','data-ride-experience']});
  if(original.chart)new MutationObserver(refresh).observe(original.chart,{subtree:true,childList:true});
+ if(routeGain)new MutationObserver(refresh).observe(routeGain,{subtree:true,childList:true,characterData:true});
  // Real BLE handlers update these existing engine elements, so use lightweight observation.
  for(const id of ['connect','connectHr','connectClick','speedCadenceStatus']){
   const node=get(id)?.closest('.setup-device-tile')||get(id);
