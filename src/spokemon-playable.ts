@@ -1,4 +1,6 @@
-import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon} from './pedalkin-creatures';
+import {PINE_FOREST_SPOKEMON,PINE_FOREST_WILD,choosePineForestSpokemon} from './pedalkin-creatures';
+import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,chooseFullHarmonyCreature} from './pedalkin-harmony';
+import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
@@ -97,6 +99,8 @@ export function mountSpokemonPlayable(options:{
  let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
  let lastReal:SpokemonRideTelemetry|null=null;
  let lastSourceTime=0,lastTick=performance.now();
+ let harmony:HarmonyState=freshHarmony();
+ const broadcastHarmony=()=>window.dispatchEvent(new CustomEvent('pedalkin:harmony',{detail:{percent:harmonyPercent(harmony),full:harmony.phase==='bonus'}}));
  let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simSpeed=12,simElapsed=0,simKcal=0;
  let cadenceBaseline=82,cadenceSampleSeconds=0;
  let speedBaselineMph=12,speedSampleSeconds=0;
@@ -551,7 +555,8 @@ export function mountSpokemonPlayable(options:{
  }
  function encounter(){
   if(getScene()==='encounter'||!active())return;
-  const selected=choosePineForestSpokemon();
+  const selected=harmony.phase==='bonus'
+   ?chooseFullHarmonyCreature(PINE_FOREST_WILD):choosePineForestSpokemon();
   specialColorEncounter=rollSpecialColor();
   species=specialColorEncounter?{...selected,variant:'golden',accent:'#e4b64e',dark:'#89602c'}:selected;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
@@ -663,6 +668,18 @@ export function mountSpokemonPlayable(options:{
   const activity={mode,running:!!f.running,cadenceRpm:f.cadenceRpm,
    powerWatts:f.powerWatts,speedMph:f.speedMph};
   const moving=isQualifyingActivity(activity);
+  // Run Harmony on actual real sensor measurements, never on demo timers.
+  // Prefer measured HR when available, otherwise use a conservative power,
+  // cadence or speed proxy. Neither power spikes nor resting HR earn credit.
+  const zone=loadHeartRateZone();
+  harmony=advanceHarmony(harmony,dt,ready()&&isAerobicHarmonyEffort({
+   moving,heartRateBpm:f.heartRateBpm,heartRateAvailable:f.heartRateAvailable,
+   zoneMin:zone.min,zoneMax:zone.max,
+   powerWatts:f.powerWatts,powerAvailable:f.powerAvailable,ftpWatts:f.ftpWatts,
+   cadenceRpm:f.cadenceRpm,cadenceAvailable:f.cadenceAvailable,
+   speedMph:f.speedMph,speedAvailable:f.speedAvailable
+  }));
+  broadcastHarmony();
   if(mode!==encounterInputMode){
    encounterInputMode=mode;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
    effortWindow.reset();filteredEffort=0;
@@ -760,12 +777,13 @@ export function mountSpokemonPlayable(options:{
   }
  },250);
  encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
- const resetRideCaptures=()=>rideCaptures.clear();
+ const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();};
  window.addEventListener('pedalkin:ride-start',resetRideCaptures);
  function stopTestRide(){
   // This stops ONLY the trainer-free simulator. Captured creatures stay in
   // localStorage, while native FTMS activity and recording remain untouched.
   simulator=false;simulationRunning=false;
+  harmony=freshHarmony();broadcastHarmony();
   simDistance=0;simElapsed=0;simKcal=0;
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;

@@ -576,7 +576,7 @@ if(controls){
 }
 renderProfile();
 const layoutPreview=new URLSearchParams(location.search).get('pedalkinPreview');
-nav(['encounter','explore'].includes(layoutPreview||'')?'ride':'route');
+nav(['encounter','explore','harmony'].includes(layoutPreview||'')?'ride':'route');
 if(layoutPreview==='endless'){
  get('endlessRoute').click();
  nav('ride');

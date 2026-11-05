@@ -1,6 +1,7 @@
 import './pedalkin-ride.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import {mountSpokemonPlayable} from './spokemon-playable';
+import {paintHarmonyBehindTitle,previewHarmonyPercent} from './pedalkin-harmony-title';
 import type {SpokemonRideTelemetry} from './spokemon-playable';
 import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
@@ -33,16 +34,19 @@ export function mountPedalkinRide():void {
  const ride=document.getElementById('screenRide');
  if(!ride)return;
  const previewChoice=new URLSearchParams(location.search).get('pedalkinPreview');
+ const harmonyPreview=previewChoice==='harmony';
+ const harmonyStartedAt=performance.now();
+ let latestHarmonyPercent=0;
  // Approval baseline: display the exact supplied SVG as an immutable image.
  // No imported stylesheet or JavaScript may restyle/move/replace its paths,
  // pixel artwork, typography, metrics, overlays, or companion illustration.
  // Dynamic rendering remains available for subsequent, separately approved work.
  const exactArtwork=new URLSearchParams(location.search).get('spokemonDynamic')!=='1';
  const playingPreview=previewChoice==='playing'||previewChoice==='encounters';
- const demo=playingPreview||['route','setup','ride','encounter','explore','endless'].includes(previewChoice||'');
+ const demo=playingPreview||['route','setup','ride','encounter','explore','endless','harmony'].includes(previewChoice||'');
  // The full-screen gameplay view shows no developer controls, but the route
  // marker and illustrative data still animate without a trainer connection.
- const showPlaytestControls=demo&&!playingPreview;
+ const showPlaytestControls=demo&&!playingPreview&&!harmonyPreview;
  const host=document.createElement('section');
  host.className='pk-ride-host';
  host.hidden=true;
@@ -542,6 +546,8 @@ export function mountPedalkinRide():void {
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
     });
     playable?.paint();
+    if(svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,
+     harmonyPreview?previewHarmonyPercent(performance.now()-harmonyStartedAt):latestHarmonyPercent);
     onReady?.();
    });
    slot.replaceChildren(untouched);
@@ -809,6 +815,21 @@ export function mountPedalkinRide():void {
   }
  }
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
+ // The game engine owns real Harmony progression. This UI only renders
+ // that value behind the original PEDALKIN title and bounding box.
+ window.addEventListener('pedalkin:harmony',(event:Event)=>{
+  if(harmonyPreview)return;
+  const detail=(event as CustomEvent<{percent:number}>).detail;
+  latestHarmonyPercent=Number.isFinite(detail?.percent)?detail.percent:0;
+  const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
+  if(svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,latestHarmonyPercent);
+ });
+ // Keep the 20-second visual demo available on its special preview URL.
+ if(harmonyPreview)window.setInterval(()=>{
+  if(!active())return;
+  const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
+  if(svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,previewHarmonyPercent(performance.now()-harmonyStartedAt));
+ },100);
  window.setInterval(()=>{
   if(!active()||exactArtwork)return;
   if(stageName==='encounter'&&demo){
