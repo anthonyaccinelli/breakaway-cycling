@@ -18,13 +18,13 @@ test('approved 35 W total power band',async()=>{
  assert.equal(POWER_TARGET_HALF_WIDTH_W,17.5);
  assert.deepEqual(lockAdaptivePowerTarget(175),{center:175,min:157.5,max:192.5});
 });
-test('egg decisions are implemented without unapproved large overlay on main',async()=>{
+test('egg decisions coexist with approved compact, static announcement',async()=>{
  const s=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
  assert.match(s,/pendingEgg=found/);
  assert.match(s,/if\(eggPedalSeconds>=5\)decideDiscoveredEgg\(true\)/);
  assert.match(s,/if\(eggStillSeconds>=1\)decideDiscoveredEgg\(false\)/);
  assert.match(s,/window\.addEventListener\('pedalkin:click-choice',onClickEggChoice\)/);
- assert.doesNotMatch(s,/renderEggAnnouncement|eggOverlayView/);
+ assert.match(s,/renderEggAnnouncement\(eggOverlayView,eggAnnouncement\)/);
  const native=await readFile(new URL('../src/standalone.ts',import.meta.url),'utf8');
  assert.match(native,/const sessionLive=live\|\|allowCoast/);
  assert.match(native,/if\(!choice\.defaultPrevented\)shift\(1\)/);

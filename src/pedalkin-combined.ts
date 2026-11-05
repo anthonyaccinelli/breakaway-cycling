@@ -13,11 +13,11 @@ export function mountCombinedRideDevices():void {
  <img class="pk-combined-art" src="/pedalkin/combined-ride-devices.svg" draggable="false" alt=""/>
  <div class="pk-combined-layer">
  <div class="pk-combined-profile" data-combined-chart aria-label="Route elevation profile"></div>
- <select class="pk-combined-field" style="--x:273;--y:637;--w:180;--h:41" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
- <input class="pk-combined-field" style="--x:273;--y:693;--w:180;--h:41" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
- <input class="pk-combined-field" style="--x:273;--y:748;--w:180;--h:41" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
- <input class="pk-combined-field" style="--x:273;--y:803;--w:142;--h:41" data-combined-seed aria-label="Route seed" type="number" min="1" max="1000000000" placeholder="Auto"/>
- <label class="pk-combined-lock" style="--x:414;--y:803;--w:39;--h:41" title="Lock seed"><input type="checkbox" data-combined-lock aria-label="Lock route seed"/>🔒</label>
+ <select class="pk-combined-field" style="--x:253;--y:587;--w:180;--h:41" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
+ <input class="pk-combined-field" style="--x:253;--y:643;--w:180;--h:41" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
+ <input class="pk-combined-field" style="--x:253;--y:698;--w:180;--h:41" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
+ <input class="pk-combined-field" style="--x:253;--y:753;--w:180;--h:41" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="number" min="1" max="1000000000" placeholder="Auto"/>
+
  <button class="pk-combined-hit" style="--x:487;--y:422;--w:444;--h:131" data-combined-action="generate" aria-label="Generate route"></button>
  <button class="pk-combined-hit" style="--x:487;--y:570;--w:444;--h:88" data-combined-action="surprise" aria-label="Surprise Me"></button>
  <button class="pk-combined-hit" style="--x:487;--y:676;--w:213;--h:88" data-combined-action="endless" aria-label="Endless route"></button>
@@ -28,16 +28,16 @@ export function mountCombinedRideDevices():void {
  <button class="pk-combined-device" style="--x:1279;--y:128;--w:273;--h:266" data-combined-device="hr" aria-label="Pair heart rate"><span class="pk-combined-state" data-combined-state="hr">NOT CONNECTED</span><small data-combined-label="hr">TAP TO PAIR</small></button>
  <button class="pk-combined-device" style="--x:987;--y:422;--w:273;--h:266" data-combined-device="cadence" aria-label="Pair speed or cadence sensor"><span class="pk-combined-state" data-combined-state="cadence">NOT CONNECTED</span><small data-combined-label="cadence">TAP TO PAIR</small></button>
  <button class="pk-combined-device" style="--x:1279;--y:422;--w:273;--h:266" data-combined-device="power" aria-label="Power source"><span class="pk-combined-state" data-combined-state="power">NOT CONNECTED</span><small data-combined-label="power">FROM TRAINER</small></button>
- <button class="pk-combined-device" style="--x:987;--y:716;--w:565;--h:151" data-combined-device="shifting" aria-label="Pair Zwift Click"><span class="pk-combined-state" data-combined-state="shifting">NOT CONNECTED</span><small data-combined-label="shifting">TAP TO PAIR</small></button>
+ <button class="pk-combined-device" style="--x:987;--y:716;--w:565;--h:151" data-combined-device="shifting" aria-label="Pair Zwift Click"><span class="pk-combined-state" data-combined-state="shifting">NOT CONNECTED</span></button>
  <div class="pk-combined-ready" data-combined-ready>NOT READY</div>
  <div class="pk-combined-message" data-combined-message>CONNECT ONE ACTIVITY SENSOR TO BEGIN</div>
  <div class="pk-combined-checks" data-combined-checks></div>
  <div class="pk-combined-notice" role="status" aria-live="polite" data-combined-notice></div>
- <button class="pk-combined-settings" data-combined-settings type="button">⚙ SETTINGS</button>
+
  </div></div>`;
  document.body.append(shell);
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
- const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,lock:get('lockGeneratedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
+ const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
  const inputs=[['miles',original.miles],['seed',original.seed]] as const;
  for(const [name,real] of inputs){
   const input=q<HTMLInputElement>('[data-combined-'+name+']');
@@ -60,9 +60,22 @@ export function mountCombinedRideDevices():void {
   original.gain.dispatchEvent(new Event('input',{bubbles:true}));
  });
  original.gain.addEventListener('change',syncAscent);
- const lock=q<HTMLInputElement>('[data-combined-lock]');
- lock.checked=original.lock.checked;
- lock.addEventListener('change',()=>{original.lock.checked=lock.checked;original.lock.dispatchEvent(new Event('change',{bubbles:true}));});
+ // Seed is an action, not a passive field: Enter restores the exact route
+ // saved with that seed, including distance, terrain and ascent settings.
+ const seedField=q<HTMLInputElement>('[data-combined-seed]');
+ seedField.addEventListener('keydown',event=>{
+  if(event.key!=='Enter')return;
+  event.preventDefault();
+  const seed=Number(seedField.value);
+  if(!Number.isInteger(seed)||seed<1||seed>1000000000){
+   announce('Enter a valid seed between 1 and 1,000,000,000.');
+   return;
+  }
+  original.seed.value=String(seed);
+  original.seed.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  requestAnimationFrame(refresh);
+ });
+
  function announce(message:string){const n=q<HTMLElement>('[data-combined-notice]');n.textContent=message;}
  function click(id:string){get(id)?.click();}
  const routes:{[key:string]:string}={generate:'generateRoute',surprise:'surpriseRoute',endless:'endlessRoute',gpx:'gpx'};
@@ -81,10 +94,6 @@ export function mountCombinedRideDevices():void {
   if(kind==='power'){announce('Power comes from a paired FTMS trainer. Standalone power-meter pairing is not yet implemented.');return;}
   click(pairs[kind]);
  });
- q<HTMLButtonElement>('[data-combined-settings]').onclick=()=>{
-  // Keep real advanced sensor and control settings accessible on the old setup page.
-  click('stepSetup');
- };
  const sensors=['trainer','hr','cadence','power','shifting'];
  function flags(){
   const isConnected=(id:string)=>get(id)?.closest<HTMLElement>('.setup-device-tile')?.dataset.connectionState==='connected';
@@ -99,7 +108,7 @@ export function mountCombinedRideDevices():void {
   if(shell.hidden)return;
   for(const [name,real] of inputs){const input=q<HTMLInputElement>('[data-combined-'+name+']');if(document.activeElement!==input)input.value=real.value;}
   syncAscent();
-  if(document.activeElement!==lock)lock.checked=original.lock.checked;
+  
   const chart=original.chart?.querySelector('svg');
   if(chart){const clone=chart.cloneNode(true) as SVGSVGElement;clone.setAttribute('preserveAspectRatio','none');q('[data-combined-chart]').replaceChildren(clone);}
   const s=flags();const checks=q<HTMLElement>('[data-combined-checks]');checks.replaceChildren();
@@ -112,7 +121,7 @@ export function mountCombinedRideDevices():void {
    const label=q<HTMLElement>('[data-combined-label="'+key+'"]');
    const source=key==='trainer'?'connect':key==='hr'?'connectHr':key==='shifting'?'connectClick':'';
    const status=source?get(source)?.closest('.setup-device-tile')?.querySelector('.setup-connection-indicator')?.textContent?.trim():null;
-   label.textContent=on?(status|| (key==='power'?'FTMS TRAINER':'SENSOR READY')):(key==='power'?'FROM TRAINER':'TAP TO PAIR');
+   if(label)label.textContent=on?(status|| (key==='power'?'FTMS TRAINER':'SENSOR READY')):(key==='power'?'FROM TRAINER':'TAP TO PAIR');
    const box=document.createElement('span');box.className='pk-combined-check';box.style.top=(254+i*65.7)/1080*100+'%';box.textContent=on?'✓':'';checks.append(box);
   });
   const r=ready();

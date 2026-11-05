@@ -17,6 +17,8 @@ import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS} from './pedalkin-eggs';
 import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
+import {renderEggAnnouncement} from './pedalkin-egg-announcement';
+import type {EggAnnouncement} from './pedalkin-egg-announcement';
 import type {OwnedEgg} from './pedalkin-eggs';
 import type {CaptureResult} from './pedalkin-friendship';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
@@ -67,6 +69,17 @@ export function mountSpokemonPlayable(options:{
  let demoEggXp=0,demoHatched=false;
  let pendingEgg:OwnedEgg|null=null;
  let eggPedalSeconds=0,eggStillSeconds=0;
+ let eggAnnouncement:EggAnnouncement|null=null,eggAnnouncementUntil=0;
+ // Art-only previews show each announcement without modifying ride/egg saves.
+ const eggArtPreview=new URLSearchParams(location.search).get('pedalkinPreview');
+ if(eggArtPreview==='egg-discovery'||eggArtPreview==='egg-hatch'){
+  eggAnnouncement={
+   phase:eggArtPreview==='egg-hatch'?'hatched':'discovered',
+   egg:{...SAMPLE_WOODLAND_EGG},
+   species:eggArtPreview==='egg-hatch'?PINE_FOREST_SPOKEMON.find(c=>c.id===SAMPLE_WOODLAND_EGG.speciesId):undefined
+  };
+  eggAnnouncementUntil=Infinity;
+ }
  const activeEgg=()=>eggs.find(e=>e.id===selectedEggId);
  const selectEgg=(id:string)=>{
   if(!eggs.some(e=>e.id===id))return false;
@@ -93,6 +106,8 @@ export function mountSpokemonPlayable(options:{
   const discovered=pendingEgg;
   pendingEgg=null;eggPedalSeconds=0;eggStillSeconds=0;
   if(incubateNow)selectEgg(discovered.id);
+  eggAnnouncement={phase:incubateNow?'incubating':'stored',egg:discovered};
+  eggAnnouncementUntil=performance.now()+3300;
   message=incubateNow?discovered.name+' selected for incubation.':discovered.name+' saved to your egg collection.';
   paint();return true;
  };
@@ -136,6 +151,12 @@ export function mountSpokemonPlayable(options:{
  view.setAttribute('viewBox','0 0 1920 1080');
  view.setAttribute('preserveAspectRatio','none');
  view.classList.add('pk-game-dynamic-art');
+ const eggOverlayView=document.createElementNS(NS,'svg');
+ eggOverlayView.setAttribute('viewBox','0 0 1920 1080');
+ eggOverlayView.setAttribute('preserveAspectRatio','none');
+ eggOverlayView.classList.add('pk-game-dynamic-art');
+ eggOverlayView.style.pointerEvents='none';
+ eggOverlayView.setAttribute('aria-label','Egg discovery and hatching announcements');
  view.setAttribute('role','img');
  view.setAttribute('aria-label','Live Pedalkin ride information');
  const tool=document.createElement('div');
@@ -446,7 +467,33 @@ export function mountSpokemonPlayable(options:{
    ['translate(1590.5 183.8)',scene==='encounter'?Math.floor(trust)+'%':''],
    ['translate(1586.3 368)',scene==='encounter'?Math.ceil(patience)+' s':'']
   ] as const;
-  for(const [selector,value] of numbers)set(selector,value);
+  // Hide BOTH the outlined tracks (st24) and the colored fills, all
+  // inside the six left-side metric cards. Earlier preview hid only fills.
+  const leftBarPrefixes=['M54,168h244','M54,290.8h244','M54,413.6h244',
+   'M54,536.4h244','M54,659.3h244','M54,785h244',
+   'M54,171','M52.4,293.8','M52.39,293.8','M52.9,416.6','M52.88,416.6',
+   'M54,539.4','M54,662.3','M54,788'];
+  for(const path of Array.from(svg.querySelectorAll<SVGPathElement>('path[d]'))){
+   if(leftBarPrefixes.some(prefix=>path.getAttribute('d')?.startsWith(prefix)))path.style.display='none';
+  }
+  for(const [selector,value] of numbers){
+   set(selector,value);
+   if(!selector.startsWith('translate(48 ')||!value)continue;
+   const node=svg.querySelector<SVGTextElement>('text[transform="'+selector+'"]');
+   if(!node)continue;
+   const span=node.querySelector<SVGTSpanElement>('tspan');
+   // Push baseline ~19 pixels below the old Illustrator baseline.
+   // Font fits inside 99 px metric panels without touching the label.
+   node.setAttribute('dy','19');
+   node.style.fontSize='48px';
+   if(span)span.style.fontSize='48px';
+   const measured=node.getComputedTextLength();
+   if(measured>292){
+    const fitted=Math.max(30,Math.floor(48*292/measured));
+    node.style.fontSize=fitted+'px';
+    if(span)span.style.fontSize=fitted+'px';
+   }
+  }
   if(scene==='explore'){
    // Preserve the TWO existing Encounter-sized panels. Only the data inside
    // changes to the user's Explore screenshot; no extra or resized cards.
@@ -475,26 +522,6 @@ export function mountSpokemonPlayable(options:{
    text(hud,1590,320,'ELAPSED TIME',24,'#214f55');
    text(hud,1590,378,elapsed,37,'#102f36');
    // The existing divider, BIOME / PINE FOREST and companion card remain.
-  }
-  // The Illustrator master includes six colored sample bars. Resize those
-  // ORIGINAL paths from their left edge instead of drawing bars over them.
-  const barData=[
-   ['M54,171',f.powerWatts||0,450],
-   ['M52.39,293.8',f.heartRateBpm||0,190],
-   ['M52.88,416.6',f.cadenceRpm||0,145],
-   ['M54,539.4',f.speedMph||0,40],
-   ['M54,662.3',Math.max(0,f.gradePercent),15],
-   ['M54,788',f.gear||0,24]
-  ] as const;
-  for(const [prefix,reading,limit] of barData){
-   const item=Array.from(svg.querySelectorAll<SVGPathElement>('path[d]'))
-    .find(p=>p.getAttribute('d')?.startsWith(prefix));
-   if(!item)continue;
-   const ratio=clamp(reading/limit,0,1);
-   item.setAttribute('transform','translate(50 0) scale('+ratio.toFixed(4)+' 1) translate(-50 0)');
-   const low=[106,173,56],high=[244,88,83];
-   const rgb=low.map((a,i)=>Math.round(a+(high[i]-a)*ratio));
-   item.style.fill='rgb('+rgb.join(',')+')';
   }
   // Text lives in its original authored SVG positions, not in new popups.
   if(scene==='encounter'){
@@ -553,9 +580,19 @@ export function mountSpokemonPlayable(options:{
    if(view.parentNode!==slot)slot.append(view);
    view.replaceChildren();
    drawProfile(view,f);
+   // Independent topmost scene overlay ensures the elevation profile is
+   // always BEHIND the egg or hatched sprite, never through its artwork.
+   if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
+   if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
+     performance.now()<eggAnnouncementUntil)){
+    renderEggAnnouncement(eggOverlayView,eggAnnouncement);
+   }else{
+    eggAnnouncement=null;
+    eggOverlayView.replaceChildren();
+   }
   }else{
    view.remove();
-
+   eggOverlayView.remove();
   }
   status.textContent=labelSource();
   note.textContent=ready()?'Live cycling sensor detected. Real measurements are driving the game.':'No cycling sensor detected. Start a simulated test ride to explore.';
@@ -745,6 +782,7 @@ export function mountSpokemonPlayable(options:{
    eggDiscoveryAt=nextEggDiscoveryDistance(progressDistance);
    if(found){eggs.push(found);try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
     pendingEgg=found;eggPedalSeconds=0;eggStillSeconds=0;
+    eggAnnouncement={phase:'discovered',egg:found};
     message='EGG DISCOVERED! Choose to incubate now or save to your egg collection.';}
   }
   // While the discovery announcement is open, gestures decide whether to
@@ -778,7 +816,8 @@ export function mountSpokemonPlayable(options:{
       try{localStorage.setItem(STORAGE,JSON.stringify(collection));localStorage.setItem(BUDDY_STORAGE,selectedBuddyId);localStorage.setItem('pedalkin-buddy-variant-v1',selectedBuddyVariant);
        localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
       message=hatchedSpecies.name+' hatched! It is now your active buddy.';
-
+      eggAnnouncement={phase:'hatched',egg:{...selected},species:hatchedSpecies};
+      eggAnnouncementUntil=performance.now()+7000;
      }
     }
     try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
@@ -839,7 +878,7 @@ export function mountSpokemonPlayable(options:{
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
   demoEggXp=0;demoHatched=false;
-  pendingEgg=null;eggPedalSeconds=0;eggStillSeconds=0;
+  pendingEgg=null;eggAnnouncement=null;eggPedalSeconds=0;eggStillSeconds=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   effortWindow.reset();filteredEffort=0;
   encounterCooldown=FIRST_ENCOUNTER_METERS;
@@ -850,5 +889,5 @@ export function mountSpokemonPlayable(options:{
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);view.remove();tool.remove();}};
+ return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);view.remove();eggOverlayView.remove();tool.remove();}};
 }

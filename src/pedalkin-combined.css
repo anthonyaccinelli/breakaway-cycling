@@ -20,7 +20,45 @@ body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{displ
 .pk-combined-ready{position:absolute;left:82.6%;width:14%;top:57.5%;text-align:center;font-weight:900;font-size:clamp(11px,2.3vw,44px);background:#fcf0d6}
 .pk-combined-message{position:absolute;left:82.3%;width:14.6%;top:68%;text-align:center;font-weight:700;font-size:clamp(8px,1.12vw,20px);line-height:1.5;background:#fcf0d6}
 .pk-combined-checks{pointer-events:none}.pk-combined-check{position:absolute;left:82.65%;width:1.9%;height:3.3%;display:grid;place-items:center;font:900 clamp(10px,1.6vw,26px) sans-serif;color:#137c4c}
-.pk-combined-settings{position:absolute;right:1.2%;top:1.8%;background:#fcf0d6;border:2px solid #102f36;color:#102f36;font:700 clamp(9px,.85vw,15px) monospace;cursor:pointer}
 .pk-combined-notice{position:absolute;top:39%;left:51%;width:45%;pointer-events:none;color:#fff;text-align:center;font:700 clamp(9px,1vw,19px) monospace}
 .pk-combined-notice:empty{display:none}.pk-combined-notice:not(:empty){background:#102f36;border-radius:5px;padding:5px}
-@media(max-width:900px){.pk-combined-settings{font-size:8px;border-width:1px}.pk-combined-device small{font-size:7px}.pk-combined-state{font-size:8px}}
+@media(max-width:900px){.pk-combined-device small{font-size:7px}.pk-combined-state{font-size:8px}}
+
+
+/* Approved homepage alignment: authored SVG labels and HTML controls move
+   together, with centered values in each cream input rectangle. */
+.pk-combined-field{
+ display:block!important;
+ padding:0!important;
+ margin:0!important;
+ text-align:center!important;
+ line-height:normal!important;
+ text-indent:0!important;
+}
+/* Sensor heading is part of the Illustrator SVG. Position the live status and
+   helper with equal visual spacing from that heading, consistently for
+   Trainer, Heart Rate, Cadence, and Power cards. */
+.pk-combined-device:not([data-combined-device="shifting"]) .pk-combined-state{
+ position:absolute!important;
+ left:4%!important;top:54%!important;
+ width:92%!important;max-width:92%!important;
+ margin:0!important;
+ line-height:1.15!important;
+}
+.pk-combined-device:not([data-combined-device="shifting"]) small{
+ position:absolute!important;
+ left:4%!important;top:77%!important;
+ width:92%!important;max-width:92%!important;
+ margin:0!important;
+ line-height:1.15!important;
+}
+/* Virtual Shifting intentionally displays status only, not TAP TO PAIR. */
+.pk-combined-device[data-combined-device="shifting"]{
+ padding:0!important;
+}
+.pk-combined-device[data-combined-device="shifting"] .pk-combined-state{
+ position:absolute!important;
+ left:3%!important;top:58%!important;
+ width:94%!important;max-width:94%!important;
+ margin:0!important;
+}

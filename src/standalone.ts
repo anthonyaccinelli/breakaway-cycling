@@ -10,6 +10,7 @@ import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {coastStep} from './pedalkin-coasting';
 import {hasPedalingEvidence,advanceAutoStart} from './pedalkin-auto-start';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
+import {validSeed,readSeededRoute,rememberSeededRoute} from './pedalkin-seed-library';
 import {terrainViewport} from './pedalkin-terrain-viewport';
 import {gradeColoredElevationSvg} from './pedalkin-grade-preview';
 import {pedalkinTcxFilename} from './pedalkin-tcx-name';
@@ -250,9 +251,9 @@ function setRoute(next:Profile,endless=false){
 }
 function selectedSeed(){
  const seedInput=get<HTMLInputElement>('generatedSeed');
- const lock=get<HTMLInputElement>('lockGeneratedSeed').checked;
  const entered=Number(seedInput.value);
- const seed=(lock&&Number.isInteger(entered)&&entered>0)?entered:Math.floor(Math.random()*1000000000)+1;
+ // A valid pasted seed ALWAYS takes precedence. There is no lock checkbox.
+ const seed=seedInput.value.trim()&&validSeed(entered)&&entered!==profile.seed?entered:Math.floor(Math.random()*1000000000)+1;
  seedInput.value=String(seed);
  return seed;
 }
@@ -261,12 +262,42 @@ function generated(endless=false){
  const terrain=get<HTMLSelectElement>('generatedTerrain').value;
  const gainText=get<HTMLInputElement>('generatedGain').value;
  const requestedGain=gainText.trim()?Math.max(0,Number(gainText))/3.28084:undefined;
- setRoute(generateProfile(endless?100:miles,terrain,selectedSeed(),requestedGain),endless);
+ const seed=selectedSeed();
+ const next=generateProfile(endless?100:miles,terrain,seed,requestedGain);
+ if(riding){status('Finish your current ride before loading another route.');return;}
+ setRoute(next,endless);
+ rememberSeededRoute({
+  seed,profile:next,endless,requestedMiles:miles,terrain,
+  requestedGainFeet:gainText,time:Date.now()
+ });
 }
+function loadEnteredSeed():void{
+ if(riding){status('Finish your current ride before loading another route.');return;}
+ const value=get<HTMLInputElement>('generatedSeed').value.trim();
+ const seed=Number(value);
+ if(!value||!validSeed(seed)){status('Enter a valid route seed (1–1,000,000,000).');return;}
+ const saved=readSeededRoute(seed);
+ if(saved){
+  get<HTMLInputElement>('generatedMiles').value=String(saved.requestedMiles);
+  get<HTMLSelectElement>('generatedTerrain').value=saved.terrain;
+  get<HTMLInputElement>('generatedGain').value=saved.requestedGainFeet;
+  setRoute(saved.profile,saved.endless);
+  get<HTMLInputElement>('generatedSeed').dispatchEvent(new Event('change',{bubbles:true}));
+  status('Seed '+seed+' restored: '+(saved.profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles.');
+ }else{
+  // Unknown seeds use the selected length, terrain and ascent. Seed-based
+  // terrain remains deterministic given those route settings.
+  generated();
+  status('Seed '+seed+' generated using the selected route settings.');
+ }
+}
+get<HTMLInputElement>('generatedSeed').addEventListener('keydown',event=>{
+ if(event.key==='Enter'){event.preventDefault();loadEnteredSeed();}
+});
 get('generateRoute').onclick=()=>generated();
 get('endlessRoute').onclick=()=>generated(true);
 get('surpriseRoute').onclick=()=>{
- get<HTMLInputElement>('lockGeneratedSeed').checked=false;
+ get<HTMLInputElement>('generatedSeed').value='';
  get<HTMLInputElement>('generatedMiles').value=String(5+Math.round(Math.random()*15));
  get<HTMLSelectElement>('generatedTerrain').value=['flat','rolling','mountain','punchy'][Math.floor(Math.random()*4)];
  get<HTMLInputElement>('generatedGain').value='';
