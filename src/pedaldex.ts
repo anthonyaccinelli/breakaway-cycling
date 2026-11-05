@@ -1,6 +1,7 @@
 import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {friendshipProgress} from './pedalkin-friendship';
+import {loadEggs} from './pedalkin-eggs';
 import './pedaldex.css';
 
 type CollectedCreature={id:string;name:string;count:number;xp?:number;variantCount?:number};
@@ -28,6 +29,32 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
  close.type='button';close.className='pk-pedaldex-back';
  close.textContent='← BACK TO RIDE';
  close.setAttribute('aria-label','Close Pedaldex and return to ride');
+ const eggs=loadEggs();
+ const eggButton=document.createElement('button');
+ eggButton.type='button';eggButton.className='pk-pedaldex-egg-button';
+ eggButton.textContent='EGGS '+eggs.length;
+ eggButton.setAttribute('aria-expanded','false');
+ eggButton.setAttribute('aria-controls','pk-pedaldex-egg-drawer');
+ const eggDrawer=document.createElement('section');
+ eggDrawer.id='pk-pedaldex-egg-drawer';
+ eggDrawer.className='pk-pedaldex-egg-drawer';
+ eggDrawer.hidden=true;
+ eggDrawer.setAttribute('aria-label','Saved eggs in the Pedaldex');
+ const title=document.createElement('h2');
+ title.textContent='YOUR DISCOVERED EGGS';
+ eggDrawer.append(title);
+ if(!eggs.length){
+  const p=document.createElement('p');p.textContent='No eggs discovered yet.';eggDrawer.append(p);
+ }else for(const egg of eggs){
+  const line=document.createElement('p');
+  const percent=Math.min(100,Math.round(100*egg.xp/Math.max(1,egg.requiredXp)));
+  line.textContent=egg.name+' — '+percent+'% incubated';
+  eggDrawer.append(line);
+ }
+ eggButton.addEventListener('click',()=>{
+  eggDrawer.hidden=!eggDrawer.hidden;
+  eggButton.setAttribute('aria-expanded',String(!eggDrawer.hidden));
+ });
  const message=document.createElement('div');
  message.className='pk-pedaldex-message';
  message.hidden=true;
@@ -38,7 +65,7 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
  };
  const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')dismiss();};
  close.addEventListener('click',dismiss);
- overlay.append(screen,close,message);
+ overlay.append(screen,close,eggButton,eggDrawer,message);
  document.body.append(overlay);
  window.addEventListener('keydown',onKey);
  close.focus();

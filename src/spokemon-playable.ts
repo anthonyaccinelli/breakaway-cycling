@@ -65,6 +65,8 @@ export function mountSpokemonPlayable(options:{
  try{selectedEggId=localStorage.getItem(ACTIVE_EGG_STORAGE)||'';}catch{}
  if(!eggs.some(e=>e.id===selectedEggId))selectedEggId='';
  let demoEggXp=0,demoHatched=false;
+ let pendingEgg:OwnedEgg|null=null;
+ let eggPedalSeconds=0,eggStillSeconds=0;
  const activeEgg=()=>eggs.find(e=>e.id===selectedEggId);
  const selectEgg=(id:string)=>{
   if(!eggs.some(e=>e.id===id))return false;
@@ -86,6 +88,22 @@ export function mountSpokemonPlayable(options:{
   try{localStorage.setItem(BUDDY_STORAGE,id);localStorage.setItem('pedalkin-buddy-variant-v1',variant);localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
   paint();return true;
  };
+ const decideDiscoveredEgg=(incubateNow:boolean):boolean=>{
+  if(!pendingEgg)return false;
+  const discovered=pendingEgg;
+  pendingEgg=null;eggPedalSeconds=0;eggStillSeconds=0;
+  if(incubateNow)selectEgg(discovered.id);
+  message=incubateNow?discovered.name+' selected for incubation.':discovered.name+' saved to your egg collection.';
+  paint();return true;
+ };
+ const onClickEggChoice=(event:Event)=>{
+  if(!active()||!pendingEgg)return;
+  const selection=(event as CustomEvent<{choice:'incubate'|'store'}>).detail?.choice;
+  if(selection!=='incubate'&&selection!=='store')return;
+  event.preventDefault();
+  decideDiscoveredEgg(selection==='incubate');
+ };
+ window.addEventListener('pedalkin:click-choice',onClickEggChoice);
  const previewSpeciesId=new URLSearchParams(location.search).has('pedalkinPreview')
   ?new URLSearchParams(location.search).get('spokemonSpecies'):null;
  let species:SpokemonSpecies=PINE_FOREST_SPOKEMON.find(x=>x.id===previewSpeciesId)
@@ -537,6 +555,7 @@ export function mountSpokemonPlayable(options:{
    drawProfile(view,f);
   }else{
    view.remove();
+
   }
   status.textContent=labelSource();
   note.textContent=ready()?'Live cycling sensor detected. Real measurements are driving the game.':'No cycling sensor detected. Start a simulated test ride to explore.';
@@ -721,11 +740,23 @@ export function mountSpokemonPlayable(options:{
   refreshInputControls();
   const measuredDistance=Math.max(0,f.distanceMeters);
   if(ready()||simulator){progressDistance=measuredDistance;}
-  if(ready()&&moving&&getScene()==='explore'&&progressDistance>=eggDiscoveryAt){
+  if(ready()&&moving&&getScene()==='explore'&&!pendingEgg&&progressDistance>=eggDiscoveryAt){
    const found=discoverEgg();
    eggDiscoveryAt=nextEggDiscoveryDistance(progressDistance);
    if(found){eggs.push(found);try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
-    message='You discovered a '+found.name+'! Open Buddy to incubate it.';}
+    pendingEgg=found;eggPedalSeconds=0;eggStillSeconds=0;
+    message='EGG DISCOVERED! Choose to incubate now or save to your egg collection.';}
+  }
+  // While the discovery announcement is open, gestures decide whether to
+  // equip the new egg. Coasting does not count as five seconds of pedaling.
+  if(pendingEgg&&ready()&&f.running&&document.body.dataset.pedalkinClickConnected!=='true'){
+   if(moving){
+    eggPedalSeconds+=dt;eggStillSeconds=0;
+    if(eggPedalSeconds>=5)decideDiscoveredEgg(true);
+   }else{
+    eggStillSeconds+=dt;eggPedalSeconds=0;
+    if(eggStillSeconds>=1)decideDiscoveredEgg(false);
+   }
   }
    // Companion XP is ACTIVE PEDALING TIME only, never elapsed ride time.
    // Simulated/test rides must not mutate real collection XP.
@@ -747,6 +778,7 @@ export function mountSpokemonPlayable(options:{
       try{localStorage.setItem(STORAGE,JSON.stringify(collection));localStorage.setItem(BUDDY_STORAGE,selectedBuddyId);localStorage.setItem('pedalkin-buddy-variant-v1',selectedBuddyVariant);
        localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
       message=hatchedSpecies.name+' hatched! It is now your active buddy.';
+
      }
     }
     try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
@@ -807,6 +839,7 @@ export function mountSpokemonPlayable(options:{
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
   demoEggXp=0;demoHatched=false;
+  pendingEgg=null;eggPedalSeconds=0;eggStillSeconds=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   effortWindow.reset();filteredEffort=0;
   encounterCooldown=FIRST_ENCOUNTER_METERS;
@@ -817,5 +850,5 @@ export function mountSpokemonPlayable(options:{
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);view.remove();tool.remove();}};
+ return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);view.remove();tool.remove();}};
 }

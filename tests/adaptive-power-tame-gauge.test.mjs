@@ -6,12 +6,12 @@ async function load(file){
  const built=await build({entryPoints:[new URL('../src/'+file+'.ts',import.meta.url).pathname],bundle:true,platform:'node',format:'esm',write:false});
  return import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].contents).toString('base64'));
 }
-test('adaptive Power Mode learns trailing 30 second mean, freezes a 50 watt band',async()=>{
+test('adaptive Power Mode learns trailing 30 second mean, freezes a 35 watt band',async()=>{
  const {RecentPowerBaseline,lockAdaptivePowerTarget}=await load('pedalkin-adaptive-power');
  const samples=new RecentPowerBaseline();
  for(let t=0;t<30;t++)samples.add(t<15?150:200,t*1000+200,1,true);
  assert.equal(samples.getAverage(),175);
- assert.deepEqual(lockAdaptivePowerTarget(samples.getAverage()),{center:175,min:150,max:200});
+ assert.deepEqual(lockAdaptivePowerTarget(samples.getAverage()),{center:175,min:157.5,max:192.5});
  for(let t=30;t<45;t++)samples.add(200,t*1000+200,1,true);
  assert.equal(samples.getAverage(),200);
 });
