@@ -52,7 +52,7 @@ export function mountCombinedRideDevices():void {
  const routeGain=get('studioPreviewGain');
  function syncAscent(){
   if(document.activeElement===ascentInput)return;
-  const match=routeGain?.textContent?.trim().match(/^([\\d,]+)\\s*ft$/i);
+  const match=routeGain?.textContent?.trim().match(/^([\d,]+)\s*ft$/i);
   ascentInput.value=match?match[1].replaceAll(',',''):original.gain.value;
  }
  ascentInput.addEventListener('input',()=>{
