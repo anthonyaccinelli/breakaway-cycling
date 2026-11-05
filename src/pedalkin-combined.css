@@ -1,0 +1,26 @@
+body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{display:none!important}
+.pk-combined[hidden]{display:none!important}
+.pk-combined{position:fixed;inset:0;z-index:1300;background:#214f55;display:grid;place-items:center;overflow:hidden}
+.pk-combined-stage{position:relative;width:min(100vw,177.77778vh);aspect-ratio:16/9;flex:none;color:#214f55;font-family:'Pedalkin Minecraft',Minecraft,monospace}
+.pk-combined-art{width:100%;height:100%;display:block;pointer-events:none}
+.pk-combined-layer{position:absolute;inset:0}
+.pk-combined-field,.pk-combined-lock,.pk-combined-hit,.pk-combined-device{position:absolute;left:calc(var(--x)*100%/1920);top:calc(var(--y)*100%/1080);width:calc(var(--w)*100%/1920);height:calc(var(--h)*100%/1080)}
+.pk-combined-field{background:#fcf0d6;color:#214f55;border:none;outline:none;text-align:center;font:700 clamp(10px,1.4vw,24px) 'Pedalkin Minecraft',Minecraft,monospace;padding:0 2px;min-width:0}
+.pk-combined-field:focus-visible,.pk-combined-hit:focus-visible,.pk-combined-device:focus-visible,.pk-combined-lock:focus-within{outline:3px solid #ffae35;outline-offset:2px}
+.pk-combined-lock{background:#fcf0d6;display:flex;align-items:center;justify-content:center;font-size:clamp(9px,1.1vw,22px);cursor:pointer}
+.pk-combined-lock input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.pk-combined-lock:has(input:checked){background:#b1dec1}
+.pk-combined-hit{background:transparent;border:0;cursor:pointer}.pk-combined-hit:hover,.pk-combined-device:hover{box-shadow:inset 0 0 0 3px #f4bc6e}
+.pk-combined-profile{position:absolute;left:2.05%;top:12.5%;width:45.7%;height:24.7%;display:grid;place-items:center;overflow:hidden;border-radius:1.2%;pointer-events:none}
+.pk-combined-profile svg{width:95%;height:85%;display:block}
+.pk-combined-device{border:0;border-radius:7%;background:transparent;color:#214f55;cursor:pointer;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:0}
+.pk-combined-state{background:#fcf0d6;font:700 clamp(9px,1.35vw,25px) 'Pedalkin Minecraft',Minecraft,monospace;max-width:90%;white-space:nowrap;text-align:center}
+.pk-combined-device small{display:block;background:#fcf0d6;font:700 clamp(7px,.84vw,16px) 'Pedalkin Minecraft',Minecraft,monospace;white-space:nowrap;margin-top:1%;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.pk-combined-device[data-connected=true] .pk-combined-state{color:#177852}
+.pk-combined-device[data-combined-device=shifting]{padding-top:5%}
+.pk-combined-ready{position:absolute;left:82.6%;width:14%;top:57.5%;text-align:center;font-weight:900;font-size:clamp(11px,2.3vw,44px);background:#fcf0d6}
+.pk-combined-message{position:absolute;left:82.3%;width:14.6%;top:68%;text-align:center;font-weight:700;font-size:clamp(8px,1.12vw,20px);line-height:1.5;background:#fcf0d6}
+.pk-combined-checks{pointer-events:none}.pk-combined-check{position:absolute;left:82.65%;width:1.9%;height:3.3%;display:grid;place-items:center;font:900 clamp(10px,1.6vw,26px) sans-serif;color:#137c4c}
+.pk-combined-settings{position:absolute;right:1.2%;top:1.8%;background:#fcf0d6;border:2px solid #102f36;color:#102f36;font:700 clamp(9px,.85vw,15px) monospace;cursor:pointer}
+.pk-combined-notice{position:absolute;top:39%;left:51%;width:45%;pointer-events:none;color:#fff;text-align:center;font:700 clamp(9px,1vw,19px) monospace}
+.pk-combined-notice:empty{display:none}.pk-combined-notice:not(:empty){background:#102f36;border-radius:5px;padding:5px}
+@media(max-width:900px){.pk-combined-settings{font-size:8px;border-width:1px}.pk-combined-device small{font-size:7px}.pk-combined-state{font-size:8px}}

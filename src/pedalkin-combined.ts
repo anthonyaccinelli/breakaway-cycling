@@ -1,0 +1,138 @@
+import './pedalkin-combined.css';
+
+/** Full-screen Ride + Devices shell. All actions delegate to standalone.ts.
+ * No duplicate route generator, simulated Bluetooth device or ride recorder.
+ */
+export function mountCombinedRideDevices():void {
+ const get=(id:string)=>document.getElementById(id);
+ const root=get('screenRoute'); if(!root)return;
+ const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
+ shell.setAttribute('aria-label','Pedalkin combined ride and device setup');
+ shell.innerHTML=`
+ <div class="pk-combined-stage">
+ <img class="pk-combined-art" src="/pedalkin/combined-ride-devices.svg" draggable="false" alt=""/>
+ <div class="pk-combined-layer">
+ <div class="pk-combined-profile" data-combined-chart aria-label="Route elevation profile"></div>
+ <select class="pk-combined-field" style="--x:273;--y:637;--w:180;--h:41" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
+ <input class="pk-combined-field" style="--x:273;--y:693;--w:180;--h:41" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
+ <input class="pk-combined-field" style="--x:273;--y:748;--w:180;--h:41" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
+ <input class="pk-combined-field" style="--x:273;--y:803;--w:142;--h:41" data-combined-seed aria-label="Route seed" type="number" min="1" max="1000000000" placeholder="Auto"/>
+ <label class="pk-combined-lock" style="--x:414;--y:803;--w:39;--h:41" title="Lock seed"><input type="checkbox" data-combined-lock aria-label="Lock route seed"/>🔒</label>
+ <button class="pk-combined-hit" style="--x:487;--y:422;--w:444;--h:131" data-combined-action="generate" aria-label="Generate route"></button>
+ <button class="pk-combined-hit" style="--x:487;--y:570;--w:444;--h:88" data-combined-action="surprise" aria-label="Surprise Me"></button>
+ <button class="pk-combined-hit" style="--x:487;--y:676;--w:213;--h:88" data-combined-action="endless" aria-label="Endless route"></button>
+ <button class="pk-combined-hit" style="--x:718;--y:676;--w:213;--h:88" data-combined-action="gpx" aria-label="Upload GPX"></button>
+ <button class="pk-combined-hit" style="--x:27;--y:894;--w:903;--h:160" data-combined-action="devices" aria-label="Connect your devices"></button>
+ <button class="pk-combined-hit" style="--x:987;--y:892;--w:904;--h:162" data-combined-action="start" aria-label="Start adventure once a sensor is connected"></button>
+ <button class="pk-combined-device" style="--x:987;--y:128;--w:273;--h:266" data-combined-device="trainer" aria-label="Pair trainer"><span class="pk-combined-state" data-combined-state="trainer">NOT CONNECTED</span><small data-combined-label="trainer">TAP TO PAIR</small></button>
+ <button class="pk-combined-device" style="--x:1279;--y:128;--w:273;--h:266" data-combined-device="hr" aria-label="Pair heart rate"><span class="pk-combined-state" data-combined-state="hr">NOT CONNECTED</span><small data-combined-label="hr">TAP TO PAIR</small></button>
+ <button class="pk-combined-device" style="--x:987;--y:422;--w:273;--h:266" data-combined-device="cadence" aria-label="Pair speed or cadence sensor"><span class="pk-combined-state" data-combined-state="cadence">NOT CONNECTED</span><small data-combined-label="cadence">TAP TO PAIR</small></button>
+ <button class="pk-combined-device" style="--x:1279;--y:422;--w:273;--h:266" data-combined-device="power" aria-label="Power source"><span class="pk-combined-state" data-combined-state="power">NOT CONNECTED</span><small data-combined-label="power">FROM TRAINER</small></button>
+ <button class="pk-combined-device" style="--x:987;--y:716;--w:565;--h:151" data-combined-device="shifting" aria-label="Pair Zwift Click"><span class="pk-combined-state" data-combined-state="shifting">NOT CONNECTED</span><small data-combined-label="shifting">TAP TO PAIR</small></button>
+ <div class="pk-combined-ready" data-combined-ready>NOT READY</div>
+ <div class="pk-combined-message" data-combined-message>CONNECT ONE ACTIVITY SENSOR TO BEGIN</div>
+ <div class="pk-combined-checks" data-combined-checks></div>
+ <div class="pk-combined-notice" role="status" aria-live="polite" data-combined-notice></div>
+ <button class="pk-combined-settings" data-combined-settings type="button">⚙ SETTINGS</button>
+ </div></div>`;
+ document.body.append(shell);
+ const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
+ const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,lock:get('lockGeneratedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
+ const inputs=[['miles',original.miles],['seed',original.seed]] as const;
+ for(const [name,real] of inputs){
+  const input=q<HTMLInputElement>('[data-combined-'+name+']');
+  input.value=real.value;
+  input.addEventListener('input',()=>{real.value=input.value;real.dispatchEvent(new Event('input',{bubbles:true}));});
+  real.addEventListener('change',()=>{if(document.activeElement!==input)input.value=real.value;});
+ }
+ // Ascent is both a requested target (when edited) and the actual calculated
+ // route gain (after generation). Never copy the computed number into
+ // generatedGain: that input is the optional manual override in the engine.
+ const ascentInput=q<HTMLInputElement>('[data-combined-gain]');
+ const routeGain=get('studioPreviewGain');
+ function syncAscent(){
+  if(document.activeElement===ascentInput)return;
+  const match=routeGain?.textContent?.trim().match(/^([\d,]+)\s*ft$/i);
+  ascentInput.value=match?match[1].replaceAll(',',''):original.gain.value;
+ }
+ ascentInput.addEventListener('input',()=>{
+  original.gain.value=ascentInput.value;
+  original.gain.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ original.gain.addEventListener('change',syncAscent);
+ const lock=q<HTMLInputElement>('[data-combined-lock]');
+ lock.checked=original.lock.checked;
+ lock.addEventListener('change',()=>{original.lock.checked=lock.checked;original.lock.dispatchEvent(new Event('change',{bubbles:true}));});
+ function announce(message:string){const n=q<HTMLElement>('[data-combined-notice]');n.textContent=message;}
+ function click(id:string){get(id)?.click();}
+ const routes:{[key:string]:string}={generate:'generateRoute',surprise:'surpriseRoute',endless:'endlessRoute',gpx:'gpx'};
+ shell.querySelectorAll<HTMLButtonElement>('[data-combined-action]').forEach(btn=>btn.onclick=()=>{
+  const action=btn.dataset.combinedAction!;
+  if(routes[action]){click(routes[action]);requestAnimationFrame(refresh);return;}
+  if(action==='devices'){announce('Tap a sensor card to pair. One activity sensor is enough.');return;}
+  if(action==='start'){
+   if(!ready()){announce('Connect at least one valid activity sensor before starting.');return;}
+   click('stepRide');
+  }
+ });
+ const pairs:{[key:string]:string}={trainer:'connect',hr:'connectHr',cadence:'connectSpeedCadence',shifting:'connectClick'};
+ shell.querySelectorAll<HTMLButtonElement>('[data-combined-device]').forEach(btn=>btn.onclick=()=>{
+  const kind=btn.dataset.combinedDevice!;
+  if(kind==='power'){announce('Power comes from a paired FTMS trainer. Standalone power-meter pairing is not yet implemented.');return;}
+  click(pairs[kind]);
+ });
+ q<HTMLButtonElement>('[data-combined-settings]').onclick=()=>{
+  // Keep real advanced sensor and control settings accessible on the old setup page.
+  click('stepSetup');
+ };
+ const sensors=['trainer','hr','cadence','power','shifting'];
+ function flags(){
+  const isConnected=(id:string)=>get(id)?.closest<HTMLElement>('.setup-device-tile')?.dataset.connectionState==='connected';
+  const trainer=!!isConnected('connect');
+  const hr=!!isConnected('connectHr');
+  const cadence=document.body.dataset.spokemonCscReady==='true';
+  const shifting=!!isConnected('connectClick');
+  return {trainer,hr,cadence,power:trainer,shifting};
+ }
+ function ready(){const s=flags();return s.trainer||s.hr||s.cadence||s.power;}
+ function refresh(){
+  if(shell.hidden)return;
+  for(const [name,real] of inputs){const input=q<HTMLInputElement>('[data-combined-'+name+']');if(document.activeElement!==input)input.value=real.value;}
+  syncAscent();
+  if(document.activeElement!==lock)lock.checked=original.lock.checked;
+  const chart=original.chart?.querySelector('svg');
+  if(chart){const clone=chart.cloneNode(true) as SVGSVGElement;clone.setAttribute('preserveAspectRatio','none');q('[data-combined-chart]').replaceChildren(clone);}
+  const s=flags();const checks=q<HTMLElement>('[data-combined-checks]');checks.replaceChildren();
+  sensors.forEach((key,i)=>{
+   const on=s[key as keyof typeof s];
+   const tile=q<HTMLButtonElement>('[data-combined-device="'+key+'"]');
+   tile.dataset.connected=String(on);
+   const state=q<HTMLElement>('[data-combined-state="'+key+'"]');
+   state.textContent=on?'CONNECTED':'NOT CONNECTED';
+   const label=q<HTMLElement>('[data-combined-label="'+key+'"]');
+   const source=key==='trainer'?'connect':key==='hr'?'connectHr':key==='shifting'?'connectClick':'';
+   const status=source?get(source)?.closest('.setup-device-tile')?.querySelector('.setup-connection-indicator')?.textContent?.trim():null;
+   label.textContent=on?(status|| (key==='power'?'FTMS TRAINER':'SENSOR READY')):(key==='power'?'FROM TRAINER':'TAP TO PAIR');
+   const box=document.createElement('span');box.className='pk-combined-check';box.style.top=(254+i*65.7)/1080*100+'%';box.textContent=on?'✓':'';checks.append(box);
+  });
+  const r=ready();
+  q<HTMLElement>('[data-combined-ready]').textContent=r?'READY!':'NOT READY';
+  q<HTMLElement>('[data-combined-message]').textContent=r?'ONE OR MORE SENSORS CONNECTED — READY TO BEGIN':'CONNECT ONE ACTIVITY SENSOR TO BEGIN';
+ }
+ function visibility(){
+  const active=document.body.dataset.breakawayScreen==='route'&&document.body.dataset.rideExperience==='pedalkin';
+  shell.hidden=!active;
+  document.body.classList.toggle('pk-combined-active',active);
+  if(active)refresh();
+ }
+ new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['data-breakaway-screen','data-ride-experience']});
+ if(original.chart)new MutationObserver(refresh).observe(original.chart,{subtree:true,childList:true});
+ if(routeGain)new MutationObserver(refresh).observe(routeGain,{subtree:true,childList:true,characterData:true});
+ // Real BLE handlers update these existing engine elements, so use lightweight observation.
+ for(const id of ['connect','connectHr','connectClick','speedCadenceStatus']){
+  const node=get(id)?.closest('.setup-device-tile')||get(id);
+  if(node)new MutationObserver(refresh).observe(node,{attributes:true,childList:true,subtree:true});
+ }
+ new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-spokemon-csc-ready']});
+ visibility();
+}
