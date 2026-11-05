@@ -10,6 +10,7 @@ import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {hasPedalingEvidence,advanceAutoStart} from './pedalkin-auto-start';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
 import {terrainViewport} from './pedalkin-terrain-viewport';
+import {gradeColoredElevationSvg} from './pedalkin-grade-preview';
 import {pedalkinTcxFilename} from './pedalkin-tcx-name';
 import {openHistoricalRideList} from './pedalkin-history';
 import type {Profile} from './standalone-route';
@@ -224,10 +225,8 @@ function renderProfile(){
  // the rider with the existing five-mile rolling window.
  const inRide=document.body.dataset.breakawayScreen==='ride';
  const view=terrainViewport(profile.samples,profile.totalMeters,inRide?distance:0,isEndless,inRide?5:20);
- const points=view.samples,minimum=Math.min(...points),maximum=Math.max(...points),range=Math.max(1,maximum-minimum);
- const path=points.map((e,i)=>(i?'L':'M')+(i/(points.length-1)*1000).toFixed(1)+' '+(190-(e-minimum)/range*166).toFixed(1)).join(' ');
  get('studioLiveChart').setAttribute('aria-label',isEndless?(inRide?'Rolling five-mile elevation during ride':'First twenty miles of endless route'):'Full route elevation');
- get('studioLiveChart').innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Terrain elevation profile"><path d="'+path+'" fill="none" stroke="#f4d58c" stroke-width="5"/></svg>';
+ get('studioLiveChart').innerHTML=gradeColoredElevationSvg(view.samples,view.totalMeters);
 }
 function setRoute(next:Profile,endless=false){
  if(riding){status('Pause and finish the current recorded ride before replacing its route.');return;}
