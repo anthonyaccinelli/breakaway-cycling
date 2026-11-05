@@ -118,3 +118,40 @@ export function evaluateTemperament(
   targetMax:Math.round(ftp*selected[1]),
   cue:next.phase===phase?cue:next.phase.toUpperCase(),feedback,matched:true};
 }
+
+/** Adaptive Power Mode: all temperaments share the same locked 50 W window.
+ * Personality changes how Trust is earned, never requires sprinting or
+ * chasing a moving FTP-dependent watt target.
+ */
+export function evaluateAdaptivePowerTemperament(
+ personality:SpokemonTemperament,targetMin:number,targetMax:number,
+ watts:number,moving:boolean,seconds:number,previous:TemperamentAttempt
+):TemperamentFeedback{
+ const dt=clamp(Number.isFinite(seconds)?seconds:0,0,1.5);
+ const low=Math.max(0,targetMin),high=Math.max(low,targetMax);
+ const power=Number.isFinite(watts)?Math.max(0,watts):0;
+ const tolerance=5; // Boundary tolerance during virtual shifting.
+ const within=power>=low-tolerance&&power<=high+tolerance;
+ const smooth=previous.lastWatts===null||Math.abs(power-previous.lastWatts)<=22;
+ const matched=moving&&within&&(personality!=='shy'||smooth);
+ const next={...previous,phase:'easy' as TemperamentPhase,transitionSeconds:0,
+  lastWatts:moving?power:previous.lastWatts};
+ const cue=personality==='stubborn'?'HOLD STRONG':personality==='shy'?'STAY SMOOTH':
+  personality==='playful'?'KEEP THE RHYTHM':'STAY STEADY';
+ if(!matched){
+  next.offTargetSeconds+=dt;
+  if(next.offTargetSeconds>2.5){next.heldSeconds=0;if(!moving)next.lastWatts=null;}
+  return {next,trustGain:0,targetMin:low,targetMax:high,cue,
+   feedback:!moving?'KEEP PEDALING TO EARN TRUST':
+    power<low-tolerance?'A LITTLE MORE POWER':
+    power>high+tolerance?'EASE OFF A LITTLE':'SMOOTH OUT YOUR PEDALING',matched:false};
+ }
+ next.offTargetSeconds=0;
+ next.heldSeconds+=dt;
+ // Every temperament is tamable in a normal 35–45 second steady effort.
+ const hold=personality==='stubborn'?4:personality==='curious'?3:0;
+ const trustGain=dt*(personality==='stubborn'&&next.heldSeconds<hold?2.8:4.7);
+ return {next,trustGain,targetMin:low,targetMax:high,cue,
+  feedback:hold&&next.heldSeconds<hold?'HOLD STEADY FOR '+Math.ceil(hold-next.heldSeconds)+'S':
+   'GREAT RHYTHM! TRUST RISING',matched:true};
+}

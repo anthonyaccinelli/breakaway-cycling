@@ -3,7 +3,9 @@ import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,choose
 import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
-import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,initialTemperamentAttempt} from './spokemon-temperament';
+import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
+import type {AdaptivePowerTarget} from './pedalkin-adaptive-power';
+import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
 import {terrainViewport} from './pedalkin-terrain-viewport';
@@ -93,6 +95,8 @@ export function mountSpokemonPlayable(options:{
  let temperamentAttempt=initialTemperamentAttempt();
  let temperamentFeedback:TemperamentFeedback|null=null;
  const effortWindow=new EffortWindow();
+ const recentPower=new RecentPowerBaseline();
+ let encounterPowerTarget:AdaptivePowerTarget|null=null;
  let filteredEffort=0;
  let outcome:'captured'|'escaped'|null=null;
  let captureResult:CaptureResult|null=null;
@@ -316,6 +320,8 @@ export function mountSpokemonPlayable(options:{
      :metric==='cadence'
      ?evaluateCadenceTemperament(species.personality,cadenceBaseline,0,false,0,temperamentAttempt)
      :metric==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,0,false,0,temperamentAttempt)
+     :metric==='power'&&encounterPowerTarget
+     ?evaluateAdaptivePowerTemperament(species.personality,encounterPowerTarget.min,encounterPowerTarget.max,0,false,0,temperamentAttempt)
      :evaluateTemperament(species.personality,ftp,0,false,0,temperamentAttempt));
   // The supplied SVG owns the layout. Live data only updates the authored panels.
   svg.querySelector('#pk-game-progression')?.remove();
@@ -510,12 +516,12 @@ export function mountSpokemonPlayable(options:{
   }
   svg.appendChild(hud);
   if(scene==='encounter'){
-   const base=metric==='heart-rate'?(loadHeartRateZone().min+loadHeartRateZone().max)/2:metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:ftp;
+   const base=metric==='heart-rate'?(loadHeartRateZone().min+loadHeartRateZone().max)/2:metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:encounterPowerTarget?.center||ftp;
    const effort=filteredEffort;
    updateTameGauge(svg,{
     effort,targetMin:challenge.targetMin,targetMax:challenge.targetMax,
-    axisMin:metric==='heart-rate'?Math.max(30,loadHeartRateZone().min-25):base*.35,
-    axisMax:metric==='heart-rate'?Math.min(240,loadHeartRateZone().max+25):base*1.30,
+    axisMin:metric==='heart-rate'?Math.max(30,loadHeartRateZone().min-25):metric==='power'&&encounterPowerTarget?Math.max(0,base-75):base*.35,
+    axisMax:metric==='heart-rate'?Math.min(240,loadHeartRateZone().max+25):metric==='power'&&encounterPowerTarget?base+75:base*1.30,
     moving:Boolean(f.running&&metric!=='none'&&isQualifyingActivity({
       mode:metric,running:!!f.running,cadenceRpm:f.cadenceRpm,
       speedMph:f.speedMph,powerWatts:f.powerWatts
@@ -562,6 +568,8 @@ export function mountSpokemonPlayable(options:{
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
+  encounterPowerTarget=(inputMode()==='power'||simulator)
+   ?lockAdaptivePowerTarget(recentPower.getAverage()??Math.max(25,frame().powerWatts||frame().ftpWatts!*.6||150)):null;
   effortWindow.reset();filteredEffort=0;
   encounterCount++;
   message='A wild '+species.name+' appeared! Keep pedaling steadily to earn Trust.';
@@ -570,6 +578,7 @@ export function mountSpokemonPlayable(options:{
  }
  function returnExplore(){
   outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
+  encounterPowerTarget=null;
   temperamentAttempt=initialTemperamentAttempt();
   temperamentFeedback=null;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
@@ -629,7 +638,7 @@ export function mountSpokemonPlayable(options:{
   // immediately rather than waiting for hundreds of virtual meters.
   encounter();
  };
- const choiceChanged=()=>{temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;encounterInputMode='none';refreshInputControls();paint();};
+ const choiceChanged=()=>{recentPower.reset();encounterPowerTarget=null;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;encounterInputMode='none';refreshInputControls();paint();};
  window.addEventListener('spokemon:demo-start',demoStart);
  window.addEventListener('spokemon:input-choice',choiceChanged);
  function setFrame(f:SpokemonRideTelemetry){
@@ -668,6 +677,11 @@ export function mountSpokemonPlayable(options:{
   const activity={mode,running:!!f.running,cadenceRpm:f.cadenceRpm,
    powerWatts:f.powerWatts,speedMph:f.speedMph};
   const moving=isQualifyingActivity(activity);
+  // Sample the rider's valid exploration watts, excluding pauses, stale
+  // sensor data and encounters; lock the last 30s mean at encounter start.
+  if(getScene()==='explore'&&mode==='power')recentPower.add(f.powerWatts||0,now,dt,
+   ready()&&moving&&typeof f.powerWatts==='number'&&f.powerWatts>0);
+  else if(!f.running||(!ready()&&!simulator)||mode!=='power')recentPower.reset();
   // Run Harmony on actual real sensor measurements, never on demo timers.
   // Prefer measured HR when available, otherwise use a conservative power,
   // cadence or speed proxy. Neither power spikes nor resting HR earn credit.
@@ -682,6 +696,8 @@ export function mountSpokemonPlayable(options:{
   broadcastHarmony();
   if(mode!==encounterInputMode){
    encounterInputMode=mode;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
+   if(getScene()==='encounter'&&mode==='power'&&!encounterPowerTarget)
+    encounterPowerTarget=lockAdaptivePowerTarget(recentPower.getAverage()??Math.max(25,f.powerWatts||150));
    effortWindow.reset();filteredEffort=0;
   }
   // One filtered effort drives both the capture rules and the gauge.
@@ -760,6 +776,8 @@ export function mountSpokemonPlayable(options:{
      :mode==='cadence'
      ?evaluateCadenceTemperament(species.personality,cadenceBaseline,filteredEffort,moving,dt,temperamentAttempt)
      :mode==='speed'?evaluateSpeedTemperament(species.personality,speedBaselineMph,filteredEffort,moving,dt,temperamentAttempt)
+     :mode==='power'&&encounterPowerTarget
+     ?evaluateAdaptivePowerTemperament(species.personality,encounterPowerTarget.min,encounterPowerTarget.max,filteredEffort,moving,dt,temperamentAttempt)
      :evaluateTemperament(species.personality,f.ftpWatts||250,filteredEffort,moving,dt,temperamentAttempt);
     temperamentAttempt=challenge.next;
     temperamentFeedback=challenge;
@@ -777,13 +795,14 @@ export function mountSpokemonPlayable(options:{
   }
  },250);
  encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
- const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();};
+ const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;};
  window.addEventListener('pedalkin:ride-start',resetRideCaptures);
  function stopTestRide(){
   // This stops ONLY the trainer-free simulator. Captured creatures stay in
   // localStorage, while native FTMS activity and recording remain untouched.
   simulator=false;simulationRunning=false;
   harmony=freshHarmony();broadcastHarmony();
+  recentPower.reset();encounterPowerTarget=null;
   simDistance=0;simElapsed=0;simKcal=0;
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
