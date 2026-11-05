@@ -114,6 +114,7 @@ function nav(page:'route'|'setup'|'ride'){
  if(autoStartArmed)status('Adventure ready. Start pedaling to begin your ride.');
  historyButton.hidden=page!=='route';
  document.body.dataset.breakawayScreen=page;
+ if(isEndless)renderProfile();
  get('screenRoute').hidden=page!=='route';
  get('screenRide').hidden=page!=='ride';
 }
@@ -219,10 +220,13 @@ function renderProfile(){
  get('studioDifficulty').textContent=profile.terrain;
  get('studioEstimatedTime').textContent=Math.round(total/METERS_PER_MILE/12*60)+' min';
  get('studioSteepestGrade').textContent=profile.steepestPercent.toFixed(1)+'%';
- const view=terrainViewport(profile.samples,profile.totalMeters,distance,isEndless);
+ // Endless previews show the first 20 miles; once inside 03 Ride, follow
+ // the rider with the existing five-mile rolling window.
+ const inRide=document.body.dataset.breakawayScreen==='ride';
+ const view=terrainViewport(profile.samples,profile.totalMeters,inRide?distance:0,isEndless,inRide?5:20);
  const points=view.samples,minimum=Math.min(...points),maximum=Math.max(...points),range=Math.max(1,maximum-minimum);
  const path=points.map((e,i)=>(i?'L':'M')+(i/(points.length-1)*1000).toFixed(1)+' '+(190-(e-minimum)/range*166).toFixed(1)).join(' ');
- get('studioLiveChart').setAttribute('aria-label',isEndless?'Rolling five-mile elevation preview':'Full route elevation');
+ get('studioLiveChart').setAttribute('aria-label',isEndless?(inRide?'Rolling five-mile elevation during ride':'First twenty miles of endless route'):'Full route elevation');
  get('studioLiveChart').innerHTML='<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Terrain elevation profile"><path d="'+path+'" fill="none" stroke="#f4d58c" stroke-width="5"/></svg>';
 }
 function setRoute(next:Profile,endless=false){
