@@ -2,7 +2,15 @@
 export type Profile={totalMeters:number;samples:number[];terrain:string;seed:number;gainMeters:number;steepestPercent:number};
 export const metersForMiles=(miles:number)=>miles*1609.344;
 const terrainStrength:Record<string,number>={flat:.35,rolling:1.1,mountain:3.0,punchy:2.2};
-function rng(seed:number){let state=seed>>>0;return ()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};}
+function rng(seed:number){
+ // Avalanche nearby seed values before stepping the generator. Without this,
+ // consecutive seeds start in almost identical states and yield similar hills.
+ let state=seed>>>0;
+ state=Math.imul(state^(state>>>16),0x7feb352d);
+ state=Math.imul(state^(state>>>15),0x846ca68b);
+ state=(state^(state>>>16))>>>0;
+ return ()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+}
 /** Build a deterministic landscape from variable-length terrain sections instead of
  * a small set of fixed-frequency sine waves. Adjacent seeds now have different
  * climb counts, climb locations, plateau lengths, and descent patterns.
