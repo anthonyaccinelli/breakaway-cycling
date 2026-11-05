@@ -3,6 +3,7 @@ import './pedalkin-universal-font.css';
 import {mountPedalkinRide} from './pedalkin-ride';
 import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
+import {mountCombinedRideDevices} from './pedalkin-combined';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
@@ -522,6 +523,7 @@ async function openOverlay(){
 get('nativeProfile').onclick=()=>void openOverlay();
 mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
+mountCombinedRideDevices();
 mountPedalkinRide();
 // Save portability controls live inside the existing Game Controls menu;
 // nothing is painted on top of the user's Illustrator artboard.
