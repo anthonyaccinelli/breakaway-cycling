@@ -561,7 +561,7 @@ export function mountPedalkinRide():void {
     if(exactSubmittedTriple&&svg?.localName==='svg'){
      // SVG artwork was exported with external image links. Restore the exact
      // already-shipped forest artwork; do not create or replace its illustration.
-     const landscape=svg.querySelector('image[xlink\\:href$=".png"],image[href$=".png"]') as SVGImageElement|null;
+     const landscape=svg.querySelector('image') as SVGImageElement|null;
      if(landscape){
       const url='/pedalkin/forest-from-illustrator.png';
       landscape.setAttributeNS('http://www.w3.org/1999/xlink','href',url);
