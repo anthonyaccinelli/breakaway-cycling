@@ -13,24 +13,24 @@ test('all three submitted Illustrator artboards stay original and full HD',async
   const source=await readFile(new URL('../public/pedalkin/'+name,import.meta.url),'utf8');
   assert.match(source,/viewBox="0 0 1920 1080"/);
   assert.match(source,/SPINDLKIN/);
-  assert.equal((source.match(/<image\\s/g)||[]).length,imageCount,name);
+  assert.equal((source.match(/<image\s/g)||[]).length,imageCount,name);
   assert.ok(!source.includes('pk-recreated'));
  }
 });
 test('new artboards have externally linked Illustrator PNG resources',async()=>{
  for(const [name] of artwork){
   const source=await readFile(new URL('../public/pedalkin/'+name,import.meta.url),'utf8');
-  assert.match(source,/SETUP_EXPLORE_ENCOUNTER_(Explore|Encounter|RouteDevices)-[1-6]\\.png/);
+  assert.match(source,/SETUP_EXPLORE_ENCOUNTER_(Explore|Encounter|RouteDevices)-[1-6]\.png/);
  }
 });
 test('live app uses user files only in the approval URL and never changes production paths',async()=>{
  const setup=await readFile(new URL('../src/pedalkin-combined.ts',import.meta.url),'utf8');
  const ride=await readFile(new URL('../src/pedalkin-ride.ts',import.meta.url),'utf8');
  const engine=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- assert.match(setup,/get\\('artboard'\\)==='triple'/);
- assert.match(setup,/SETUP_EXPLORE_ENCOUNTER_RouteDevices\\.svg/);
- assert.match(ride,/exactSubmittedTriple\\?submittedArtworkPaths/);
- assert.match(engine,/get\\('artboard'\\)==='triple'/);
+ assert.match(setup,/get\('artboard'\)==='triple'/);
+ assert.match(setup,/SETUP_EXPLORE_ENCOUNTER_RouteDevices\.svg/);
+ assert.match(ride,/exactSubmittedTriple\?submittedArtworkPaths/);
+ assert.match(engine,/get\('artboard'\)==='triple'/);
  assert.match(engine,/paintSubmittedSvg/);
 });
 test('SVG input-binding renderer does not create or replace authored SVG artwork',async()=>{
