@@ -1,5 +1,6 @@
 import './pedalkin-combined.css';
 import {bindAuthoredPanelHover} from './spindlkin-svg-hover';
+import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 
 /** Full-screen Ride + Devices shell. All actions delegate to standalone.ts.
  * No duplicate route generator, simulated Bluetooth device or ride recorder.
@@ -55,6 +56,7 @@ export function mountCombinedRideDevices():void {
     svg.querySelectorAll('image').forEach(icon=>icon.setAttribute('visibility','hidden'));
     // Hover highlights exactly the Illustrator rectangle under the existing
     // clickable hit target; no overlay border or new artwork is introduced.
+    applyMinecraftFontToArtwork(svg as unknown as SVGSVGElement);
     bindAuthoredPanelHover(shell,svg as unknown as SVGSVGElement);
    }
   });
