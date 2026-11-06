@@ -3,7 +3,8 @@ import {test,expect} from '@playwright/test';
 async function svgFill(page,x,y){
  return page.evaluate(({x,y})=>{
   const svg=document.querySelector('object.pk-combined-art')?.contentDocument?.documentElement;
-  return svg?.querySelector('rect[x="'+x+'"][y="'+y+'"]')?.style.fill??null;
+  const fill=svg?.querySelector('rect[x="'+x+'"][y="'+y+'"]')?.style.fill??null;
+  return fill==='rgb(158, 202, 150)'?'#9eca96':fill;
  },{x,y});
 }
 test('Surprise Me gets exact green SVG background with no yellow hover overlay',async({page})=>{
