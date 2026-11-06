@@ -485,3 +485,10 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-leave-confirm{
  pointer-events:none;
  visibility:hidden;
 }
+
+/* The user's Illustrator artwork was previously display-only. Allow pointer
+   drags into the isolated SVG document only for the approval artboard with
+   movable left metric boxes. Native menu hitspots remain above it. */
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode.pk-metric-sortable .pk-svg-slot>object.pk-exact-artboard{
+ pointer-events:auto!important;
+}
