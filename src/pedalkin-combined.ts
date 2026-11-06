@@ -7,16 +7,21 @@ export function mountCombinedRideDevices():void {
  const get=(id:string)=>document.getElementById(id);
  const root=get('screenRoute'); if(!root)return;
  const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
+ const exactSubmittedArtwork=new URLSearchParams(location.search).get('artboard')==='triple';
+ const artUrl=exactSubmittedArtwork?'/pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg':'/pedalkin/combined-ride-devices.svg';
+ if(exactSubmittedArtwork)shell.classList.add('pk-combined--exact');
  shell.setAttribute('aria-label','Pedalkin combined ride and device setup');
  shell.innerHTML=`
  <div class="pk-combined-stage">
- <img class="pk-combined-art" src="/pedalkin/combined-ride-devices.svg" draggable="false" alt=""/>
+ ${exactSubmittedArtwork
+  ?'<object class="pk-combined-art" type="image/svg+xml" data="'+artUrl+'" aria-label="Exact Route and Devices Illustrator artboard"></object>'
+  :'<img class="pk-combined-art" src="'+artUrl+'" draggable="false" alt=""/>'}
  <div class="pk-combined-layer">
  <div class="pk-combined-profile" data-combined-chart aria-label="Route elevation profile"></div>
- <select class="pk-combined-field" style="--x:253;--y:587;--w:180;--h:41" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
- <input class="pk-combined-field" style="--x:253;--y:643;--w:180;--h:41" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
- <input class="pk-combined-field" style="--x:253;--y:698;--w:180;--h:41" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
- <input class="pk-combined-field" style="--x:253;--y:753;--w:180;--h:41" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="number" min="1" max="1000000000" placeholder="Auto"/>
+ <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
+ <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:637.4;--w:180.2;--h:40.7':'--x:253;--y:643;--w:180;--h:41'}" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
+ <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:692.3;--w:180.2;--h:40.7':'--x:253;--y:698;--w:180;--h:41'}" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
+ <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:747.2;--w:180.2;--h:40.7':'--x:253;--y:753;--w:180;--h:41'}" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="number" min="1" max="1000000000" placeholder="Auto"/>
 
  <button class="pk-combined-hit" style="--x:487;--y:422;--w:444;--h:131" data-combined-action="generate" aria-label="Generate route"></button>
  <button class="pk-combined-hit" style="--x:487;--y:570;--w:444;--h:88" data-combined-action="surprise" aria-label="Surprise Me"></button>
@@ -36,6 +41,20 @@ export function mountCombinedRideDevices():void {
 
  </div></div>`;
  document.body.append(shell);
+ if(exactSubmittedArtwork){
+  const artwork=shell.querySelector<HTMLObjectElement>('object.pk-combined-art');
+  artwork?.addEventListener('load',()=>{
+   // Remove only the SVG's provisional pale-green elevation silhouette.
+   // The original uploaded Illustrator file stays intact on disk.
+   const svg=artwork.contentDocument?.documentElement;
+   if(svg?.localName==='svg'){
+    svg.querySelector<SVGPathElement>('path.st27[d^="M27.6"]')?.setAttribute('visibility','hidden');
+    // All six Illustrator device-icon images reference files that were not
+    // exported. Hide broken links in the rendered preview, not the source SVG.
+    svg.querySelectorAll('image').forEach(icon=>icon.setAttribute('visibility','hidden'));
+   }
+  });
+ }
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
  const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
  const inputs=[['miles',original.miles],['seed',original.seed]] as const;

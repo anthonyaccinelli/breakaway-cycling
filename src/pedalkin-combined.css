@@ -62,3 +62,22 @@ body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{displ
  width:94%!important;max-width:94%!important;
  margin:0!important;
 }
+
+/* The author's new Route/Devices artboard: replace only the placeholder
+   graph within its 1920x1080 cream frame. Use the entire inner bounds,
+   not the 95% x 85% inset that cropped the former preview. */
+.pk-combined--exact .pk-combined-profile{
+ left:calc(32 * 100% / 1920);
+ top:calc(132 * 100% / 1080);
+ width:calc(894 * 100% / 1920);
+ height:calc(268 * 100% / 1080);
+ display:block;
+ overflow:hidden;
+ border-radius:18px;
+}
+.pk-combined--exact .pk-combined-profile svg{
+ width:100%;
+ height:105.27%;
+ max-width:none;
+ display:block;
+}

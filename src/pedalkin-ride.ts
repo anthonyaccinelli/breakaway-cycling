@@ -13,6 +13,9 @@ import {openPedalkinFinishCard} from './pedalkin-finish-card';
 import {saveHistoricalRide,summarizeSamples} from './pedalkin-history';
 import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
+import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
+import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts,sizeEncounterLeftReadouts,placeSubmittedLandscape} from './spindlkin-submitted-artboards';
+import {mountLeftMetricReorder} from './spindlkin-left-metric-reorder';
 
 type PedalkinRideFrame={
  distanceMeters:number;
@@ -34,6 +37,9 @@ export function mountPedalkinRide():void {
  const ride=document.getElementById('screenRide');
  if(!ride)return;
  const previewChoice=new URLSearchParams(location.search).get('pedalkinPreview');
+ // Opt-in-only preview: keep production artwork and gameplay unchanged.
+ const exactSubmittedEncounter=new URLSearchParams(location.search).get('artboard')==='encounter-03';
+ const exactSubmittedTriple=new URLSearchParams(location.search).get('artboard')==='triple';
  const harmonyPreview=previewChoice==='harmony';
  const harmonyStartedAt=performance.now();
  let latestHarmonyPercent=0;
@@ -51,6 +57,7 @@ export function mountPedalkinRide():void {
  host.className='pk-ride-host';
  host.hidden=true;
  if(exactArtwork)host.classList.add('pk-exact-artwork-mode');
+ if(exactSubmittedTriple)host.classList.add('pk-metric-sortable');
  host.setAttribute('aria-label','Pedalkin ride');
  host.innerHTML=`
    <header class="pk-ride-nav" aria-label="Pedalkin ride navigation">
@@ -138,7 +145,7 @@ export function mountPedalkinRide():void {
  }) as EventListener);
 
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
- const svgUrl=(s:string)=>'/pedalkin/'+s+'.svg';
+ const svgUrl=(s:string)=>exactSubmittedTriple?submittedArtworkPaths[s as 'explore'|'encounter']:(exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'/pedalkin/'+s+'.svg');
  function loadArt(){
   if(explored!==null&&encounterSvg!==null)return Promise.resolve();
   return Promise.all([fetch(svgUrl('explore')),fetch(svgUrl('encounter'))]).then(async ([a,b])=>{
@@ -483,7 +490,18 @@ export function mountPedalkinRide():void {
  });
  window.addEventListener('pedalkin:ride-frame',(event:Event)=>{
   const frame=(event as CustomEvent<PedalkinRideFrame>).detail;
-  if(exactArtwork){if(frame&&Array.isArray(frame.samples))playable?.setFrame(frame as SpokemonRideTelemetry);return;}
+  if(exactArtwork){
+   if(frame&&Array.isArray(frame.samples)){
+    liveFrame=frame;
+    playable?.setFrame(frame as SpokemonRideTelemetry);
+    const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
+    if(svg?.localName==='svg'){
+     if(exactSubmittedTriple)paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,frame);
+     else if(exactSubmittedEncounter&&stageName==='encounter')paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,frame);
+    }
+   }
+   return;
+  }
   if(demo||!frame||!Number.isFinite(frame.totalMeters)||frame.totalMeters<=0||!Array.isArray(frame.samples))return;
   liveFrame=frame;
   if(!active()||stageName!=='explore')return;
@@ -542,16 +560,33 @@ export function mountPedalkinRide():void {
       svg.querySelector('defs')?.appendChild(style) || svg.insertBefore(style,svg.firstChild);
      }
     }
-    child?.querySelectorAll('text,tspan').forEach(node=>{
+    if(exactSubmittedTriple&&svg?.localName==='svg'){
+     const artboard=svg as unknown as SVGSVGElement;
+     // Both scenes use the exact 1160x700 forest box from the user's
+     // Illustrator reference, clipped inside the authored scene area.
+     placeSubmittedLandscape(artboard);
+     // Only the six LEFT-side numerical readouts are reduced by 10%.
+     // All right-side statistics retain their original font sizes.
+     if(stageName==='explore')sizeExploreLeftReadouts(artboard);
+     else sizeEncounterLeftReadouts(artboard);
+     // The authored six panels retain their exact shape/color/text; only
+     // their rendered positions can be reordered and persisted locally.
+     mountLeftMetricReorder(artboard);
+    }
+    if(!exactSubmittedEncounter&&!exactSubmittedTriple)child?.querySelectorAll('text,tspan').forEach(node=>{
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
     });
     playable?.paint();
-    if(svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,
+    if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg')
+     paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,liveFrame);
+    else if(exactSubmittedEncounter&&stageName==='encounter'&&liveFrame&&svg?.localName==='svg')
+     paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,liveFrame);
+    if(!exactSubmittedEncounter&&!exactSubmittedTriple&&svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,
      harmonyPreview?previewHarmonyPercent(performance.now()-harmonyStartedAt):latestHarmonyPercent);
     onReady?.();
    });
    slot.replaceChildren(untouched);
-   if(stageName==='encounter'){
+   if(stageName==='encounter'&&!exactSubmittedEncounter&&!exactSubmittedTriple){
     // Show one existing, original Pine Forest Pedalkin without changing a
     // single pixel in the user's encounter.svg file. Render the temporary
     // Mossprout artwork as a separate transparent 460x370 layer positioned

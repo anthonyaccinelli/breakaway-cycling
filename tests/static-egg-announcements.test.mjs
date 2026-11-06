@@ -16,6 +16,8 @@ test('static announcement module builds and ride renders popup after elevation',
  assert.ok(out.outputFiles[0].contents.length>0);
  const src=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
  const profile=src.indexOf('drawProfile(view,f);');
- const overlay=src.indexOf('renderEggAnnouncement(eggOverlayView,eggAnnouncement);');
+ const overlay=src.lastIndexOf('renderEggAnnouncement(eggOverlayView,eggAnnouncement);');
+ // The earlier matching call belongs to the separate exact-artboard preview;
+ // the legacy elevation renderer still paints eggs above its profile.
  assert.ok(profile>=0&&overlay>profile,'the egg should be painted above the elevation profile');
 });

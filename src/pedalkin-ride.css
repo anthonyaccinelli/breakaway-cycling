@@ -472,3 +472,23 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-leave-confirm{
  border-radius:5px!important;background:#f6d58c!important;color:#14333a!important;
  font:700 14px/1.3 "Pedalkin Minecraft",monospace!important;
 }
+
+/* In the opt-in author-artwork preview, Encounter replaces the original
+   lower-right MENU with the grade-colored elevation chart. The former
+   invisible menu hitboxes must not intercept chart interaction. The native
+   Game Controls toolbar still provides Collection/Finish and the Buddy panel
+   retains its own selection target. */
+.pk-ride-host[data-pk-bottom-right-chart="true"] .pk-hitspot.pk-journal,
+.pk-ride-host[data-pk-bottom-right-chart="true"] .pk-hitspot.pk-buddy,
+.pk-ride-host[data-pk-bottom-right-chart="true"] .pk-hitspot.pk-stats,
+.pk-ride-host[data-pk-bottom-right-chart="true"] .pk-hitspot.pk-save{
+ pointer-events:none;
+ visibility:hidden;
+}
+
+/* The user's Illustrator artwork was previously display-only. Allow pointer
+   drags into the isolated SVG document only for the approval artboard with
+   movable left metric boxes. Native menu hitspots remain above it. */
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode.pk-metric-sortable .pk-svg-slot>object.pk-exact-artboard{
+ pointer-events:auto!important;
+}

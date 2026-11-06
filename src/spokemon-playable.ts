@@ -3,6 +3,8 @@ import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,choose
 import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
+import {paintSubmittedSvg} from './spindlkin-submitted-artboards';
+import {paintSubmittedEncounterProfile} from './spindlkin-submitted-encounter-elevation';
 import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
 import type {AdaptivePowerTarget} from './pedalkin-adaptive-power';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt} from './spokemon-temperament';
@@ -362,6 +364,105 @@ export function mountSpokemonPlayable(options:{
      :metric==='power'&&encounterPowerTarget
      ?evaluateAdaptivePowerTemperament(species.personality,encounterPowerTarget.min,encounterPowerTarget.max,0,false,0,temperamentAttempt)
      :evaluateTemperament(species.personality,ftp,0,false,0,temperamentAttempt));
+  // The three revised Illustrator artboards are displayed unchanged.
+  // This opt-in path updates the original text layers only. Do not draw
+  // replacement cards, move the source elements, or restyle the SVG.
+  if(new URLSearchParams(location.search).get('artboard')==='triple'){
+   const scene=getScene();
+   const currentXp=Math.max(0,buddy()?.xp||0);
+   const currentLevel=levelAt(currentXp);
+   const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
+   const egg=activeEgg();
+   const friendship=egg&&!demoHatched?
+    'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP':
+    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower);
+   const units=metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
+   const announcement=outcome==='captured'?species.name+' joined your collection!':
+    outcome==='escaped'?species.name+' wandered away.':
+    'A '+species.personality.toUpperCase()+' '+species.name+' appeared!';
+   const instruction=outcome==='captured'?'Your new friend is ready to ride!':
+    outcome==='escaped'?'Keep riding to discover another.':
+    'Stay steady '+challenge.targetMin+' - '+challenge.targetMax+' '+units+" to earn it's trust!";
+   paintSubmittedSvg(svg,scene,f,{
+    trust,patience,announcement,instruction,friendship,
+    virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
+    gear:f.gear
+   });
+   // The SVG's light-green hill is a placeholder authored in Illustrator.
+   // Keep the uploaded file intact and hide only that one path in preview.
+   host.dataset.pkBottomRightChart=scene==='encounter'?'true':'false';
+   if(scene==='explore'){
+    svg.querySelector<SVGPathElement>('path.st26[d^="M378.5"]')?.setAttribute('visibility','hidden');
+    if(view.parentNode!==slot)slot.append(view);
+    view.replaceChildren();
+    drawProfile(view,f); // Exact existing six-color in-ride gradient and rider dot.
+    // Restore the two prompt lines in the exact original left-bottom
+    // dialogue frame, using the gameplay message and sensor instructions.
+    let dialogue=svg.querySelector<SVGGElement>('#pk-submitted-explore-dialogue');
+    if(!dialogue){
+     dialogue=make('g',{id:'pk-submitted-explore-dialogue','pointer-events':'none'}) as SVGGElement;
+     dialogue.append(
+      make('text',{x:'56',y:'928','font-size':'43','font-family':'Minecraft, Pedalkin Minecraft, monospace',
+       'font-weight':'700',fill:'#102f36','data-line':'announcement'}),
+      make('text',{x:'56',y:'1004','font-size':'33','font-family':'Minecraft, Pedalkin Minecraft, monospace',
+       'font-weight':'700',fill:'#102f36','data-line':'instruction'})
+     );
+     svg.append(dialogue);
+    }
+    const instruction=ready()?'REAL RIDE · '+labelSource():
+     simulator?'TEST RIDE · '+inputMode().toUpperCase():
+     'CONNECT A SENSOR OR START A TEST RIDE';
+    for(const [selector,value,baseSize] of [
+     ['[data-line="announcement"]',message,43],
+     ['[data-line="instruction"]',instruction,33]
+    ] as const){
+     const node=dialogue.querySelector<SVGTextElement>(selector);
+     if(!node)continue;
+     if(node.textContent!==value)node.textContent=value;
+     node.setAttribute('font-size',String(baseSize));
+     const width=node.getComputedTextLength();
+     if(width>1200)node.setAttribute('font-size',String(Math.max(25,baseSize*1200/width)));
+    }
+    if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
+    if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
+       performance.now()<eggAnnouncementUntil)){
+     renderEggAnnouncement(eggOverlayView,eggAnnouncement);
+    }else{
+     eggAnnouncement=null;
+     eggOverlayView.replaceChildren();
+    }
+   }else{
+    view.remove();
+    eggOverlayView.remove();
+    // The submitted Encounter SVG only supplies the 1920x1080 screen art.
+    // Its center creature slot (x=730..1190, y=355..725) must still render
+    // the ACTUAL selected encounter species. Previously this preview path
+    // returned before the existing creature renderer was reached.
+    // Reuse approved species artwork where available, or the same original
+    // in-game fallback silhouette as the legacy Encounter view. Never
+    // regenerate the sprite every telemetry frame.
+    const currentSprite=svg.querySelector<SVGGElement>('#pk-working-creature');
+    const spriteVariant=species.variant==='golden'?'golden':'standard';
+    if(currentSprite?.dataset.creatureId!==species.id||
+       currentSprite?.dataset.creatureVariant!==spriteVariant){
+     addWorkingCreatureSilhouette(svg,species);
+     const sprite=svg.querySelector<SVGGElement>('#pk-working-creature');
+     if(sprite){
+      sprite.dataset.creatureId=species.id;
+      sprite.dataset.creatureVariant=spriteVariant;
+     }
+    }
+    // The corrected placement is the BOTTOM-RIGHT menu rectangle.
+    // Bottom-left Encounter dialogue and prompts are not moved.
+    paintSubmittedEncounterProfile(svg,f);
+   }
+   status.textContent=labelSource();
+   note.textContent=ready()?'Live sensor readings are driving the game.':'No sensor detected. Start a simulated test ride to explore.';
+   simButton.textContent=simulator?(simulationRunning?'PAUSE TEST RIDE':'RESUME TEST RIDE'):'START TEST RIDE';
+   tool.querySelector<HTMLButtonElement>('[data-pk-control="session"]')!.disabled=!ready();
+   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
+   return;
+  }
   // The supplied SVG owns the layout. Live data only updates the authored panels.
   svg.querySelector('#pk-game-progression')?.remove();
   const hud=make('g',{id:'pk-game-progression','pointer-events':'none'});
