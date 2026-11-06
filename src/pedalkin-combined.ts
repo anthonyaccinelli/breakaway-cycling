@@ -47,7 +47,12 @@ export function mountCombinedRideDevices():void {
    // Remove only the SVG's provisional pale-green elevation silhouette.
    // The original uploaded Illustrator file stays intact on disk.
    const svg=artwork.contentDocument?.documentElement;
-   if(svg?.localName==='svg')svg.querySelector<SVGPathElement>('path.st27[d^="M27.6"]')?.setAttribute('visibility','hidden');
+   if(svg?.localName==='svg'){
+    svg.querySelector<SVGPathElement>('path.st27[d^="M27.6"]')?.setAttribute('visibility','hidden');
+    // All six Illustrator device-icon images reference files that were not
+    // exported. Hide broken links in the rendered preview, not the source SVG.
+    svg.querySelectorAll('image').forEach(icon=>icon.setAttribute('visibility','hidden'));
+   }
   });
  }
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
