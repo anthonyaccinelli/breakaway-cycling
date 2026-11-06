@@ -57,6 +57,7 @@ export function mountPedalkinRide():void {
  host.className='pk-ride-host';
  host.hidden=true;
  if(exactArtwork)host.classList.add('pk-exact-artwork-mode');
+ if(exactSubmittedTriple)host.classList.add('pk-metric-sortable');
  host.setAttribute('aria-label','Pedalkin ride');
  host.innerHTML=`
    <header class="pk-ride-nav" aria-label="Pedalkin ride navigation">
