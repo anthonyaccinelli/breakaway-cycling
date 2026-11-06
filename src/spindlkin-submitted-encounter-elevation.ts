@@ -30,7 +30,10 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
  const position=Math.floor(Math.max(0,frame.distanceMeters)/20);
  if(previous?.getAttribute('data-window')===String(position))return;
  previous?.remove();
- const viewport=terrainViewport([...frame.samples],frame.totalMeters,frame.distanceMeters,!!frame.endless);
+ // During an encounter show a close-up two-mile view: the rider sits near
+ // the left and approximately 1.6 miles of upcoming terrain remain visible.
+ // Viewport sampling never alters the route, trainer gradient or ride file.
+ const viewport=terrainViewport([...frame.samples],frame.totalMeters,frame.distanceMeters,true,2);
  const doc=svg.ownerDocument;
  const group=doc.createElementNS(NS,'g');
  group.id='pk-submitted-encounter-profile';
@@ -42,10 +45,14 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
   x:'1335',y:'858',width:'538',height:'176',rx:'8',fill:'#15363d'
  }))background.setAttribute(key,value);
  group.append(background);
- const documentSvg=new DOMParser().parseFromString(
-  gradeColoredElevationSvg(viewport.samples,viewport.totalMeters),
-  'image/svg+xml'
- ).documentElement;
+ // The shared renderer emits an <svg> fragment; an XML DOMParser without
+ // xmlns parses it into the NULL namespace, so Chromium displays an empty
+ // dark panel even though the nested path elements exist. Assign the real
+ // SVG namespace before importing into the authored Illustrator document.
+ const markup=gradeColoredElevationSvg(viewport.samples,viewport.totalMeters)
+  .replace(/^<svg(?=\\s)/,'<svg xmlns="'+NS+'"');
+ const documentSvg=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
+ if(documentSvg.namespaceURI!==NS)return;
  const chart=doc.importNode(documentSvg,true) as unknown as SVGSVGElement;
  chart.setAttribute('x','1342');
  chart.setAttribute('y','866');
