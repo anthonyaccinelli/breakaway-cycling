@@ -21,7 +21,7 @@ test('the supplied artboard is opt-in and not the production encounter',async()=
  const raw=await readFile(new URL('../src/pedalkin-ride.ts',import.meta.url),'utf8');
  assert.match(raw,/get\('artboard'\)==='encounter-03'/);
  assert.match(raw,/exactSubmittedEncounter&&s==='encounter'/);
- assert.match(raw,/if\(stageName==='encounter'&&!exactSubmittedEncounter\)/);
+ assert.match(raw,/if\(stageName==='encounter'&&!exactSubmittedEncounter&&!exactSubmittedTriple\)/);
 });
 test('each dynamic metric uses the original native SVG text, not a replacement panel',async()=>{
  const raw=await readFile(new URL('../src/spindlkin-submitted-encounter.ts',import.meta.url),'utf8');
