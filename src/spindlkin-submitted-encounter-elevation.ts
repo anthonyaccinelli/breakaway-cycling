@@ -38,6 +38,7 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
  const group=doc.createElementNS(NS,'g');
  group.id='pk-submitted-encounter-profile';
  group.setAttribute('data-window',String(position));
+ group.setAttribute('data-visible-miles','2');
  group.setAttribute('pointer-events','none');
  group.setAttribute('aria-label','Upcoming grade-colored elevation profile in bottom-right menu box');
  const background=doc.createElementNS(NS,'rect');
