@@ -9,10 +9,13 @@ export function mountCombinedRideDevices():void {
  const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
  const exactSubmittedArtwork=new URLSearchParams(location.search).get('artboard')==='triple';
  const artUrl=exactSubmittedArtwork?'/pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg':'/pedalkin/combined-ride-devices.svg';
+ if(exactSubmittedArtwork)shell.classList.add('pk-combined--exact');
  shell.setAttribute('aria-label','Pedalkin combined ride and device setup');
  shell.innerHTML=`
  <div class="pk-combined-stage">
- <img class="pk-combined-art" src="${artUrl}" draggable="false" alt=""/>
+ ${exactSubmittedArtwork
+  ?'<object class="pk-combined-art" type="image/svg+xml" data="'+artUrl+'" aria-label="Exact Route and Devices Illustrator artboard"></object>'
+  :'<img class="pk-combined-art" src="'+artUrl+'" draggable="false" alt=""/>'}
  <div class="pk-combined-layer">
  <div class="pk-combined-profile" data-combined-chart aria-label="Route elevation profile"></div>
  <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
@@ -38,6 +41,15 @@ export function mountCombinedRideDevices():void {
 
  </div></div>`;
  document.body.append(shell);
+ if(exactSubmittedArtwork){
+  const artwork=shell.querySelector<HTMLObjectElement>('object.pk-combined-art');
+  artwork?.addEventListener('load',()=>{
+   // Remove only the SVG's provisional pale-green elevation silhouette.
+   // The original uploaded Illustrator file stays intact on disk.
+   const svg=artwork.contentDocument?.documentElement;
+   if(svg?.localName==='svg')svg.querySelector<SVGPathElement>('path.st27[d^="M27.6"]')?.setAttribute('visibility','hidden');
+  });
+ }
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
  const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
  const inputs=[['miles',original.miles],['seed',original.seed]] as const;
