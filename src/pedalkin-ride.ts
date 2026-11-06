@@ -39,7 +39,7 @@ export function mountPedalkinRide():void {
  const previewChoice=new URLSearchParams(location.search).get('pedalkinPreview');
  // Opt-in-only preview: keep production artwork and gameplay unchanged.
  const exactSubmittedEncounter=new URLSearchParams(location.search).get('artboard')==='encounter-03';
- const exactSubmittedTriple=new URLSearchParams(location.search).get('artboard')==='triple';
+ const exactSubmittedTriple=!['legacy','encounter-03'].includes(new URLSearchParams(location.search).get('artboard')||'');
  const harmonyPreview=previewChoice==='harmony';
  const harmonyStartedAt=performance.now();
  let latestHarmonyPercent=0;
