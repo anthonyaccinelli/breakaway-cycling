@@ -30,6 +30,56 @@ export function sizeExploreLeftReadouts(svg:SVGSVGElement):void{
  }
 }
 
+// Encounter's metric values are the same 70px size as Explore, but Illustrator
+// assigned them class st18 rather than st19. Reduce only these six figures.
+// The right-side Trust, Patience and Buddy typography is intentionally untouched.
+export function sizeEncounterLeftReadouts(svg:SVGSVGElement):void{
+ for(const text of Array.from(svg.querySelectorAll<SVGTextElement>('text.st18[transform^="translate(48 "]'))){
+  text.style.fontSize='63px';
+ }
+}
+
+/** Exact authored landscape placement (1920x1080 stage coordinates).
+ * Both submitted artboards use the same image slot. Adobe exported a
+ * width=661/height=399 image with scale(1.8), extending past the slot.
+ * Reposition and clip that ORIGINAL forest raster in the live SVG DOM, while
+ * preserving the user's source SVG byte-for-byte.
+ */
+export const SUBMITTED_LANDSCAPE={x:380.6,y:111.3,width:1160,height:700} as const;
+export function placeSubmittedLandscape(svg:SVGSVGElement):void{
+ const image=svg.querySelector<SVGImageElement>('image');
+ if(!image)return;
+ const doc=svg.ownerDocument;
+ const ns='http://www.w3.org/2000/svg';
+ const clipId='pk-submitted-landscape-clip';
+ let defs=svg.querySelector<SVGDefsElement>('defs');
+ if(!defs){
+  defs=doc.createElementNS(ns,'defs');
+  svg.insertBefore(defs,svg.firstChild);
+ }
+ let clip=defs.querySelector<SVGClipPathElement>('#'+clipId);
+ if(!clip){
+  clip=doc.createElementNS(ns,'clipPath');
+  clip.id=clipId;
+  clip.setAttribute('clipPathUnits','userSpaceOnUse');
+  const bounds=doc.createElementNS(ns,'rect');
+  for(const [name,value] of Object.entries(SUBMITTED_LANDSCAPE))
+   bounds.setAttribute(name,String(value));
+  clip.appendChild(bounds);
+  defs.appendChild(clip);
+ }
+ image.removeAttribute('transform');
+ for(const [name,value] of Object.entries(SUBMITTED_LANDSCAPE))
+  image.setAttribute(name,String(value));
+ image.setAttribute('preserveAspectRatio','xMidYMid meet');
+ image.setAttribute('clip-path','url(#'+clipId+')');
+ // This asset is the existing Illustrator forest art used by the game,
+ // not generated or substituted scenery.
+ const url='/pedalkin/forest-from-illustrator.png';
+ image.setAttribute('href',url);
+ image.setAttributeNS('http://www.w3.org/1999/xlink','href',url);
+}
+
 function changeNativeText(svg:SVGSVGElement,transform:string,value:string){
  const node=Array.from(svg.querySelectorAll<SVGTextElement>('text[transform]'))
   .find(el=>el.getAttribute('transform')===transform);
