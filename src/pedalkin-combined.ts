@@ -7,7 +7,7 @@ export function mountCombinedRideDevices():void {
  const get=(id:string)=>document.getElementById(id);
  const root=get('screenRoute'); if(!root)return;
  const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
- const exactSubmittedArtwork=new URLSearchParams(location.search).get('artboard')==='triple';
+ const exactSubmittedArtwork=new URLSearchParams(location.search).get('artboard')!=='legacy';
  const artUrl=exactSubmittedArtwork?'/pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg':'/pedalkin/combined-ride-devices.svg';
  if(exactSubmittedArtwork)shell.classList.add('pk-combined--exact');
  shell.setAttribute('aria-label','Pedalkin combined ride and device setup');
