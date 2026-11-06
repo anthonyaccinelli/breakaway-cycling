@@ -17,6 +17,19 @@ test('Explore uses existing forest image and shrinks only left numerical readout
  expect(metrics.left).toEqual(Array(6).fill('63px'));
  expect(metrics.rightInlineFont).toBe('');
  expect(metrics.rightComputedFont).toBeTruthy();
+ // The authored image may not escape the precise 1160x700 center frame.
+ const landscape=await page.evaluate(()=>{
+  const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
+  const image=svg?.querySelector('image');
+  const clip=svg?.querySelector('#pk-submitted-landscape-clip rect');
+  return {x:image?.getAttribute('x'),y:image?.getAttribute('y'),
+   width:image?.getAttribute('width'),height:image?.getAttribute('height'),
+   transform:image?.getAttribute('transform'),clipPath:image?.getAttribute('clip-path'),
+   bounds:clip?['x','y','width','height'].map(k=>clip.getAttribute(k)):null};
+ });
+ expect(landscape).toMatchObject({x:'380.6',y:'111.3',width:'1160',height:'700',
+  transform:null,clipPath:'url(#pk-submitted-landscape-clip)',
+  bounds:['380.6','111.3','1160','700']});
  const image=await page.request.get('/pedalkin/forest-from-illustrator.png');
  expect(image.status()).toBe(200);
  expect(errors).toEqual([]);
@@ -43,6 +56,24 @@ test('Encounter forest image renders and bottom RIGHT chart uses valid SVG path 
  });
  expect(state.visibleMiles).toBe('2');
  expect(state.imageHref).toBe('/pedalkin/forest-from-illustrator.png');
+ const encounterBox=await page.evaluate(()=>{
+  const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
+  const image=svg?.querySelector('image');
+  const clip=svg?.querySelector('#pk-submitted-landscape-clip rect');
+  const values=['184.8','308.2','431.6','555','678.4','801.8'].map(y=>
+   svg?.querySelector('text[transform="translate(48 '+y+')"]')?.style.fontSize);
+  const right=svg?.querySelector('text[transform="translate(1594.8 181.4) scale(1 1)"]');
+  return {bounds:clip?['x','y','width','height'].map(k=>clip.getAttribute(k)):null,
+   imageSize:[image?.getAttribute('width'),image?.getAttribute('height')],
+   imageTransform:image?.getAttribute('transform'),
+   clipPath:image?.getAttribute('clip-path'),
+   leftFonts:values,rightInlineFont:right?.style.fontSize};
+ });
+ expect(encounterBox).toMatchObject({
+  bounds:['380.6','111.3','1160','700'],imageSize:['1160','700'],
+  imageTransform:null,clipPath:'url(#pk-submitted-landscape-clip)',
+  leftFonts:Array(6).fill('63px'),rightInlineFont:''
+ });
  expect(state.namespace).toBe('http://www.w3.org/2000/svg');
  expect(state.pathCount).toBeGreaterThan(100);
  expect(state.pathBox).toBeGreaterThan(0);
