@@ -434,6 +434,24 @@ export function mountSpokemonPlayable(options:{
    }else{
     view.remove();
     eggOverlayView.remove();
+    // The submitted Encounter SVG only supplies the 1920x1080 screen art.
+    // Its center creature slot (x=730..1190, y=355..725) must still render
+    // the ACTUAL selected encounter species. Previously this preview path
+    // returned before the existing creature renderer was reached.
+    // Reuse approved species artwork where available, or the same original
+    // in-game fallback silhouette as the legacy Encounter view. Never
+    // regenerate the sprite every telemetry frame.
+    const currentSprite=svg.querySelector<SVGGElement>('#pk-working-creature');
+    const spriteVariant=species.variant==='golden'?'golden':'standard';
+    if(currentSprite?.dataset.creatureId!==species.id||
+       currentSprite?.dataset.creatureVariant!==spriteVariant){
+     addWorkingCreatureSilhouette(svg,species);
+     const sprite=svg.querySelector<SVGGElement>('#pk-working-creature');
+     if(sprite){
+      sprite.dataset.creatureId=species.id;
+      sprite.dataset.creatureVariant=spriteVariant;
+     }
+    }
     // The corrected placement is the BOTTOM-RIGHT menu rectangle.
     // Bottom-left Encounter dialogue and prompts are not moved.
     paintSubmittedEncounterProfile(svg,f);
