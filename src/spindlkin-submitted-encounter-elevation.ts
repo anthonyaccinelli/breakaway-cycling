@@ -21,7 +21,7 @@ export type EncounterProfileFrame={
 export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:EncounterProfileFrame):void{
  // The original menu typography belongs to the authored artboard. It stays
  // untouched in the file, and is hidden only while the preview chart is shown.
- for(const label of svg.querySelectorAll<SVGTextElement>('text[transform]')){
+ for(const label of Array.from(svg.querySelectorAll<SVGTextElement>('text[transform]'))){
   if(MENU_TEXT_POSITIONS.has(label.getAttribute('transform')||''))
    label.setAttribute('visibility','hidden');
  }
@@ -46,7 +46,7 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
   gradeColoredElevationSvg(viewport.samples,viewport.totalMeters),
   'image/svg+xml'
  ).documentElement;
- const chart=doc.importNode(documentSvg,true) as SVGSVGElement;
+ const chart=doc.importNode(documentSvg,true) as unknown as SVGSVGElement;
  chart.setAttribute('x','1342');
  chart.setAttribute('y','866');
  chart.setAttribute('width','524');
