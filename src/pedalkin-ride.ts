@@ -14,7 +14,7 @@ import {saveHistoricalRide,summarizeSamples} from './pedalkin-history';
 import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
 import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
-import {submittedArtworkPaths,paintSubmittedSvg} from './spindlkin-submitted-artboards';
+import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts} from './spindlkin-submitted-artboards';
 
 type PedalkinRideFrame={
  distanceMeters:number;
@@ -557,6 +557,18 @@ export function mountPedalkinRide():void {
       style.textContent='@font-face{font-family:Minecraft;src:'+source+';font-display:swap;}';
       svg.querySelector('defs')?.appendChild(style) || svg.insertBefore(style,svg.firstChild);
      }
+    }
+    if(exactSubmittedTriple&&svg?.localName==='svg'){
+     // SVG artwork was exported with external image links. Restore the exact
+     // already-shipped forest artwork; do not create or replace its illustration.
+     const landscape=svg.querySelector('image[xlink\\:href$=".png"],image[href$=".png"]') as SVGImageElement|null;
+     if(landscape){
+      const url='/pedalkin/forest-from-illustrator.png';
+      landscape.setAttributeNS('http://www.w3.org/1999/xlink','href',url);
+      landscape.setAttribute('href',url);
+     }
+     // Only Explore's left-hand numerical values shrink by ten percent.
+     if(stageName==='explore')sizeExploreLeftReadouts(svg as unknown as SVGSVGElement);
     }
     if(!exactSubmittedEncounter&&!exactSubmittedTriple)child?.querySelectorAll('text,tspan').forEach(node=>{
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
