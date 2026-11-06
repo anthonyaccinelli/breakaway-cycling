@@ -55,7 +55,7 @@ export function mountCombinedRideDevices():void {
     svg.querySelectorAll('image').forEach(icon=>icon.setAttribute('visibility','hidden'));
     // Hover highlights exactly the Illustrator rectangle under the existing
     // clickable hit target; no overlay border or new artwork is introduced.
-    bindAuthoredPanelHover(shell,svg as SVGSVGElement);
+    bindAuthoredPanelHover(shell,svg as unknown as SVGSVGElement);
    }
   });
  }
