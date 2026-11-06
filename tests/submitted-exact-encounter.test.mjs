@@ -27,7 +27,8 @@ test('each dynamic metric uses the original native SVG text, not a replacement p
  const raw=await readFile(new URL('../src/spindlkin-submitted-encounter.ts',import.meta.url),'utf8');
  const {code}=await transform(raw,{loader:'ts',format:'esm',target:'es2022'});
  const module=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
- assert.equal(module.submittedEncounterSvg,'/pedalkin/encounter-submitted-20261105.svg');
+ assert.equal(module.submittedEncounterSvg,'pedalkin/encounter-submitted-20261105.svg');
  assert.match(raw,/querySelectorAll<SVGTextElement>\('text'\)/);
  assert.ok(!raw.includes('createElementNS'),'do not synthesize new SVG artwork');
 });
+

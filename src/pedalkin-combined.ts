@@ -8,7 +8,7 @@ export function mountCombinedRideDevices():void {
  const root=get('screenRoute'); if(!root)return;
  const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
  const exactSubmittedArtwork=new URLSearchParams(location.search).get('artboard')!=='legacy';
- const artUrl=exactSubmittedArtwork?'/pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg':'/pedalkin/combined-ride-devices.svg';
+ const artUrl=new URL(exactSubmittedArtwork?'pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg':'pedalkin/combined-ride-devices.svg',document.baseURI).pathname;
  if(exactSubmittedArtwork)shell.classList.add('pk-combined--exact');
  shell.setAttribute('aria-label','Pedalkin combined ride and device setup');
  shell.innerHTML=`
@@ -164,3 +164,4 @@ export function mountCombinedRideDevices():void {
  new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-spokemon-csc-ready']});
  visibility();
 }
+

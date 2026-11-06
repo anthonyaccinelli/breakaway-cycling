@@ -11,7 +11,7 @@ export type EncounterFrame={
  speedMph?:number;speedAvailable?:boolean;
  heartRateBpm?:number|null;heartRateAvailable?:boolean;
 };
-export const submittedEncounterSvg='/pedalkin/encounter-submitted-20261105.svg';
+export const submittedEncounterSvg='pedalkin/encounter-submitted-20261105.svg';
 const positions:Readonly<Record<string,string>>={
  power:'translate(48 184.8)',
  heart:'translate(48 308.2)',

@@ -145,7 +145,7 @@ export function mountPedalkinRide():void {
  }) as EventListener);
 
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
- const svgUrl=(s:string)=>exactSubmittedTriple?submittedArtworkPaths[s as 'explore'|'encounter']:(exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'/pedalkin/'+s+'.svg');
+ const svgUrl=(s:string)=>new URL(exactSubmittedTriple?submittedArtworkPaths[s as 'explore'|'encounter']:(exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'pedalkin/'+s+'.svg'),document.baseURI).pathname;
  function loadArt(){
   if(explored!==null&&encounterSvg!==null)return Promise.resolve();
   return Promise.all([fetch(svgUrl('explore')),fetch(svgUrl('encounter'))]).then(async ([a,b])=>{
@@ -890,3 +890,4 @@ export function mountPedalkinRide():void {
  },1000);
  sync();
 }
+

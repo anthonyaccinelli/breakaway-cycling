@@ -69,7 +69,7 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
  document.body.append(overlay);
  window.addEventListener('keydown',onKey);
  close.focus();
- void fetch('/pedalkin/pedaldex-pineforest.svg')
+ void fetch('pedalkin/pedaldex-pineforest.svg')
   .then(response=>{if(!response.ok)throw new Error('Artboard missing');return response.text();})
   .then(source=>{
    if(!overlay.isConnected)return;

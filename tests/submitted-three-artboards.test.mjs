@@ -23,22 +23,22 @@ test('new artboards have externally linked Illustrator PNG resources',async()=>{
   assert.match(source,/SETUP_EXPLORE_ENCOUNTER_(Explore|Encounter|RouteDevices)-[1-6]\.png/);
  }
 });
-test('live app uses user files only in the approval URL and never changes production paths',async()=>{
+test('approved artboards are the default with the legacy layout still available explicitly',async()=>{
  const setup=await readFile(new URL('../src/pedalkin-combined.ts',import.meta.url),'utf8');
  const ride=await readFile(new URL('../src/pedalkin-ride.ts',import.meta.url),'utf8');
  const engine=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- assert.match(setup,/get\('artboard'\)==='triple'/);
+ assert.match(setup,/get\('artboard'\)!=='legacy'/);
  assert.match(setup,/SETUP_EXPLORE_ENCOUNTER_RouteDevices\.svg/);
  assert.match(ride,/exactSubmittedTriple\?submittedArtworkPaths/);
- assert.match(engine,/get\('artboard'\)==='triple'/);
+ assert.match(engine,/!\['legacy','encounter-03'\]\.includes/);
  assert.match(engine,/paintSubmittedSvg/);
 });
 test('SVG input-binding renderer preserves author artboards and clips only the forest preview',async()=>{
  const source=await readFile(new URL('../src/spindlkin-submitted-artboards.ts',import.meta.url),'utf8');
  const {code}=await transform(source,{loader:'ts',format:'esm',target:'es2022'});
  const mod=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
- assert.equal(mod.submittedArtworkPaths.explore,'/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg');
- assert.equal(mod.submittedArtworkPaths.encounter,'/pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg');
+ assert.equal(mod.submittedArtworkPaths.explore,'pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg');
+ assert.equal(mod.submittedArtworkPaths.encounter,'pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg');
  // Dynamic text values and one landscape clip mask are intentional DOM
  // updates to the rendered preview, not modifications to Illustrator exports.
  assert.ok(!source.includes('replaceChildren'));
@@ -47,3 +47,4 @@ test('SVG input-binding renderer preserves author artboards and clips only the f
  assert.match(source,/createElementNS\(ns,'clipPath'\)/);
  assert.match(source,/sizeEncounterLeftReadouts/);
 });
+

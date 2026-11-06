@@ -42,7 +42,7 @@ test('Existing live creature IDs and custom art paths stay intact',async()=>{
  const oldEggs=['spriglet','acornel','pinelet','twiglet','bramblekin','lichenling','dewfern','rootwarden','stonebloom','lumireign'];
  for(const id of [...oldWild,...oldEggs])assert.ok(species.some(c=>c.id===id),id+' still exists');
  for(const id of ['dear','peary','fernie','hedgie','mossgob'])
-  assert.ok(species.find(c=>c.id===id).artSrc?.startsWith('/pedalkin/creatures/'),id+' approved image retained');
+  assert.ok(species.find(c=>c.id===id).artSrc?.startsWith('pedalkin/creatures/'),id+' approved image retained');
 });
 
 test('The weighted encounter selector never selects egg-only species and exposes all 30 wild species',async()=>{
@@ -68,3 +68,4 @@ test('Mystic retains the prior top-tier duplicate Friendship XP reward',async()=
  assert.equal(DUPLICATE_FRIENDSHIP_XP.mystic,350);
  assert.equal(DUPLICATE_FRIENDSHIP_XP['extremely rare'],350);
 });
+

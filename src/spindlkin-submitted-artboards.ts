@@ -2,9 +2,9 @@
  * The source SVGs remain untouched; only native text/tspan nodes are changed.
  */
 export const submittedArtworkPaths={
- route:'/pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg',
- explore:'/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg',
- encounter:'/pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg'
+ route:'pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg',
+ explore:'pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg',
+ encounter:'pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg'
 } as const;
 export type SubmittedFrame={
  distanceMeters?:number;totalMeters?:number;samples?:readonly number[];
@@ -75,7 +75,8 @@ export function placeSubmittedLandscape(svg:SVGSVGElement):void{
  image.setAttribute('clip-path','url(#'+clipId+')');
  // This asset is the existing Illustrator forest art used by the game,
  // not generated or substituted scenery.
- const url='/pedalkin/forest-from-illustrator.png';
+ // Resolve against the app, not the nested SVG object's asset directory.
+ const url=new URL('pedalkin/forest-from-illustrator.png',document.baseURI).pathname;
  image.setAttribute('href',url);
  image.setAttributeNS('http://www.w3.org/1999/xlink','href',url);
 }
@@ -135,3 +136,4 @@ export function paintSubmittedSvg(svg:SVGSVGElement,scene:Scene,frame:SubmittedF
   if(hud.instruction!==undefined)changeNativeText(svg,'translate(56 1004.1)',hud.instruction);
  }
 }
+

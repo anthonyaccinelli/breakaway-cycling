@@ -41,7 +41,7 @@ export function mountPedalkinHandheldRoute():void {
  shell.setAttribute('aria-label','Pedalkin Route Maker — handheld game screen');
  shell.innerHTML=`
   <div class="pk-v2-stage">
-   <img class="pk-v2-art" src="/pedalkin/route-v3.svg" alt="Pedalkin handheld console artwork, based exactly on the uploaded Illustrator file" draggable="false"/>
+   <img class="pk-v2-art" src="pedalkin/route-v3.svg" alt="Pedalkin handheld console artwork, based exactly on the uploaded Illustrator file" draggable="false"/>
    <!-- The handheld face buttons are decorative artwork only, not controls. -->
    <div class="pk-v2-live">
     <input class="pk-v2-miles" type="number" step="any" min="0.01" aria-label="Distance (miles)"/>

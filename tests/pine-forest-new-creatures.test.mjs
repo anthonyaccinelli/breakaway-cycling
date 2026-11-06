@@ -17,8 +17,8 @@ test('Peary, Fernie and Bob Moss are distinct common Pine Forest species with ap
   assert.equal(species?.name,name);
   assert.equal(species.rarity,'common');
   assert.ok(species.weight>0,'species must be encounterable');
-  assert.ok(species.artSrc?.startsWith('/pedalkin/creatures/'));
-  const sprite=new URL('../public'+species.artSrc,import.meta.url);
+  assert.ok(species.artSrc?.startsWith('pedalkin/creatures/'));
+  const sprite=new URL('../public/'+species.artSrc,import.meta.url);
   const data=await readFile(sprite);
   assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   assert.ok((await stat(sprite)).size>200);
@@ -35,3 +35,4 @@ test('weighted encounters can select all three additions',async()=>{
   assert.equal(choosePineForestSpokemon(()=> (before+target.weight/2)/total).id,id);
  }
 });
+

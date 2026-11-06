@@ -16,7 +16,7 @@ export function mountPedalkinHandheldDevices():void{
  shell.setAttribute('aria-label','Pedalkin 02 Devices');
  shell.innerHTML=`
  <div class="pk-dev-stage">
-  <img class="pk-dev-art" src="/pedalkin/route-v3.svg" alt="Pedalkin handheld console" draggable="false"/>
+  <img class="pk-dev-art" src="pedalkin/route-v3.svg" alt="Pedalkin handheld console" draggable="false"/>
   <nav class="pk-dev-frame-nav" aria-label="Game navigation">
    <button data-pk-nav="stepRoute" aria-label="01 Route"></button>
    <button data-pk-nav="stepSetup" aria-current="page" aria-label="02 Devices"></button>

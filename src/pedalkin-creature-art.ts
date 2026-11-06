@@ -21,7 +21,9 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
   // The 64x64 image retains its transparent pixels and uses nearest-neighbor
   // scaling within the existing 460x370 Illustrator creature viewport.
   const sprite=document.createElementNS(SVG_NS,'image');
-  sprite.setAttribute('href',species.artSrc);
+  // Embedded SVG objects have their own base URL. Resolve against the app
+  // document before inserting the sprite into the artwork document.
+  sprite.setAttribute('href',new URL(species.artSrc,document.baseURI).pathname);
   sprite.setAttribute('x','779');
   sprite.setAttribute('y','355');
   sprite.setAttribute('width','362');
@@ -126,3 +128,4 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
  group.append(caption);
  svg.append(group);
 }
+
