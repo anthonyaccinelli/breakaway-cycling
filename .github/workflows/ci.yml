@@ -23,4 +23,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Verify Minecraft font and approved green hover in current SVG screens
         run: npx playwright test tests/spindlkin-hover-green.browser.spec.mjs tests/spindlkin-svg-font.browser.spec.mjs
+      - name: Prevent broken Illustrator icon flash on homepage
+        run: npx playwright test tests/homepage-no-broken-svg-image-flash.browser.spec.mjs
       - run: npm run test:browser

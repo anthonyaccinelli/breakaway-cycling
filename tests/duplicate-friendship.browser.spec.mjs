@@ -9,8 +9,8 @@ test('Pedaldex displays a single entry with capture count and Friendship XP for 
   localStorage.setItem('spokemon-buddy-v1','hedgie');
  });
  await page.goto('/');
- await page.locator('.pk-v2-nav-ride').click();
- await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/explore\.svg/);
+ await page.evaluate(()=>document.getElementById('stepRide').click());
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/Explore\.svg/i);
  await page.locator('[data-pk-action="journal"]').click();
  const dex=page.locator('.pk-pedaldex');
  await expect(dex).toBeVisible();

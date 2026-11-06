@@ -62,8 +62,8 @@ export function mountPedalkinHandheldDevices():void{
       <button data-pk-action="click">CONNECT CLICK</button>
       <small class="pk-dev-device-status" data-pk-status="click">Not connected</small>
      </div>
-     <label class="pk-dev-auto"><input data-pk-auto type="checkbox" checked/> Auto-reconnect remembered devices</label>
-     <small class="pk-dev-optional">All devices optional. Ride without hardware or pair a trainer.</small>
+     <p class="pk-dev-optional">Pair manually each session. Automatic Bluetooth reconnection is not available yet.</p>
+     <small class="pk-dev-optional">A trainer or cycling movement sensor is required for recorded rides. No hardware is needed for a test ride.</small>
     </section>
     <section class="pk-dev-column">
      <h2>02 / RIDE SETTINGS</h2>
@@ -121,7 +121,6 @@ export function mountPedalkinHandheldDevices():void{
  const real={
   shifting:el<HTMLSelectElement>('drivetrainMode')!,
   control:el<HTMLSelectElement>('trainerMode')!,
-  auto:el<HTMLInputElement>('autoBluetooth')!,
   watts:el<HTMLInputElement>('fixedErgWatts')
  };
  // Real handlers run synchronously during the click, preserving the BLE user gesture.
@@ -135,7 +134,6 @@ export function mountPedalkinHandheldDevices():void{
  }));
  const shifting=q<HTMLSelectElement>('[data-pk-shifting]');
  const control=q<HTMLSelectElement>('[data-pk-control]');
- const auto=q<HTMLInputElement>('[data-pk-auto]');
  const mass=q<HTMLInputElement>('[data-pk-total-mass]');
  const circumference=q<HTMLInputElement>('[data-pk-wheel-mm]');
  try{const saved=Number(localStorage.getItem('pedalkin-wheel-mm'));if(saved>=900&&saved<=3000)circumference.value=String(saved);}catch{}
@@ -174,10 +172,6 @@ export function mountPedalkinHandheldDevices():void{
  };
  shifting.addEventListener('change',()=>updateSelect(shifting,real.shifting));
  control.addEventListener('change',()=>updateSelect(control,real.control));
- auto.addEventListener('change',()=>{
-  real.auto.checked=auto.checked;
-  real.auto.dispatchEvent(new Event('change',{bubbles:true}));
- });
  watts.addEventListener('change',()=>{
   if(!real.watts)return;
   real.watts.value=watts.value;
@@ -217,7 +211,6 @@ export function mountPedalkinHandheldDevices():void{
   q<HTMLButtonElement>('[data-pk-play-test]').textContent=
    'PLAY TEST '+(preferred==='heart-rate'?'HEART RATE':preferred==='power'?'POWER':preferred==='speed'?'SPEED':'CADENCE')+' →';
   if(document.activeElement!==control)control.value=real.control.value;
-  if(document.activeElement!==auto)auto.checked=real.auto.checked;
   if(real.watts&&document.activeElement!==watts)watts.value=real.watts.value;
   q<HTMLElement>('[data-pk-target]').hidden=control.value!=='target';
   q<HTMLElement>('[data-pk-gear]').hidden=shifting.value!=='virtual';

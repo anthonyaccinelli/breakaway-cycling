@@ -43,7 +43,7 @@ test('fake FTMS device grants control, SIM changes resistance, and Click V1 only
   }});
  });
  await page.goto('/');
- await page.locator('.pk-v2-nav-devices').click();
+ await page.evaluate(()=>document.getElementById('stepSetup').click());
  await page.locator('[data-pk-action="trainer"]').click();
  await expect(page.locator('[data-pk-status="trainer"]')).toContainText('FTMS control ready');
  await page.evaluate(()=>window.__mockTrainer.emitBike());
@@ -62,7 +62,7 @@ test('fake FTMS device grants control, SIM changes resistance, and Click V1 only
 test('portable legacy save import migrates creature XP and refuses invalid files',async({page})=>{
  page.on('dialog',dialog=>dialog.accept());
  await page.goto('/');
- await page.locator('.pk-v2-nav-ride').click();
+ await page.evaluate(()=>document.getElementById('stepRide').click());
  const values={'spokemon-caught-v1':JSON.stringify([{id:'dear',name:'Dear',count:2,xp:540,capturedAt:'2026-11-01'}]),
   'spokemon-buddy-v1':'dear','spokemon-input-choice-v1':'cadence'};
  const payload=JSON.stringify({format:'spokemon-portable-save',version:1,exportedAt:'2026-11-02',data:values});

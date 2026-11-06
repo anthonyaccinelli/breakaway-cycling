@@ -102,3 +102,12 @@ body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{displ
 .pk-combined--exact .pk-combined-device:is(:hover,:focus-visible) small{
  background:#9eca96!important;
 }
+
+/* Illustrator's Route/Devices SVG still links six external PNGs which were
+   never exported. <object> can paint their broken-image glyphs before its
+   load event runs. Keep the entire stage offscreen visually until the load
+   handler has hidden the missing images, attached font and bound hover.
+   Visibility does NOT stop the SVG from loading or reflow the UI. */
+.pk-combined--exact:not(.pk-artwork-ready) .pk-combined-stage{
+ visibility:hidden;
+}

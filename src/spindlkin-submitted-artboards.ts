@@ -119,8 +119,11 @@ export function paintSubmittedSvg(svg:SVGSVGElement,scene:Scene,frame:SubmittedF
  if(hud.virtualShifting&&valid(hud.gear)){
   changeNativeText(svg,'translate(52 739.9)','VIRTUAL GEAR');
   changeNativeText(svg,left.calories,String(Math.round(hud.gear)).padStart(2,'0')+' / 24');
- }else if(valid(frame.caloriesKcal)){
-  changeNativeText(svg,left.calories,Math.round(frame.caloriesKcal)+' KCAL');
+ }else{
+  // Returning to traditional shifting must also restore the static panel title.
+  // Otherwise a stale "VIRTUAL GEAR" header remains above calorie data.
+  changeNativeText(svg,'translate(52 739.9)','CALORIES (EST.)');
+  if(valid(frame.caloriesKcal))changeNativeText(svg,left.calories,Math.round(frame.caloriesKcal)+' KCAL');
  }
  if(hud.friendship!==undefined)changeNativeText(svg,'translate(1590.6 748.2) scale(1 1)',hud.friendship);
  if(scene==='explore'){

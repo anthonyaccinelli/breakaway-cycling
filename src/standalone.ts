@@ -16,7 +16,7 @@ import {gradeColoredElevationSvg} from './pedalkin-grade-preview';
 import {pedalkinTcxFilename} from './pedalkin-tcx-name';
 import {openHistoricalRideList} from './pedalkin-history';
 import type {Profile} from './standalone-route';
-import {SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
+import {PORTABLE_SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
 import type {SaveValues} from './portable-save';
 import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
@@ -111,6 +111,7 @@ function deviceIndicator(id:string,state:'connected'|'disconnected'|'connecting'
 }
 function status(message:string){banner.textContent=message;}
 function nav(page:'route'|'setup'|'ride'){
+ if(finishing&&page!=='ride'){status('Finish archiving before leaving the ride.');return;}
  // The device screen's NEXT opens the adventure, but the actual recorded ride
  // starts only when fresh pedaling is measured. Do not re-arm paused rides.
  autoStartArmed=page==='ride'&&!riding&&elapsed===0&&recorder.length===0;
@@ -228,7 +229,7 @@ get('connectClick').onclick=async()=>{
   status('Zwift Click connection failed: '+String(e));
  }
 };
-get('rideFinishNow').onclick=()=>finishRide();
+get('rideFinishNow').onclick=()=>{void finishRide().catch(error=>status('Finish failed: '+String(error)+'. Ride data is retained; retry Save & Close.'));};
 function renderProfile(){
  const total=profile.totalMeters;
  get('studioPreviewMiles').textContent=(total/METERS_PER_MILE).toFixed(1)+' mi';
@@ -244,7 +245,7 @@ function renderProfile(){
  get('studioLiveChart').innerHTML=gradeColoredElevationSvg(view.samples,view.totalMeters);
 }
 function setRoute(next:Profile,endless=false){
- if(riding){status('Pause and finish the current recorded ride before replacing its route.');return;}
+ if(riding||finishing){status('Finish the current recorded ride before replacing its route.');return;}
  profile=next;isEndless=endless;lastViewportTenth=-1;distance=0;elapsed=0;caloriesKcal=0;recorder=[];estimatedRideSpeedMps=0;
  renderProfile();
  status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
@@ -264,7 +265,7 @@ function generated(endless=false){
  const requestedGain=gainText.trim()?Math.max(0,Number(gainText))/3.28084:undefined;
  const seed=selectedSeed();
  const next=generateProfile(endless?100:miles,terrain,seed,requestedGain);
- if(riding){status('Finish your current ride before loading another route.');return;}
+ if(riding||finishing){status('Finish your current ride before loading another route.');return;}
  setRoute(next,endless);
  rememberSeededRoute({
   seed,profile:next,endless,requestedMiles:miles,terrain,
@@ -485,6 +486,7 @@ get('connectHr').onclick=async()=>{
  }catch(e){status('Heart-rate connection failed: '+String(e));}
 };
 get('start').onclick=()=>{
+ if(finishing){status('Ride finalization is in progress.');return;}
  autoStartArmed=false;autoStartEvidenceSince=null;
  if(pendingRecovery){status('Recover or discard the previous recording before starting another ride.');return;}
  if(riding){riding=false;get('start').textContent='RESUME REAL RIDE';void releaseResistance();status('Ride paused.');return;}
@@ -520,40 +522,86 @@ function routeClimbFeetUntil(meters:number):number{
  if(part>0&&i<samples.length-1)gain+=Math.max(0,samples[i+1]-samples[i])*part;
  return Math.round(gain*3.28084);
 }
-function finishRide(){
- if(!recorder.length){status('No measured data recorded yet. Keep riding to create a TCX.');return;}
- const exportXml=tcx();
- if(!exportXml.includes('<Trackpoint>')||!exportXml.includes('</TrainingCenterDatabase>'))throw Error('Invalid TCX: ride remains recoverable');
- riding=false;autoStartArmed=false;autoStartEvidenceSince=null;void releaseResistance();get('rideFinishNow').hidden=true;get('start').textContent='START REAL RIDE';
- const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
+// Keep samples in memory until a full recovery snapshot AND the historical
+// archive commit. Never delete the only durable copy merely because a browser
+// download was requested: download completion is not observable from JavaScript.
+let finishing=false;
+async function finishRide():Promise<boolean>{
+ if(!recorder.length){status('No measured trackpoints yet. Keep riding before finishing.');return false;}
+ if(finishing)return false;
+ finishing=true;
+ get<HTMLButtonElement>('rideFinishNow').disabled=true;
+ riding=false;autoStartArmed=false;autoStartEvidenceSince=null;
+ void releaseResistance();
+ get('start').textContent='RESUME REAL RIDE';
+ status('Archiving your recorded ride before export…');
  try{
-  const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
-  localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
- }catch(e){console.warn('Ride summary could not save',e);}
- download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
- window.dispatchEvent(new CustomEvent('pedalkin:ride-finished',{detail:{
-  date:saved.date,distanceMeters:saved.distanceMeters,seconds:saved.seconds,
-  climbingFeet:routeClimbFeetUntil(saved.distanceMeters),
-  terrain:profile.terrain,seed:profile.seed,endless:isEndless,points:recorder.map(point=>({...point}))
- }}));
- recorder=[];
- // A browser cannot confirm whether a user saved a download. History contains
- // the full sample archive; clear the temporary checkpoint after export request.
- void checkpointQueue.then(()=>clearLiveCheckpoint()).catch(err=>console.warn('Checkpoint cleanup failed',err));
- status('Ride finished. TCX download requested, summary stored, creature collection retained.');
+  const exportXml=tcx();
+  const parsed=new DOMParser().parseFromString(exportXml,'application/xml');
+  if(parsed.querySelector('parsererror')||!parsed.querySelector('Trackpoint'))
+   throw Error('TCX validation failed');
+  const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
+  const samples=recorder.map(point=>({...point}));
+  const snapshot:LiveRideCheckpoint={
+   version:1,savedAt:Date.now(),elapsed,distance,
+   route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice()},
+   endless:isEndless,points:samples
+  };
+  await checkpointQueue; // Flush any preceding periodic checkpoint first.
+  await saveLiveCheckpoint(snapshot); // Wait for the transaction COMMIT, not request success.
+  const detail={
+   date:saved.date,distanceMeters:saved.distanceMeters,seconds:saved.seconds,
+   climbingFeet:routeClimbFeetUntil(saved.distanceMeters),
+   terrain:profile.terrain,seed:profile.seed,endless:isEndless,points:samples,
+   historyWrite:undefined as Promise<void>|undefined
+  };
+  // The illustrated Ride module owns captures and supplies the archive promise
+  // synchronously; neither module can claim completion until that promise resolves.
+  window.dispatchEvent(new CustomEvent('pedalkin:ride-finished',{detail}));
+  if(!detail.historyWrite)throw Error('Ride history archiver unavailable');
+  await detail.historyWrite;
+  try{
+   const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
+   localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
+  }catch(error){console.warn('Ride summary backup failed; full archive is safe',error);}
+  let downloadRequested=false;
+  try{
+   download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
+   downloadRequested=true;
+  }catch(error){console.warn('TCX download request failed; full local history is safe',error);}
+  recorder=[];
+  get('rideFinishNow').hidden=true;
+  get('start').textContent='START REAL RIDE';
+  // Only the committed history archive allows deletion of the emergency checkpoint.
+  try{await clearLiveCheckpoint();}
+  catch(error){console.warn('Archived ride checkpoint cleanup failed',error);}
+  status(downloadRequested
+   ?'Ride safely archived in this browser. TCX download requested; verify it in Downloads.'
+   :'Ride safely archived in history. TCX download could not start; keep a backup of history.');
+  return true;
+ }catch(error){
+  // The real samples and Finish control stay intact, so the player can retry.
+  // A completed final checkpoint, if any, remains available for crash recovery.
+  status('SAVE FAILED: '+String(error)+'. Ride samples remain in this tab; retry Save & Close.');
+  throw error;
+ }finally{finishing=false;get<HTMLButtonElement>('rideFinishNow').disabled=false;}
 }
-// Synchronous handshake from the illustrated Save & Close control.
-// Never claim success or leave the ride if no recorded trackpoints exist.
+// The artboard button uses an asynchronous handshake so it cannot navigate
+// away until recovery and history transactions have committed.
 window.addEventListener('pedalkin:finish-request',(event:Event)=>{
- const result=(event as CustomEvent<{status:'saved'|'empty'|'none'|'error';points:number}>).detail;
+ const result=(event as CustomEvent<{
+  status:'saved'|'empty'|'none'|'error';points:number;completion?:Promise<void>;error?:string
+ }>).detail;
  if(!result)return;
  if(!recorder.length){
   result.status=(riding||!get('rideFinishNow').hidden)?'empty':'none';
   return;
  }
+ if(finishing){result.status='error';result.error='A finish operation is already in progress';return;}
  result.points=recorder.length;
- try{finishRide();result.status=recorder.length===0?'saved':'error';}
- catch(error){result.status='error';status('TCX export failed: '+String(error));}
+ result.completion=finishRide().then(ok=>{result.status=ok?'saved':'error';}).catch(error=>{
+  result.status='error';result.error=String(error);
+ });
 });
 async function openOverlay(){
  const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
@@ -579,7 +627,7 @@ const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');
 if(controls){
  const readSave=():SaveValues=>{
   const data={} as SaveValues;
-  for(const key of SAVE_KEYS)data[key]=localStorage.getItem(key);
+  for(const key of PORTABLE_SAVE_KEYS)data[key]=localStorage.getItem(key);
   return data;
  };
  const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT PEDALKIN SAVE';
@@ -587,7 +635,7 @@ if(controls){
   try{
    download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
     exportPortableSave(readSave()),'application/json');
-   status('Portable creature collection, XP, buddy and input mode exported. Keep the JSON file safe.');
+   status('Progress backup includes collection, buddy, eggs and preferences. Ride history is exported separately.');
   }catch(e){status('Save export failed: '+String(e));}
  };
  const importInput=document.createElement('input');importInput.type='file';
@@ -601,17 +649,20 @@ if(controls){
   try{
    if(file.size>1024*1024)throw Error('Save exceeds 1 MB');
    const data=parsePortableSave(await file.text());
-   if(!window.confirm('Import this collection? This replaces the local creature collection and buddy. A recovery backup will be saved in this browser.'))return;
+   if(!window.confirm('Import saved progress? This replaces your collection and buddy, plus eggs and preferences when present. A rollback backup will be created. Ride history is separate.'))return;
    const previous=readSave();
    const backup=exportPortableSave(previous);
    localStorage.setItem('pedalkin-preimport-backup-v1',backup);
    try{
-    for(const key of SAVE_KEYS){
+    for(const key of PORTABLE_SAVE_KEYS){
      const value=data[key];
+     // V1 files contain only the original three keys. Keep newer state intact.
+     if(value===undefined)continue;
      if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
     }
    }catch(error){
-    for(const key of SAVE_KEYS){
+    for(const key of PORTABLE_SAVE_KEYS){
+     if(data[key]===undefined)continue;
      try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]!);}catch{}
     }
     throw error;

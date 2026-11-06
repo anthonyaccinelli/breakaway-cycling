@@ -26,6 +26,9 @@ import type {CaptureResult} from './pedalkin-friendship';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
+import {RealRideCorruption} from './pedalkin-corruption-runtime';
+import {purificationTargetWatts,requiredPurificationSeconds} from './pedalkin-power-purification';
+import {paintCorruptionTint,paintCorruptedCreature,purifiedVisual} from './spindlkin-corruption-art';
 import './spokemon-playable.css';
 
 export type SpokemonRideTelemetry={
@@ -35,7 +38,7 @@ export type SpokemonRideTelemetry={
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
 type Scene='explore'|'encounter';
-type SavedCreature={id:string;name:string;capturedAt:string;count:number;xp?:number;variantCount?:number};
+type SavedCreature={id:string;name:string;capturedAt:string;count:number;xp?:number;variantCount?:number;purified?:boolean;purifiedTitle?:string;};
 const levelAt=friendshipLevel;
 const threshold=friendshipThreshold;
 const NS='http://www.w3.org/2000/svg';
@@ -58,6 +61,13 @@ export function mountSpokemonPlayable(options:{
 }){
  const {host,slot,active,getScene,switchScene,onFinishRide}=options;
  let collection=loadCollection();
+ // Optional deterministic *preview-only* real-hardware acceptance path:
+ // natural 10-minute warmup and all 180 seconds of actual power still apply.
+ // Production ridebreakaway.com can never force an encounter this way.
+ const corruptionTestHost=location.hostname==='localhost'||location.hostname==='127.0.0.1'||
+  /^pedalkin-preview-[a-z0-9-]+\.vercel\.app$/.test(location.hostname);
+ const corruptionTest=corruptionTestHost&&new URLSearchParams(location.search).get('corruptionTest')==='1';
+ const corruption=new RealRideCorruption(collection,corruptionTest?()=>0:Math.random);
  const rideCaptures=new Map<string,{id:string;name:string;count:number;newDiscovery:boolean}>();
  let eggs=loadEggs();
  // Preview launch: one sample egg, not the future egg-drop economy.
@@ -176,6 +186,30 @@ export function mountSpokemonPlayable(options:{
   '<label data-pk-demo-speed hidden>TEST SPEED <output data-pk-game-mph>12.0 MPH</output><input data-pk-control="mph" type="range" min="4" max="30" step="0.5" value="12"></label>'+
   '<small>Test rides are simulated and never recorded or exported. Real rides record live sensor data.</small></div></details>';
  host.append(tool);
+ // Small, accessible action strip, kept outside the original Illustrator SVG.
+ // The browser/game never commands additional trainer resistance for Purification.
+ const corruptionPanel=document.createElement('section');
+ corruptionPanel.className='pk-corruption-choice';
+ corruptionPanel.setAttribute('role','region');
+ corruptionPanel.setAttribute('aria-label','Corrupted Ride choice');
+ corruptionPanel.hidden=true;
+ corruptionPanel.style.display='none';
+ corruptionPanel.style.cssText='position:fixed;z-index:14000;left:50%;bottom:3%;transform:translateX(-50%);max-width:min(760px,95vw);width:max-content;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;align-items:center;background:#241a34f2;color:#fff4da;border:3px solid #c7a17e;border-radius:9px;padding:10px 15px;font:700 15px "Pedalkin Minecraft",monospace;box-shadow:0 5px 20px #0008';
+ const corruptionLabel=document.createElement('span');
+ corruptionLabel.setAttribute('data-pk-corruption-status','');
+ corruptionLabel.setAttribute('role','status');
+ const corruptionAccept=document.createElement('button');
+ corruptionAccept.type='button';corruptionAccept.dataset.pkCorruptionAction='purify';
+ corruptionAccept.textContent='START PURIFICATION';
+ const corruptionDecline=document.createElement('button');
+ corruptionDecline.type='button';corruptionDecline.dataset.pkCorruptionAction='decline';
+ corruptionDecline.textContent='LET IT GO';
+ for(const button of [corruptionAccept,corruptionDecline]){
+  button.style.cssText='padding:8px 10px;cursor:pointer;border:2px solid #f6d58c;border-radius:5px;background:#fcf0d6;color:#102f36;font:inherit';
+ }
+ corruptionPanel.append(corruptionLabel,corruptionAccept,corruptionDecline);
+ host.append(corruptionPanel);
+ corruptionPanel.style.display='none';
  const status=tool.querySelector<HTMLElement>('.pk-game-status')!;
  const note=tool.querySelector<HTMLElement>('[data-pk-game-note]')!;
  const simButton=tool.querySelector<HTMLButtonElement>('[data-pk-control="simulate"]')!;
@@ -369,6 +403,8 @@ export function mountSpokemonPlayable(options:{
   // replacement cards, move the source elements, or restyle the SVG.
   if(!['legacy','encounter-03'].includes(new URLSearchParams(location.search).get('artboard')||'')){
    const scene=getScene();
+   const corruptionActive=Boolean(corruption.pendingId&&corruption.ambushVisible&&scene==='encounter');
+   const battle=corruption.battle;
    const currentXp=Math.max(0,buddy()?.xp||0);
    const currentLevel=levelAt(currentXp);
    const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
@@ -377,17 +413,28 @@ export function mountSpokemonPlayable(options:{
     'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP':
     'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower);
    const units=metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
-   const announcement=outcome==='captured'?species.name+' joined your collection!':
+   const announcement=corruptionActive?'A CORRUPTED '+species.name.toUpperCase()+' BLOCKS THE TRAIL!':
+    outcome==='captured'?species.name+' joined your collection!':
     outcome==='escaped'?species.name+' wandered away.':
     'A '+species.personality.toUpperCase()+' '+species.name+' appeared!';
-   const instruction=outcome==='captured'?'Your new friend is ready to ride!':
+   const instruction=corruptionActive
+    ?corruption.phase==='prompt'?'CHOOSE PURIFY OR LET IT GO. TARGET '+(corruption.targetWatts||'—')+' W.'
+    :corruption.phase==='warmup'?'PEDAL EASY · REWARMUP '+Math.ceil(battle?.warmupRemaining||0)+' SEC.'
+    :corruption.phase==='paused'?'PAUSED · RECONNECT THEN WARM UP SAFELY.'
+    :'HOLD '+(corruption.targetWatts||'—')+' W · '+Math.ceil(battle?.remainingSeconds||0)+' SEC LEFT · STOP ANY TIME.'
+    :outcome==='captured'?'Your new friend is ready to ride!':
     outcome==='escaped'?'Keep riding to discover another.':
     'Stay steady '+challenge.targetMin+' - '+challenge.targetMax+' '+units+" to earn it's trust!";
    paintSubmittedSvg(svg,scene,f,{
-    trust,patience,announcement,instruction,friendship,
+    trust:corruptionActive?100*Math.min(1,(battle?.qualifyingSeconds||0)/requiredPurificationSeconds()):trust,
+    patience:corruptionActive?(battle?.remainingSeconds||180):patience,
+    announcement,instruction,
+    friendship:corruptionActive?'PURIFICATION '+Math.floor(battle?.qualifyingSeconds||0)+
+     ' / '+requiredPurificationSeconds()+' SEC':friendship,
     virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
     gear:f.gear
    });
+   paintCorruptionTint(svg,corruptionActive);
    // The SVG's light-green hill is a placeholder authored in Illustrator.
    // Keep the uploaded file intact and hide only that one path in preview.
    host.dataset.pkBottomRightChart=scene==='encounter'?'true':'false';
@@ -455,7 +502,9 @@ export function mountSpokemonPlayable(options:{
     // The corrected placement is the BOTTOM-RIGHT menu rectangle.
     // Bottom-left Encounter dialogue and prompts are not moved.
     paintSubmittedEncounterProfile(svg,f);
+    paintCorruptedCreature(svg,corruptionActive);
    }
+   refreshCorruptionActions();
    status.textContent=labelSource();
    note.textContent=ready()?'Live sensor readings are driving the game.':'No sensor detected. Start a simulated test ride to explore.';
    simButton.textContent=simulator?(simulationRunning?'PAUSE TEST RIDE':'RESUME TEST RIDE'):'START TEST RIDE';
@@ -463,6 +512,7 @@ export function mountSpokemonPlayable(options:{
    tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
    return;
   }
+  refreshCorruptionActions();
   // The supplied SVG owns the layout. Live data only updates the authored panels.
   svg.querySelector('#pk-game-progression')?.remove();
   const hud=make('g',{id:'pk-game-progression','pointer-events':'none'});
@@ -701,6 +751,89 @@ export function mountSpokemonPlayable(options:{
   tool.querySelector<HTMLButtonElement>('[data-pk-control="session"]')!.disabled=!ready();
   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
  }
+ function refreshCorruptionActions(){
+  const id=corruption.pendingId;
+  const battle=corruption.battle;
+  const phase=corruption.phase;
+  const name=collection.find(x=>x.id===id)?.name||id||'Pedalkin';
+  const real=ready()&&!simulator&&!!lastReal?.running&&!!lastReal?.powerAvailable;
+  const visible=!!id;
+  // Inline display must be toggled explicitly because the panel has custom
+  // author CSS; relying on the native hidden attribute can expose controls.
+  corruptionPanel.hidden=!visible;
+  corruptionPanel.style.display=visible?'flex':'none';
+  if(!id)return;
+  const target=corruption.targetWatts;
+  const required=requiredPurificationSeconds();
+  if(phase==='prompt'){
+   corruptionLabel.textContent='CORRUPTED '+name.toUpperCase()+
+    ' · OPTIONAL · 3 MIN POWER CHALLENGE · TARGET '+(target||'—')+' W';
+  }else if(phase==='warmup'||phase==='paused'){
+   corruptionLabel.textContent=phase==='paused'
+    ?'PURIFICATION PAUSED · RECONNECT / RESUME · 5 MIN ACTIVE WARMUP REQUIRED'
+    :'RETURNING TO '+name.toUpperCase()+' · '+Math.ceil((battle?.warmupRemaining||0)/60)+' MIN WARMUP';
+  }else{
+   corruptionLabel.textContent='PURIFY '+name.toUpperCase()+' · '+(target||'—')+
+    ' W TARGET · '+Math.ceil(battle?.remainingSeconds||0)+'s LEFT · '+
+    Math.floor(battle?.qualifyingSeconds||0)+'/'+required+'s QUALIFYING';
+  }
+  corruptionAccept.hidden=phase!=='prompt';
+  corruptionAccept.disabled=!real||!target;
+  corruptionAccept.style.display=phase==='prompt'?'inline-block':'none';
+  corruptionDecline.textContent=phase==='battle'?'STOP CHALLENGE':'LET IT GO';
+  // A pause/disconnect never forces the player into another hard effort.
+  corruptionDecline.disabled=false;
+ }
+ function showCorruptedEncounter(){
+  const id=corruption.pendingId;
+  const selected=id&&PINE_FOREST_SPOKEMON.find(x=>x.id===id);
+  if(!selected)return;
+  species=selected;
+  outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
+  encounterPowerTarget=null;temperamentFeedback=null;
+  message='THE TRAIL DARKENS. '+selected.name.toUpperCase()+' IS CORRUPTED.';
+  switchScene('encounter',selected);
+  paint();
+ }
+ function finishCorruption(purified:boolean){
+  const id=corruption.pendingId;
+  const creature=id?collection.find(c=>c.id===id):undefined;
+  if(purified&&creature){
+   const visual=purifiedVisual(creature.id);
+   const previouslyPurified=creature.purified;
+   const previousTitle=creature.purifiedTitle;
+   creature.purified=true;creature.purifiedTitle=visual.title;
+   try{localStorage.setItem(STORAGE,JSON.stringify(collection));}
+   catch(error){
+    creature.purified=previouslyPurified;creature.purifiedTitle=previousTitle;
+    message='SAVE ERROR: purification needs available browser storage. Keep the session open.';
+    paint();return;
+   }
+  }
+  corruption.finalize();
+  outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
+  message=purified&&creature
+   ?'PURIFIED! '+creature.name.toUpperCase()+' · '+creature.purifiedTitle+' · FOREVER PROTECTED.'
+   :'THE CORRUPTION FADES. '+(creature?.name||'THE CREATURE')+' IS NORMAL AGAIN.';
+  encounterCooldown=nextAdaptiveEncounterDistance(progressDistance,frame().totalMeters,Boolean(frame().endless));
+  if(getScene()==='encounter')switchScene('explore');
+  paint();
+ }
+ corruptionAccept.addEventListener('click',()=>{
+  if(!ready()||simulator||!lastReal?.running||!lastReal.powerAvailable)return;
+  if(corruption.accept()){
+   message='PURIFICATION STARTED. HOLD '+(corruption.targetWatts||'—')+
+    ' W FOR 144 OF THE NEXT 180 SECONDS. YOU CAN STOP AT ANY TIME.';
+   paint();
+  }else{
+   message='KEEP PEDALING UNTIL YOUR 10 MINUTE WARMUP IS COMPLETE.';
+   paint();
+  }
+ });
+ corruptionDecline.addEventListener('click',()=>{
+  if(!corruption.pendingId)return;
+  finishCorruption(false);
+ });
  function saveCreature():CaptureResult|undefined{
   // A Test Ride is non-recording: do not award XP or capture counts.
   if(simulator&&!ready())return;
@@ -717,7 +850,7 @@ export function mountSpokemonPlayable(options:{
   return result;
  }
  function encounter(){
-  if(getScene()==='encounter'||!active())return;
+  if(getScene()==='encounter'||!active()||corruption.pendingId)return;
   const selected=harmony.phase==='bonus'
    ?chooseFullHarmonyCreature(PINE_FOREST_WILD):choosePineForestSpokemon();
   specialColorEncounter=rollSpecialColor();
@@ -932,10 +1065,47 @@ export function mountSpokemonPlayable(options:{
     demoEggXp+=dt*5; // Test ride is accelerated and NEVER saves hatch progress.
     if(activeEgg()!.xp+demoEggXp>=activeEgg()!.requiredXp){demoHatched=true;message='Spriglet hatched in TEST RIDE (not saved).';}
    }
-  if(getScene()==='explore'&&moving&&progressDistance>=encounterCooldown){
+  // Corrupted Rides are tied strictly to the native, actual recorded ride.
+  // Synthetic playtests can show ordinary creatures but NEVER roll, award
+  // purification, or alter persistent corruption progress.
+  // Hold onto last native distance on sensor loss; the offline frame resets
+  // to 0 and MUST NOT replay already-completed virtual miles on reconnect.
+  if(!simulator&&(getScene()==='explore'||!!corruption.pendingId)){
+   const realDistance=lastReal?.distanceMeters??0;
+   const corruptionEvent=corruption.tick({
+    distanceMeters:realDistance,seconds:dt,
+    running:!!f.running&&ready(),connected:ready()&&!!f.connected,
+    moving:moving&&!!f.running&&ready(),
+    powerWatts:ready()&&f.powerAvailable?f.powerWatts:null,
+    powerAvailable:ready()&&!!f.powerAvailable,
+    ftpWatts:f.ftpWatts
+   },collection);
+   if(corruptionEvent==='ambush'){
+    showCorruptedEncounter();
+    return;
+   }
+   if(corruptionEvent==='purified'){
+    finishCorruption(true);
+    return;
+   }
+   if(corruptionEvent==='restored'){
+    finishCorruption(false);
+    return;
+   }
+   if(corruptionEvent==='paused'){
+    message='CORRUPTION PAUSED. CONTINUE YOUR RIDE WHEN READY; ANOTHER 5-MINUTE WARMUP WILL BEGIN.';
+    if(getScene()==='encounter')switchScene('explore');
+    paint();return;
+   }
+   if(corruptionEvent==='resumed'){
+    message='CORRUPTION RESUMING. PEDAL AT YOUR OWN PACE FOR FIVE MINUTES BEFORE THE CHALLENGE.';
+    paint();return;
+   }
+  }
+  if(getScene()==='explore'&&!corruption.pendingId&&moving&&progressDistance>=encounterCooldown){
    encounter();
   }
-  if(getScene()==='encounter'){
+  if(getScene()==='encounter'&&!corruption.pendingId){
    if(outcome){
     if(now>=resolveAt)returnExplore();
    }else{
@@ -967,8 +1137,12 @@ export function mountSpokemonPlayable(options:{
   }
  },250);
  encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
- const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;};
+ const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;corruption.startRide();};
  window.addEventListener('pedalkin:ride-start',resetRideCaptures);
+ const checkpointCorruption=()=>corruption.checkpoint();
+ const checkpointOnHide=()=>{if(document.hidden)corruption.checkpoint();};
+ window.addEventListener('pedalkin:ride-finished',checkpointCorruption);
+ document.addEventListener('visibilitychange',checkpointOnHide);
  function stopTestRide(){
   // This stops ONLY the trainer-free simulator. Captured creatures stay in
   // localStorage, while native FTMS activity and recording remain untouched.
@@ -990,5 +1164,5 @@ export function mountSpokemonPlayable(options:{
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);view.remove();eggOverlayView.remove();tool.remove();}};
+ return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
 }

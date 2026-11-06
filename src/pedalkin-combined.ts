@@ -58,6 +58,8 @@ export function mountCombinedRideDevices():void {
     // clickable hit target; no overlay border or new artwork is introduced.
     applyMinecraftFontToArtwork(svg as unknown as SVGSVGElement);
     bindAuthoredPanelHover(shell,svg as unknown as SVGSVGElement);
+    // Reveal only after missing PNG links, font and hover are sanitized.
+    shell.classList.add('pk-artwork-ready');
    }
   });
  }
@@ -128,7 +130,9 @@ export function mountCombinedRideDevices():void {
   const shifting=!!isConnected('connectClick');
   return {trainer,hr,cadence,power:trainer,shifting};
  }
- function ready(){const s=flags();return s.trainer||s.hr||s.cadence||s.power;}
+ // Heart-rate-only movement has not shipped. A connected HRM by itself cannot
+ // advance a real ride or satisfy the cycling movement preflight.
+ function ready(){const s=flags();return s.trainer||s.cadence;}
  function refresh(){
   if(shell.hidden)return;
   for(const [name,real] of inputs){const input=q<HTMLInputElement>('[data-combined-'+name+']');if(document.activeElement!==input)input.value=real.value;}
@@ -150,8 +154,11 @@ export function mountCombinedRideDevices():void {
    const box=document.createElement('span');box.className='pk-combined-check';box.style.top=(254+i*65.7)/1080*100+'%';box.textContent=on?'✓':'';checks.append(box);
   });
   const r=ready();
-  q<HTMLElement>('[data-combined-ready]').textContent=r?'READY!':'NOT READY';
-  q<HTMLElement>('[data-combined-message]').textContent=r?'ONE OR MORE SENSORS CONNECTED — READY TO BEGIN':'CONNECT ONE ACTIVITY SENSOR TO BEGIN';
+  const hrOnly=s.hr&&!r;
+  q<HTMLElement>('[data-combined-ready]').textContent=r?'READY!':hrOnly?'HEART RATE ONLY':'NOT READY';
+  q<HTMLElement>('[data-combined-message]').textContent=r?'CYCLING SENSOR CONNECTED — PEDAL TO BEGIN':hrOnly
+   ?'HEART RATE CONNECTED — PAIR A TRAINER OR SPEED/CADENCE SENSOR TO MOVE. HR-ONLY MODE IS COMING SOON.'
+   :'CONNECT A TRAINER OR SPEED/CADENCE SENSOR TO RECORD. TEST RIDES REQUIRE NO HARDWARE.';
  }
  function visibility(){
   const active=document.body.dataset.breakawayScreen==='route'&&document.body.dataset.rideExperience==='pedalkin';

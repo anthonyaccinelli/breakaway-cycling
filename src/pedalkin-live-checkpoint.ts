@@ -21,8 +21,20 @@ async function transact<T>(mode:IDBTransactionMode,run:(store:IDBObjectStore,res
  const conn=await db();
  return new Promise<T>((resolve,reject)=>{
   const tx=conn.transaction(STORE,mode);
-  tx.oncomplete=()=>conn.close();tx.onabort=()=>{conn.close();reject(tx.error||Error('Checkpoint transaction aborted'));};
-  run(tx.objectStore(STORE),resolve,reject);
+  let value:T;
+  let hasResult=false;
+  // IDBRequest success can precede a transaction abort. A checkpoint is
+  // durable only after the transaction itself successfully completes.
+  const stage=(next:T)=>{value=next;hasResult=true;};
+  tx.oncomplete=()=>{
+   conn.close();
+   if(hasResult)resolve(value);
+   else reject(Error('Checkpoint transaction finished without a result'));
+  };
+  tx.onabort=()=>{conn.close();reject(tx.error||Error('Checkpoint transaction aborted'));};
+  tx.onerror=()=>{reject(tx.error||Error('Checkpoint transaction failed'));};
+  try{run(tx.objectStore(STORE),stage,reject);}
+  catch(error){try{tx.abort();}catch{}reject(error);}
  });
 }
 export function saveLiveCheckpoint(snapshot:LiveRideCheckpoint):Promise<void>{

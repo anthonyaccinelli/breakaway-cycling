@@ -2,9 +2,11 @@ import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {friendshipProgress} from './pedalkin-friendship';
 import {loadEggs} from './pedalkin-eggs';
+import {purifiedVisual} from './spindlkin-corruption-art';
+import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import './pedaldex.css';
 
-type CollectedCreature={id:string;name:string;count:number;xp?:number;variantCount?:number};
+type CollectedCreature={id:string;name:string;count:number;xp?:number;variantCount?:number;purified?:boolean;purifiedTitle?:string};
 const NS='http://www.w3.org/2000/svg';
 const TOTAL_PINE_FOREST=40;
 const aliases:Record<string,string>={'bob-moss':'mossgob'};
@@ -98,13 +100,34 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
      href:species.artSrc||'',preserveAspectRatio:'xMidYMid meet',
      'image-rendering':'pixelated'
     });
-    if(species.artSrc)svg.append(image);
+    if(species.artSrc){
+     if(caught.purified)image.style.filter=purifiedVisual(species.id).filter;
+     svg.append(image);
+    }
+    else{
+     // The same original silhouette used by Encounter fills empty collected
+     // Pedaldex slots; artwork remains transparent and free of UI animation.
+     const fallback=el('svg',{
+      x:String(x+10),y:String(y+22),width:'143.8',height:'103',
+      viewBox:'730 355 460 370',preserveAspectRatio:'xMidYMid meet',
+      'data-pk-fallback-creature':species.id,role:'img',
+      'aria-label':species.name+' collected creature illustration'
+     }) as SVGSVGElement;
+     addWorkingCreatureSilhouette(fallback,species);
+     if(caught.purified){
+      const sprite=fallback.querySelector<SVGGElement>('#pk-working-creature');
+      if(sprite)sprite.style.filter=purifiedVisual(species.id).filter;
+     }
+     fallback.querySelector('#pk-working-creature > text')?.remove();
+     svg.append(fallback);
+    }
     const label=el('text',{
      x:String(x+81.9),y:String(y+135),fill:'#214f55',
      'font-family':'Minecraft, monospace','font-size':'16',
      'text-anchor':'middle'
     });
-    label.textContent=species.name.toUpperCase();
+    label.textContent=caught.purified?'PURIFIED '+species.name.toUpperCase():species.name.toUpperCase();
+    if(caught.purified){label.style.fill='#ad7927';label.setAttribute('font-size','13');}
     svg.append(label);
     // Small species-specific badges fit inside the existing 163.8-unit slot.
     // A single record keeps all duplicate captures and Friendship XP.
@@ -112,7 +135,8 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
      x:String(x+9),y:String(y+18),fill:'#214f55',
      'font-family':'Minecraft, monospace','font-size':'15'
     });
-    countLabel.textContent='CAUGHT ×'+caught.count+(caught.variantCount?' · GOLD ×'+caught.variantCount:'');
+    countLabel.textContent=caught.purified?'✦ FOREVER PURIFIED':
+     'CAUGHT ×'+caught.count+(caught.variantCount?' · GOLD ×'+caught.variantCount:'');
     svg.append(countLabel);
     const levelLabel=el('text',{
      x:String(x+81.9),y:String(y+150),fill:'#214f55',
@@ -130,7 +154,8 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
      height:'5',rx:'2',fill:'#6aad38'
     }));
     const description=el('title');
-    description.textContent=species.name+', caught '+caught.count+' times, alternate colors '+(caught.variantCount||0)+', Friendship level '+progress.level+', '+progress.earned+' of '+progress.required+' XP';
+    description.textContent=species.name+(caught.purified?' — '+(caught.purifiedTitle||purifiedVisual(species.id).title)+' (permanently purified and immune)':'')+
+     ', caught '+caught.count+' times, alternate colors '+(caught.variantCount||0)+', Friendship level '+progress.level+', '+progress.earned+' of '+progress.required+' XP';
     rect.appendChild(description);
    }
    const counter=svg.querySelector('[data-pedaldex-count]');

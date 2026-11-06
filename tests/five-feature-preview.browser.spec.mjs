@@ -3,10 +3,10 @@ test('Endless preview opens the real route with a five-mile visual window',async
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?pedalkinPreview=endless');
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','ride');
- await expect(page.locator('#studioLiveChart')).toHaveAttribute('aria-label','Rolling five-mile elevation preview');
+ await expect(page.locator('#studioLiveChart')).toHaveAttribute('aria-label','Rolling five-mile elevation during ride');
  // The rolling viewport is tested numerically in five-feature-release.test.mjs.
  // Here verify the playable Endless artboard loads without a browser error.
- await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/\/(explore|encounter)\.svg/);
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/(Explore|Encounter)\.svg/i);
  expect(errors).toEqual([]);
 });
 test('Historical ride page opens without corrupting or fabricating ride history',async({page})=>{

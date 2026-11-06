@@ -45,5 +45,5 @@ test('native Ride navigation arms automatic start but cannot automatically resum
  assert.match(s,/autoStartArmed=page==='ride'&&!riding&&elapsed===0&&recorder\.length===0/);
  assert.match(s,/if\(autoStartArmed&&!riding&&document\.body\.dataset\.breakawayScreen==='ride'&&!pendingRecovery\)/);
  assert.match(s,/if\(motion\.ready\)get<HTMLButtonElement>\('start'\)\.click\(\)/);
- assert.match(s,/get\('start'\)\.onclick=\(\)=>\{\s*autoStartArmed=false/);
+ assert.match(s,/get\('start'\)\.onclick=\(\)=>\{\s*if\(finishing\).*?return;\}\s*autoStartArmed=false/);
 });

@@ -19,7 +19,9 @@ test('user Encounter-03 renders the unmodified SVG in live game with original hi
  expect(details.viewBox).toBe('0 0 1920 1080');
  expect(details.title).toBe(true);
  expect(details.linked).toBe('SETUP_EXPLORE_ENCOUNTER_Encounter-03-1.png');
- expect(details.texts.some(t=>t==='JOURNAL')).toBe(true);
+ // This immutable legacy Illustrator export does not contain a Pedaldex label.
+ // The clickable Pedaldex control is mounted by the current game UI.
+ await expect(page.locator('.pk-hitspot.pk-journal')).toBeAttached();
  await expect(page.locator('.pk-hitspot.pk-buddy')).toBeAttached();
  await expect(page.locator('.pk-hitspot.pk-save')).toBeAttached();
  await page.screenshot({path:'test-results/user-supplied-encounter-03.png',fullPage:true});

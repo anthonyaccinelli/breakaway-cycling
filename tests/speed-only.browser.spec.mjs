@@ -22,7 +22,7 @@ test('speed-only CSC wheel sensor runs a real ride, measures distance without in
   window.addEventListener('pedalkin:ride-frame',e=>{window.__latestRideFrame=e.detail;});
  });
  await page.goto('/');
- await page.locator('.pk-v2-nav-devices').click();
+ await page.evaluate(()=>document.getElementById('stepSetup').click());
  await page.locator('[data-pk-input]').selectOption('speed');
  await page.locator('[data-pk-wheel-mm]').fill('2200');
  await page.locator('[data-pk-wheel-mm]').dispatchEvent('change');
@@ -47,7 +47,7 @@ test('speed-only CSC wheel sensor runs a real ride, measures distance without in
 });
 test('speed-only TEST RIDE shows speed slider and encounter challenge in MPH',async({page})=>{
  await page.goto('/');
- await page.locator('.pk-v2-nav-devices').click();
+ await page.evaluate(()=>document.getElementById('stepSetup').click());
  await page.locator('[data-pk-input]').selectOption('speed');
  await page.locator('[data-pk-play-test]').click();
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','ride');
@@ -56,7 +56,7 @@ test('speed-only TEST RIDE shows speed slider and encounter challenge in MPH',as
  await expect(page.locator('[data-pk-demo-cadence]')).toBeHidden();
  await page.locator('input[data-pk-control="mph"]').fill('14');
  await expect(page.locator('[data-pk-game-mph]')).toContainText('14.0 MPH');
- await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/\/pedalkin\/encounter\.svg/,{timeout:15000});
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/SETUP_EXPLORE_ENCOUNTER_Encounter\.svg$/i,{timeout:15000});
  await expect.poll(()=>page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   return svg?.textContent?.includes('MPH')||false;

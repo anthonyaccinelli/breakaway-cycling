@@ -119,13 +119,7 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
   rect.setAttribute('fill',palette[tone]);art.append(rect);
  }
  group.append(art);
- const caption=document.createElementNS(SVG_NS,'text');
- caption.setAttribute('x','960');caption.setAttribute('y','729');
- caption.setAttribute('text-anchor','middle');caption.setAttribute('font-size','15');
- caption.setAttribute('font-family','Courier New, monospace');caption.setAttribute('font-weight','bold');
- caption.setAttribute('letter-spacing','2');caption.setAttribute('fill','#fbe6c6');
- caption.textContent='WORKING CREATURE ART';
- group.append(caption);
+ // Original fallback silhouettes never display development captions.
  svg.append(group);
 }
 

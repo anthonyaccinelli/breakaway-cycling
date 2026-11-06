@@ -135,14 +135,15 @@ export function mountPedalkinRide():void {
    ...detail,...metrics,captures,
    id:detail.date+'-'+Math.round(detail.distanceMeters)+'-'+detail.points.length
   };
-  // Save the history record independently: a storage failure must NEVER
-  // prevent the already prepared TCX or the share-card from being accessible.
-  void saveHistoricalRide(record).catch(error=>{
-   console.warn('Pedalkin ride history could not save:',error);
+  // The native recorder waits for this full archive transaction before
+  // clearing in-memory samples or the emergency recovery checkpoint.
+  const historyWrite=saveHistoricalRide(record);
+  (detail as typeof detail & {historyWrite?:Promise<void>}).historyWrite=historyWrite;
+  void historyWrite.then(()=>openPedalkinFinishCard({...detail,...metrics,captures})).catch(error=>{
+   console.warn('Spindlkin ride history could not save:',error);
    const banner=document.getElementById('standalone-banner');
-   if(banner)banner.textContent='Ride TCX downloaded, but local history backup failed. Keep the TCX file.';
+   if(banner)banner.textContent='Ride archive failed. Stay in this tab and retry Save & Close; recovery remains available.';
   });
-  openPedalkinFinishCard({...detail,...metrics,captures});
  }) as EventListener);
 
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
@@ -728,7 +729,7 @@ export function mountPedalkinRide():void {
     for(const caught of captured){
      const option=document.createElement('button');
      option.type='button';option.className='pk-buddy-choice';
-     option.textContent=(caught.id===selected?.id?'★ ':'')+caught.name+' ×'+caught.count;
+     option.textContent=(caught.id===selected?.id?'★ ':'')+(caught.purified?'✦ PURIFIED ':'')+caught.name+' ×'+caught.count;
      option.setAttribute('aria-pressed',String(caught.id===selected?.id));
      option.addEventListener('click',()=>{
       playable?.setBuddy(caught.id);
@@ -765,11 +766,15 @@ export function mountPedalkinRide():void {
     popupOpen('SAVE & CLOSE','Use the existing Finish Ride control to save your ride; this preview does not auto-finish it.');break;
   }
  }));
- function finishThroughNative(){
+ async function finishThroughNative(){
   // Ask the standalone recorder to finalize before leaving the artboard.
   // Checking the hidden native button alone can silently lose an activity.
-  const result:{status:'saved'|'empty'|'none'|'error';points:number}={status:'none',points:0};
+  const result:{status:'saved'|'empty'|'none'|'error';points:number;completion?:Promise<void>;error?:string}={status:'none',points:0};
   window.dispatchEvent(new CustomEvent('pedalkin:finish-request',{detail:result}));
+  if(result.completion){
+   popupOpen('SAVING RIDE','Archiving the full recording and preparing your TCX file. Keep this page open.');
+   await result.completion;
+  }
   if(result.status==='saved'){
    playable?.stopTestRide();
    stageName='explore';
@@ -778,7 +783,7 @@ export function mountPedalkinRide():void {
    return;
   }
   if(result.status==='error'){
-   popupOpen('SAVE FAILED','The TCX could not be prepared. Your ride remains in this tab. Do not reload; try Save & Close again.');
+   popupOpen('SAVE FAILED','The ride could not be archived: '+(result.error||'unknown storage error')+'. Your session is paused and its samples remain in this tab. Retry Save & Close.');
    return;
   }
   if(result.status==='empty'){

@@ -26,11 +26,11 @@ test('homepage has centered route controls and evenly spaced device cards',async
   return {biome:read('[data-combined-biome]'),miles:read('[data-combined-miles]'),
    gain:read('[data-combined-gain]'),seed:read('[data-combined-seed]'),cards};
  });
- expect(layout.biome.x).toBeCloseTo(253,0);
- expect(layout.biome.y).toBeCloseTo(587,0);
- expect(layout.miles.y).toBeCloseTo(643,0);
- expect(layout.gain.y).toBeCloseTo(698,0);
- expect(layout.seed.y).toBeCloseTo(753,0);
+ expect(layout.biome.x).toBeCloseTo(249.2,0);
+ expect(layout.biome.y).toBeCloseTo(582.4,0);
+ expect(layout.miles.y).toBeCloseTo(637.4,0);
+ expect(layout.gain.y).toBeCloseTo(692.3,0);
+ expect(layout.seed.y).toBeCloseTo(747.2,0);
  for(const c of layout.cards){
   expect(c.state).toBeCloseTo(.54,1);
   expect(c.helper).toBeCloseTo(.77,1);

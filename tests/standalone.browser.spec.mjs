@@ -1,39 +1,38 @@
 import {test,expect} from '@playwright/test';
-test('navigate all three Pedalkin screens and render the original SVG artboards',async({page})=>{
+
+test('navigate current Route/Devices/Explore through the approved SVG artboards',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','route');
- await expect(page.locator('.pk-v2-shell')).toBeVisible();
- await expect(page.locator('.pk-v2-art')).toBeVisible();
- await page.locator('.pk-v2-nav-devices').click();
+ await expect(page.locator('.pk-combined')).toBeVisible();
+ const route=page.locator('object.pk-combined-art');
+ await expect(route).toBeVisible();
+ await page.evaluate(()=>document.getElementById('stepSetup').click());
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','setup');
- await expect(page.locator('.pk-dev-screen')).toBeVisible();
- await page.locator('[data-pk-input]').selectOption('cadence');
- await page.locator('[data-pk-play-test]').click();
- await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','ride');
- await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/\/pedalkin\/encounter\.svg/,{timeout:15000});
+ await expect(page.locator('.pk-dev-shell')).toBeVisible();
+ await page.evaluate(()=>document.getElementById('stepRide').click());
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/Explore\.svg/i);
  await expect(page.locator('.pk-ride-stage')).toBeVisible();
- await page.screenshot({path:'test-results/standalone-encounter.png',fullPage:true});
  expect(errors).toEqual([]);
 });
-test('route generation and scene transitions work without real Bluetooth hardware',async({page})=>{
+test('current route generation and navigation work without connected trainer',async({page})=>{
  await page.goto('/');
- await page.locator('.pk-v2-miles').fill('20');
- await page.locator('.pk-v2-generate').click();
- await expect(page.locator('[data-pk-stat="miles"]')).toContainText('20');
- await page.locator('.pk-v2-nav-ride').click();
- await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','ride');
- await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/\/pedalkin\/explore\.svg/);
- await page.screenshot({path:'test-results/standalone-explore.png',fullPage:true});
- await page.locator('.pk-ride-nav [data-pk-nav="route"]').click();
+ await page.locator('[data-combined-miles]').fill('20');
+ await page.locator('[data-combined-action="generate"]').click();
+ await expect(page.locator('#studioPreviewMiles')).toHaveText('20.0 mi');
+ await page.evaluate(()=>document.getElementById('stepRide').click());
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/Explore\.svg/i);
+ await page.evaluate(()=>document.getElementById('stepRoute').click());
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','route');
 });
-test('save export remains confined to Game Controls and contains player collection',async({page})=>{
+test('portable player backup remains in Game Controls, not the cycling setup screen',async({page})=>{
  await page.goto('/');
- await page.locator('.pk-v2-nav-ride').click();
- await page.locator('.pk-game-toolbar summary').click();
- const promise=page.waitForEvent('download');
+ await expect(page.locator('button[data-pk-control="collection"]')).toBeAttached();
+ await page.evaluate(()=>document.getElementById('stepRide').click());
+ const details=page.locator('.pk-game-toolbar details');
+ await details.locator('summary').click();
+ const got=page.waitForEvent('download');
  await page.getByRole('button',{name:'EXPORT PEDALKIN SAVE'}).click();
- const download=await promise;
- expect(download.suggestedFilename()).toMatch(/^pedalkin-save-.*\.json$/);
+ const file=await got;
+ expect(file.suggestedFilename()).toMatch(/^pedalkin-save-.*\.json$/);
 });
