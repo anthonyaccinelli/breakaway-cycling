@@ -14,6 +14,7 @@ import {saveHistoricalRide,summarizeSamples} from './pedalkin-history';
 import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
 import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
+import {submittedArtworkPaths,paintSubmittedSvg} from './spindlkin-submitted-artboards';
 
 type PedalkinRideFrame={
  distanceMeters:number;
@@ -37,6 +38,7 @@ export function mountPedalkinRide():void {
  const previewChoice=new URLSearchParams(location.search).get('pedalkinPreview');
  // Opt-in-only preview: keep production artwork and gameplay unchanged.
  const exactSubmittedEncounter=new URLSearchParams(location.search).get('artboard')==='encounter-03';
+ const exactSubmittedTriple=new URLSearchParams(location.search).get('artboard')==='triple';
  const harmonyPreview=previewChoice==='harmony';
  const harmonyStartedAt=performance.now();
  let latestHarmonyPercent=0;
@@ -141,7 +143,7 @@ export function mountPedalkinRide():void {
  }) as EventListener);
 
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
- const svgUrl=(s:string)=>exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'/pedalkin/'+s+'.svg';
+ const svgUrl=(s:string)=>exactSubmittedTriple?submittedArtworkPaths[s as 'explore'|'encounter']:(exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'/pedalkin/'+s+'.svg');
  function loadArt(){
   if(explored!==null&&encounterSvg!==null)return Promise.resolve();
   return Promise.all([fetch(svgUrl('explore')),fetch(svgUrl('encounter'))]).then(async ([a,b])=>{
@@ -490,9 +492,10 @@ export function mountPedalkinRide():void {
    if(frame&&Array.isArray(frame.samples)){
     liveFrame=frame;
     playable?.setFrame(frame as SpokemonRideTelemetry);
-    if(exactSubmittedEncounter&&stageName==='encounter'){
-     const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
-     if(svg?.localName==='svg')paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,frame);
+    const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
+    if(svg?.localName==='svg'){
+     if(exactSubmittedTriple)paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,frame);
+     else if(exactSubmittedEncounter&&stageName==='encounter')paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,frame);
     }
    }
    return;
@@ -555,18 +558,20 @@ export function mountPedalkinRide():void {
       svg.querySelector('defs')?.appendChild(style) || svg.insertBefore(style,svg.firstChild);
      }
     }
-    if(!exactSubmittedEncounter)child?.querySelectorAll('text,tspan').forEach(node=>{
+    if(!exactSubmittedEncounter&&!exactSubmittedTriple)child?.querySelectorAll('text,tspan').forEach(node=>{
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
     });
     playable?.paint();
-    if(exactSubmittedEncounter&&stageName==='encounter'&&liveFrame&&svg?.localName==='svg')
+    if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg')
+     paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,liveFrame);
+    else if(exactSubmittedEncounter&&stageName==='encounter'&&liveFrame&&svg?.localName==='svg')
      paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,liveFrame);
-    if(!exactSubmittedEncounter&&svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,
+    if(!exactSubmittedEncounter&&!exactSubmittedTriple&&svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,
      harmonyPreview?previewHarmonyPercent(performance.now()-harmonyStartedAt):latestHarmonyPercent);
     onReady?.();
    });
    slot.replaceChildren(untouched);
-   if(stageName==='encounter'&&!exactSubmittedEncounter){
+   if(stageName==='encounter'&&!exactSubmittedEncounter&&!exactSubmittedTriple){
     // Show one existing, original Pine Forest Pedalkin without changing a
     // single pixel in the user's encounter.svg file. Render the temporary
     // Mossprout artwork as a separate transparent 460x370 layer positioned
