@@ -20,6 +20,16 @@ export type SubmittedHud={
  friendship?:string;virtualShifting?:boolean;gear?:number|null;
 };
 type Scene='explore'|'encounter';
+/** This 10% reduction applies ONLY to the six left numerical readouts on
+ * Explore. All right-side metrics and every Encounter readout are unchanged.
+ * Source Illustrator files are preserved byte-for-byte. */
+export function sizeExploreLeftReadouts(svg:SVGSVGElement):void{
+ for(const text of Array.from(svg.querySelectorAll<SVGTextElement>('text.st19[transform^="translate(48 "]'))){
+  const initial=70; // user-authored Explore .st19 numerical font size
+  text.style.fontSize=(initial*.9)+'px';
+ }
+}
+
 function changeNativeText(svg:SVGSVGElement,transform:string,value:string){
  const node=Array.from(svg.querySelectorAll<SVGTextElement>('text[transform]'))
   .find(el=>el.getAttribute('transform')===transform);
