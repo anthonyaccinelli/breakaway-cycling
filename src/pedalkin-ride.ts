@@ -15,6 +15,7 @@ import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
 import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
 import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts,sizeEncounterLeftReadouts,placeSubmittedLandscape} from './spindlkin-submitted-artboards';
+import {mountLeftMetricReorder} from './spindlkin-left-metric-reorder';
 
 type PedalkinRideFrame={
  distanceMeters:number;
@@ -567,6 +568,9 @@ export function mountPedalkinRide():void {
      // All right-side statistics retain their original font sizes.
      if(stageName==='explore')sizeExploreLeftReadouts(artboard);
      else sizeEncounterLeftReadouts(artboard);
+     // The authored six panels retain their exact shape/color/text; only
+     // their rendered positions can be reordered and persisted locally.
+     mountLeftMetricReorder(artboard);
     }
     if(!exactSubmittedEncounter&&!exactSubmittedTriple)child?.querySelectorAll('text,tspan').forEach(node=>{
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
