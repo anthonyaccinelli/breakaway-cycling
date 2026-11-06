@@ -16,6 +16,7 @@ import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
 import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
 import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts,sizeEncounterLeftReadouts,placeSubmittedLandscape} from './spindlkin-submitted-artboards';
 import {mountLeftMetricReorder} from './spindlkin-left-metric-reorder';
+import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 
 type PedalkinRideFrame={
  distanceMeters:number;
@@ -535,31 +536,11 @@ export function mountPedalkinRide():void {
    untouched.data=svgUrl(stageName);
    untouched.setAttribute('aria-label','Original Pedalkin '+(stageName==='explore'?'Explore':'Encounter')+' Illustrator screen');
    untouched.addEventListener('load',()=>{
-    // Illustrator uses font-family: Minecraft, but does not embed its TTF.
-    // An external SVG document cannot inherit @font-face from the page.
+    // Illustrator SVG documents don't inherit the main page's typeface.
+    // Bind the same bundled WOFF2 to the *actual* SVG text nodes on load.
     const child=untouched.contentDocument;
     const svg=child?.documentElement;
-    if(svg?.localName==='svg'&&!svg.querySelector('#pk-minecraft-font')){
-     let source='';
-     for(const sheet of Array.from(document.styleSheets)){
-      try{
-       for(const rule of Array.from(sheet.cssRules)){
-        if(rule.type!==CSSRule.FONT_FACE_RULE)continue;
-        const face=rule as CSSFontFaceRule;
-        if(!face.style.fontFamily.includes('Pedalkin Minecraft'))continue;
-        source=face.style.getPropertyValue('src');
-        if(source)break;
-       }
-      }catch{/* external stylesheets may be restricted */}
-      if(source)break;
-     }
-     if(source){
-      const style=child!.createElementNS('http://www.w3.org/2000/svg','style');
-      style.id='pk-minecraft-font';
-      style.textContent='@font-face{font-family:Minecraft;src:'+source+';font-display:swap;}';
-      svg.querySelector('defs')?.appendChild(style) || svg.insertBefore(style,svg.firstChild);
-     }
-    }
+    if(svg?.localName==='svg')applyMinecraftFontToArtwork(svg as unknown as SVGSVGElement);
     if(exactSubmittedTriple&&svg?.localName==='svg'){
      const artboard=svg as unknown as SVGSVGElement;
      // Both scenes use the exact 1160x700 forest box from the user's

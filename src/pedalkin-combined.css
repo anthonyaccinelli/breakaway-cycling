@@ -81,3 +81,24 @@ body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{displ
  max-width:none;
  display:block;
 }
+
+/* Approved hover language: native authored panel backgrounds change to
+   #9eca96. No yellow/orange overlay rectangles or outlines may protrude
+   beyond the Illustrator rounded edges. SVG rect fills are changed by
+   spindlkin-svg-hover.ts; these controls stay transparent above the art. */
+.pk-combined-hit:is(:hover,:focus-visible),
+.pk-combined-device:is(:hover,:focus-visible),
+.pk-combined-field:focus-visible,
+.pk-combined-lock:focus-within{
+ box-shadow:none!important;
+ outline:none!important;
+ outline-offset:0!important;
+}
+.pk-combined-field:is(:hover,:focus-visible),
+.pk-combined-lock:is(:hover,:focus-within){
+ background:#9eca96!important;
+}
+.pk-combined--exact .pk-combined-device:is(:hover,:focus-visible) .pk-combined-state,
+.pk-combined--exact .pk-combined-device:is(:hover,:focus-visible) small{
+ background:#9eca96!important;
+}
