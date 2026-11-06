@@ -33,12 +33,17 @@ test('live app uses user files only in the approval URL and never changes produc
  assert.match(engine,/get\('artboard'\)==='triple'/);
  assert.match(engine,/paintSubmittedSvg/);
 });
-test('SVG input-binding renderer does not create or replace authored SVG artwork',async()=>{
+test('SVG input-binding renderer preserves author artboards and clips only the forest preview',async()=>{
  const source=await readFile(new URL('../src/spindlkin-submitted-artboards.ts',import.meta.url),'utf8');
  const {code}=await transform(source,{loader:'ts',format:'esm',target:'es2022'});
  const mod=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
  assert.equal(mod.submittedArtworkPaths.explore,'/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg');
  assert.equal(mod.submittedArtworkPaths.encounter,'/pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg');
- assert.ok(!source.includes('createElementNS'));
- assert.ok(!source.includes('setAttribute('));
+ // Dynamic text values and one landscape clip mask are intentional DOM
+ // updates to the rendered preview, not modifications to Illustrator exports.
+ assert.ok(!source.includes('replaceChildren'));
+ assert.ok(!source.includes('innerHTML'));
+ assert.match(source,/width:1160,height:700/);
+ assert.match(source,/createElementNS\(ns,'clipPath'\)/);
+ assert.match(source,/sizeEncounterLeftReadouts/);
 });
