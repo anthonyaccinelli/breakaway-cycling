@@ -3,6 +3,7 @@ import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,choose
 import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
+import {paintSubmittedSvg} from './spindlkin-submitted-artboards';
 import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
 import type {AdaptivePowerTarget} from './pedalkin-adaptive-power';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt} from './spokemon-temperament';
@@ -362,6 +363,48 @@ export function mountSpokemonPlayable(options:{
      :metric==='power'&&encounterPowerTarget
      ?evaluateAdaptivePowerTemperament(species.personality,encounterPowerTarget.min,encounterPowerTarget.max,0,false,0,temperamentAttempt)
      :evaluateTemperament(species.personality,ftp,0,false,0,temperamentAttempt));
+  // The three revised Illustrator artboards are displayed unchanged.
+  // This opt-in path updates the original text layers only. Do not draw
+  // replacement cards, move the source elements, or restyle the SVG.
+  if(new URLSearchParams(location.search).get('artboard')==='triple'){
+   const scene=getScene();
+   const currentXp=Math.max(0,buddy()?.xp||0);
+   const currentLevel=levelAt(currentXp);
+   const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
+   const egg=activeEgg();
+   const friendship=egg&&!demoHatched?
+    'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP':
+    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower);
+   const units=metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
+   const announcement=outcome==='captured'?species.name+' joined your collection!':
+    outcome==='escaped'?species.name+' wandered away.':
+    'A '+species.personality.toUpperCase()+' '+species.name+' appeared!';
+   const instruction=outcome==='captured'?'Your new friend is ready to ride!':
+    outcome==='escaped'?'Keep riding to discover another.':
+    'Stay steady '+challenge.targetMin+' - '+challenge.targetMax+' '+units+" to earn it's trust!";
+   paintSubmittedSvg(svg,scene,f,{
+    trust,patience,announcement,instruction,friendship,
+    virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
+    gear:f.gear
+   });
+   view.remove();
+   if(scene==='explore'){
+    if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
+    if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
+       performance.now()<eggAnnouncementUntil)){
+     renderEggAnnouncement(eggOverlayView,eggAnnouncement);
+    }else{
+     eggAnnouncement=null;
+     eggOverlayView.replaceChildren();
+    }
+   }else{eggOverlayView.remove();}
+   status.textContent=labelSource();
+   note.textContent=ready()?'Live sensor readings are driving the game.':'No sensor detected. Start a simulated test ride to explore.';
+   simButton.textContent=simulator?(simulationRunning?'PAUSE TEST RIDE':'RESUME TEST RIDE'):'START TEST RIDE';
+   tool.querySelector<HTMLButtonElement>('[data-pk-control="session"]')!.disabled=!ready();
+   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
+   return;
+  }
   // The supplied SVG owns the layout. Live data only updates the authored panels.
   svg.querySelector('#pk-game-progression')?.remove();
   const hud=make('g',{id:'pk-game-progression','pointer-events':'none'});
