@@ -4,6 +4,7 @@ import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {paintSubmittedSvg} from './spindlkin-submitted-artboards';
+import {paintSubmittedEncounterProfile} from './spindlkin-submitted-encounter-elevation';
 import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
 import type {AdaptivePowerTarget} from './pedalkin-adaptive-power';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt} from './spokemon-temperament';
@@ -387,8 +388,41 @@ export function mountSpokemonPlayable(options:{
     virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
     gear:f.gear
    });
-   view.remove();
+   // The SVG's light-green hill is a placeholder authored in Illustrator.
+   // Keep the uploaded file intact and hide only that one path in preview.
+   host.dataset.pkBottomRightChart=scene==='encounter'?'true':'false';
    if(scene==='explore'){
+    svg.querySelector<SVGPathElement>('path.st26[d^="M378.5"]')?.setAttribute('visibility','hidden');
+    if(view.parentNode!==slot)slot.append(view);
+    view.replaceChildren();
+    drawProfile(view,f); // Exact existing six-color in-ride gradient and rider dot.
+    // Restore the two prompt lines in the exact original left-bottom
+    // dialogue frame, using the gameplay message and sensor instructions.
+    let dialogue=svg.querySelector<SVGGElement>('#pk-submitted-explore-dialogue');
+    if(!dialogue){
+     dialogue=make('g',{id:'pk-submitted-explore-dialogue','pointer-events':'none'}) as SVGGElement;
+     dialogue.append(
+      make('text',{x:'56',y:'928','font-size':'43','font-family':'Minecraft, Pedalkin Minecraft, monospace',
+       'font-weight':'700',fill:'#102f36','data-line':'announcement'}),
+      make('text',{x:'56',y:'1004','font-size':'33','font-family':'Minecraft, Pedalkin Minecraft, monospace',
+       'font-weight':'700',fill:'#102f36','data-line':'instruction'})
+     );
+     svg.append(dialogue);
+    }
+    const instruction=ready()?'REAL RIDE · '+labelSource():
+     simulator?'TEST RIDE · '+inputMode().toUpperCase():
+     'CONNECT A SENSOR OR START A TEST RIDE';
+    for(const [selector,value,baseSize] of [
+     ['[data-line="announcement"]',message,43],
+     ['[data-line="instruction"]',instruction,33]
+    ] as const){
+     const node=dialogue.querySelector<SVGTextElement>(selector);
+     if(!node)continue;
+     if(node.textContent!==value)node.textContent=value;
+     node.setAttribute('font-size',String(baseSize));
+     const width=node.getComputedTextLength();
+     if(width>1200)node.setAttribute('font-size',String(Math.max(25,baseSize*1200/width)));
+    }
     if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
     if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
        performance.now()<eggAnnouncementUntil)){
@@ -397,7 +431,13 @@ export function mountSpokemonPlayable(options:{
      eggAnnouncement=null;
      eggOverlayView.replaceChildren();
     }
-   }else{eggOverlayView.remove();}
+   }else{
+    view.remove();
+    eggOverlayView.remove();
+    // The corrected placement is the BOTTOM-RIGHT menu rectangle.
+    // Bottom-left Encounter dialogue and prompts are not moved.
+    paintSubmittedEncounterProfile(svg,f);
+   }
    status.textContent=labelSource();
    note.textContent=ready()?'Live sensor readings are driving the game.':'No sensor detected. Start a simulated test ride to explore.';
    simButton.textContent=simulator?(simulationRunning?'PAUSE TEST RIDE':'RESUME TEST RIDE'):'START TEST RIDE';
