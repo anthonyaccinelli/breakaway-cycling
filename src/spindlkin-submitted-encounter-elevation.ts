@@ -50,7 +50,7 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
  // dark panel even though the nested path elements exist. Assign the real
  // SVG namespace before importing into the authored Illustrator document.
  const markup=gradeColoredElevationSvg(viewport.samples,viewport.totalMeters)
-  .replace(/^<svg(?=\\s)/,'<svg xmlns="'+NS+'"');
+  .replace('<svg ','<svg xmlns="'+NS+'" ');
  const documentSvg=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
  if(documentSvg.namespaceURI!==NS)return;
  const chart=doc.importNode(documentSvg,true) as unknown as SVGSVGElement;
