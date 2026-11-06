@@ -367,7 +367,7 @@ export function mountSpokemonPlayable(options:{
   // The three revised Illustrator artboards are displayed unchanged.
   // This opt-in path updates the original text layers only. Do not draw
   // replacement cards, move the source elements, or restyle the SVG.
-  if(new URLSearchParams(location.search).get('artboard')==='triple'){
+  if(!['legacy','encounter-03'].includes(new URLSearchParams(location.search).get('artboard')||'')){
    const scene=getScene();
    const currentXp=Math.max(0,buddy()?.xp||0);
    const currentLevel=levelAt(currentXp);
