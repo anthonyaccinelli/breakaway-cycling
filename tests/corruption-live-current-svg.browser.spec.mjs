@@ -1,5 +1,10 @@
 import {test,expect} from '@playwright/test';
 
+// Future DLC acceptance test. Preserve the full scripted scenario; do not
+// require Corrupted/Purified gameplay in the 160-species base-game release.
+// Reactivate alongside the reviewed expansion feature gate.
+test.skip(true,'Corrupted/Purified expansion is parked until all 160 base species are illustrated and implemented.');
+
 // End-to-end REAL-recorder wiring with a simulated FTMS source.
 // Never claims a physical trainer was tested.
 test('Corruption ambush requires riding, opts into purification, preserves one purified creature',async({page})=>{

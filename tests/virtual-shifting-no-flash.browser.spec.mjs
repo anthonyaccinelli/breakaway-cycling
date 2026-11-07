@@ -47,6 +47,6 @@ test('virtual gear replaces calories consistently while ride frames arrive',asyn
   window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:t}));
  },{...telemetry,gear:null});
  await expect.poll(async()=>(await read()).label).toBe('CALORIES (EST.)');
- await expect.poll(async()=>(await read()).value).toMatch(/^\\d+ KCAL$/);
+ await expect.poll(async()=>(await read()).value).toMatch(/^\d+ KCAL$/);
  expect(errors).toEqual([]);
 });

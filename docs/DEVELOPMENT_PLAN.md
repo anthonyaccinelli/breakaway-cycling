@@ -4,6 +4,19 @@ Last updated: 2026-11-04
 
 > Product decisions and roadmap. This document records approved *design direction*, not a claim that features are implemented or tested. Keep hardware-affecting changes on preview branches until validated.
 
+## November 7, 2026 — Base game first, expansions later
+
+**Current release scope:** 160 distinct, fully illustrated Spindlkin, with **40 per biome** across **Coast, Forest, Mountain and Desert**. Forest is the current starting implementation; completion of the other three biome catalogues and all 160 final art assets is future work, **not yet delivered**.
+
+**Deferred until every one of the 160 base species has finished art and implementation:**
+- Corrupted Rides, corrupted creature ambushes and corruption challenges
+- Purification encounters and permanently Purified creature variants, titles and badges
+- All Corrupted/Purified UI, visual effects and collection copy
+
+**Implementation policy:** Keep existing corruption, purification, recovery and cosmetic code plus player save data in the repository. The feature flag in src/spindlkin-expansion-flags.ts disables the entire expansion, not merely its labels; public URLs and browser preferences cannot override it. The base game must not instantiate the corruption controller, run its distance lottery or write into the dormant expansion's local storage. Existing Purified metadata remains stored but is presented as ordinary species collection data. Existing gameplay—ride recording, tames, eggs, Buddy XP and alternate-color variants—remains intact.
+
+When all 160 creatures are complete, separately plan and approve the expansion. Re-enablement requires new code review, updated browser tests and deliberate release approval; it is not a hidden user setting.
+
 ## Approved direction
 
 Pedalkin is an indoor-cycling creature collector designed to make Zone 2 rides engaging without distracting the rider or compromising recorded activities.

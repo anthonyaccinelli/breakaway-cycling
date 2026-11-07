@@ -27,6 +27,7 @@ import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode
 import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
 import {RealRideCorruption} from './pedalkin-corruption-runtime';
+import {CORRUPTION_EXPANSION_ENABLED,DormantCorruption} from './spindlkin-expansion-flags';
 import {purificationTargetWatts,requiredPurificationSeconds} from './pedalkin-power-purification';
 import {paintCorruptionTint,paintCorruptedCreature,purifiedVisual} from './spindlkin-corruption-art';
 import './spokemon-playable.css';
@@ -66,8 +67,11 @@ export function mountSpokemonPlayable(options:{
  // Production ridebreakaway.com can never force an encounter this way.
  const corruptionTestHost=location.hostname==='localhost'||location.hostname==='127.0.0.1'||
   /^pedalkin-preview-[a-z0-9-]+\.vercel\.app$/.test(location.hostname);
- const corruptionTest=corruptionTestHost&&new URLSearchParams(location.search).get('corruptionTest')==='1';
- const corruption=new RealRideCorruption(collection,corruptionTest?()=>0:Math.random);
+ // A public URL can never switch on unreleased expansion content.
+ const corruptionTest=CORRUPTION_EXPANSION_ENABLED&&corruptionTestHost&&new URLSearchParams(location.search).get('corruptionTest')==='1';
+ const corruption=CORRUPTION_EXPANSION_ENABLED
+  ?new RealRideCorruption(collection,corruptionTest?()=>0:Math.random)
+  :new DormantCorruption();
  const rideCaptures=new Map<string,{id:string;name:string;count:number;newDiscovery:boolean}>();
  let eggs=loadEggs();
  // Preview launch: one sample egg, not the future egg-drop economy.
@@ -208,7 +212,9 @@ export function mountSpokemonPlayable(options:{
   button.style.cssText='padding:8px 10px;cursor:pointer;border:2px solid #f6d58c;border-radius:5px;background:#fcf0d6;color:#102f36;font:inherit';
  }
  corruptionPanel.append(corruptionLabel,corruptionAccept,corruptionDecline);
- host.append(corruptionPanel);
+ // Preserve the entire DLC control component in source, but do not mount
+ // its text, buttons or handlers into the public base-game DOM.
+ if(CORRUPTION_EXPANSION_ENABLED)host.append(corruptionPanel);
  corruptionPanel.style.display='none';
  const status=tool.querySelector<HTMLElement>('.pk-game-status')!;
  const note=tool.querySelector<HTMLElement>('[data-pk-game-note]')!;
@@ -403,7 +409,7 @@ export function mountSpokemonPlayable(options:{
   // replacement cards, move the source elements, or restyle the SVG.
   if(!['legacy','encounter-03'].includes(new URLSearchParams(location.search).get('artboard')||'')){
    const scene=getScene();
-   const corruptionActive=Boolean(corruption.pendingId&&corruption.ambushVisible&&scene==='encounter');
+   const corruptionActive=CORRUPTION_EXPANSION_ENABLED&&Boolean(corruption.pendingId&&corruption.ambushVisible&&scene==='encounter');
    const battle=corruption.battle;
    const currentXp=Math.max(0,buddy()?.xp||0);
    const currentLevel=levelAt(currentXp);
@@ -436,7 +442,7 @@ export function mountSpokemonPlayable(options:{
     // native gear when virtual mode is active, never revert to calorie text.
     gear:Number.isFinite(f.gear)&&f.gear!>=1?f.gear:Number(document.getElementById('gear')?.textContent)||null
    });
-   paintCorruptionTint(svg,corruptionActive);
+   if(CORRUPTION_EXPANSION_ENABLED)paintCorruptionTint(svg,corruptionActive);
    // The SVG's light-green hill is a placeholder authored in Illustrator.
    // Keep the uploaded file intact and hide only that one path in preview.
    host.dataset.pkBottomRightChart=scene==='encounter'?'true':'false';
@@ -504,7 +510,7 @@ export function mountSpokemonPlayable(options:{
     // The corrected placement is the BOTTOM-RIGHT menu rectangle.
     // Bottom-left Encounter dialogue and prompts are not moved.
     paintSubmittedEncounterProfile(svg,f);
-    paintCorruptedCreature(svg,corruptionActive);
+    if(CORRUPTION_EXPANSION_ENABLED)paintCorruptedCreature(svg,corruptionActive);
    }
    refreshCorruptionActions();
    status.textContent=labelSource();
@@ -754,6 +760,7 @@ export function mountSpokemonPlayable(options:{
   tool.querySelector<HTMLButtonElement>('[data-pk-control="finish"]')!.disabled=!ready();
  }
  function refreshCorruptionActions(){
+  if(!CORRUPTION_EXPANSION_ENABLED)return;
   const id=corruption.pendingId;
   const battle=corruption.battle;
   const phase=corruption.phase;
@@ -787,6 +794,7 @@ export function mountSpokemonPlayable(options:{
   corruptionDecline.disabled=false;
  }
  function showCorruptedEncounter(){
+  if(!CORRUPTION_EXPANSION_ENABLED)return;
   const id=corruption.pendingId;
   const selected=id&&PINE_FOREST_SPOKEMON.find(x=>x.id===id);
   if(!selected)return;
@@ -798,6 +806,7 @@ export function mountSpokemonPlayable(options:{
   paint();
  }
  function finishCorruption(purified:boolean){
+  if(!CORRUPTION_EXPANSION_ENABLED)return;
   const id=corruption.pendingId;
   const creature=id?collection.find(c=>c.id===id):undefined;
   if(purified&&creature){
@@ -822,6 +831,7 @@ export function mountSpokemonPlayable(options:{
   paint();
  }
  corruptionAccept.addEventListener('click',()=>{
+  if(!CORRUPTION_EXPANSION_ENABLED)return;
   if(!ready()||simulator||!lastReal?.running||!lastReal.powerAvailable)return;
   if(corruption.accept()){
    message='PURIFICATION STARTED. HOLD '+(corruption.targetWatts||'—')+
@@ -833,7 +843,7 @@ export function mountSpokemonPlayable(options:{
   }
  });
  corruptionDecline.addEventListener('click',()=>{
-  if(!corruption.pendingId)return;
+  if(!CORRUPTION_EXPANSION_ENABLED||!corruption.pendingId)return;
   finishCorruption(false);
  });
  function saveCreature():CaptureResult|undefined{
@@ -1072,7 +1082,7 @@ export function mountSpokemonPlayable(options:{
   // purification, or alter persistent corruption progress.
   // Hold onto last native distance on sensor loss; the offline frame resets
   // to 0 and MUST NOT replay already-completed virtual miles on reconnect.
-  if(!simulator&&(getScene()==='explore'||!!corruption.pendingId)){
+  if(CORRUPTION_EXPANSION_ENABLED&&!simulator&&(getScene()==='explore'||!!corruption.pendingId)){
    const realDistance=lastReal?.distanceMeters??0;
    const corruptionEvent=corruption.tick({
     distanceMeters:realDistance,seconds:dt,

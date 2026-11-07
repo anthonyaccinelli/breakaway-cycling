@@ -1,3 +1,4 @@
+import {CORRUPTION_EXPANSION_ENABLED} from './spindlkin-expansion-flags';
 import './pedalkin-ride.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import {mountSpokemonPlayable} from './spokemon-playable';
@@ -742,7 +743,7 @@ export function mountPedalkinRide():void {
     for(const caught of captured){
      const option=document.createElement('button');
      option.type='button';option.className='pk-buddy-choice';
-     option.textContent=(caught.id===selected?.id?'★ ':'')+(caught.purified?'✦ PURIFIED ':'')+caught.name+' ×'+caught.count;
+     option.textContent=(caught.id===selected?.id?'★ ':'')+(CORRUPTION_EXPANSION_ENABLED&&caught.purified?'✦ PURIFIED ':'')+caught.name+' ×'+caught.count;
      option.setAttribute('aria-pressed',String(caught.id===selected?.id));
      option.addEventListener('click',()=>{
       playable?.setBuddy(caught.id);
