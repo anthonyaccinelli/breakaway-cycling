@@ -1,4 +1,5 @@
 import './standalone.css';
+import {createBrowserPlatformPorts} from './platform-ports';
 import './pedalkin-universal-font.css';
 import {mountPedalkinRide} from './pedalkin-ride';
 import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
@@ -96,7 +97,7 @@ let clickDevice:BleDevice|null=null,clickNotify:any=null,clickWrite:any=null;
 let clickSession=0,clickKeepalive:ReturnType<typeof setInterval>|null=null;
 let clickPressed:ClickState={plus:false,minus:false};
 let clickPackets=0;
-const bluetooth=()=> (navigator as Navigator & {bluetooth?:any}).bluetooth;
+const {bluetooth,progressStorage}=createBrowserPlatformPorts();
 for(const id of ['connect','connectHr','connectClick']){
  const button=get<HTMLButtonElement>(id),parent=button.parentElement!;
  const tile=document.createElement('div');tile.className='setup-device-tile';tile.dataset.connectionState='disconnected';
@@ -153,11 +154,12 @@ function stopClick(){
  clickWrite=null;clickNotify=null;clickPressed={plus:false,minus:false};clickPackets=0;
 }
 get('connectClick').onclick=async()=>{
- if(!bluetooth()){status('Web Bluetooth requires desktop Chrome or Edge.');return;}
+ const deviceSelector=bluetooth();
+ if(!deviceSelector){status('Web Bluetooth requires desktop Chrome or Edge.');return;}
  deviceIndicator('connectClick','connecting','Pairing Zwift Click V1…');
  try{
   // Bluetooth chooser must be opened from the original user click.
-  const selected:BleDevice=await bluetooth().requestDevice({
+  const selected:BleDevice=await deviceSelector.requestDevice({
    filters:[{namePrefix:'Zwift Click'},{namePrefix:'Zwift'}],
    optionalServices:[CLICK_SERVICE]
   });
@@ -337,9 +339,10 @@ async function subscribe(gatt:any,service:number,characteristic:number,fn:(value
  });
 }
 get('connectSpeedCadence').onclick=async()=>{
- if(!bluetooth()){status('Web Bluetooth requires desktop Chrome or Edge over HTTPS.');return;}
+ const deviceSelector=bluetooth();
+ if(!deviceSelector){status('Web Bluetooth requires desktop Chrome or Edge over HTTPS.');return;}
  try{
-  const device:BleDevice=await bluetooth().requestDevice({filters:[{services:[CSC]}]});
+  const device:BleDevice=await deviceSelector.requestDevice({filters:[{services:[CSC]}]});
   const gatt=await device.gatt.connect();
   const sensor:Sensor={device,state:{},hasWheel:false,hasCrank:false};
   sensors.set(device.id,sensor);
@@ -431,10 +434,11 @@ async function updateResistance(grade:number,now:number){
  }finally{resistanceBusy=false;}
 }
 get('connect').onclick=async()=>{
- if(!bluetooth()){status('Web Bluetooth is unavailable.');return;}
+ const deviceSelector=bluetooth();
+ if(!deviceSelector){status('Web Bluetooth is unavailable.');return;}
  deviceIndicator('connect','connecting','Pairing trainer…');
  try{
-  const selected:BleDevice=await bluetooth().requestDevice({acceptAllDevices:true,optionalServices:[FTMS]});
+  const selected:BleDevice=await deviceSelector.requestDevice({acceptAllDevices:true,optionalServices:[FTMS]});
   if(trainer&&trainer!==selected&&trainer.gatt?.connected)trainer.gatt.disconnect();
   trainer=selected;
   const gatt=await selected.gatt.connect();
@@ -473,9 +477,10 @@ get('connect').onclick=async()=>{
  }
 };
 get('connectHr').onclick=async()=>{
- if(!bluetooth()){status('Web Bluetooth is unavailable.');return;}
+ const deviceSelector=bluetooth();
+ if(!deviceSelector){status('Web Bluetooth is unavailable.');return;}
  try{
-  hrDevice=await bluetooth().requestDevice({filters:[{services:[HR]}]});
+  hrDevice=await deviceSelector.requestDevice({filters:[{services:[HR]}]});
   const gatt=await hrDevice.gatt.connect();
   hrDevice.addEventListener('gattserverdisconnected',()=>{heartRate=null;lastHeartRateAt=0;get('hrStatus').textContent='Disconnected';deviceIndicator('connectHr','disconnected','Disconnected');});
   await subscribe(gatt,HR,HR_DATA,v=>{
@@ -561,8 +566,8 @@ async function finishRide():Promise<boolean>{
   if(!detail.historyWrite)throw Error('Ride history archiver unavailable');
   await detail.historyWrite;
   try{
-   const previous=JSON.parse(localStorage.getItem('spokemon-rides-v1')||'[]');
-   localStorage.setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
+   const previous=JSON.parse(progressStorage().getItem('spokemon-rides-v1')||'[]');
+   progressStorage().setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
   }catch(error){console.warn('Ride summary backup failed; full archive is safe',error);}
   let downloadRequested=false;
   try{
@@ -627,7 +632,7 @@ const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');
 if(controls){
  const readSave=():SaveValues=>{
   const data={} as SaveValues;
-  for(const key of PORTABLE_SAVE_KEYS)data[key]=localStorage.getItem(key);
+  for(const key of PORTABLE_SAVE_KEYS)data[key]=progressStorage().getItem(key);
   return data;
  };
  const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT PEDALKIN SAVE';
@@ -652,18 +657,18 @@ if(controls){
    if(!window.confirm('Import saved progress? This replaces your collection and buddy, plus eggs and preferences when present. A rollback backup will be created. Ride history is separate.'))return;
    const previous=readSave();
    const backup=exportPortableSave(previous);
-   localStorage.setItem('pedalkin-preimport-backup-v1',backup);
+   progressStorage().setItem('pedalkin-preimport-backup-v1',backup);
    try{
     for(const key of PORTABLE_SAVE_KEYS){
      const value=data[key];
      // V1 files contain only the original three keys. Keep newer state intact.
      if(value===undefined)continue;
-     if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+     if(value===null)progressStorage().removeItem(key);else progressStorage().setItem(key,value);
     }
    }catch(error){
     for(const key of PORTABLE_SAVE_KEYS){
      if(data[key]===undefined)continue;
-     try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]!);}catch{}
+     try{if(previous[key]===null)progressStorage().removeItem(key);else progressStorage().setItem(key,previous[key]!);}catch{}
     }
     throw error;
    }
