@@ -116,9 +116,13 @@ export function paintSubmittedSvg(svg:SVGSVGElement,scene:Scene,frame:SubmittedF
  changeNativeText(svg,left.cadence,valid(frame.cadenceRpm)?Math.round(frame.cadenceRpm)+' RPM':'— RPM');
  changeNativeText(svg,left.speed,valid(frame.speedMph)?frame.speedMph.toFixed(1)+' MPH':'— MPH');
  if(valid(frame.gradePercent))changeNativeText(svg,left.grade,frame.gradePercent.toFixed(1)+'%');
- if(hud.virtualShifting&&valid(hud.gear)){
+ if(hud.virtualShifting){
+  // The display mode is authoritative even if the very first telemetry
+  // frame has no gear yet. Never allow missing gear to reveal CALORIES.
   changeNativeText(svg,'translate(52 739.9)','VIRTUAL GEAR');
-  changeNativeText(svg,left.calories,String(Math.round(hud.gear)).padStart(2,'0')+' / 24');
+  changeNativeText(svg,left.calories,valid(hud.gear)&&hud.gear>=1
+   ?String(Math.min(24,Math.round(hud.gear))).padStart(2,'0')+' / 24'
+   :'— / 24');
  }else{
   // Returning to traditional shifting must also restore the static panel title.
   // Otherwise a stale "VIRTUAL GEAR" header remains above calorie data.

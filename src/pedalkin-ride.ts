@@ -26,6 +26,7 @@ type PedalkinRideFrame={
  gradePercent:number;
  endless?:boolean;
  caloriesKcal?:number;
+ gear?:number|null;
 };
 
 /**
@@ -498,7 +499,15 @@ export function mountPedalkinRide():void {
     playable?.setFrame(frame as SpokemonRideTelemetry);
     const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
     if(svg?.localName==='svg'){
-     if(exactSubmittedTriple)paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,frame);
+     if(exactSubmittedTriple){
+      // The gameplay layer and the ride-frame listener must paint the same
+      // metric, otherwise live frames reset VIRTUAL GEAR to CALORIES and flash.
+      const virtualShifting=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';
+      const nativeGear=Number(document.getElementById('gear')?.textContent);
+      const gear=virtualShifting?(Number.isFinite(frame.gear)&&frame.gear!>=1?frame.gear:
+       Number.isFinite(nativeGear)&&nativeGear>=1?nativeGear:null):null;
+      paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,frame,{virtualShifting,gear});
+     }
      else if(exactSubmittedEncounter&&stageName==='encounter')paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,frame);
     }
    }
@@ -559,8 +568,12 @@ export function mountPedalkinRide():void {
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
     });
     playable?.paint();
-    if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg')
-     paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,liveFrame);
+    if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg'){
+     const virtualShifting=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';
+     const nativeGear=Number(document.getElementById('gear')?.textContent);
+     const gear=virtualShifting?(Number.isFinite(nativeGear)&&nativeGear>=1?nativeGear:liveFrame.gear):null;
+     paintSubmittedSvg(svg as unknown as SVGSVGElement,stageName,liveFrame,{virtualShifting,gear});
+    }
     else if(exactSubmittedEncounter&&stageName==='encounter'&&liveFrame&&svg?.localName==='svg')
      paintSubmittedEncounterReadouts(svg as unknown as SVGSVGElement,liveFrame);
     if(!exactSubmittedEncounter&&!exactSubmittedTriple&&svg?.localName==='svg')paintHarmonyBehindTitle(svg as unknown as SVGSVGElement,

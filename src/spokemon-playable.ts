@@ -432,7 +432,9 @@ export function mountSpokemonPlayable(options:{
     friendship:corruptionActive?'PURIFICATION '+Math.floor(battle?.qualifyingSeconds||0)+
      ' / '+requiredPurificationSeconds()+' SEC':friendship,
     virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
-    gear:f.gear
+    // Local frame can lag the Click connection by one tick. Use the current
+    // native gear when virtual mode is active, never revert to calorie text.
+    gear:Number.isFinite(f.gear)&&f.gear!>=1?f.gear:Number(document.getElementById('gear')?.textContent)||null
    });
    paintCorruptionTint(svg,corruptionActive);
    // The SVG's light-green hill is a placeholder authored in Illustrator.
