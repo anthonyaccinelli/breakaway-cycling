@@ -1,4 +1,5 @@
 import './standalone.css';
+import {mountSpindlkinWelcomePreview} from './spindlkin-welcome-preview';
 import {createBrowserPlatformPorts} from './platform-ports';
 import './pedalkin-universal-font.css';
 import {mountPedalkinRide} from './pedalkin-ride';
@@ -708,6 +709,8 @@ if(layoutPreview==='encounter'){
  window.dispatchEvent(new Event('spokemon:demo-start'));
 }
 status('Pedalkin standalone playtest · Original Illustrator artwork preserved · Test Ride available without hardware.');
+// Opt-in preview overlay: render after native screen initialization, with no changes to route/ride runtime.
+mountSpindlkinWelcomePreview();
 function publishFrame(now:number){
  const wall=Date.now();const dt=Math.max(0,Math.min(1,(now-lastFrameAt)/1000));lastFrameAt=now;
  const live=connected(wall);
