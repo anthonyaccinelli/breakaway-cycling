@@ -1,3 +1,4 @@
+import {openSpindlkinEncounterOverlay} from './spindlkin-encounter-overlay';
 import './standalone.css';
 import {mountSpindlkinWelcomePreview} from './spindlkin-welcome-preview';
 import {createBrowserPlatformPorts} from './platform-ports';
@@ -613,7 +614,13 @@ async function openOverlay(){
  const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
  if(!api?.requestWindow){status('Always-on-top overlay requires supported desktop Chrome.');return;}
  try{
-  const pane=await api.requestWindow({width:900,height:170});
+  const previewOverlay=new URLSearchParams(location.search).get('overlayPreview')==='1';
+  const pane=await api.requestWindow({width:previewOverlay?1600:900,height:170});
+  if(previewOverlay){
+   const cleanup=await openSpindlkinEncounterOverlay(pane,window);
+   pane.addEventListener('pagehide',cleanup,{once:true});
+   return;
+  }
   pane.document.body.style.cssText='background:#0f292f;color:#fff0d4;font:700 20px monospace;margin:0;padding:12px';
   const label=pane.document.createElement('div');pane.document.body.append(label);
   const timer=window.setInterval(()=>{
