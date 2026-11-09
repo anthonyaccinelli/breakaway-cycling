@@ -19,10 +19,12 @@ import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts,sizeEnco
 import {mountLeftMetricReorder} from './spindlkin-left-metric-reorder';
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 
+import type {BiomeId} from './spindlkin-biome-journey';
 type PedalkinRideFrame={
  distanceMeters:number;
  totalMeters:number;
  samples:number[];
+ biomeId?:BiomeId;
  elapsedSeconds:number;
  gradePercent:number;
  endless?:boolean;
