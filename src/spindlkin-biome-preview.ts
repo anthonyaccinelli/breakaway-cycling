@@ -53,7 +53,7 @@ export function mountBiomeVisualPreview():void{
   b.title='Open '+target+' artwork; preserve the original screen layout';
  };
  scene('EXPLORE','explore');scene('ENCOUNTER','encounter');
- const collapse=makeButton('HIDE',()=>{box.style.opacity='.18';box.style.pointerEvents='none';restore.hidden=false;});
+ makeButton('HIDE',()=>{box.style.opacity='.18';box.style.pointerEvents='none';restore.hidden=false;});
  const restore=document.createElement('button');
  restore.type='button';restore.hidden=true;restore.textContent='SHOW BIOME CONTROLS';
  restore.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483601;padding:10px;border:2px solid #fcf0d6;border-radius:6px;background:#102f36;color:#fcf0d6;font:700 13px monospace;cursor:pointer';
