@@ -18,7 +18,7 @@ const MENU_TEXT_POSITIONS=new Set([
 export type EncounterProfileFrame={
  samples:readonly number[];totalMeters:number;distanceMeters:number;endless?:boolean;
 };
-export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:EncounterProfileFrame):void{
+export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:EncounterProfileFrame,palette?:readonly string[]):void{
  // The original menu typography belongs to the authored artboard. It stays
  // untouched in the file, and is hidden only while the preview chart is shown.
  for(const label of Array.from(svg.querySelectorAll<SVGTextElement>('text[transform]'))){
@@ -28,7 +28,7 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
  if(frame.samples.length<2||!Number.isFinite(frame.totalMeters)||frame.totalMeters<=0)return;
  const previous=svg.querySelector<SVGGElement>('#pk-submitted-encounter-profile');
  const position=Math.floor(Math.max(0,frame.distanceMeters)/20);
- if(previous?.getAttribute('data-window')===String(position))return;
+ if(previous?.getAttribute('data-window')===String(position)&&previous.getAttribute('data-palette')===(palette||[]).join(','))return;
  previous?.remove();
  // During an encounter show a close-up two-mile view: the rider sits near
  // the left and approximately 1.6 miles of upcoming terrain remain visible.
@@ -38,6 +38,7 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
  const group=doc.createElementNS(NS,'g');
  group.id='pk-submitted-encounter-profile';
  group.setAttribute('data-window',String(position));
+ group.setAttribute('data-palette',(palette||[]).join(','));
  group.setAttribute('data-visible-miles','2');
  group.setAttribute('pointer-events','none');
  group.setAttribute('aria-label','Upcoming grade-colored elevation profile in bottom-right menu box');
@@ -50,7 +51,7 @@ export function paintSubmittedEncounterProfile(svg:SVGSVGElement,frame:Encounter
  // xmlns parses it into the NULL namespace, so Chromium displays an empty
  // dark panel even though the nested path elements exist. Assign the real
  // SVG namespace before importing into the authored Illustrator document.
- const markup=gradeColoredElevationSvg(viewport.samples,viewport.totalMeters)
+ const markup=gradeColoredElevationSvg(viewport.samples,viewport.totalMeters,palette)
   .replace('<svg ','<svg xmlns="'+NS+'" ');
  const documentSvg=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
  if(documentSvg.namespaceURI!==NS)return;
