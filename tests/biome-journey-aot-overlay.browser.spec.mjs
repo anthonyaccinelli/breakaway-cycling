@@ -132,3 +132,38 @@ test('overlay obeys the biome actually shown by the game while active tame holds
  });
  expect(observed).toEqual({stillForest:'forest',nowMountain:'mountain'});
 });
+
+test('04 OVERLAY launches approved 1600x170 artwork without preview URL flag',async({page})=>{
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter');
+ await page.evaluate(()=>{
+  const pane=document.createElement('iframe');
+  pane.id='pk-test-aot-frame';
+  pane.hidden=true;
+  document.body.append(pane);
+  Object.defineProperty(window,'documentPictureInPicture',{
+   configurable:true,
+   value:{requestWindow:async size=>{
+    window.__pkTestOverlaySize=size;
+    return pane.contentWindow;
+   }}
+  });
+  document.getElementById('nativeProfile').click();
+ });
+ await expect.poll(()=>page.evaluate(()=>
+  document.querySelector('#pk-test-aot-frame')?.contentDocument
+    ?.querySelector('svg')?.getAttribute('viewBox')),{timeout:15000}).toBe('0 0 1600 170');
+ const result=await page.evaluate(()=>{
+  const svg=document.querySelector('#pk-test-aot-frame').contentDocument.querySelector('svg');
+  return {
+   size:window.__pkTestOverlaySize,
+   prompt:svg.getElementById('encounter_x5F_announcement')?.querySelector('text')?.textContent,
+   original:!!svg.querySelector('#wShoCz11 image#image1'),
+   coast:!!svg.querySelector('#pk-overlay-landscape-coast'),
+   mountain:!!svg.querySelector('#pk-overlay-landscape-mountain'),
+   desert:!!svg.querySelector('#pk-overlay-landscape-desert'),
+  };
+ });
+ expect(result.size).toEqual({width:1600,height:170});
+ expect(result.prompt).toBe('Ride at');
+ expect(result).toMatchObject({original:true,coast:true,mountain:true,desert:true});
+});
