@@ -1,5 +1,6 @@
 /** Small standalone route engine. No Breakaway, Cycle Quest or Coach dependencies. */
-export type Profile={totalMeters:number;samples:number[];terrain:string;seed:number;gainMeters:number;steepestPercent:number};
+import type {BiomeTimeline} from './spindlkin-biome-journey';
+export type Profile={totalMeters:number;samples:number[];terrain:string;seed:number;gainMeters:number;steepestPercent:number;biomeTimeline?:BiomeTimeline};
 export const metersForMiles=(miles:number)=>miles*1609.344;
 const terrainStrength:Record<string,number>={flat:.35,rolling:1.1,mountain:3.0,punchy:2.2};
 function rng(seed:number){
