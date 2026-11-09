@@ -315,6 +315,11 @@ export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):P
   const preview=new URLSearchParams(source.location.search).get('biomePreview')==='1';
   const forced=source.document.body.dataset.spindlkinPreviewBiome;
   if(preview&&isBiomeId(forced))return forced;
+  // The main rendered scene is the source of truth. Ride frames can already
+  // point into the next biome while an encounter is still being completed,
+  // and the last encounter snapshot may remain cached after Explore resumes.
+  const visible=source.document.querySelector<HTMLElement>('[data-pk-last-shown-biome]')?.dataset.pkLastShownBiome;
+  if(isBiomeId(visible))return visible;
   if(state?.scene==='encounter'&&isBiomeId(state.biomeId))return state.biomeId;
   if(isBiomeId(ride.biomeId))return ride.biomeId;
   const active=source.document.body.dataset.spindlkinActiveBiome;
