@@ -13,6 +13,7 @@ import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {coastStep} from './pedalkin-coasting';
 import {hasPedalingEvidence,advanceAutoStart} from './pedalkin-auto-start';
 import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
+import {generateBiomeTimeline,biomeAtDistance,normalizedBiome,normalizedMode} from './spindlkin-biome-journey';
 import {validSeed,readSeededRoute,rememberSeededRoute} from './pedalkin-seed-library';
 import {terrainViewport} from './pedalkin-terrain-viewport';
 import {gradeColoredElevationSvg} from './pedalkin-grade-preview';
@@ -76,6 +77,8 @@ const banner=get('standalone-banner');
 const historyButton=get<HTMLButtonElement>('pedalkin-history');
 historyButton.onclick=()=>{void openHistoricalRideList();};
 let profile:Profile=generateProfile(15,'rolling',117349);
+profile.biomeTimeline=generateBiomeTimeline(profile.samples,profile.totalMeters,profile.seed,'single','forest');
+let previousBiome='forest';
 let isEndless=false;
 let lastViewportTenth=-1;
 let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
@@ -247,10 +250,14 @@ function renderProfile(){
  const view=terrainViewport(profile.samples,profile.totalMeters,inRide?distance:0,isEndless,inRide?5:20);
  get('studioLiveChart').setAttribute('aria-label',isEndless?(inRide?'Rolling five-mile elevation during ride':'First twenty miles of endless route'):'Full route elevation');
  get('studioLiveChart').innerHTML=gradeColoredElevationSvg(view.samples,view.totalMeters);
+ window.dispatchEvent(new CustomEvent('spindlkin:biome-plan',{detail:{
+  timeline:profile.biomeTimeline,routeMeters:profile.totalMeters,terrain:profile.terrain
+ }}));
 }
 function setRoute(next:Profile,endless=false){
  if(riding||finishing){status('Finish the current recorded ride before replacing its route.');return;}
  profile=next;isEndless=endless;lastViewportTenth=-1;distance=0;elapsed=0;caloriesKcal=0;recorder=[];estimatedRideSpeedMps=0;
+ previousBiome=biomeAtDistance(profile.biomeTimeline,0);
  renderProfile();
  status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
 }
@@ -269,6 +276,10 @@ function generated(endless=false){
  const requestedGain=gainText.trim()?Math.max(0,Number(gainText))/3.28084:undefined;
  const seed=selectedSeed();
  const next=generateProfile(endless?100:miles,terrain,seed,requestedGain);
+ // Generated routes alone use the new biome modes; GPX stays unchanged.
+ const mode=normalizedMode(document.body.dataset.spindlkinBiomeMode);
+ const starting=normalizedBiome(document.body.dataset.spindlkinStartingBiome);
+ next.biomeTimeline=generateBiomeTimeline(next.samples,next.totalMeters,seed,mode,starting);
  if(riding||finishing){status('Finish your current ride before loading another route.');return;}
  setRoute(next,endless);
  rememberSeededRoute({
@@ -317,7 +328,12 @@ document.querySelectorAll<HTMLButtonElement>('[data-presets]').forEach(b=>b.oncl
 });
 get<HTMLInputElement>('gpx').onchange=async event=>{
  const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;
- try{setRoute(parseGpxRoute(await file.text()));status('GPX route loaded.');}
+ try{
+  const imported=parseGpxRoute(await file.text());
+  // No real-world biome inference until GPX geography classification ships.
+  imported.biomeTimeline=generateBiomeTimeline(imported.samples,imported.totalMeters,0,'single','forest');
+  setRoute(imported);status('GPX route loaded; biome mapping will come later.');
+ }
  catch(e){status('Could not read GPX: '+String(e));}
 };
 function liveCadence(now:number){return now-lastCadenceAt<4500?cadence:0;}
@@ -551,7 +567,7 @@ async function finishRide():Promise<boolean>{
   const samples=recorder.map(point=>({...point}));
   const snapshot:LiveRideCheckpoint={
    version:1,savedAt:Date.now(),elapsed,distance,
-   route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice()},
+   route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice(),biomeTimeline:profile.biomeTimeline},
    endless:isEndless,points:samples
   };
   await checkpointQueue; // Flush any preceding periodic checkpoint first.
@@ -778,7 +794,7 @@ function publishFrame(now:number){
   if(recorder.length>0&&wall-lastCheckpointAt>=12000){
    lastCheckpointAt=wall;
    const snapshot:LiveRideCheckpoint={version:1,savedAt:wall,elapsed,distance,
-    route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice()},
+    route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice(),biomeTimeline:profile.biomeTimeline},
     endless:isEndless,points:recorder.map(p=>({...p}))};
    checkpointQueue=checkpointQueue.then(()=>saveLiveCheckpoint(snapshot)).catch(err=>{
     console.warn('Pedalkin autosave failed',err);
@@ -790,7 +806,10 @@ function publishFrame(now:number){
  if(isEndless&&distance>profile.totalMeters-16000){
   const extra=generateProfile(100,profile.terrain,profile.seed+Math.floor(profile.totalMeters/1000));
   const offset=profile.samples[profile.samples.length-1]-extra.samples[0];
-  profile={...profile,samples:profile.samples.concat(extra.samples.slice(1).map(x=>x+offset)),totalMeters:profile.totalMeters+extra.totalMeters};
+  const oldEnd=profile.totalMeters,prior=profile.biomeTimeline;
+  const nextPart=generateBiomeTimeline(extra.samples,extra.totalMeters,extra.seed,prior?.mode||'single',biomeAtDistance(prior,oldEnd));
+  const biomeTimeline=prior?{...prior,stops:[...prior.stops,...nextPart.stops.slice(1).map(stop=>({startMeters:oldEnd+stop.startMeters,biome:stop.biome}))]}:undefined;
+  profile={...profile,samples:profile.samples.concat(extra.samples.slice(1).map(x=>x+offset)),totalMeters:oldEnd+extra.totalMeters,biomeTimeline};
   renderProfile();
  }
  const idx=Math.min(profile.samples.length-2,Math.max(0,Math.floor(distance/profile.totalMeters*(profile.samples.length-1))));
@@ -801,7 +820,13 @@ function publishFrame(now:number){
  }
  get('distance').textContent=(distance/METERS_PER_MILE).toFixed(2);
  get('power').textContent=livePower?String(Math.round(power||0)):'—';
- const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,endless:isEndless,
+ const biomeId=biomeAtDistance(profile.biomeTimeline,distance);
+ if(riding&&sessionLive&&biomeId!==previousBiome){
+  previousBiome=biomeId;
+  window.dispatchEvent(new CustomEvent('spindlkin:biome-entered',{detail:{biomeId,distanceMeters:distance}}));
+ }
+ document.body.dataset.spindlkinActiveBiome=biomeId;
+ const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,endless:isEndless,biomeId,
   elapsedSeconds:elapsed,gradePercent:grade,caloriesKcal,
   powerWatts:livePower?power:undefined,powerAvailable:livePower,
   cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,
@@ -847,6 +872,7 @@ void readLiveCheckpoint().then(snapshot=>{
   let gain=0,steepest=0;
   for(let i=1;i<samples.length;i++){const rise=samples[i]-samples[i-1];gain+=Math.max(0,rise);steepest=Math.max(steepest,rise/Math.max(1,segment)*100);}
   profile={...savedProfile,gainMeters:gain,steepestPercent:steepest};
+   previousBiome=biomeAtDistance(profile.biomeTimeline,distance);
   lastRecordAt=recorder[recorder.length-1]?.t||0;
   get('rideFinishNow').hidden=false;
   get('start').textContent='RESUME REAL RIDE';
