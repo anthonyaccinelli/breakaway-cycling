@@ -33,9 +33,10 @@ import {purificationTargetWatts,requiredPurificationSeconds} from './pedalkin-po
 import {paintCorruptionTint,paintCorruptedCreature,purifiedVisual} from './spindlkin-corruption-art';
 import './spokemon-playable.css';
 
+import type {BiomeId} from './spindlkin-biome-journey';
 export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;endless?:boolean;
- gradePercent:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
+ gradePercent:number;biomeId?:BiomeId;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
  speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;heartRateAvailable?:boolean;
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
