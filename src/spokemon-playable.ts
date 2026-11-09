@@ -6,6 +6,7 @@ import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {paintSubmittedSvg} from './spindlkin-submitted-artboards';
 import {paintSubmittedEncounterProfile} from './spindlkin-submitted-encounter-elevation';
+import {applyBiomeVisuals,activeBiomeForPreview,transitioningGradePalette,isBiomeTransitioning} from './spindlkin-biome-visuals';
 import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
 import type {AdaptivePowerTarget} from './pedalkin-adaptive-power';
 import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt} from './spokemon-temperament';
@@ -48,7 +49,7 @@ const NS='http://www.w3.org/2000/svg';
 const STORAGE='spokemon-caught-v1';
 const BUDDY_STORAGE='spokemon-buddy-v1';
 const METERS_PER_MILE=1609.344;
-const COLORS=['#f6d58c','#9eca96','#6aad38','#989141','#c6744a','#f45853'];
+
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 const bucket=(p:number)=>p<0?0:p<1?1:p<4?2:p<8?3:p<12?4:5;
 function loadCollection():SavedCreature[]{
@@ -313,7 +314,7 @@ export function mountSpokemonPlayable(options:{
     el.setAttribute('visibility','hidden');
   });
  }
- function drawProfile(root:SVGElement,frame:SpokemonRideTelemetry){
+ function drawProfile(root:SVGElement,frame:SpokemonRideTelemetry,palette:readonly string[]){
   const viewport=terrainViewport(frame.samples,frame.totalMeters,frame.distanceMeters,!!frame.endless);
   const f={...frame,...viewport};
   // Exact measured chart inset in the user's 1920x1080 Illustrator SVG.
@@ -361,7 +362,7 @@ export function mountSpokemonPlayable(options:{
    const x1=minX+width*i/(heights.length-1);
    const x2=minX+width*(i+1)/(heights.length-1);
    const slope=(heights[i+1]-heights[i])/step*100;
-   rect(clipped,x1,top,x2-x1+0.5,bottom-top,COLORS[bucket(slope)]);
+   rect(clipped,x1,top,x2-x1+0.5,bottom-top,palette[bucket(slope)]);
   }
   // One clipped scanline layer, not thousands of separate profile fragments.
   for(let y=Math.ceil(top/7)*7;y<bottom;y+=7){
@@ -417,6 +418,7 @@ export function mountSpokemonPlayable(options:{
  }
  const onOverlayStateRequest=()=>publishCurrentEncounter();
  window.addEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);
+ window.addEventListener('spindlkin:biome-preview-change',()=>paint());
  function paint(){
   // Draw only after the new SVG has been covered and swapped, preventing
   // preauthored sample readouts from flashing on screen during reveal.
@@ -427,6 +429,12 @@ export function mountSpokemonPlayable(options:{
   // Keep the original SVG isolated; it is not rebuilt on every telemetry tick.
   if(!svg||svg.localName!=='svg')return;
   const f=frame();
+  // Use the route's real active biome, except in the explicit visual preview.
+  // No power/cadence/ride data is modified by the preview override.
+  const biome=activeBiomeForPreview(f.biomeId);
+  applyBiomeVisuals(svg,biome);
+  const gradePalette=transitioningGradePalette(svg);
+  const themedFrame={...f,biomeId:biome};
   const egg=activeEgg();
   const currentBuddy=buddy();
    const ftp=Math.max(50,Math.min(1000,f.ftpWatts||250));
@@ -466,7 +474,7 @@ export function mountSpokemonPlayable(options:{
     :outcome==='captured'?'Your new friend is ready to ride!':
     outcome==='escaped'?'Keep riding to discover another.':
     'Stay steady '+challenge.targetMin+' - '+challenge.targetMax+' '+units+" to earn it's trust!";
-   paintSubmittedSvg(svg,scene,f,{
+   paintSubmittedSvg(svg,scene,themedFrame,{
     trust:corruptionActive?100*Math.min(1,(battle?.qualifyingSeconds||0)/requiredPurificationSeconds()):trust,
     patience:corruptionActive?(battle?.remainingSeconds||180):patience,
     announcement,instruction,
@@ -485,7 +493,7 @@ export function mountSpokemonPlayable(options:{
     svg.querySelector<SVGPathElement>('path.st26[d^="M378.5"]')?.setAttribute('visibility','hidden');
     if(view.parentNode!==slot)slot.append(view);
     view.replaceChildren();
-    drawProfile(view,f); // Exact existing six-color in-ride gradient and rider dot.
+    drawProfile(view,themedFrame,gradePalette); // Unchanged terrain geometry, six biome-derived grade colors.
     // Restore the two prompt lines in the exact original left-bottom
     // dialogue frame, using the gameplay message and sensor instructions.
     let dialogue=svg.querySelector<SVGGElement>('#pk-submitted-explore-dialogue');
@@ -544,8 +552,14 @@ export function mountSpokemonPlayable(options:{
     }
     // The corrected placement is the BOTTOM-RIGHT menu rectangle.
     // Bottom-left Encounter dialogue and prompts are not moved.
-    paintSubmittedEncounterProfile(svg,f);
+    paintSubmittedEncounterProfile(svg,themedFrame,gradePalette);
     if(CORRUPTION_EXPANSION_ENABLED)paintCorruptedCreature(svg,corruptionActive);
+   }
+   // Follow the crossfade on the exact original profile without touching
+   // trainer cadence/telemetry or re-generating the elevation data.
+   if(isBiomeTransitioning(svg)&&!host.dataset.pkBiomePainting){
+    host.dataset.pkBiomePainting='true';
+    window.setTimeout(()=>{delete host.dataset.pkBiomePainting;paint();},240);
    }
    refreshCorruptionActions();
    status.textContent=labelSource();
