@@ -111,3 +111,27 @@ body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{displ
 .pk-combined--exact:not(.pk-artwork-ready) .pk-combined-stage{
  visibility:hidden;
 }
+
+/* Native Illustrator biome mode tiles keep the original geometry. */
+.pk-combined--exact .pk-combined-biome-summary {
+ position:absolute;
+ left:calc(40 * 100% / 1920);
+ top:calc(373 * 100% / 1080);
+ width:calc(880 * 100% / 1920);
+ height:calc(25 * 100% / 1080);
+ padding:0 10px;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ overflow:hidden;
+ white-space:nowrap;
+ font:700 clamp(9px,.91vw,16px) "Pedalkin Minecraft",monospace;
+ background:rgba(252,240,214,.93);
+ color:#102f36;
+ border-radius:7px;
+ pointer-events:none;
+}
+.pk-combined--exact [data-combined-mode]:focus-visible {
+ outline:none!important;
+ box-shadow:none!important;
+}
