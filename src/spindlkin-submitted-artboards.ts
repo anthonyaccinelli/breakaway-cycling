@@ -1,3 +1,5 @@
+import {BIOME_LABEL} from './spindlkin-biome-journey';
+import type {BiomeId} from './spindlkin-biome-journey';
 /** Live bindings for the user-authored 1920x1080 Illustrator artboards.
  * The source SVGs remain untouched; only native text/tspan nodes are changed.
  */
@@ -8,6 +10,7 @@ export const submittedArtworkPaths={
 } as const;
 export type SubmittedFrame={
  distanceMeters?:number;totalMeters?:number;samples?:readonly number[];
+ biomeId?:BiomeId;
  elapsedSeconds?:number;gradePercent?:number;caloriesKcal?:number;
  powerWatts?:number;powerAvailable?:boolean;
  cadenceRpm?:number;cadenceAvailable?:boolean;
@@ -128,6 +131,12 @@ export function paintSubmittedSvg(svg:SVGSVGElement,scene:Scene,frame:SubmittedF
   // Otherwise a stale "VIRTUAL GEAR" header remains above calorie data.
   changeNativeText(svg,'translate(52 739.9)','CALORIES (EST.)');
   if(valid(frame.caloriesKcal))changeNativeText(svg,left.calories,Math.round(frame.caloriesKcal)+' KCAL');
+ }
+ if(frame.biomeId){
+  // Both user-authored screens share this exact BIOME value coordinate.
+  // The scenery and encounter pool remain Pine Forest until other biome
+  // artwork/species have been approved; show the planned geography only.
+  changeNativeText(svg,'translate(1590.6 500) scale(1 1)',BIOME_LABEL[frame.biomeId]);
  }
  if(hud.friendship!==undefined)changeNativeText(svg,'translate(1590.6 748.2) scale(1 1)',hud.friendship);
  if(scene==='explore'){
