@@ -4,6 +4,7 @@ import {mountSpindlkinWelcomePreview} from './spindlkin-welcome-preview';
 import {createBrowserPlatformPorts} from './platform-ports';
 import './pedalkin-universal-font.css';
 import {mountPedalkinRide} from './pedalkin-ride';
+import {mountBiomeVisualPreview} from './spindlkin-biome-preview';
 import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {mountCombinedRideDevices} from './pedalkin-combined';
@@ -658,6 +659,7 @@ mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
 mountCombinedRideDevices();
 mountPedalkinRide();
+mountBiomeVisualPreview();
 // Save portability controls live inside the existing Game Controls menu;
 // nothing is painted on top of the user's Illustrator artboard.
 const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');
