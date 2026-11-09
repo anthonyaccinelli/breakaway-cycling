@@ -31,4 +31,6 @@ jobs:
         run: npx playwright test tests/spindlkin-biome-visuals.browser.spec.mjs
       - name: Ensure Tame Gauge 2.0 remains above all four Encounter backgrounds
         run: npx playwright test tests/biome-encounter-tame-gauge.browser.spec.mjs
+      - name: Verify always-on-top biome skin without altering 170px HUD layout
+        run: npx playwright test tests/biome-journey-aot-overlay.browser.spec.mjs
       - run: npm run test:browser
