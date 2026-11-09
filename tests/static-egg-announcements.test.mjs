@@ -15,7 +15,7 @@ test('static announcement module builds and ride renders popup after elevation',
  const out=await build({entryPoints:[new URL('../src/pedalkin-egg-announcement.ts',import.meta.url).pathname],bundle:true,platform:'browser',format:'esm',write:false});
  assert.ok(out.outputFiles[0].contents.length>0);
  const src=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- const profile=src.indexOf('drawProfile(view,f);');
+ const profile=src.indexOf('drawProfile(view,f,transitioningGradePalette(svg));');
  const overlay=src.lastIndexOf('renderEggAnnouncement(eggOverlayView,eggAnnouncement);');
  // The earlier matching call belongs to the separate exact-artboard preview;
  // the legacy elevation renderer still paints eggs above its profile.
