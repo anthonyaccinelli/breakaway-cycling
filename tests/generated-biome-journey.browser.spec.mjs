@@ -42,3 +42,19 @@ test('uploaded GPX stays Forest without artificial biome-journey assignment',asy
  await page.locator('#gpx').setInputFiles({name:'bike.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(xml)});
  await expect(page.locator('[data-combined-biome-summary]')).toContainText('GPX · FOREST');
 });
+
+test('a copied numeric seed restores the same journey and mode after refresh',async({page})=>{
+ await page.goto('/');
+ await page.locator('[data-combined-mode="journey"]').click();
+ await page.locator('[data-combined-miles]').fill('42');
+ await page.locator('[data-combined-seed]').fill('551234');
+ await page.locator('[data-combined-action="generate"]').click();
+ const itinerary=await page.locator('[data-combined-biome-summary]').textContent();
+ expect(itinerary).toContain('→');
+ await page.reload();
+ await expect(page.locator('[data-combined-mode="journey"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-combined-seed]').fill('551234');
+ await page.locator('[data-combined-seed]').press('Enter');
+ await expect(page.locator('[data-combined-biome-summary]')).toHaveText(itinerary.trim());
+ await expect(page.locator('[data-combined-mode="journey"]')).toHaveAttribute('aria-pressed','true');
+});
