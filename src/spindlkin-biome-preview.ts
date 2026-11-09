@@ -1,0 +1,70 @@
+/** Browser-only QA toolbar for original four-biome scene transitions.
+ * Never starts a real ride, writes saves, or connects to a trainer.
+ */
+import type {BiomeId} from './spindlkin-biome-journey';
+import {BIOME_LABEL} from './spindlkin-biome-journey';
+const order:BiomeId[]=['forest','coast','mountain','desert'];
+const journey:BiomeId[]=['forest','mountain','desert','forest','coast','forest'];
+export function mountBiomeVisualPreview():void{
+ if(new URLSearchParams(location.search).get('biomePreview')!=='1')return;
+ if(document.getElementById('spindlkin-biome-preview-controls'))return;
+ const box=document.createElement('aside');
+ box.id='spindlkin-biome-preview-controls';
+ box.setAttribute('role','region');
+ box.setAttribute('aria-label','Biome visual transition preview controls');
+ box.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483600;max-width:min(680px,calc(100vw - 24px));padding:12px 15px;background:#102f36f0;color:#fcf0d6;border:3px solid #fcf0d6;border-radius:10px;box-shadow:0 4px 15px #05171dcc;font:700 14px monospace';
+ const heading=document.createElement('div');
+ heading.textContent='BIOME VISUAL QA · 6-SECOND CROSSFADE · NO TRAINER REQUIRED';
+ heading.style.cssText='font-size:12px;margin-bottom:8px';
+ const buttons=document.createElement('div');
+ buttons.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
+ let current:BiomeId='forest',timer:number|null=null,step=0;
+ const select=(biome:BiomeId)=>{
+  current=biome;
+  document.body.dataset.spindlkinPreviewBiome=biome;
+  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change',{detail:{biome}}));
+  for(const button of Array.from(buttons.querySelectorAll('button[data-biome]'))){
+   button.setAttribute('aria-pressed',String(button.dataset.biome===biome));
+   button.style.background=button.dataset.biome===biome?'#9eca96':'#fcf0d6';
+  }
+ };
+ const makeButton=(label:string,action:()=>void)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.style.cssText='border:0;border-radius:5px;padding:7px 9px;background:#fcf0d6;color:#102f36;font:700 13px monospace;cursor:pointer';
+  b.onclick=action;buttons.append(b);return b;
+ };
+ const stop=()=>{if(timer!==null)window.clearInterval(timer);timer=null;};
+ for(const biome of order){
+  const button=makeButton(BIOME_LABEL[biome],()=>{stop();select(biome);});
+  button.dataset.biome=biome;
+ }
+ const cycle=makeButton('AUTO JOURNEY',()=>{
+  if(timer!==null){stop();cycle.textContent='AUTO JOURNEY';return;}
+  step=0;select(journey[step]);cycle.textContent='PAUSE JOURNEY';
+  timer=window.setInterval(()=>{step=(step+1)%journey.length;select(journey[step]);},7500);
+ });
+ const scene=(label:string,target:string)=>{
+  const b=makeButton(label,()=>{
+   const uri=new URL(location.href);
+   uri.searchParams.set('biomePreview','1');
+   uri.searchParams.set('pedalkinPreview',target);
+   location.href=uri.toString();
+  });
+  b.title='Open '+target+' artwork; preserve the original screen layout';
+ };
+ scene('EXPLORE','explore');scene('ENCOUNTER','encounter');
+ const collapse=makeButton('HIDE',()=>{box.style.opacity='.18';box.style.pointerEvents='none';restore.hidden=false;});
+ const restore=document.createElement('button');
+ restore.type='button';restore.hidden=true;restore.textContent='SHOW BIOME CONTROLS';
+ restore.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483601;padding:10px;border:2px solid #fcf0d6;border-radius:6px;background:#102f36;color:#fcf0d6;font:700 13px monospace;cursor:pointer';
+ restore.addEventListener('click',()=>{restore.hidden=true;box.style.opacity='1';box.style.pointerEvents='auto';});
+ box.append(heading,buttons);
+ const note=document.createElement('div');
+ note.textContent='Only background, original landscape and grade colors change. All creatures remain Pine Forest until biome catalogues are supplied.';
+ note.style.cssText='font-size:10px;opacity:.85;margin-top:7px';
+ box.append(note);
+ document.body.append(box,restore);
+ // The rest of the game is mounted synchronously from standalone.ts.
+ window.setTimeout(()=>select(current),200);
+ window.addEventListener('pagehide',stop,{once:true});
+}
