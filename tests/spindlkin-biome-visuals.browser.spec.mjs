@@ -72,3 +72,18 @@ test('all four backgrounds and images work in Explore with no modified original 
  expect(current.images.every(x=>x.opacity==='0')).toBe(true);
  await page.screenshot({path:'test-results/biome-forest-explore.png',fullPage:true});
 });
+
+test('six grade colors fade from Pine Forest into the mountain palette during an Encounter',async({page})=>{
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter');
+ await expect.poll(async()=> (await art(page)).ready,{timeout:15000}).toBe(true);
+ await page.getByRole('button',{name:'MOUNTAINS',exact:true}).click();
+ await expect.poll(async()=> (await art(page)).gradePalette.includes('#293f73'),
+  {timeout:12000,intervals:[300,500,700]}).toBe(true);
+ const palette=(await art(page)).gradePalette.split(',');
+ expect(palette).toEqual(['#f0f2f7','#d6e6f2','#a5c9e9','#6e9fd0','#4064a2','#293f73']);
+ await page.getByRole('button',{name:'PINE FOREST',exact:true}).click();
+ await expect.poll(async()=> (await art(page)).gradePalette.includes('#f45853'),
+  {timeout:12000,intervals:[300,500,700]}).toBe(true);
+ const restored=(await art(page)).gradePalette.split(',');
+ expect(restored).toEqual(['#f6d58c','#9eca96','#6aad38','#989141','#c6744a','#f45853']);
+});
