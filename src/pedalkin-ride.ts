@@ -18,6 +18,7 @@ import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin
 import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts,sizeEncounterLeftReadouts,placeSubmittedLandscape} from './spindlkin-submitted-artboards';
 import {mountLeftMetricReorder} from './spindlkin-left-metric-reorder';
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
+import {installBiomeLayers,applyBiomeVisuals,activeBiomeForPreview} from './spindlkin-biome-visuals';
 
 import type {BiomeId} from './spindlkin-biome-journey';
 type PedalkinRideFrame={
@@ -559,6 +560,9 @@ export function mountPedalkinRide():void {
      // Both scenes use the exact 1160x700 forest box from the user's
      // Illustrator reference, clipped inside the authored scene area.
      placeSubmittedLandscape(artboard);
+     installBiomeLayers(artboard);
+     // Initialize the active skin before exposing the fresh SVG artboard.
+     applyBiomeVisuals(artboard,activeBiomeForPreview(liveFrame?.biomeId),true);
      // Only the six LEFT-side numerical readouts are reduced by 10%.
      // All right-side statistics retain their original font sizes.
      if(stageName==='explore')sizeExploreLeftReadouts(artboard);
