@@ -14,7 +14,7 @@ async function tameGauge(page){
    hasGauge:!!root,hasFrame:!!frame,hasZone:!!zone,hasFill:!!fill,
    rootRect:bounds?{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height}:null,
    scenery:!!background,landscape:!!landscape,
-   isLastUi:root?.parentElement===svg,
+   aboveLandscape:!!root&&!!background&&!!(background.compareDocumentPosition(root)&Node.DOCUMENT_POSITION_FOLLOWING),
    fillColor:fill?.getAttribute('fill'),
    targetWidth:Number(zone?.getAttribute('width')||0)
   };
@@ -36,7 +36,7 @@ for(const biome of ['forest','coast','mountain','desert']){
   expect(gauge.hasFill).toBe(true);
   expect(gauge.scenery).toBe(true);
   expect(gauge.landscape).toBe(true);
-  expect(gauge.isLastUi).toBe(true);
+  expect(gauge.aboveLandscape).toBe(true);
   expect(gauge.targetWidth).toBeGreaterThan(0);
   // Gauge is contained within x380.6..1540.6, y111.3..811.3 landscape.
   expect(gauge.rootRect.x).toBeGreaterThanOrEqual(380);
