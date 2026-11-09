@@ -41,6 +41,19 @@ test('Encounter keeps the original user layout and swaps only biome background, 
   expect(result.status()).toBe(200);
   const svg=await result.text();
   expect(svg).toContain('data:image/png;base64,');
+  // A nested image can have valid SVG markup but still be blocked by the
+  // browser's SVG-as-image security model. Decode and sample actual pixels.
+  const painted=await page.evaluate(async name=>{
+   const img=new Image();
+   img.src='/pedalkin/biomes/'+name+'-landscape.svg';
+   await img.decode();
+   const canvas=document.createElement('canvas');
+   canvas.width=10;canvas.height=10;
+   const ctx=canvas.getContext('2d');
+   ctx.drawImage(img,0,0,10,10);
+   return ctx.getImageData(5,5,1,1).data[3];
+  },name);
+  expect(painted).toBe(255);
  }
  await page.screenshot({path:'test-results/biome-desert-encounter.png',fullPage:true});
  expect(errors).toEqual([]);
