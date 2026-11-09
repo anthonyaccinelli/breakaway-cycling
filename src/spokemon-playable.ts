@@ -263,7 +263,7 @@ export function mountSpokemonPlayable(options:{
   // Never use stale real power, calories, speed or distance in offline mode.
   const i=clamp(Math.floor(simDistance/totalMeters*(samples.length-1)),0,samples.length-2);
   const slope=(samples[i+1]-samples[i])/Math.max(1,totalMeters/(samples.length-1))*100;
-  return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,
+  return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,biomeId:route?.biomeId,
    gradePercent:simulator?slope:0,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?130:null,heartRateAvailable:simulator,
