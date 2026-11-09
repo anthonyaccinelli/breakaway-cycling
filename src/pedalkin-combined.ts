@@ -112,6 +112,16 @@ export function mountCombinedRideDevices():void {
   syncMode();
   q<HTMLElement>('[data-combined-biome-summary]').textContent=(selectedMode==='single'?'SINGLE BIOME':'BIOME JOURNEY')+' · GENERATE ROUTE TO APPLY';
  }));
+ window.addEventListener('spindlkin:biome-mode-restored',(event:Event)=>{
+  const detail=(event as CustomEvent<{mode:BiomeMode;startBiome:string}>).detail;
+  selectedMode=normalizedMode(detail?.mode);
+  document.body.dataset.spindlkinBiomeMode=selectedMode;
+  const biome=normalizedBiome(detail?.startBiome);
+  document.body.dataset.spindlkinStartingBiome=biome;
+  biomeSelect.value=biome==='forest'?'pine':biome;
+  try{localStorage.setItem(modeKey,selectedMode);}catch{}
+  syncMode();
+ });
  window.addEventListener('spindlkin:biome-plan',(event:Event)=>{
   const detail=(event as CustomEvent<{timeline?:BiomeTimeline;terrain:string}>).detail;
   const timeline=detail?.timeline;
