@@ -1,9 +1,13 @@
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
+import {isBiomeId} from './spindlkin-biome-journey';
+import type {BiomeId} from './spindlkin-biome-journey';
+import {BIOME_BACKGROUNDS} from './spindlkin-biome-visuals';
 
 export type OverlayEncounterState={
  scene:'encounter'|'explore';
+ biomeId?:BiomeId;
  name?:string;speciesId?:string;temperament?:string;announcement?:string;
  targetMin?:number;targetMax?:number;unit?:string;
  effort?:number;axisMin?:number;axisMax?:number;
@@ -12,6 +16,7 @@ export type OverlayEncounterState={
 };
 export type OverlayRideFrame={
  powerWatts?:number;powerAvailable?:boolean;
+ biomeId?:BiomeId;
  distanceMeters?:number;elapsedSeconds?:number;
  cadenceRpm?:number;heartRateBpm?:number|null;
 };
@@ -28,6 +33,23 @@ export function getCurrentEncounterOverlayState():OverlayEncounterState|null{
 const ID=(name:string)=>name.replace(/_/g,'_x5F_');
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const finite=(value:unknown,fallback=0)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
+/** Recolor only the author's existing 1600x170 backdrop, no new SVG
+ * elements and no changes to readout/creature/tame-gauge positions.
+ * The 170px Encounter overlay has no landscape or elevation-profile panel.
+ */
+export function paintOverlayBiome(svg:SVGSVGElement,biome:BiomeId,instant=false):void{
+ const rect=svg.getElementById('overlay_x5F_background')?.querySelector('rect');
+ if(!rect||svg.dataset.pkOverlayBiome===biome)return;
+ const color=BIOME_BACKGROUNDS[biome];
+ rect.style.transition=instant?'none':'fill 6s linear';
+ rect.style.fill=color;
+ svg.dataset.pkOverlayBiome=biome;
+ const body=svg.ownerDocument.body;
+ if(body){
+  body.style.transition=instant?'none':'background-color 6s linear';
+  body.style.backgroundColor=color;
+ }
+}
 const formatTime=(seconds:number)=>{
  const n=Math.max(0,Math.floor(seconds));
  return Math.floor(n/3600)+'h '+String(Math.floor(n%3600/60)).padStart(2,'0')+'m '+String(n%60).padStart(2,'0')+'s';
@@ -160,16 +182,34 @@ export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):P
  clearSamples();
  let state:OverlayEncounterState|null=getCurrentEncounterOverlayState();
  let ride:OverlayRideFrame={};
+ const currentBiome=():BiomeId=>{
+  const preview=new URLSearchParams(source.location.search).get('biomePreview')==='1';
+  const forced=source.document.body.dataset.spindlkinPreviewBiome;
+  if(preview&&isBiomeId(forced))return forced;
+  // The main game defers a real biome boundary until the current tame ends.
+  // Its encounter snapshot is authoritative while in a taming encounter.
+  if(state?.scene==='encounter'&&isBiomeId(state.biomeId))return state.biomeId;
+  if(isBiomeId(ride.biomeId))return ride.biomeId;
+  const active=source.document.body.dataset.spindlkinActiveBiome;
+  return isBiomeId(active)?active:'forest';
+ };
+ const repaintBiome=()=>paintOverlayBiome(svg,currentBiome());
+ paintOverlayBiome(svg,currentBiome(),true);
  const onState=(event:Event)=>{
   state=(event as CustomEvent<OverlayEncounterState>).detail||null;
+  repaintBiome();
   if(state?.scene==='encounter')overlay.paint(state,ride);
  };
  const onFrame=(event:Event)=>{
   ride=(event as CustomEvent<OverlayRideFrame>).detail||ride;
+  repaintBiome();
   if(state?.scene==='encounter')overlay.paint(state,ride);
  };
  source.addEventListener('spindlkin:overlay-encounter-state',onState);
  source.addEventListener('pedalkin:ride-frame',onFrame);
+ const onBiomePreview=()=>repaintBiome();
+ source.addEventListener('spindlkin:biome-preview-change',onBiomePreview);
+ source.addEventListener('spindlkin:biome-entered',onBiomePreview);
  // Ask the running engine for the CURRENT encounter, even if an SVG swap
  // prevented a previous render event. The response is synchronous.
  source.dispatchEvent(new Event('spindlkin:overlay-state-request'));
@@ -178,5 +218,7 @@ export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):P
  return ()=>{
   source.removeEventListener('spindlkin:overlay-encounter-state',onState);
   source.removeEventListener('pedalkin:ride-frame',onFrame);
+  source.removeEventListener('spindlkin:biome-preview-change',onBiomePreview);
+  source.removeEventListener('spindlkin:biome-entered',onBiomePreview);
  };
 }
