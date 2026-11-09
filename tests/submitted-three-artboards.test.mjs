@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {transform} from 'esbuild';
+import {build} from 'esbuild';
 
 const artwork=[
  ['SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg',6],
@@ -35,8 +35,11 @@ test('approved artboards are the default with the legacy layout still available 
 });
 test('SVG input-binding renderer preserves author artboards and clips only the forest preview',async()=>{
  const source=await readFile(new URL('../src/spindlkin-submitted-artboards.ts',import.meta.url),'utf8');
- const {code}=await transform(source,{loader:'ts',format:'esm',target:'es2022'});
- const mod=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+ // The live renderer now imports the pure biome-name table. Bundle imports
+ // for the test's in-memory ESM URL rather than leaving a relative specifier.
+ const result=await build({entryPoints:[new URL('../src/spindlkin-submitted-artboards.ts',import.meta.url).pathname],
+  bundle:true,write:false,format:'esm',platform:'neutral',target:'es2022'});
+ const mod=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
  assert.equal(mod.submittedArtworkPaths.explore,'pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg');
  assert.equal(mod.submittedArtworkPaths.encounter,'pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg');
  // Dynamic text values and one landscape clip mask are intentional DOM
