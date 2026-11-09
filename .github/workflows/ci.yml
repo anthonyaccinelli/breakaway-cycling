@@ -27,4 +27,6 @@ jobs:
         run: npx playwright test tests/homepage-no-broken-svg-image-flash.browser.spec.mjs
       - name: Verify generated biome mode and GPX isolation
         run: npx playwright test tests/generated-biome-journey.browser.spec.mjs
+      - name: Verify all four biome landscapes with original Explore and Encounter artwork
+        run: npx playwright test tests/spindlkin-biome-visuals.browser.spec.mjs
       - run: npm run test:browser
