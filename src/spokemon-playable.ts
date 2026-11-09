@@ -404,6 +404,9 @@ export function mountSpokemonPlayable(options:{
   const unit=metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
   publishEncounterOverlayState({
    scene:'encounter',name:species.name,speciesId:species.id,
+   // Match the scenery the rider actually sees: boundaries are deferred
+   // until this encounter ends, even if ride distance crosses a biome edge.
+   biomeId:isBiomeId(host.dataset.pkLastShownBiome)?host.dataset.pkLastShownBiome:activeBiomeForPreview(f.biomeId),
    temperament:species.personality,
    announcement:'A '+species.personality.toUpperCase()+' '+species.name+' appeared!',
    targetMin:challenge.targetMin,targetMax:challenge.targetMax,unit,
