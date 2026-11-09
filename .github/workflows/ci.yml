@@ -29,4 +29,6 @@ jobs:
         run: npx playwright test tests/generated-biome-journey.browser.spec.mjs
       - name: Verify all four biome landscapes with original Explore and Encounter artwork
         run: npx playwright test tests/spindlkin-biome-visuals.browser.spec.mjs
+      - name: Ensure Tame Gauge 2.0 remains above all four Encounter backgrounds
+        run: npx playwright test tests/biome-encounter-tame-gauge.browser.spec.mjs
       - run: npm run test:browser
