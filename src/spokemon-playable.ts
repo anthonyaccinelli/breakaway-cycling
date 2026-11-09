@@ -431,7 +431,16 @@ export function mountSpokemonPlayable(options:{
   const f=frame();
   // Use the route's real active biome, except in the explicit visual preview.
   // No power/cadence/ride data is modified by the preview override.
-  const biome=activeBiomeForPreview(f.biomeId);
+  const desiredBiome=activeBiomeForPreview(f.biomeId);
+  // A biome boundary reached mid-tame must not change scenery or the
+  // challenge out from under the rider. Show it when Explore resumes.
+  const previousBiome=host.dataset.pkLastShownBiome;
+  const inEncounter=getScene()==='encounter';
+  const previewOnly=new URLSearchParams(location.search).get('biomePreview')==='1';
+  const biome=(!previewOnly&&inEncounter&&
+   (previousBiome==='forest'||previousBiome==='coast'||previousBiome==='mountain'||previousBiome==='desert'))
+   ?previousBiome:desiredBiome;
+  host.dataset.pkLastShownBiome=biome;
   applyBiomeVisuals(svg,biome);
   const gradePalette=transitioningGradePalette(svg);
   const themedFrame={...f,biomeId:biome};
