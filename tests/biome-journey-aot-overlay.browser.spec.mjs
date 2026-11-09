@@ -75,7 +75,14 @@ test('170px Encounter overlay follows generated-route biome while preserving Ill
  expect(info.before.approvedLayout.titleClip).toMatch(/^url\(#pk-overlay-clip-/);
  expect(Number(info.before.approvedLayout.metricWidth)).toBeGreaterThan(100);
  for(const layer of info.before.approvedLayout.newLayers){
-  expect(layer.href).toMatch(new RegExp('/pedalkin/biomes/'+layer.biome+'-landscape\\.svg
+  expect(layer.href).toContain('/pedalkin/biomes/'+layer.biome+'-landscape.svg');
+  expect(layer.width).toBe('666');
+  expect(layer.height).toBe('409');
+  expect(layer.transform).toBe('translate(496.96 -107.17) scale(.91 .96)');
+ }
+ expect(info.coastImageOpacity).toBe('1');
+ expect(info.mountainImageOpacity).toBe('1');
+ expect(info.desertImageOpacity).toBe('1');
  expect(info.before.promptLocation).toBe('10.6');
  expect(Number(info.before.tamingBarX)).toBeGreaterThan(500);
  expect(errors).toEqual([]);
