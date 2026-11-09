@@ -559,11 +559,30 @@ export function mountSpokemonPlayable(options:{
       sprite.dataset.creatureVariant=spriteVariant;
      }
     }
+    // The current Illustrator Encounter path returns before the legacy
+    // Tame Gauge 2.0 renderer below. Attach the SAME persistent gauge here,
+    // using the exact filtered effort and target as the capture rules.
+    const base=metric==='heart-rate'?(loadHeartRateZone().min+loadHeartRateZone().max)/2:
+     metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:
+     encounterPowerTarget?.center||ftp;
+    updateTameGauge(svg,{
+     effort:filteredEffort,targetMin:challenge.targetMin,targetMax:challenge.targetMax,
+     axisMin:metric==='heart-rate'?Math.max(30,loadHeartRateZone().min-25):
+      metric==='power'&&encounterPowerTarget?Math.max(0,base-75):base*.35,
+     axisMax:metric==='heart-rate'?Math.min(240,loadHeartRateZone().max+25):
+      metric==='power'&&encounterPowerTarget?base+75:base*1.30,
+     moving:Boolean(f.running&&metric!=='none'&&isQualifyingActivity({
+      mode:metric,running:!!f.running,cadenceRpm:f.cadenceRpm,
+      speedMph:f.speedMph,powerWatts:f.powerWatts
+     })),
+     outcome
+    });
     // The corrected placement is the BOTTOM-RIGHT menu rectangle.
     // Bottom-left Encounter dialogue and prompts are not moved.
     paintSubmittedEncounterProfile(svg,themedFrame,gradePalette);
     if(CORRUPTION_EXPANSION_ENABLED)paintCorruptedCreature(svg,corruptionActive);
    }
+   if(scene==='explore')removeTameGauge(svg);
    // Follow the crossfade on the exact original profile without touching
    // trainer cadence/telemetry or re-generating the elevation data.
    if(isBiomeTransitioning(svg)&&!host.dataset.pkBiomePainting){
