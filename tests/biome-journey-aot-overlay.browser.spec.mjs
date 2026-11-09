@@ -1,147 +1,128 @@
 import {test,expect} from '@playwright/test';
 
-test('170px Encounter overlay follows generated-route biome while preserving Illustrator controls',async({page})=>{
- const errors=[];page.on('pageerror',error=>errors.push(error.message));
+test('approved Nov 8 overlay text and geometry remain intact as biome landscapes switch',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?overlayPreview=1');
- const info=await page.evaluate(async()=>{
-  const overlay=await import('/src/spindlkin-encounter-overlay.ts');
-  const unmount=await overlay.openSpindlkinEncounterOverlay(window,window);
-  // Real stream shape; no GPS/sensor/TCX mutation.
-  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{
-   detail:{biomeId:'coast',distanceMeters:1600,elapsedSeconds:100,powerWatts:182}
-  }));
+ const observed=await page.evaluate(async()=>{
+  const api=await import('/src/spindlkin-encounter-overlay.ts');
+  const cleanup=await api.openSpindlkinEncounterOverlay(window,window);
   const svg=document.querySelector('svg');
-  const backdrop=svg.getElementById('overlay_x5F_background').querySelector('rect');
-  // Inspect the actual approved November 8 overlay layout. The earlier
-  // main-based branch accidentally reverted these bounded, centered labels.
-  const label=(name)=>svg.getElementById(name.replace(/_/g,'_x5F_'))?.querySelector('text');
+  const backdrop=svg.querySelector('#overlay_x5F_background rect');
+  const text=(name)=>svg.getElementById(name.replace(/_/g,'_x5F_'))?.querySelector('text');
   window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{
    detail:{scene:'encounter',name:'Pipcone',temperament:'Curious',
     targetMin:67,targetMax:77,unit:'RPM',effort:82,
     trust:48,patience:81,patienceMax:90}
   }));
-  const approvedLayout={
-   prompt:label('encounter_announcement')?.textContent,
-   target:label('target_power_range')?.textContent,
-   creature:label('creature_name')?.textContent,
-   promptAlign:label('encounter_announcement')?.getAttribute('text-anchor'),
-   metricAlign:label('power_label')?.getAttribute('text-anchor'),
-   creatureAlign:label('creature_name')?.getAttribute('text-anchor'),
-   metricWidth:label('power_value')?.getAttribute('data-fit-width'),
-   promptClip:label('encounter_announcement')?.getAttribute('clip-path'),
-   titleClip:label('creature_name')?.getAttribute('clip-path'),
-   titleRect:svg.getElementById('creature_x5F_name')?.querySelector('rect')?.getAttribute('width'),
-   forest:!!svg.querySelector('#wShoCz11 image#image1'),
-   newLayers:['coast','mountain','desert'].map(biome=>{
-    const layer=svg.querySelector('#pk-overlay-landscape-'+biome);
-    return {biome,href:layer?.getAttribute('href'),width:layer?.getAttribute('width'),
-      height:layer?.getAttribute('height'),transform:layer?.getAttribute('transform'),
-      opacity:layer?.style.opacity};
-   })
+  const approved={
+   prompt:text('encounter_announcement')?.textContent,
+   target:text('target_power_range')?.textContent,
+   creature:text('creature_name')?.textContent,
+   promptAlign:text('encounter_announcement')?.getAttribute('text-anchor'),
+   metricAlign:text('power_label')?.getAttribute('text-anchor'),
+   creatureAlign:text('creature_name')?.getAttribute('text-anchor'),
+   promptClip:text('encounter_announcement')?.getAttribute('clip-path'),
+   titleClip:text('creature_name')?.getAttribute('clip-path'),
+   metricMaxWidth:text('power_value')?.getAttribute('data-fit-width'),
+   titleWidth:svg.querySelector('#creature_x5F_name rect')?.getAttribute('width'),
+   promptX:svg.querySelector('#prompt_x5F_background rect')?.getAttribute('x'),
+   tameX:svg.querySelector('#taming_x5F_bar_x5F_track rect')?.getAttribute('x')
   };
-  const before={
-   viewBox:svg.getAttribute('viewBox'),fill:backdrop.style.fill,
-   backgroundWidth:backdrop.getAttribute('width'),
-   promptLocation:svg.getElementById('prompt_x5F_background').querySelector('rect').getAttribute('x'),
-   tamingBarX:svg.getElementById('taming_x5F_bar_x5F_track').querySelector('rect').getAttribute('x'),
-   originalStyles:!!svg.querySelector('#pk-approved-minecraft-font'),
-   approvedLayout
-  };
-  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{biomeId:'mountain',distanceMeters:2000}}));
-  const coastImageOpacity=svg.querySelector('#pk-overlay-landscape-coast')?.style.opacity;
-  const mountain=backdrop.style.fill;
-  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{biomeId:'desert',distanceMeters:2600}}));
-  const mountainImageOpacity=svg.querySelector('#pk-overlay-landscape-mountain')?.style.opacity;
-  const desert=backdrop.style.fill;
-  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{biomeId:'forest',distanceMeters:3800}}));
-  const desertImageOpacity=svg.querySelector('#pk-overlay-landscape-desert')?.style.opacity;
-  const forest=backdrop.style.fill;
-  unmount();
-  return {before,mountain,desert,forest,coastImageOpacity,mountainImageOpacity,desertImageOpacity};
+  const original=svg.querySelector('#wShoCz11 image#image1');
+  const overlays=['coast','mountain','desert'].map(biome=>{
+   const layer=svg.querySelector('#pk-overlay-landscape-'+biome);
+   return {biome,href:layer?.getAttribute('href'),
+    width:layer?.getAttribute('width'),height:layer?.getAttribute('height'),
+    transform:layer?.getAttribute('transform'),
+    clipped:layer?.closest('#wShoCz11')!==null};
+  });
+  const snapshots=[];
+  for(const biome of ['coast','mountain','desert','forest']){
+   window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{
+    detail:{biomeId:biome,distanceMeters:1609.344,elapsedSeconds:100}
+   }));
+   snapshots.push({
+    biome,
+    color:backdrop.style.fill,
+    active:svg.dataset.pkOverlayBiome,
+    opacity:svg.querySelector('#pk-overlay-landscape-'+biome)?.style.opacity,
+    visibleLayers:['coast','mountain','desert'].filter(x=>
+     svg.querySelector('#pk-overlay-landscape-'+x)?.style.opacity==='1')
+   });
+  }
+  const output={viewBox:svg.getAttribute('viewBox'),approved,
+   original:!!original,overlays,snapshots,
+   minecraft:!!svg.querySelector('#pk-approved-minecraft-font')};
+  cleanup();
+  return output;
  });
- expect(info.before.viewBox).toBe('0 0 1600 170');
- expect(info.before.backgroundWidth).toBe('1600');
- expect(info.before.fill).toMatch(/#176fa4|rgb\(23, 111, 164\)/);
- expect(info.mountain).toMatch(/#bdc2d8|rgb\(189, 194, 216\)/);
- expect(info.desert).toMatch(/#dd8f34|rgb\(221, 143, 52\)/);
- expect(info.forest).toMatch(/#102f36|rgb\(16, 47, 54\)/);
- expect(info.before.originalStyles).toBe(true);
- expect(info.before.approvedLayout).toMatchObject({
+ expect(observed.viewBox).toBe('0 0 1600 170');
+ expect(observed.minecraft).toBe(true);
+ expect(observed.original).toBe(true);
+ expect(observed.approved).toMatchObject({
   prompt:'Ride at',target:'67-77',creature:'CURIOUS PIPCONE',
   promptAlign:'middle',metricAlign:'start',creatureAlign:'middle',
-  titleRect:'490',forest:true
+  titleWidth:'490',promptX:'10.6',tameX:'555'
  });
- expect(info.before.approvedLayout.promptClip).toMatch(/^url\(#pk-overlay-clip-/);
- expect(info.before.approvedLayout.titleClip).toMatch(/^url\(#pk-overlay-clip-/);
- expect(Number(info.before.approvedLayout.metricWidth)).toBeGreaterThan(100);
- for(const layer of info.before.approvedLayout.newLayers){
+ expect(observed.approved.promptClip).toContain('pk-overlay-clip-encounter_announcement');
+ expect(observed.approved.titleClip).toContain('pk-overlay-clip-creature_name');
+ expect(Number(observed.approved.metricMaxWidth)).toBeGreaterThan(100);
+ for(const layer of observed.overlays){
   expect(layer.href).toContain('/pedalkin/biomes/'+layer.biome+'-landscape.svg');
   expect(layer.width).toBe('666');
   expect(layer.height).toBe('409');
   expect(layer.transform).toBe('translate(496.96 -107.17) scale(.91 .96)');
+  expect(layer.clipped).toBe(true);
  }
- expect(info.coastImageOpacity).toBe('1');
- expect(info.mountainImageOpacity).toBe('1');
- expect(info.desertImageOpacity).toBe('1');
- expect(info.before.promptLocation).toBe('10.6');
- expect(Number(info.before.tamingBarX)).toBeGreaterThan(500);
+ expect(observed.snapshots.map(x=>x.biome)).toEqual(['coast','mountain','desert','forest']);
+ expect(observed.snapshots.map(x=>x.active)).toEqual(['coast','mountain','desert','forest']);
+ expect(observed.snapshots.map(x=>x.visibleLayers)).toEqual([
+  ['coast'],['mountain'],['desert'],[]
+ ]);
+ expect(observed.snapshots.map(x=>x.color)).toEqual([
+  '#176fa4','#bdc2d8','#dd8f34','#102f36'
+ ]);
  expect(errors).toEqual([]);
 });
 
-test('overlay manual visual preview follows same biome selector without moving any SVG layers',async({page})=>{
+test('manual biome selector also changes cropped scenery while keeping text panel unchanged',async({page})=>{
  await page.goto('/?overlayPreview=1&biomePreview=1');
- const data=await page.evaluate(async()=>{
-  const overlay=await import('/src/spindlkin-encounter-overlay.ts');
-  const cleanup=await overlay.openSpindlkinEncounterOverlay(window,window);
+ const observed=await page.evaluate(async()=>{
+  const api=await import('/src/spindlkin-encounter-overlay.ts');
+  const cleanup=await api.openSpindlkinEncounterOverlay(window,window);
   const svg=document.querySelector('svg');
+  const read=()=>({
+   active:svg.dataset.pkOverlayBiome,
+   color:svg.querySelector('#overlay_x5F_background rect')?.style.fill,
+   titleWidth:svg.querySelector('#creature_x5F_name rect')?.getAttribute('width')
+  });
   document.body.dataset.spindlkinPreviewBiome='desert';
-  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change',{detail:{biome:'desert'}}));
-  const desert=svg.querySelector('#overlay_x5F_background rect').style.fill;
+  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change'));
+  const desert=read();
   document.body.dataset.spindlkinPreviewBiome='coast';
-  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change',{detail:{biome:'coast'}}));
-  const coast=svg.querySelector('#overlay_x5F_background rect').style.fill;
-  const target=svg.querySelector('#taming_x5F_bar_x5F_target_x5F_zone rect');
-  const targetBefore={x:target?.getAttribute('x'),height:target?.getAttribute('height')};
+  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change'));
+  const coast=read();
   cleanup();
-  return {desert,coast,targetBefore,svgWidth:svg.getAttribute('viewBox')};
+  return {desert,coast};
  });
- expect(data.desert).toMatch(/#dd8f34|rgb\(221, 143, 52\)/);
- expect(data.coast).toMatch(/#176fa4|rgb\(23, 111, 164\)/);
- expect(data.svgWidth).toBe('0 0 1600 170');
- expect(data.targetBefore.height).toBeTruthy();
-});
-));
-  expect(layer.width).toBe('666');
-  expect(layer.height).toBe('409');
-  expect(layer.transform).toBe('translate(496.96 -107.17) scale(.91 .96)');
- }
- expect(info.coastImageOpacity).toBe('1');
- expect(info.mountainImageOpacity).toBe('1');
- expect(info.desertImageOpacity).toBe('1');
- expect(info.before.promptLocation).toBe('10.6');
- expect(Number(info.before.tamingBarX)).toBeGreaterThan(500);
- expect(errors).toEqual([]);
+ expect(observed.desert).toEqual({active:'desert',color:'#dd8f34',titleWidth:'375.67'});
+ expect(observed.coast).toEqual({active:'coast',color:'#176fa4',titleWidth:'375.67'});
 });
 
-test('overlay manual visual preview follows same biome selector without moving any SVG layers',async({page})=>{
- await page.goto('/?overlayPreview=1&biomePreview=1');
- const data=await page.evaluate(async()=>{
-  const overlay=await import('/src/spindlkin-encounter-overlay.ts');
-  const cleanup=await overlay.openSpindlkinEncounterOverlay(window,window);
-  const svg=document.querySelector('svg');
-  document.body.dataset.spindlkinPreviewBiome='desert';
-  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change',{detail:{biome:'desert'}}));
-  const desert=svg.querySelector('#overlay_x5F_background rect').style.fill;
-  document.body.dataset.spindlkinPreviewBiome='coast';
-  window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change',{detail:{biome:'coast'}}));
-  const coast=svg.querySelector('#overlay_x5F_background rect').style.fill;
-  const target=svg.querySelector('#taming_x5F_bar_x5F_target_x5F_zone rect');
-  const targetBefore={x:target?.getAttribute('x'),height:target?.getAttribute('height')};
+test('overlay obeys the biome actually shown by the game while active tame holds a boundary',async({page})=>{
+ await page.goto('/?overlayPreview=1');
+ const observed=await page.evaluate(async()=>{
+  const api=await import('/src/spindlkin-encounter-overlay.ts');
+  const cleanup=await api.openSpindlkinEncounterOverlay(window,window);
+  const scene=document.createElement('div');
+  scene.dataset.pkLastShownBiome='forest';document.body.append(scene);
+  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{biomeId:'mountain'}}));
+  const stillForest=document.querySelector('svg').dataset.pkOverlayBiome;
+  scene.dataset.pkLastShownBiome='mountain';
+  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{biomeId:'mountain'}}));
+  const nowMountain=document.querySelector('svg').dataset.pkOverlayBiome;
   cleanup();
-  return {desert,coast,targetBefore,svgWidth:svg.getAttribute('viewBox')};
+  return {stillForest,nowMountain};
  });
- expect(data.desert).toMatch(/#dd8f34|rgb\(221, 143, 52\)/);
- expect(data.coast).toMatch(/#176fa4|rgb\(23, 111, 164\)/);
- expect(data.svgWidth).toBe('0 0 1600 170');
- expect(data.targetBefore.height).toBeTruthy();
+ expect(observed).toEqual({stillForest:'forest',nowMountain:'mountain'});
 });
