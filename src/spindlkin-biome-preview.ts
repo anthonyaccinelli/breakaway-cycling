@@ -23,7 +23,7 @@ export function mountBiomeVisualPreview():void{
   current=biome;
   document.body.dataset.spindlkinPreviewBiome=biome;
   window.dispatchEvent(new CustomEvent('spindlkin:biome-preview-change',{detail:{biome}}));
-  for(const button of Array.from(buttons.querySelectorAll('button[data-biome]'))){
+  for(const button of Array.from(buttons.querySelectorAll<HTMLButtonElement>('button[data-biome]'))){
    button.setAttribute('aria-pressed',String(button.dataset.biome===biome));
    button.style.background=button.dataset.biome===biome?'#9eca96':'#fcf0d6';
   }
