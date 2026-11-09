@@ -2,9 +2,10 @@
  * Browser-local IndexedDB; no cloud sync or guarantee that a download completed.
  */
 export type RecordedPoint={t:number;distance:number;cadence:number;power?:number;hr?:number};
+import type {BiomeTimeline} from './spindlkin-biome-journey';
 export type LiveRideCheckpoint={
  version:1;savedAt:number;elapsed:number;distance:number;
- route:{terrain:string;seed:number;totalMeters:number;samples:number[]};
+ route:{terrain:string;seed:number;totalMeters:number;samples:number[];biomeTimeline?:BiomeTimeline};
  endless:boolean;points:RecordedPoint[];
 };
 const DB_NAME='pedalkin-live-recorder-v1',STORE='checkpoint';
