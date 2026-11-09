@@ -298,6 +298,14 @@ function loadEnteredSeed():void{
   get<HTMLSelectElement>('generatedTerrain').value=saved.terrain;
   get<HTMLInputElement>('generatedGain').value=saved.requestedGainFeet;
   setRoute(saved.profile,saved.endless);
+  if(saved.profile.biomeTimeline){
+   const plan=saved.profile.biomeTimeline;
+   document.body.dataset.spindlkinBiomeMode=plan.mode;
+   document.body.dataset.spindlkinStartingBiome=plan.startBiome;
+   window.dispatchEvent(new CustomEvent('spindlkin:biome-mode-restored',{
+    detail:{mode:plan.mode,startBiome:plan.startBiome}
+   }));
+  }
   get<HTMLInputElement>('generatedSeed').dispatchEvent(new Event('change',{bubbles:true}));
   status('Seed '+seed+' restored: '+(saved.profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles.');
  }else{
