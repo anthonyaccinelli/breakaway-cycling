@@ -1,6 +1,8 @@
 import './pedalkin-combined.css';
 import {bindAuthoredPanelHover} from './spindlkin-svg-hover';
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
+import {BIOME_LABEL,describeJourney,normalizedBiome,normalizedMode} from './spindlkin-biome-journey';
+import type {BiomeMode,BiomeTimeline} from './spindlkin-biome-journey';
 
 /** Full-screen Ride + Devices shell. All actions delegate to standalone.ts.
  * No duplicate route generator, simulated Bluetooth device or ride recorder.
@@ -9,6 +11,12 @@ export function mountCombinedRideDevices():void {
  const get=(id:string)=>document.getElementById(id);
  const root=get('screenRoute'); if(!root)return;
  const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
+ const modeKey='spindlkin-generated-biome-mode-v1';
+ let selectedMode:BiomeMode='single';
+ try{selectedMode=normalizedMode(localStorage.getItem(modeKey));}catch{}
+ document.body.dataset.spindlkinBiomeMode=selectedMode;
+ document.body.dataset.spindlkinStartingBiome='forest';
+
  const exactSubmittedArtwork=new URLSearchParams(location.search).get('artboard')!=='legacy';
  const artUrl=new URL(exactSubmittedArtwork?'pedalkin/SETUP_EXPLORE_ENCOUNTER_RouteDevices.svg':'pedalkin/combined-ride-devices.svg',document.baseURI).pathname;
  if(exactSubmittedArtwork)shell.classList.add('pk-combined--exact');
@@ -20,7 +28,7 @@ export function mountCombinedRideDevices():void {
   :'<img class="pk-combined-art" src="'+artUrl+'" draggable="false" alt=""/>'}
  <div class="pk-combined-layer">
  <div class="pk-combined-profile" data-combined-chart aria-label="Route elevation profile"></div>
- <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast" disabled>Coast — Coming soon</option><option value="mountain" disabled>Mountain — Coming soon</option><option value="desert" disabled>Desert — Coming soon</option></select>
+ <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast">Coast</option><option value="mountain">Mountains</option><option value="desert">High Desert</option></select>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:637.4;--w:180.2;--h:40.7':'--x:253;--y:643;--w:180;--h:41'}" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:692.3;--w:180.2;--h:40.7':'--x:253;--y:698;--w:180;--h:41'}" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:747.2;--w:180.2;--h:40.7':'--x:253;--y:753;--w:180;--h:41'}" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="number" min="1" max="1000000000" placeholder="Auto"/>
@@ -29,6 +37,9 @@ export function mountCombinedRideDevices():void {
  <button class="pk-combined-hit" style="--x:487;--y:570;--w:444;--h:88" data-combined-action="surprise" aria-label="Surprise Me"></button>
  <button class="pk-combined-hit" style="--x:487;--y:676;--w:213;--h:88" data-combined-action="endless" aria-label="Endless route"></button>
  <button class="pk-combined-hit" style="--x:718;--y:676;--w:213;--h:88" data-combined-action="gpx" aria-label="Upload GPX"></button>
+ <button class="pk-combined-hit" style="--x:487;--y:781;--w:213;--h:88" data-combined-mode="single" type="button" aria-label="Generated route: Single Biome" aria-pressed="false" title="Keep the entire generated route in your selected biome"></button>
+ <button class="pk-combined-hit" style="--x:718;--y:781;--w:213;--h:88" data-combined-mode="journey" type="button" aria-label="Generated route: Biome Journey" aria-pressed="false" title="Build a seeded journey between neighboring biomes"></button>
+ <div class="pk-combined-biome-summary" data-combined-biome-summary aria-live="polite">SINGLE BIOME · PINE FOREST</div>
  <button class="pk-combined-hit" style="--x:27;--y:894;--w:903;--h:160" data-combined-action="devices" aria-label="Connect your devices"></button>
  <button class="pk-combined-hit" style="--x:987;--y:892;--w:904;--h:162" data-combined-action="start" aria-label="Start adventure once a sensor is connected"></button>
  <button class="pk-combined-device" style="--x:987;--y:128;--w:273;--h:266" data-combined-device="trainer" aria-label="Pair trainer"><span class="pk-combined-state" data-combined-state="trainer">NOT CONNECTED</span><small data-combined-label="trainer">TAP TO PAIR</small></button>
@@ -43,6 +54,14 @@ export function mountCombinedRideDevices():void {
 
  </div></div>`;
  document.body.append(shell);
+ const modeButtons=Array.from(shell.querySelectorAll<HTMLButtonElement>('[data-combined-mode]'));
+ function syncMode(){
+  modeButtons.forEach(button=>{
+   button.setAttribute('aria-pressed',String(button.dataset.combinedMode===selectedMode));
+   button.dispatchEvent(new Event('spindlkin:mode-sync'));
+  });
+ }
+ syncMode();
  if(exactSubmittedArtwork){
   const artwork=shell.querySelector<HTMLObjectElement>('object.pk-combined-art');
   artwork?.addEventListener('load',()=>{
@@ -54,16 +73,53 @@ export function mountCombinedRideDevices():void {
     // All six Illustrator device-icon images reference files that were not
     // exported. Hide broken links in the rendered preview, not the source SVG.
     svg.querySelectorAll('image').forEach(icon=>icon.setAttribute('visibility','hidden'));
+    // Relabel only the two unused COMING SOON tiles in the rendered SVG.
+    // Original illustrator SVG files, tile geometry and typography stay intact.
+    for(const [transform,label,x] of [
+     ['translate(496.5 835.1)','SINGLE BIOME',593.7],
+     ['translate(729.9 835.1)','BIOME JOURNEY',824.6]
+    ] as const){
+     const node=svg.querySelector<SVGTextElement>('text[transform="'+transform+'"]');
+     if(!node)continue;
+     node.setAttribute('transform','translate('+x+' 835.1)');
+     node.setAttribute('text-anchor','middle');
+     node.style.fontSize='22px';
+     const tspan=node.querySelector('tspan');
+     if(tspan){tspan.textContent=label;tspan.setAttribute('x','0');}
+     else node.textContent=label;
+    }
     // Hover highlights exactly the Illustrator rectangle under the existing
     // clickable hit target; no overlay border or new artwork is introduced.
     applyMinecraftFontToArtwork(svg as unknown as SVGSVGElement);
     bindAuthoredPanelHover(shell,svg as unknown as SVGSVGElement);
+    syncMode();
     // Reveal only after missing PNG links, font and hover are sanitized.
     shell.classList.add('pk-artwork-ready');
    }
   });
  }
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
+ const biomeSelect=q<HTMLSelectElement>('[data-combined-biome]');
+ biomeSelect.addEventListener('change',()=>{
+  const selected=biomeSelect.value==='pine'?'forest':biomeSelect.value;
+  document.body.dataset.spindlkinStartingBiome=normalizedBiome(selected);
+  q<HTMLElement>('[data-combined-biome-summary]').textContent='START · '+BIOME_LABEL[normalizedBiome(selected)]+' · GENERATE ROUTE';
+ });
+ modeButtons.forEach(button=>button.addEventListener('click',()=>{
+  selectedMode=normalizedMode(button.dataset.combinedMode);
+  document.body.dataset.spindlkinBiomeMode=selectedMode;
+  try{localStorage.setItem(modeKey,selectedMode);}catch{}
+  syncMode();
+  q<HTMLElement>('[data-combined-biome-summary]').textContent=(selectedMode==='single'?'SINGLE BIOME':'BIOME JOURNEY')+' · GENERATE ROUTE TO APPLY';
+ }));
+ window.addEventListener('spindlkin:biome-plan',(event:Event)=>{
+  const detail=(event as CustomEvent<{timeline?:BiomeTimeline;terrain:string}>).detail;
+  const timeline=detail?.timeline;
+  const summary=detail?.terrain==='GPX'?'GPX · FOREST (AUTO MAPPING LATER)':
+   timeline?describeJourney(timeline):'PINE FOREST';
+  q<HTMLElement>('[data-combined-biome-summary]').textContent=summary;
+ });
+
  const original={miles:get('generatedMiles') as HTMLInputElement, gain:get('generatedGain') as HTMLInputElement, seed:get('generatedSeed') as HTMLInputElement,chart:get('studioLiveChart')};
  const inputs=[['miles',original.miles],['seed',original.seed]] as const;
  for(const [name,real] of inputs){
