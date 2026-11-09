@@ -639,19 +639,12 @@ async function openOverlay(){
  const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
  if(!api?.requestWindow){status('Always-on-top overlay requires supported desktop Chrome.');return;}
  try{
-  const previewOverlay=new URLSearchParams(location.search).get('overlayPreview')==='1';
-  const pane=await api.requestWindow({width:previewOverlay?1600:900,height:170});
-  if(previewOverlay){
-   const cleanup=await openSpindlkinEncounterOverlay(pane,window);
-   pane.addEventListener('pagehide',cleanup,{once:true});
-   return;
-  }
-  pane.document.body.style.cssText='background:#0f292f;color:#fff0d4;font:700 20px monospace;margin:0;padding:12px';
-  const label=pane.document.createElement('div');pane.document.body.append(label);
-  const timer=window.setInterval(()=>{
-   if(pane.closed){clearInterval(timer);return;}
-   label.textContent='PEDALKIN · '+(distance/METERS_PER_MILE).toFixed(2)+' mi · '+Math.round(liveCadence(Date.now()))+' RPM · '+(power===undefined?'—':Math.round(power)+' W')+' · '+Math.round(gear)+'/24';
-  },500);
+  // The approved 1600×170 Illustrator artboard is the only AOT overlay on
+  // this preview branch. Do not silently launch the older generic telemetry
+  // strip when a tester omits ?overlayPreview=1.
+  const pane=await api.requestWindow({width:1600,height:170});
+  const cleanup=await openSpindlkinEncounterOverlay(pane,window);
+  pane.addEventListener('pagehide',cleanup,{once:true});
  }catch(e){status('Overlay could not open: '+String(e));}
 }
 get('nativeProfile').onclick=()=>void openOverlay();
