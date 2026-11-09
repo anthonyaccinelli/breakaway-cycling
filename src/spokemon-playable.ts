@@ -788,7 +788,7 @@ export function mountSpokemonPlayable(options:{
    hideAuthoredExploreProfile(svg);
    if(view.parentNode!==slot)slot.append(view);
    view.replaceChildren();
-   drawProfile(view,f);
+   drawProfile(view,f,transitioningGradePalette(svg));
    // Independent topmost scene overlay ensures the elevation profile is
    // always BEHIND the egg or hatched sprite, never through its artwork.
    if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
