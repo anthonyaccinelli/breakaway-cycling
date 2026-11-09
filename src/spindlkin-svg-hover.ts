@@ -14,6 +14,8 @@ const actionRects:Record<string,readonly AuthoredRect[]>={
  surprise:[{x:'487.5',y:'570.3'}],
  endless:[{x:'487.5',y:'675.7'}],
  gpx:[{x:'718.4',y:'675.7'}],
+ single:[{x:'487.5',y:'781'}],
+ journey:[{x:'718.4',y:'781'}],
  devices:[{x:'27.4',y:'894.2'}],
  start:[{x:'987.1',y:'892.2'}]
 };
@@ -34,11 +36,11 @@ export function getAuthoredHoverRects(kind:'action'|'device',id:string):readonly
  */
 export function bindAuthoredPanelHover(shell:HTMLElement,svg:SVGSVGElement):void{
  const controls=shell.querySelectorAll<HTMLButtonElement>(
-  '[data-combined-action], [data-combined-device]'
+  '[data-combined-action], [data-combined-device], [data-combined-mode]'
  );
  controls.forEach(control=>{
-  const kind=control.hasAttribute('data-combined-action')?'action':'device';
-  const id=control.dataset.combinedAction||control.dataset.combinedDevice||'';
+  const kind=control.hasAttribute('data-combined-device')?'device':'action';
+  const id=control.dataset.combinedAction||control.dataset.combinedDevice||control.dataset.combinedMode||'';
   const targets=getAuthoredHoverRects(kind,id).map(({x,y})=>
    svg.querySelector<SVGRectElement>('rect[x="'+x+'"][y="'+y+'"]')).filter(
     (node):node is SVGRectElement=>!!node);
@@ -49,11 +51,12 @@ export function bindAuthoredPanelHover(shell:HTMLElement,svg:SVGSVGElement):void
    else if(previous[index])node.style.setProperty('fill',previous[index]);
    else node.style.removeProperty('fill');
   });
-  const update=()=>paint(control.matches(':hover, :focus-visible'));
+  const update=()=>paint(control.matches(':hover, :focus-visible')||control.getAttribute('aria-pressed')==='true');
   control.addEventListener('pointerenter',update);
   control.addEventListener('pointerleave',update);
   control.addEventListener('focus',update);
   control.addEventListener('blur',update);
+  control.addEventListener('spindlkin:mode-sync',update);
   // Rebuilds/reloads don't leave accidental persistent SVG recoloring.
   update();
  });
