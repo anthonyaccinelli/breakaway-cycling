@@ -11,7 +11,7 @@ export function gradeColor(grade:number):string{
  * Independent polygons avoid repeated clipPath IDs when the chart is cloned
  * into the combined Ride/Devices screen.
  */
-export function gradeColoredElevationSvg(samples:readonly number[],totalMeters:number):string{
+export function gradeColoredElevationSvg(samples:readonly number[],totalMeters:number,palette:readonly string[]=PEDALKIN_GRADE_COLORS):string{
  if(samples.length<2||!Number.isFinite(totalMeters)||totalMeters<=0)return '<svg viewBox="0 0 1000 200" role="img" aria-label="No elevation profile available"></svg>';
  const valid=samples.map(e=>Number.isFinite(e)?e:0);
  const low=Math.min(...valid),high=Math.max(...valid),range=Math.max(1,high-low);
@@ -35,7 +35,7 @@ export function gradeColoredElevationSvg(samples:readonly number[],totalMeters:n
   const before=at(Math.max(0,mid-.5/segments));
   const after=at(Math.min(1,mid+.5/segments));
   const grade=(after-before)/((totalMeters/segments))*100;
-  const color=gradeColor(grade);
+  const color=palette[grade<0?0:grade<1?1:grade<4?2:grade<8?3:grade<12?4:5]||gradeColor(grade);
   bands.push('<path d="M'+x.toFixed(2)+' 190 L'+x.toFixed(2)+' '+y(elev).toFixed(2)+' L'+x2.toFixed(2)+' '+y(next).toFixed(2)+' L'+x2.toFixed(2)+' 190 Z" fill="'+color+'"/>');
  }
  const scanlines=Array.from({length:27},(_,i)=>{
