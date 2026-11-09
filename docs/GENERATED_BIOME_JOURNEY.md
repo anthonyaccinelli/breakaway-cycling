@@ -9,9 +9,11 @@
 - The current planned biome appears in the original user-authored Explore and Encounter side panels. A compact Route-screen summary describes the selected journey when a route is generated.
 
 ## Content limitations — NOT finished biome game content
-The current repo contains **only the approved Pine Forest landscape and Pine Forest creature catalogue**. It does *not* have the author's original Coast, High Desert or Mountain scenery or species art. This PR deliberately **does not invent landscape assets or show Pine Forest creatures as if they belonged to other biomes**; no new encounter pool or music transition is claimed.
+The user's **Coast, High Desert and Mountain landscape screenshots are now included losslessly**, as self-contained SVG assets containing the exact uploaded PNG pixels. The three supplied biome Illustrator SVG files *reference external PNGs*, so the screenshots provide the real scenery without broken external links. Their authored background colors are Coast `#176fa4`, Mountain `#bdc2d8`, and High Desert `#dd8f34`. Pine Forest remains `#102f36`.
 
-This early milestone verifies the route timeline and interface flow. Once the user supplies original landscape assets and biome catalogues, a second integration will crossfade scene artwork (5–8 s), defer changes during existing encounters, and switch encounter pools after biome entry.
+On both Explore and Encounter, ONLY the background polygon, the clipped landscape image (x=380.6, y=111.3, w=1160, h=700), and six existing grade-profile colors change. All four grade palettes retain identical slope thresholds. Scenery and grade colors crossfade together over six seconds; switches discovered during an active tame are deferred until Explore resumes. Original Illustrator SVG files remain byte-for-byte unchanged. The opt-in `?biomePreview=1&pedalkinPreview=encounter` browser showcase has manual biome selectors and automatic cycling.
+
+**Still absent:** unique Coast, High Desert and Mountain *creature catalogues*, original biome music tracks, and fully integrated non-Forest encounters. The current gameplay uses the existing Pine Forest creature pool; the preview tests visual skins and route planning only. Do not invent substitute creatures.
 
 ## GPX remains excluded
 - GPX uploads remain entirely Forest, with `mode='single'`. We have not invented or applied geographic land-cover maps.
