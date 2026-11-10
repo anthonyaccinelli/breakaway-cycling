@@ -102,7 +102,7 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
     rect.style.setProperty('stroke','none');
     const image=el('image',{
      x:String(x+10),y:String(y+22),width:'143.8',height:'103',
-     href:'',preserveAspectRatio:'xMidYMid meet',
+     href:'','data-pk-art-source':species.artSrc||'',preserveAspectRatio:'xMidYMid meet',
      'image-rendering':'pixelated'
     });
     if(species.artSrc){
