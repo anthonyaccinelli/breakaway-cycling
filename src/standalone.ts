@@ -32,6 +32,19 @@ import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
 import type {ClickState} from './zwift-click';
 
+/** One verifiable version identity for every chat, issue, and hardware ride. */
+declare const __SPINDLKIN_BUILD_SHA__:string;
+declare const __SPINDLKIN_BUILD_BRANCH__:string;
+document.documentElement.dataset.spindlkinCommit=__SPINDLKIN_BUILD_SHA__;
+document.documentElement.dataset.spindlkinBranch=__SPINDLKIN_BUILD_BRANCH__;
+if(new URLSearchParams(location.search).get('buildInfo')==='1'){
+ const stamp=document.createElement('output');
+ stamp.id='spindlkin-build-id';
+ stamp.setAttribute('aria-label','Spindlkin Git commit and branch');
+ stamp.textContent='SPINDLKIN · '+__SPINDLKIN_BUILD_BRANCH__+' · '+__SPINDLKIN_BUILD_SHA__.slice(0,12);
+ stamp.style.cssText='position:fixed;right:0;bottom:0;z-index:2147483647;pointer-events:none;max-width:100vw;padding:7px 10px;background:#102f36;color:#fcf0d6;font:12px/1.4 monospace;text-align:right';
+ document.body.append(stamp);
+}
 type BleDevice = any;
 type Sensor={device:BleDevice;state:CscState;hasWheel:boolean;hasCrank:boolean};
 const CSC=0x1816,CSC_DATA=0x2a5b,FTMS=0x1826,BIKE_DATA=0x2ad2,HR=0x180d,HR_DATA=0x2a37;
