@@ -1,6 +1,7 @@
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
+import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId} from './spindlkin-biome-journey';
 import {BIOME_BACKGROUNDS,BIOME_LANDSCAPE_URLS} from './spindlkin-biome-visuals';
@@ -243,10 +244,11 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
     sprite.setAttribute('x','717');sprite.setAttribute('y','49.93');
     sprite.setAttribute('width','166');sprite.setAttribute('height','91.12');
     sprite.setAttribute('preserveAspectRatio','xMidYMid meet');
-    sprite.setAttribute('href',src);
     sprite.setAttribute('image-rendering','pixelated');
     sprite.setAttribute('aria-label',state.name||'Encounter creature');
     art.append(sprite);
+    // External PNGs are blocked in isolated Illustrator SVG/PiP documents.
+    attachPixelArt(sprite,requested);
    }else if(species){
     // Use precisely the same provisional creature generator as the main encounter.
     const temporary=svg.ownerDocument.createElementNS(SVG_NS,'svg') as SVGSVGElement;
