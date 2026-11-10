@@ -1,4 +1,5 @@
 import './spindlkin-welcome-preview.css';
+import {SAVE_ROUTE_AFTER_SLOT_CHANGE_KEY} from './spindlkin-save-slots';
 
 /** Opt-in design review only. The existing Route/Devices/Ride runtime is untouched. */
 export function mountSpindlkinWelcomePreview():void {
@@ -10,6 +11,12 @@ export function mountSpindlkinWelcomePreview():void {
  const explicitlyEnabled=params.get('welcomePreview')==='1';
  const explicitlyDisabled=params.get('welcomePreview')==='0';
  const gameplayPreview=params.has('pedalkinPreview')||params.has('artboard')||params.has('corruptionLab')||params.has('hardwarePurificationTest');
+ // After a slot switch the page must reload before any game module resumes,
+ // but should continue to Route instead of returning to the home overlay.
+ try{if(sessionStorage.getItem(SAVE_ROUTE_AFTER_SLOT_CHANGE_KEY)==='1'){
+  sessionStorage.removeItem(SAVE_ROUTE_AFTER_SLOT_CHANGE_KEY);
+  return;
+ }}catch{}
  if(!explicitlyEnabled&&(local||explicitlyDisabled||gameplayPreview))return;
  const shell=document.createElement('section');
  shell.id='spindlkin-welcome-preview';

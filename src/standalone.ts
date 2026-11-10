@@ -23,6 +23,8 @@ import {tcxAltitudeElement} from './spindlkin-tcx-elevation';
 import {openHistoricalRideList} from './pedalkin-history';
 import type {Profile} from './standalone-route';
 import {PORTABLE_SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
+import {LocalSaveSlots,SAVE_ROUTE_AFTER_SLOT_CHANGE_KEY} from './spindlkin-save-slots';
+import type {SlotId} from './spindlkin-save-slots';
 import type {SaveValues} from './portable-save';
 import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
@@ -104,6 +106,7 @@ let lastCadenceAt=0,lastSpeedAt=0,lastPowerAt=0;
 let hasWheel=false,hasCrank=false,trainerConnected=false;
 let recorder:{t:number;distance:number;cadence:number;power?:number;hr?:number}[]=[];
 let pendingRecovery:LiveRideCheckpoint|null=null;
+let checkpointInspectionPending=true,checkpointInspectionFailed=false;
 let checkpointQueue:Promise<void>=Promise.resolve();
 let lastCheckpointAt=0;
 let lastFrameAt=performance.now(),lastRecordAt=0;
@@ -118,6 +121,57 @@ let clickSession=0,clickKeepalive:ReturnType<typeof setInterval>|null=null;
 let clickPressed:ClickState={plus:false,minus:false};
 let clickPackets=0;
 const {bluetooth,progressStorage}=createBrowserPlatformPorts();
+const localGameSlots=new LocalSaveSlots(progressStorage(),()=>
+ checkpointInspectionPending||checkpointInspectionFailed||
+ pendingRecovery!==null||riding||finishing||recorder.length>0||
+ !get<HTMLButtonElement>('rideFinishNow').hidden
+);
+let saveSlotsReady=false;
+try{localGameSlots.initialize();saveSlotsReady=true;}
+catch(error){console.error('Local game slots unavailable; existing progress was not reset',error);}
+// The original creature/egg modules continue using their established keys.
+// Only the current slot is mirrored periodically; no game or recorder hooks
+// are replaced. Pagehide captures the last in-memory localStorage mutations.
+const mirrorCurrentSlot=()=>{
+ if(!saveSlotsReady)return;
+ try{localGameSlots.syncActive();}
+ catch(error){console.error('Could not persist current Spindlkin save slot',error);}
+};
+window.setInterval(mirrorCurrentSlot,2000);
+window.addEventListener('pagehide',mirrorCurrentSlot);
+// Homepage artwork is supplied separately. This stable API lets the future
+// New Game / Continue / Load Game buttons bind without touching the engine.
+const finishSlotSelection=(reload:boolean)=>{
+ if(!reload){
+  document.getElementById('spindlkin-welcome-preview')?.remove();
+  get<HTMLButtonElement>('stepRoute').click();
+  return;
+ }
+ sessionStorage.setItem(SAVE_ROUTE_AFTER_SLOT_CHANGE_KEY,'1');
+ location.reload(); // Recreate all game modules from the selected save.
+};
+const checkedSlots=()=>{
+ if(!saveSlotsReady)throw Error('Local save slots could not initialize; no progress was modified');
+ return localGameSlots;
+};
+window.spindlkinSaveSlots={
+ list:()=>checkedSlots().listSlots(),
+ active:()=>checkedSlots().currentSlot(),
+ continueGame:()=>finishSlotSelection(checkedSlots().continueGame()),
+ newGame:(id?:SlotId,overwrite=false)=>{
+  const chosen=checkedSlots().newGame(id,overwrite);
+  finishSlotSelection(true);
+  return chosen;
+ },
+ loadGame:(id:SlotId)=>finishSlotSelection(checkedSlots().loadGame(id)),
+ exportSlot:(id:SlotId)=>checkedSlots().exportSlot(id),
+ importSlot:(id:SlotId,content:string,overwrite=false)=>{
+  checkedSlots().importSlot(id,content,overwrite);
+  finishSlotSelection(true);
+ },
+ flush:()=>checkedSlots().syncActive()
+};
+window.dispatchEvent(new CustomEvent('spindlkin:save-slots-ready',{detail:{slots:saveSlotsReady?localGameSlots.listSlots():[]}}));
 for(const id of ['connect','connectHr','connectClick']){
  const button=get<HTMLButtonElement>(id),parent=button.parentElement!;
  const tile=document.createElement('div');tile.className='setup-device-tile';tile.dataset.connectionState='disconnected';
@@ -927,10 +981,17 @@ void readLiveCheckpoint().then(snapshot=>{
  makeAction('DISCARD',()=>{
   if(!window.confirm('Discard the recoverable recording? This cannot be undone.'))return;
   pendingRecovery=null;panel.remove();
-  void clearLiveCheckpoint().catch(err=>status('Unable to clear checkpoint: '+String(err)));
-  status('Old checkpoint discarded. Ready for a new ride.');
+  checkpointInspectionPending=true;
+  void clearLiveCheckpoint().catch(err=>{
+   checkpointInspectionFailed=true;
+   status('Unable to clear checkpoint; save switching stays blocked: '+String(err));
+  }).finally(()=>{checkpointInspectionPending=false;});
+  status('Old checkpoint discard requested.');
  });
  const note=document.createElement('p');note.style.cssText='margin:0;font-size:13px';
  note.textContent='Your old samples are saved in this browser. Export requests cannot guarantee that the file was actually saved. No trainer resistance will be applied during recovery.';
  card.append(headline,info,buttons,note);panel.append(card);document.body.append(panel);
-}).catch(error=>console.warn('Ride recovery unavailable',error));
+}).catch(error=>{
+ checkpointInspectionFailed=true;
+ console.warn('Ride recovery unavailable; save switching stays blocked',error);
+}).finally(()=>{checkpointInspectionPending=false;});
