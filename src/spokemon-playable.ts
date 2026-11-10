@@ -111,10 +111,12 @@ export function mountSpokemonPlayable(options:{
  let selectedBuddyVariant:'standard'|'golden'='standard';
  try{if(localStorage.getItem('pedalkin-buddy-variant-v1')==='golden')selectedBuddyVariant='golden';}catch{}
  try{selectedBuddyId=localStorage.getItem(BUDDY_STORAGE)||'';}catch{}
- if(!collection.some(c=>c.id===selectedBuddyId))selectedBuddyId=collection[0]?.id||'';
+ if(!collection.some(c=>c.id===selectedBuddyId&&PINE_FOREST_SPOKEMON.some(species=>species.id===c.id)))
+  selectedBuddyId=collection.find(c=>PINE_FOREST_SPOKEMON.some(species=>species.id===c.id))?.id||'';
  const buddy=()=>activeEgg()&&!demoHatched?undefined:collection.find(c=>c.id===selectedBuddyId);
  const setBuddy=(id:string,variant:'standard'|'golden'='standard')=>{
-  if(!collection.some(c=>c.id===id&&(variant==='standard'||(c.variantCount||0)>0)))return false;
+  if(!PINE_FOREST_SPOKEMON.some(species=>species.id===id)||
+    !collection.some(c=>c.id===id&&(variant==='standard'||(c.variantCount||0)>0)))return false;
   selectedBuddyVariant=variant;
   selectedBuddyId=id;
   selectedEggId='';demoEggXp=0;demoHatched=false;
@@ -142,7 +144,7 @@ export function mountSpokemonPlayable(options:{
  const previewSpeciesId=new URLSearchParams(location.search).has('pedalkinPreview')
   ?new URLSearchParams(location.search).get('spokemonSpecies'):null;
  let species:SpokemonSpecies=PINE_FOREST_SPOKEMON.find(x=>x.id===previewSpeciesId)
-  ||PINE_FOREST_SPOKEMON.find(x=>x.id==='mossprout')||PINE_FOREST_SPOKEMON[0];
+  ||PINE_FOREST_SPOKEMON[0];
  let trust=0,patience=ENCOUNTER_PATIENCE_SECONDS,encounterCooldown=0,resolveAt=0;
  let specialColorEncounter=false;
  let temperamentAttempt=initialTemperamentAttempt();
@@ -450,6 +452,39 @@ export function mountSpokemonPlayable(options:{
   const themedFrame={...f,biomeId:biome};
   const egg=activeEgg();
   const currentBuddy=buddy();
+  // Draw buddy art on BOTH authored Explore and Encounter artboards before
+  // the modern painter's early return; legacy-only rendering hid the buddy.
+  const existingBuddy=svg.querySelector('#pk-active-buddy');
+  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+selectedBuddyVariant))){
+   existingBuddy?.remove();
+   if(egg&&!demoHatched){
+    const group=make('g',{id:'pk-active-buddy','data-creature-id':'egg:'+egg.id});
+    rect(group,1660,607,131,113,'#fcf0d6');
+    group.appendChild(make('ellipse',{cx:'1725',cy:'659',rx:'35',ry:'47',fill:'#92bd7e',stroke:'#315a42','stroke-width':'7'}));
+    group.appendChild(make('path',{d:'M1708 644 L1720 653 L1731 639 L1744 650',fill:'none',stroke:'#f6d58c','stroke-width':'5'}));
+    svg.append(group);
+   }else if(currentBuddy||demoHatched){
+    const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'pipcone':currentBuddy?.id));
+    if(creature){
+     const group=svg.ownerDocument.createElementNS(NS,'g');
+     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+selectedBuddyVariant);
+     const backdrop=svg.ownerDocument.createElementNS(NS,'rect');
+     for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
+     group.append(backdrop);
+     const sprite=svg.ownerDocument.createElementNS(NS,'svg');
+     for(const [k,v] of Object.entries({x:'1659',y:'608',width:'132',height:'112',viewBox:'730 355 460 370',preserveAspectRatio:'xMidYMid meet'}))sprite.setAttribute(k,v);
+     sprite.setAttribute('role','img');sprite.setAttribute('aria-label',creature.name+' active buddy');
+     sprite.setAttribute('shape-rendering','crispEdges');
+     addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature);
+     sprite.querySelector('#pk-working-creature > text')?.remove();
+     group.append(sprite);svg.append(group);
+    }
+   }
+  }
+  const example=svg.querySelector('circle[cx="1724"][cy="652.8"],circle[cx="1722.5"][cy="652"]');
+  if(example&&(currentBuddy||egg))example.setAttribute('visibility','hidden');
+  const exampleText=svg.querySelector('text[transform="translate(1675.3999 689.9976)"]');
+  if(exampleText)exampleText.setAttribute('visibility',currentBuddy||egg?'hidden':'visible');
    const ftp=Math.max(50,Math.min(1000,f.ftpWatts||250));
    const metric=inputMode();
     const challenge=temperamentFeedback||(metric==='heart-rate'
@@ -634,37 +669,6 @@ export function mountSpokemonPlayable(options:{
    borderedBar(1592.9,199.3,138.6,40.5,trust/100,'#d27573',4.8);
    borderedBar(1588.3,383.9,233.7,40.5,patience/ENCOUNTER_PATIENCE_SECONDS,'#f4d58e',6.3);
   }
-  const existingBuddy=svg.querySelector('#pk-active-buddy');
-  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'spriglet':(currentBuddy?.id||'')+':'+selectedBuddyVariant))){
-   existingBuddy?.remove();
-   if(egg&&!demoHatched){
-    const group=make('g',{id:'pk-active-buddy','data-creature-id':'egg:'+egg.id});
-    rect(group,1660,607,131,113,'#fcf0d6');
-    group.appendChild(make('ellipse',{cx:'1725',cy:'659',rx:'35',ry:'47',fill:'#92bd7e',stroke:'#315a42','stroke-width':'7'}));
-    group.appendChild(make('path',{d:'M1708 644 L1720 653 L1731 639 L1744 650',fill:'none',stroke:'#f6d58c','stroke-width':'5'}));
-    svg.append(group);
-   }else if(currentBuddy||demoHatched){
-    const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'spriglet':currentBuddy?.id));
-    if(creature){
-     const group=doc!.createElementNS(NS,'g');
-     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+selectedBuddyVariant);
-     const backdrop=doc!.createElementNS(NS,'rect');
-     for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
-     group.append(backdrop);
-     const sprite=doc!.createElementNS(NS,'svg');
-     for(const [k,v] of Object.entries({x:'1659',y:'608',width:'132',height:'112',viewBox:'730 355 460 370',preserveAspectRatio:'xMidYMid meet'}))sprite.setAttribute(k,v);
-     sprite.setAttribute('role','img');sprite.setAttribute('aria-label',creature.name+' active buddy');
-     sprite.setAttribute('shape-rendering','crispEdges');
-     addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature);
-     sprite.querySelector('#pk-working-creature > text')?.remove();
-     group.append(sprite);svg.append(group);
-    }
-   }
-  }
-  const example=svg.querySelector('circle[cx="1724"][cy="652.8"],circle[cx="1722.5"][cy="652"]');
-  if(example&&(currentBuddy||egg))example.setAttribute('visibility','hidden');
-  const exampleText=svg.querySelector('text[transform="translate(1675.3999 689.9976)"]');
-  if(exampleText)exampleText.setAttribute('visibility',currentBuddy||egg?'hidden':'visible');
   const set=(transform:string,value:string,maxWidth?:number)=>{
    const match=/translate\(([-\d.]+)\s+([-\d.]+)\)/.exec(transform);
    const t=svg.querySelector<SVGTextElement>('text[transform="'+transform+'"]')||
