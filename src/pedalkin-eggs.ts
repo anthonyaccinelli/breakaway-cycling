@@ -41,3 +41,16 @@ export function discoverEgg(random:()=>number=Math.random,id?:string):OwnedEgg|n
  const speciesId=data.species[Math.min(data.species.length-1,Math.floor(Math.min(1,Math.max(0,random()))*data.species.length))];
  return {id:id||'egg-'+Date.now()+'-'+Math.random().toString(36).slice(2),speciesId,name:data.name,xp:0,requiredXp:data.seconds};
 }
+
+/** Only uploaded, illustrated Pine Forest species hatch in public preview.
+ * Preserve original reserved egg-exclusive IDs in historical saved eggs;
+ * this reversible mapping does not alter their stored speciesId.
+ */
+export const PREVIEW_HATCH_SUBSTITUTES:Readonly<Record<string,string>>={
+ spriglet:'pipcone',acornel:'dear',pinelet:'peary',twiglet:'hedgie',
+ bramblekin:'mr-snake',lichenling:'shrewbat',dewfern:'mr-snake',
+ rootwarden:'shroomble',stonebloom:'starfern',lumireign:'lumiwing'
+};
+export function previewHatchSpeciesId(speciesId:string):string{
+ return PREVIEW_HATCH_SUBSTITUTES[speciesId]||speciesId;
+}
