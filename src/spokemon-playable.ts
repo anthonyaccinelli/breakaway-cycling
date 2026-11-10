@@ -19,7 +19,8 @@ import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
 import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
-import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId} from './pedalkin-eggs';
+import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId,eggArtworkSource} from './pedalkin-eggs';
+import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
 import {renderEggAnnouncement} from './pedalkin-egg-announcement';
 import type {EggAnnouncement} from './pedalkin-egg-announcement';
@@ -458,11 +459,17 @@ export function mountSpokemonPlayable(options:{
   if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+selectedBuddyVariant))){
    existingBuddy?.remove();
    if(egg&&!demoHatched){
-    const group=make('g',{id:'pk-active-buddy','data-creature-id':'egg:'+egg.id});
-    rect(group,1660,607,131,113,'#fcf0d6');
-    group.appendChild(make('ellipse',{cx:'1725',cy:'659',rx:'35',ry:'47',fill:'#92bd7e',stroke:'#315a42','stroke-width':'7'}));
-    group.appendChild(make('path',{d:'M1708 644 L1720 653 L1731 639 L1744 650',fill:'none',stroke:'#f6d58c','stroke-width':'5'}));
-    svg.append(group);
+    const group=svg.ownerDocument.createElementNS(NS,'g');
+    group.id='pk-active-buddy';group.setAttribute('data-creature-id','egg:'+egg.id);
+    const backdrop=svg.ownerDocument.createElementNS(NS,'rect');
+    for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
+    group.append(backdrop);
+    const image=svg.ownerDocument.createElementNS(NS,'image');
+    for(const [k,v] of Object.entries({x:'1680',y:'611',width:'90',height:'100',
+      preserveAspectRatio:'xMidYMid meet','image-rendering':'pixelated',
+      'data-pk-buddy-egg':egg.id}))image.setAttribute(k,v);
+    group.append(image);svg.append(group);
+    attachPixelArt(image,eggArtworkSource(egg));
    }else if(currentBuddy||demoHatched){
     const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'pipcone':currentBuddy?.id));
     if(creature){
