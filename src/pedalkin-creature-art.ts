@@ -1,3 +1,4 @@
+import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 
 const SVG_NS='http://www.w3.org/2000/svg';
@@ -10,9 +11,9 @@ type Piece=[number,number,number,number,Tone];
 export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonSpecies):void{
  svg.querySelector('#pk-encounter-crab')?.remove();
  svg.querySelector('#pk-working-creature')?.remove();
- const group=document.createElementNS(SVG_NS,'g');
+ const group=svg.ownerDocument.createElementNS(SVG_NS,'g');
  group.setAttribute('id','pk-working-creature');
- group.setAttribute('aria-label',species.name+' — provisional pixel-art silhouette');
+ group.setAttribute('aria-label',species.name+' — pixel-art Spindlkin');
  group.setAttribute('role','img');
  group.setAttribute('shape-rendering','crispEdges');
  if(species.variant==='golden')group.setAttribute('style','filter:sepia(1) saturate(2.4) hue-rotate(338deg) brightness(1.13)');
@@ -20,10 +21,10 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
   // Display the EXACT approved pixel artwork, not the provisional silhouette.
   // The 64x64 image retains its transparent pixels and uses nearest-neighbor
   // scaling within the existing 460x370 Illustrator creature viewport.
-  const sprite=document.createElementNS(SVG_NS,'image');
+  const sprite=svg.ownerDocument.createElementNS(SVG_NS,'image');
   // Embedded SVG objects have their own base URL. Resolve against the app
   // document before inserting the sprite into the artwork document.
-  sprite.setAttribute('href',new URL(species.artSrc,document.baseURI).pathname);
+  attachPixelArt(sprite,species.artSrc);
   sprite.setAttribute('x','779');
   sprite.setAttribute('y','355');
   sprite.setAttribute('width','362');
@@ -35,7 +36,7 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
   svg.append(group);
   return;
  }
- const art=document.createElementNS(SVG_NS,'g');
+ const art=svg.ownerDocument.createElementNS(SVG_NS,'g');
  art.setAttribute('transform','translate(782 394) scale(6.8)');
  const palette:Record<Tone,string>={
   outline:'#153339',main:species.accent,shade:species.dark,leaf:'#65986c',
@@ -113,7 +114,7 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
    add(22,28,13,3,'leaf');break;
  }
  for(const [x,y,width,height,tone] of parts){
-  const rect=document.createElementNS(SVG_NS,'rect');
+  const rect=svg.ownerDocument.createElementNS(SVG_NS,'rect');
   rect.setAttribute('x',String(x));rect.setAttribute('y',String(y));
   rect.setAttribute('width',String(width));rect.setAttribute('height',String(height));
   rect.setAttribute('fill',palette[tone]);art.append(rect);
