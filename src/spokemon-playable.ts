@@ -21,6 +21,7 @@ import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId,eggArtworkSource} from './pedalkin-eggs';
 import {attachPixelArt} from './pedalkin-pixel-art-loader';
+import {colorMilestone} from './spindlkin-level-palettes';
 import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
 import {renderEggAnnouncement} from './pedalkin-egg-announcement';
 import type {EggAnnouncement} from './pedalkin-egg-announcement';
@@ -456,10 +457,14 @@ export function mountSpokemonPlayable(options:{
   const themedFrame={...f,biomeId:biome};
   const egg=activeEgg();
   const currentBuddy=buddy();
+  // Only standard illustrated buddies unlock their approved level palettes.
+  // Golden is independent, and future Purified art remains a separate slot.
+  const buddyLevel=currentBuddy?levelAt(currentBuddy.xp||0):1;
+  const buddyColorTier=selectedBuddyVariant==='golden'?0:colorMilestone(buddyLevel);
   // Draw buddy art on BOTH authored Explore and Encounter artboards before
   // the modern painter's early return; legacy-only rendering hid the buddy.
   const existingBuddy=svg.querySelector('#pk-active-buddy');
-  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+selectedBuddyVariant))){
+  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+selectedBuddyVariant+':level-'+buddyColorTier))){
    existingBuddy?.remove();
    if(egg&&!demoHatched){
     const group=svg.ownerDocument.createElementNS(NS,'g');
@@ -477,7 +482,7 @@ export function mountSpokemonPlayable(options:{
     const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'pipcone':currentBuddy?.id));
     if(creature){
      const group=svg.ownerDocument.createElementNS(NS,'g');
-     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+selectedBuddyVariant);
+     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+selectedBuddyVariant+':level-'+buddyColorTier);
      const backdrop=svg.ownerDocument.createElementNS(NS,'rect');
      for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
      group.append(backdrop);
@@ -485,7 +490,7 @@ export function mountSpokemonPlayable(options:{
      for(const [k,v] of Object.entries({x:'1659',y:'608',width:'132',height:'112',viewBox:'730 355 460 370',preserveAspectRatio:'xMidYMid meet'}))sprite.setAttribute(k,v);
      sprite.setAttribute('role','img');sprite.setAttribute('aria-label',creature.name+' active buddy');
      sprite.setAttribute('shape-rendering','crispEdges');
-     addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature);
+     addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature,buddyLevel);
      // Buddy artwork must never share the Encounter sprite ID. Otherwise
      // an encounter refresh can mistake this nested sprite for the active
      // encounter and remove it when clearing #pk-working-creature.

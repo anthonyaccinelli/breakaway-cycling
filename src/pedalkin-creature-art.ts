@@ -8,7 +8,7 @@ type Piece=[number,number,number,number,Tone];
 /** Temporary, original pixel silhouettes until the approved 460×370 art arrives.
  * These do NOT modify the Illustrator template or reuse the unrelated crab sprite.
  */
-export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonSpecies):void{
+export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonSpecies,friendshipLevel=1):void{
  svg.querySelector('#pk-encounter-crab')?.remove();
  svg.querySelector('#pk-working-creature')?.remove();
  const group=svg.ownerDocument.createElementNS(SVG_NS,'g');
@@ -24,7 +24,7 @@ export function addWorkingCreatureSilhouette(svg:SVGSVGElement,species:SpokemonS
   const sprite=svg.ownerDocument.createElementNS(SVG_NS,'image');
   // Embedded SVG objects have their own base URL. Resolve against the app
   // document before inserting the sprite into the artwork document.
-  attachPixelArt(sprite,species.artSrc);
+  attachPixelArt(sprite,species.artSrc,species.variant==='golden'?undefined:species.id,friendshipLevel);
   sprite.setAttribute('x','779');
   sprite.setAttribute('y','355');
   sprite.setAttribute('width','362');
