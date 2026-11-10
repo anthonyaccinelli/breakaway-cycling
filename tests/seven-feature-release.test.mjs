@@ -30,7 +30,10 @@ test('Ten egg-exclusive species across four incubation tiers',async()=>{
  const sequence=[.01,.01,.01];const egg=e.discoverEgg(()=>sequence.shift()??.01,'test-egg');
  assert.equal(egg.name,'Woodland Egg');assert.equal(egg.requiredXp,900);
  const list=await readFile(new URL('../src/pedalkin-creatures.ts',import.meta.url),'utf8');
- for(const id of e.EGG_EXCLUSIVE_IDS)assert.match(list,new RegExp("id:'"+id+"'[^\\n]*weight:0"));
+ for(const id of e.EGG_EXCLUSIVE_IDS){
+  assert.ok(e.previewHatchSpeciesId(id),'future egg-only ID has a temporary illustrated hatch destination');
+  assert.doesNotMatch(list,new RegExp("id:'"+id+"'[^\\n]*weight:0"),'no artless hatchling enters playable roster');
+ }
 });
 test('Recovered TCX reproduces saved real trackpoints and riding metrics',async()=>{
  const r=await moduleFor('pedalkin-live-checkpoint');
