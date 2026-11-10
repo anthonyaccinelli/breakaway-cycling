@@ -262,6 +262,23 @@ function setRoute(next:Profile,endless=false){
  renderProfile();
  status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
 }
+/** Apply the selected Biome Journey directly to the CURRENT generated route.
+ * Never require an extra Generate click, never rewrite terrain samples, and
+ * never change a GPX or an in-progress recording.
+ */
+function applySelectedBiomeMode():void{
+ if(riding||finishing||profile.terrain==='GPX')return;
+ const mode=normalizedMode(document.body.dataset.spindlkinBiomeMode);
+ const start=normalizedBiome(document.body.dataset.spindlkinStartingBiome);
+ profile.biomeTimeline=generateBiomeTimeline(profile.samples,profile.totalMeters,profile.seed,mode,start);
+ previousBiome=biomeAtDistance(profile.biomeTimeline,0);
+ renderProfile();
+ const next=profile.biomeTimeline.stops[1];
+ status(next?'Biome Journey scheduled: next change at '+(next.startMeters/METERS_PER_MILE).toFixed(1)+' mi.':
+  'Single biome set for this route.');
+}
+window.addEventListener('spindlkin:biome-selection-change',applySelectedBiomeMode);
+
 function selectedSeed(){
  const seedInput=get<HTMLInputElement>('generatedSeed');
  const entered=Number(seedInput.value);
