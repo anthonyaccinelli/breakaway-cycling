@@ -1,10 +1,11 @@
 import {test,expect} from '@playwright/test';
 
-test('collected species always has its own visible art, even before approved PNG exists',async({page})=>{
+test('collected illustrated species retain their exact approved pixel art in Pedaldex',async({page})=>{
  await page.addInitScript(()=>{
   localStorage.setItem('spokemon-caught-v1',JSON.stringify([
    {id:'pipcone',name:'Pipcone',count:1,xp:100},
-   {id:'dear',name:'Dear',count:1,xp:80}
+   {id:'dear',name:'Dear',count:1,xp:80},
+   {id:'mossprout',name:'Mossprout',count:1,xp:20}
   ]));
  });
  await page.goto('/');
@@ -12,16 +13,13 @@ test('collected species always has its own visible art, even before approved PNG
  await expect(page.locator('.pk-hitspot.pk-journal')).toBeVisible();
  await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-journal').click());
  await expect(page.locator('.pk-pedaldex')).toBeVisible();
- await expect(page.locator('[data-pk-fallback-creature="pipcone"]')).toHaveCount(1);
- const data=await page.evaluate(()=>{
-  const svg=document.querySelector('[data-pk-fallback-creature="pipcone"]');
-  const group=svg?.querySelector('#pk-working-creature');
-  const art=group?.querySelectorAll('rect').length||0;
-  const txt=document.querySelector('.pk-pedaldex-artboard')?.textContent||'';
-  const hasOriginal=!!document.querySelector('.pk-pedaldex-artboard image[href*="dear.png"]');
-  return {art,hasOriginal,hasDevCaption:txt.includes('WORKING CREATURE ART')};
- });
- expect(data.art).toBeGreaterThan(10);
- expect(data.hasOriginal).toBe(true);
- expect(data.hasDevCaption).toBe(false);
+ await expect.poll(()=>page.evaluate(()=>{
+  const doc=document.querySelector('.pk-pedaldex-artboard');
+  const art=path=>doc?.querySelector('image[data-pk-art-source="'+path+'"]')
+    ?.getAttribute('href')?.startsWith('data:image/png;base64,');
+  return {pipcone:art('pedalkin/creatures/pipcone.png'),
+   dear:art('pedalkin/creatures/dear.png'),
+   placeholder:!!doc?.querySelector('[data-pk-fallback-creature="mossprout"]'),
+   unwantedText:(doc?.textContent||'').includes('WORKING CREATURE ART')};
+ }),{timeout:15000}).toEqual({pipcone:true,dear:true,placeholder:false,unwantedText:false});
 });
