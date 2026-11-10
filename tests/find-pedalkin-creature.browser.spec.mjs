@@ -45,7 +45,12 @@ test('direct encounter preview displays the real creature artwork immediately',a
  })).toBe('dear');
  const source=await page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
-  return svg?.querySelector('#pk-working-creature image')?.getAttribute('href');
+  const node=svg?.querySelector('#pk-working-creature image');
+  return {
+   path:node?.getAttribute('data-pk-art-source'),
+   ready:node?.getAttribute('data-pk-art-state'),
+   embedded:node?.getAttribute('href')?.startsWith('data:image/png;base64,')
+  };
  });
- expect(source).toBe('/pedalkin/creatures/dear.png');
+ expect(source).toEqual({path:'pedalkin/creatures/dear.png',ready:'ready',embedded:true});
 });
