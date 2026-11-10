@@ -12,7 +12,6 @@ async function load(name){
 test('only 16 artist-illustrated Pine Forest species are playable while the 40-species plan stays future scope',async()=>{
  const {PINE_FOREST_SPOKEMON:species,PINE_FOREST_WILD,normalizedRarity,RARITY_WEIGHTS,choosePineForestSpokemon}=await load('pedalkin-creatures');
  const {EGG_EXCLUSIVE_IDS,EGG_TIERS,previewHatchSpeciesId}=await load('pedalkin-eggs');
- const {PREVIEW_UPLOADED_PIXEL_ART}=await load('pedalkin-preview-uploaded-art');
  assert.equal(species.length,16);
  assert.equal(PINE_FOREST_WILD.length,16);
  assert.equal(new Set(species.map(s=>s.id)).size,16);
@@ -23,9 +22,7 @@ test('only 16 artist-illustrated Pine Forest species are playable while the 40-s
   assert.ok(item.artSrc?.startsWith('pedalkin/creatures/'),item.name+' has uploaded art');
   assert.ok(!EGG_EXCLUSIVE_IDS.has(item.id),item.name+' is not an unillustrated egg-exclusive');
   assert.equal(item.weight,RARITY_WEIGHTS[normalizedRarity(item.rarity)],item.name+' weighted by rarity');
-  const embedded=PREVIEW_UPLOADED_PIXEL_ART[item.artSrc];
-  const bytes=embedded?Buffer.from(embedded,'base64'):
-   await readFile(new URL('../public/'+item.artSrc,import.meta.url));
+  const bytes=await readFile(new URL('../public/'+item.artSrc,import.meta.url));
   assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],item.name+' original PNG');
   assert.ok(bytes.length>200,item.name+' PNG contains pixels');
  }
