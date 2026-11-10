@@ -476,7 +476,11 @@ export function mountSpokemonPlayable(options:{
      sprite.setAttribute('role','img');sprite.setAttribute('aria-label',creature.name+' active buddy');
      sprite.setAttribute('shape-rendering','crispEdges');
      addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature);
-     sprite.querySelector('#pk-working-creature > text')?.remove();
+     // Buddy artwork must never share the Encounter sprite ID. Otherwise
+     // an encounter refresh can mistake this nested sprite for the active
+     // encounter and remove it when clearing #pk-working-creature.
+     sprite.querySelector('#pk-working-creature')?.setAttribute('id','pk-buddy-creature');
+     sprite.querySelector('#pk-buddy-creature > text')?.remove();
      group.append(sprite);svg.append(group);
     }
    }
@@ -587,7 +591,7 @@ export function mountSpokemonPlayable(options:{
     // Reuse approved species artwork where available, or the same original
     // in-game fallback silhouette as the legacy Encounter view. Never
     // regenerate the sprite every telemetry frame.
-    const currentSprite=svg.querySelector<SVGGElement>('#pk-working-creature');
+    const currentSprite=svg.querySelector<SVGGElement>(':scope > #pk-working-creature');
     const spriteVariant=species.variant==='golden'?'golden':'standard';
     if(currentSprite?.dataset.creatureId!==species.id||
        currentSprite?.dataset.creatureVariant!==spriteVariant){
