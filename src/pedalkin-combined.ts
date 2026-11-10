@@ -103,11 +103,13 @@ export function mountCombinedRideDevices():void {
  biomeSelect.addEventListener('change',()=>{
   const selected=biomeSelect.value==='pine'?'forest':biomeSelect.value;
   document.body.dataset.spindlkinStartingBiome=normalizedBiome(selected);
+  window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
   q<HTMLElement>('[data-combined-biome-summary]').textContent='START · '+BIOME_LABEL[normalizedBiome(selected)]+' · GENERATE ROUTE';
  });
  modeButtons.forEach(button=>button.addEventListener('click',()=>{
   selectedMode=normalizedMode(button.dataset.combinedMode);
   document.body.dataset.spindlkinBiomeMode=selectedMode;
+  window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
   try{localStorage.setItem(modeKey,selectedMode);}catch{}
   syncMode();
   q<HTMLElement>('[data-combined-biome-summary]').textContent=(selectedMode==='single'?'SINGLE BIOME':'BIOME JOURNEY')+' · GENERATE ROUTE TO APPLY';
@@ -126,6 +128,8 @@ export function mountCombinedRideDevices():void {
   const detail=(event as CustomEvent<{timeline?:BiomeTimeline;terrain:string}>).detail;
   const timeline=detail?.timeline;
   const summary=detail?.terrain==='GPX'?'GPX · FOREST (AUTO MAPPING LATER)':
+   timeline?.mode==='journey'&&timeline.stops.length>1?
+   'BIOME JOURNEY · '+BIOME_LABEL[timeline.startBiome]+' → '+BIOME_LABEL[timeline.stops[1].biome]+' AT '+(timeline.stops[1].startMeters/1609.344).toFixed(1)+' MI':
    timeline?describeJourney(timeline):'PINE FOREST';
   q<HTMLElement>('[data-combined-biome-summary]').textContent=summary;
  });
