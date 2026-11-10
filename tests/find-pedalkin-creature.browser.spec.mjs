@@ -43,7 +43,10 @@ test('direct encounter preview displays the real creature artwork immediately',a
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   return svg?.querySelector('#pk-working-creature')?.getAttribute('data-creature-id')||null;
  })).toBe('dear');
- const source=await page.evaluate(()=>{
+ // Original approved PNGs are fetched and converted to a data URI
+ // asynchronously. A mounted image can briefly report "loading" on CI
+ // before becoming ready; assert actual embedded art, not fetch timing.
+ await expect.poll(()=>page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   const node=svg?.querySelector('#pk-working-creature image');
   return {
@@ -51,6 +54,5 @@ test('direct encounter preview displays the real creature artwork immediately',a
    ready:node?.getAttribute('data-pk-art-state'),
    embedded:node?.getAttribute('href')?.startsWith('data:image/png;base64,')
   };
- });
- expect(source).toEqual({path:'pedalkin/creatures/dear.png',ready:'ready',embedded:true});
+ }),{timeout:15000}).toEqual({path:'pedalkin/creatures/dear.png',ready:'ready',embedded:true});
 });

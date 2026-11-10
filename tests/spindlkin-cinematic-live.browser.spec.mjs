@@ -132,6 +132,78 @@ test('No-device Encounter preview centers the creature name and moves the power 
  expect(errors).toEqual([]);
 });
 
+
+test('Biome Explore to Encounter without a species query retains a visible, moving tame gauge',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.setViewportSize({width:1536,height:960});
+ // This is the user's route: the Explore link does NOT include spokemonSpecies.
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
+ await page.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
+ await expect(page).toHaveURL(/pedalkinPreview=encounter/);
+ await expect(page).not.toHaveURL(/spokemonSpecies=/);
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
+ await expect(page.locator('#pk-cine-name')).toHaveText('Dear - TAME GAUGE');
+ await expect(page.locator('#pk-cine-target')).toContainText('RIDE AT');
+ await expect(page.locator('#pk-cine-bars')).toHaveAttribute('data-ready','true');
+ const inspect=()=>page.evaluate(()=>{
+  const meter=document.getElementById('pk-cine-bars');
+  const needle=document.getElementById('pk-cine-needle');
+  const zones=[...meter.querySelectorAll('.pk-cine-zone')];
+  return {
+   position:parseFloat(needle.style.left),
+   needleVisible:!needle.hidden&&getComputedStyle(needle).display!=='none',
+   coloredWidth:zones.reduce((sum,zone)=>sum+zone.getBoundingClientRect().width,0),
+   meterWidth:meter.getBoundingClientRect().width,
+   greenWidth:zones[1].getBoundingClientRect().width,
+   title:document.getElementById('pk-cine-name').textContent
+  };
+ });
+ // Verify the rendered pixels actually occupy the meter: style.left alone
+ // passed the previous test even when the user saw an entirely empty gauge.
+ await expect.poll(async()=> (await inspect()).needleVisible).toBe(true);
+ await expect.poll(async()=> (await inspect()).greenWidth).toBeGreaterThan(10);
+ const initial=await inspect();
+ expect(initial.coloredWidth).toBeGreaterThan(initial.meterWidth*.85);
+ const setPower=watts=>page.evaluate(value=>{
+  const input=document.querySelector('[data-pk-control="watts"]');
+  input.value=String(value);
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ },watts);
+ await setPower(80);
+ await expect.poll(async()=> (await inspect()).position).toBeLessThan(10);
+ await page.waitForTimeout(900);
+ expect((await inspect()).needleVisible).toBe(true);
+ await setPower(250);
+ await expect.poll(async()=> (await inspect()).position).toBeGreaterThan(90);
+ await page.waitForTimeout(900);
+ expect((await inspect()).needleVisible).toBe(true);
+ await setPower(165);
+ await expect.poll(async()=> (await inspect()).position).toBeGreaterThan(30);
+ await expect.poll(async()=> (await inspect()).position).toBeLessThan(70);
+ expect(errors).toEqual([]);
+});
+
+test('Cinematic follows real encounter species even when initial preview artwork differs',async({page})=>{
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter&testInput=power');
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
+ const result=await page.evaluate(()=>{
+  window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+   scene:'encounter',name:'Pipcone',speciesId:'pipcone',artSrc:'pedalkin/creatures/pipcone.png',
+   unit:'W',targetMin:145,targetMax:180,axisMin:90,axisMax:240,effort:165,trust:5
+  }}));
+  return {
+   name:document.getElementById('pk-cine-name').textContent,
+   target:document.getElementById('pk-cine-target').textContent,
+   ready:document.getElementById('pk-cine-bars').dataset.ready,
+   src:document.getElementById('pk-cine-creature').getAttribute('src')
+  };
+ });
+ expect(result.name).toBe('Pipcone - TAME GAUGE');
+ expect(result.target).toContain('145');
+ expect(result.ready).toBe('true');
+ expect(result.src).toContain('pipcone.png');
+});
+
 for(const biome of ['forest','coast','mountain','desert']){
  test('Cinematic uses original '+biome+' artwork and colors',async({page})=>{
   await page.goto('/?artboard=triple&pedalkinPreview=encounter&spokemonSpecies=dear');

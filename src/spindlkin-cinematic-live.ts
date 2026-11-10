@@ -125,7 +125,11 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  }
  function paint():void{
   if(!syncVisibility())return;
-  const s=snapshot&&(!creature||!snapshot.speciesId||snapshot.speciesId===creature.id)?snapshot:null;
+  // The game publishes the authoritative species, target and effort. The
+  // visual artboard's initial preview species can lag behind the actual game
+  // (notably after Explore -> Encounter), so never discard a live game
+  // snapshot just because the presentation placeholder differs.
+  const s=snapshot;
   const actualBiome=s?.biomeId&&isBiomeId(s.biomeId)?s.biomeId:
    isBiomeId(host.dataset.pkLastShownBiome)?host.dataset.pkLastShownBiome:
    frame?.biomeId&&isBiomeId(frame.biomeId)?frame.biomeId:'forest';

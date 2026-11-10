@@ -1,5 +1,5 @@
 import {publishEncounterOverlayState} from './spindlkin-encounter-overlay';
-import {PINE_FOREST_SPOKEMON,PINE_FOREST_WILD,choosePineForestSpokemon} from './pedalkin-creatures';
+import {PINE_FOREST_SPOKEMON,PINE_FOREST_WILD,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
 import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,chooseFullHarmonyCreature} from './pedalkin-harmony';
 import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
@@ -145,8 +145,12 @@ export function mountSpokemonPlayable(options:{
  window.addEventListener('pedalkin:click-choice',onClickEggChoice);
  const previewSpeciesId=new URLSearchParams(location.search).has('pedalkinPreview')
   ?new URLSearchParams(location.search).get('spokemonSpecies'):null;
+ // Direct no-device Encounter starts before normal random discovery. Use the
+ // same first illustrated species as the cinematic renderer, otherwise its
+ // species gate drops the real challenge and the gauge looks empty.
+ const directEncounterPreview=new URLSearchParams(location.search).get('pedalkinPreview')==='encounter';
  let species:SpokemonSpecies=PINE_FOREST_SPOKEMON.find(x=>x.id===previewSpeciesId)
-  ||PINE_FOREST_SPOKEMON[0];
+  ||(directEncounterPreview?nextPreviewSpokemon(0):PINE_FOREST_SPOKEMON[0]);
  let trust=0,patience=ENCOUNTER_PATIENCE_SECONDS,encounterCooldown=0,resolveAt=0;
  let specialColorEncounter=false;
  let temperamentAttempt=initialTemperamentAttempt();
