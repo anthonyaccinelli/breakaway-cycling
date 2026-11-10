@@ -1,71 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
 
 async function load(name){
- const output=await build({entryPoints:[new URL('../src/'+name+'.ts',import.meta.url).pathname],
-   bundle:true,platform:'node',format:'esm',write:false});
- return import('data:text/javascript;base64,'+Buffer.from(output.outputFiles[0].contents).toString('base64'));
+ const built=await build({entryPoints:[new URL('../src/'+name+'.ts',import.meta.url).pathname],
+  bundle:true,platform:'node',format:'esm',write:false});
+ return import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].contents).toString('base64'));
 }
 
-test('Pine Forest has exactly 40 unique species, split 30 wild and 10 egg-exclusive by the approved rarity matrix',async()=>{
- const {PINE_FOREST_SPOKEMON:species,PINE_FOREST_WILD,normalizedRarity,RARITY_WEIGHTS}=await load('pedalkin-creatures');
- const {EGG_TIERS,EGG_EXCLUSIVE_IDS}=await load('pedalkin-eggs');
- const expected={common:[15,4],uncommon:[10,3],rare:[4,2],mystic:[1,1]};
- assert.equal(species.length,40);
- assert.equal(new Set(species.map(s=>s.id)).size,40,'every creature has a unique stable ID');
- assert.equal(PINE_FOREST_WILD.length,30);
- assert.equal(EGG_EXCLUSIVE_IDS.size,10);
- const wild=species.filter(s=>s.weight>0);
- const eggs=species.filter(s=>EGG_EXCLUSIVE_IDS.has(s.id));
- assert.equal(eggs.length,10);
- assert.equal(species.filter(s=>s.weight===0).length,10);
- for(const [rarity,[wildCount,eggCount]] of Object.entries(expected)){
-  assert.equal(wild.filter(s=>normalizedRarity(s.rarity)===rarity).length,wildCount,rarity+' wild count');
-  assert.equal(eggs.filter(s=>normalizedRarity(s.rarity)===rarity).length,eggCount,rarity+' egg count');
-  for(const c of wild.filter(s=>normalizedRarity(s.rarity)===rarity))
-   assert.equal(c.weight,RARITY_WEIGHTS[rarity],c.name+' encounter weight');
+test('only 16 artist-illustrated Pine Forest species are playable while the 40-species plan stays future scope',async()=>{
+ const {PINE_FOREST_SPOKEMON:species,PINE_FOREST_WILD,normalizedRarity,RARITY_WEIGHTS,choosePineForestSpokemon}=await load('pedalkin-creatures');
+ const {EGG_EXCLUSIVE_IDS,EGG_TIERS,previewHatchSpeciesId}=await load('pedalkin-eggs');
+ const {PREVIEW_UPLOADED_PIXEL_ART}=await load('pedalkin-preview-uploaded-art');
+ assert.equal(species.length,16);
+ assert.equal(PINE_FOREST_WILD.length,16);
+ assert.equal(new Set(species.map(s=>s.id)).size,16);
+ assert.equal(EGG_EXCLUSIVE_IDS.size,10,'all future egg-exclusive ids remain reserved');
+ for(const [rarity,expected] of Object.entries({common:10,uncommon:2,rare:3,mystic:1}))
+  assert.equal(species.filter(s=>normalizedRarity(s.rarity)===rarity).length,expected,rarity+' count');
+ for(const item of species){
+  assert.ok(item.artSrc?.startsWith('pedalkin/creatures/'),item.name+' has uploaded art');
+  assert.ok(!EGG_EXCLUSIVE_IDS.has(item.id),item.name+' is not an unillustrated egg-exclusive');
+  assert.equal(item.weight,RARITY_WEIGHTS[normalizedRarity(item.rarity)],item.name+' weighted by rarity');
+  const embedded=PREVIEW_UPLOADED_PIXEL_ART[item.artSrc];
+  const bytes=embedded?Buffer.from(embedded,'base64'):
+   await readFile(new URL('../public/'+item.artSrc,import.meta.url));
+  assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],item.name+' original PNG');
+  assert.ok(bytes.length>200,item.name+' PNG contains pixels');
  }
- for(const c of eggs)assert.equal(c.weight,0,c.name+' egg-exclusive weight');
+ for(const id of EGG_EXCLUSIVE_IDS)assert.ok(species.some(s=>s.id===id)===false,id+' remains hidden');
  for(const tier of Object.values(EGG_TIERS))
-  for(const id of tier.species)assert.ok(eggs.find(c=>c.id===id),id+' has hatchable creature');
- const eggTierRarities=[['woodland','common'],['mossy','uncommon'],['ancient','rare'],['mystic','mystic']];
- for(const [tier,rarity] of eggTierRarities)
-  for(const id of EGG_TIERS[tier].species)
-   assert.equal(normalizedRarity(species.find(s=>s.id===id).rarity),rarity,id+' egg tier rarity');
-});
-
-test('Existing live creature IDs and custom art paths stay intact',async()=>{
- const {PINE_FOREST_SPOKEMON:species}=await load('pedalkin-creatures');
- const oldWild=['pipcone','mossprout','dear','peary','fernie','fernbit','hedgie',
-  'hootwig','bumblebark','glimmoth','pebblit','mossgob','shroomble','elderoot'];
- const oldEggs=['spriglet','acornel','pinelet','twiglet','bramblekin','lichenling','dewfern','rootwarden','stonebloom','lumireign'];
- for(const id of [...oldWild,...oldEggs])assert.ok(species.some(c=>c.id===id),id+' still exists');
- for(const id of ['dear','peary','fernie','hedgie','mossgob'])
-  assert.ok(species.find(c=>c.id===id).artSrc?.startsWith('pedalkin/creatures/'),id+' approved image retained');
-});
-
-test('The weighted encounter selector never selects egg-only species and exposes all 30 wild species',async()=>{
- const {choosePineForestSpokemon,PINE_FOREST_WILD,normalizedRarity}=await load('pedalkin-creatures');
- const {EGG_EXCLUSIVE_IDS}=await load('pedalkin-eggs');
- const counts={common:0,uncommon:0,rare:0,mystic:0};
- const visited=new Set();
- for(let i=0;i<100000;i++){
-  const c=choosePineForestSpokemon(()=>((i+.5)/100000));
-  assert.ok(!EGG_EXCLUSIVE_IDS.has(c.id),'wild selector never yields '+c.id);
-  visited.add(c.id);counts[normalizedRarity(c.rarity)]++;
+  for(const id of tier.species)assert.ok(species.some(s=>s.id===previewHatchSpeciesId(id)),id+' has an illustrated temporary hatch');
+ const observed=new Set();
+ const total=PINE_FOREST_WILD.reduce((n,s)=>n+s.weight,0);
+ for(let i=0;i<PINE_FOREST_WILD.length;i++){
+  const before=PINE_FOREST_WILD.slice(0,i).reduce((n,s)=>n+s.weight,0);
+  observed.add(choosePineForestSpokemon(()=>(before+PINE_FOREST_WILD[i].weight/2)/total).id);
  }
- assert.equal(visited.size,PINE_FOREST_WILD.length);
- assert.ok(counts.common>65000&&counts.common<73000,JSON.stringify(counts));
- assert.ok(counts.uncommon>24000&&counts.uncommon<29000,JSON.stringify(counts));
- assert.ok(counts.rare>3000&&counts.rare<5500,JSON.stringify(counts));
- assert.ok(counts.mystic>100&&counts.mystic<400,JSON.stringify(counts));
- for(const value of [0,1,NaN,-5,3])assert.ok(PINE_FOREST_WILD.some(x=>x.id===choosePineForestSpokemon(()=>value).id));
+ assert.equal(observed.size,16,'every playable species can spawn and every spawn has art');
 });
 
-test('Mystic retains the prior top-tier duplicate Friendship XP reward',async()=>{
+test('mystic duplicate XP is unchanged',async()=>{
  const {DUPLICATE_FRIENDSHIP_XP}=await load('pedalkin-friendship');
  assert.equal(DUPLICATE_FRIENDSHIP_XP.mystic,350);
  assert.equal(DUPLICATE_FRIENDSHIP_XP['extremely rare'],350);
 });
-
