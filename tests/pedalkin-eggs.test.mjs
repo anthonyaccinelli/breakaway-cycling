@@ -18,7 +18,10 @@ test('Egg-only hatchling has zero wild selection weight and buddy selector expos
  const creatures=await readFile(new URL('../src/pedalkin-creatures.ts',import.meta.url),'utf8');
  const ride=await readFile(new URL('../src/pedalkin-ride.ts',import.meta.url),'utf8');
  const playable=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- assert.match(creatures,/id:'spriglet'[^\n]*weight:0/);
+ const e=await eggs();
+ assert.ok(e.EGG_EXCLUSIVE_IDS.has('spriglet'));
+ assert.equal(e.previewHatchSpeciesId('spriglet'),'pipcone');
+ assert.doesNotMatch(creatures,/id:'spriglet'[^\n]*weight:0/,'unillustrated egg-only species stay out of live roster');
  assert.match(ride,/playable\.getEggs\(\)/);
  assert.match(ride,/playable\?\.selectEgg\(egg\.id\)/);
  assert.match(playable,/incubate\(selected,activeSeconds\)/);
