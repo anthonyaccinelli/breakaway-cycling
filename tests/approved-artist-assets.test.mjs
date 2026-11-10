@@ -40,7 +40,7 @@ test('original uploaded Pine Forest creature and egg art is byte-for-byte unchan
  for(const [path,blobSha] of Object.entries(approved)){
   const bytes=await readFile(new URL('../'+path,import.meta.url));
   assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],path+' is a PNG');
-  const sha=createHash('sha1').update(Buffer.from('blob '+bytes.length+'\\0'.replace('\\0','\0'))).update(bytes).digest('hex');
+  const sha=createHash('sha1').update(Buffer.from('blob '+bytes.length+String.fromCharCode(0))).update(bytes).digest('hex');
   assert.equal(sha,blobSha,path+' changed from uploaded artist image; approval and reviewed hash change required');
  }
 });
