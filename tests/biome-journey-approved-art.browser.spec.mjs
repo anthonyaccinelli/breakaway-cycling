@@ -63,3 +63,31 @@ test('Previously collected buddy appears in both authored Explore and Encounter 
   });
  }
 });
+
+test('ride-frame biome changes are rendered by real Explore artwork, without the QA biome selector',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore');
+ await expect.poll(()=>page.evaluate(()=>
+  !!document.querySelector('object.pk-exact-artboard')?.contentDocument?.querySelector('#pk-biome-landscape-layers')
+ ),{timeout:15000}).toBe(true);
+ const actual=await page.evaluate(()=>{
+  const results=[];
+  for(const biome of ['coast','mountain','desert','forest']){
+   window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{
+    biomeId:biome,distanceMeters:8000,totalMeters:19312.128,samples:[100,180,120,90],
+    elapsedSeconds:1000,gradePercent:0,powerWatts:120,powerAvailable:true,
+    cadenceRpm:80,cadenceAvailable:true,speedMph:13,connected:false,running:false
+   }}));
+   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
+   results.push({biome,active:svg?.dataset.pkActiveBiome,
+    visible:['coast','mountain','desert'].filter(name=>
+     svg?.querySelector('#pk-biome-landscape-'+name)?.style.opacity==='1')});
+  }
+  return results;
+ });
+ expect(actual).toEqual([
+  {biome:'coast',active:'coast',visible:['coast']},
+  {biome:'mountain',active:'mountain',visible:['mountain']},
+  {biome:'desert',active:'desert',visible:['desert']},
+  {biome:'forest',active:'forest',visible:[]}
+ ]);
+});
