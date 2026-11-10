@@ -19,7 +19,7 @@ import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
 import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
-import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS} from './pedalkin-eggs';
+import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId} from './pedalkin-eggs';
 import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
 import {renderEggAnnouncement} from './pedalkin-egg-announcement';
 import type {EggAnnouncement} from './pedalkin-egg-announcement';
@@ -96,7 +96,7 @@ export function mountSpokemonPlayable(options:{
   eggAnnouncement={
    phase:eggArtPreview==='egg-hatch'?'hatched':'discovered',
    egg:{...SAMPLE_WOODLAND_EGG},
-   species:eggArtPreview==='egg-hatch'?PINE_FOREST_SPOKEMON.find(c=>c.id===SAMPLE_WOODLAND_EGG.speciesId):undefined
+   species:eggArtPreview==='egg-hatch'?PINE_FOREST_SPOKEMON.find(c=>c.id===previewHatchSpeciesId(SAMPLE_WOODLAND_EGG.speciesId)):undefined
   };
   eggAnnouncementUntil=Infinity;
  }
@@ -1136,7 +1136,7 @@ export function mountSpokemonPlayable(options:{
     const progress=incubate(selected,activeSeconds);
     selected.xp=progress.egg.xp;
     if(progress.hatched){
-     const hatchedSpecies=PINE_FOREST_SPOKEMON.find(c=>c.id===selected.speciesId);
+     const hatchedSpecies=PINE_FOREST_SPOKEMON.find(c=>c.id===previewHatchSpeciesId(selected.speciesId));
      if(hatchedSpecies){
       const hatch=applyFriendshipCapture(collection,hatchedSpecies);
       const specialHatch=rollSpecialColor();
@@ -1161,7 +1161,7 @@ export function mountSpokemonPlayable(options:{
     try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
    }else if(simulator&&simulationRunning&&moving&&activeEgg()&&!demoHatched){
     demoEggXp+=dt*5; // Test ride is accelerated and NEVER saves hatch progress.
-    if(activeEgg()!.xp+demoEggXp>=activeEgg()!.requiredXp){demoHatched=true;message='Spriglet hatched in TEST RIDE (not saved).';}
+    if(activeEgg()!.xp+demoEggXp>=activeEgg()!.requiredXp){demoHatched=true;message='Pipcone hatched in TEST RIDE (not saved).';}
    }
   // Corrupted Rides are tied strictly to the native, actual recorded ride.
   // Synthetic playtests can show ordinary creatures but NEVER roll, award
