@@ -2,6 +2,7 @@ import {CORRUPTION_EXPANSION_ENABLED} from './spindlkin-expansion-flags';
 import './pedalkin-ride.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import {mountSpokemonPlayable} from './spokemon-playable';
+import {mountSpindlkinCinematicEncounter} from './spindlkin-cinematic-live';
 import {paintHarmonyBehindTitle,previewHarmonyPercent} from './pedalkin-harmony-title';
 import type {SpokemonRideTelemetry} from './spokemon-playable';
 import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
@@ -130,6 +131,8 @@ export function mountPedalkinRide():void {
  const navButtons=host.querySelectorAll<HTMLButtonElement>('[data-pk-nav]');
  const active=()=>document.body.dataset.rideExperience==='pedalkin'&&document.body.dataset.breakawayScreen==='ride';
  let playable:ReturnType<typeof mountSpokemonPlayable>|null=null;
+ // Read-only cinematic HUD listens to the exact game's capture and telemetry snapshots.
+ const cinematic=exactArtwork?mountSpindlkinCinematicEncounter(host,active):null;
  // Save & Finish is owned by the native recorder. A completed *real* ride
  // emits this event only after the TCX is generated and its summary is saved.
  window.addEventListener('pedalkin:ride-finished',((event:Event)=>{
@@ -535,6 +538,7 @@ export function mountPedalkinRide():void {
   */
  function render(onReady?:()=>void){
   if(exactArtwork){
+   cinematic?.setScene(stageName,currentSpecies);
    // A real <img> is deliberate: inline SVG inherited Minecraft/global CSS,
    // and the old render logic shifted elements, rewrote text, modified elevation
    // paths, and injected creatures. An image of the supplied SVG changes NONE
@@ -853,6 +857,7 @@ export function mountPedalkinRide():void {
  });
  function sync(){
   const on=active();host.hidden=!on;
+  cinematic?.setActive(on);
   document.body.classList.toggle('pk-riding',on);
   if(on){
    if(exactArtwork)render();

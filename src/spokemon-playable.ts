@@ -393,6 +393,9 @@ export function mountSpokemonPlayable(options:{
  function publishCurrentEncounter():void{
   if(!active()||getScene()!=='encounter')return;
   const f=frame(),metric=inputMode();
+  // The same telemetry frame is shared with the read-only cinematic view.
+  // No second scoring engine, saving, FTMS or resistance commands.
+  window.dispatchEvent(new CustomEvent('spindlkin:cinematic-frame',{detail:f}));
   const base=metric==='heart-rate'?(loadHeartRateZone().min+loadHeartRateZone().max)/2:
    metric==='cadence'?cadenceBaseline:metric==='speed'?speedBaselineMph:
    encounterPowerTarget?.center||Math.max(50,Math.min(1000,f.ftpWatts||250));

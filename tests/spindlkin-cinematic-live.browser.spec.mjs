@@ -1,0 +1,108 @@
+import {test,expect} from '@playwright/test';
+
+test('Real game encounter mounts the default cinematic surface and returns to the unchanged Explore screen',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.setViewportSize({width:1920,height:1080});
+ await page.goto('/?artboard=triple&pedalkinPreview=explore');
+ const overlay=page.locator('#pk-cinematic-live');
+ const original=page.locator('object.pk-exact-artboard');
+ await expect(overlay).toBeAttached();
+ await expect(overlay).toBeHidden();
+ await expect(original).toHaveAttribute('data','/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg');
+ await page.locator('.pk-game-toolbar summary').click();
+ await page.locator('[data-pk-control="encounter"]').click();
+ await expect(original).toHaveAttribute('data','/pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg',{timeout:18000});
+ await expect(overlay).toBeVisible({timeout:18000});
+ await expect(overlay).toHaveAttribute('data-scene','encounter');
+ await expect(page.locator('#pk-cine-creature')).toHaveAttribute('src',/pedalkin\/creatures\/[a-z0-9-]+\.png$/);
+ await expect(page.locator('#pk-cine-profile')).toHaveAttribute('data-zoom','10');
+ const metrics=await page.evaluate(()=>{
+  const ui=document.querySelector('#pk-cinematic-live').getBoundingClientRect();
+  const center=document.querySelector('.pk-cine-tame').getBoundingClientRect();
+  const graph=document.querySelector('#pk-cine-profile').getBoundingClientRect();
+  const decorative=[...document.querySelectorAll('#pk-cinematic-live *')].filter(el=>{
+   const s=getComputedStyle(el);return s.boxShadow!=='none'||s.textShadow!=='none'||s.filter.includes('drop-shadow');
+  }).map(x=>x.tagName);
+  return {width:ui.width,middle:center.x+center.width/2,screen:innerWidth,
+   graphArea:graph.width*graph.height,decorative};
+ });
+ expect(metrics.width).toBe(metrics.screen);
+ expect(Math.abs(metrics.middle-metrics.screen/2)).toBeLessThan(2);
+ expect(metrics.graphArea).toBeGreaterThan(9000);
+ expect(metrics.decorative).toEqual([]);
+ await page.keyboard.press('x');
+ await expect(overlay).toBeHidden({timeout:15000});
+ await expect(original).toHaveAttribute('data','/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg',{timeout:15000});
+ expect(errors).toEqual([]);
+});
+
+test('True game snapshot drives cinematic targets, success outcome and scrolling 10x terrain without saving',async({page})=>{
+ await page.goto('/?artboard=triple&pedalkinPreview=encounter&spokemonSpecies=dear');
+ const overlay=page.locator('#pk-cinematic-live');
+ await expect(overlay).toBeVisible({timeout:20000});
+ await expect(page.locator('#pk-cine-creature')).toHaveAttribute('src',/pedalkin\/creatures\/dear\.png$/);
+ await expect(page.locator('#pk-cine-target')).toContainText('RIDE AT');
+ const before=await page.evaluate(()=>({
+  collection:localStorage.getItem('spokemon-caught-v1'),
+  eggs:localStorage.getItem('spindlkin-eggs-v1')
+ }));
+ // Assert within one JS turn: the actual game repaints cadence-mode demo
+ // snapshots every 250ms. Do NOT assume a demo cadence input is measured watts.
+ const emit=(meters,power)=>page.evaluate(({meters,power})=>{
+  const samples=Array.from({length:101},(_,i)=>120+35*Math.sin(i*.15)+i*.3);
+  window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+   scene:'encounter',name:'Dear',speciesId:'dear',biomeId:'coast',unit:'W',
+   artSrc:'pedalkin/creatures/dear.png',targetMin:148,targetMax:178,
+   axisMin:100,axisMax:220,effort:power,trust:55
+  }}));
+  window.dispatchEvent(new CustomEvent('spindlkin:cinematic-frame',{detail:{
+   samples,totalMeters:10000,distanceMeters:meters,biomeId:'coast',powerWatts:power,
+   powerAvailable:true,running:true,connected:true,cadenceRpm:80,speedMph:16
+  }}));
+  const graph=document.getElementById('pk-cine-profile');
+  return {
+   effort:document.getElementById('pk-cine-effort').textContent,
+   metric:document.getElementById('pk-cine-metric-label').textContent,
+   windowStart:Number(graph.dataset.windowStart),
+   windowEnd:Number(graph.dataset.windowEnd),
+   distanceMeters:graph.dataset.distanceMeters,
+   zoom:graph.dataset.zoom,
+   polygons:document.querySelectorAll('#pk-cine-grade-bands polygon').length,
+   biome:document.getElementById('pk-cinematic-live').dataset.biome
+  };
+ },{meters,power});
+ const first=await emit(2700,174);
+ expect(first.effort).toBe('174');
+ expect(first.metric).toBe('CURRENT POWER');
+ expect(first.biome).toBe('coast');
+ expect(first.zoom).toBe('10');
+ expect(first.polygons).toBe(72);
+ expect(first.windowEnd-first.windowStart).toBeCloseTo(1000,0);
+ const second=await emit(5100,190);
+ expect(second.effort).toBe('190');
+ expect(second.distanceMeters).toBe('5100.0');
+ expect(second.windowStart).toBeGreaterThan(first.windowStart);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+  scene:'encounter',name:'Dear',speciesId:'dear',biomeId:'coast',unit:'W',artSrc:'pedalkin/creatures/dear.png',
+  targetMin:148,targetMax:178,axisMin:100,axisMax:220,effort:161,trust:100,outcome:'captured'
+ }})));
+ await expect(overlay).toHaveAttribute('data-outcome','captured');
+ await expect(page.locator('#pk-cine-name')).toContainText('BEFRIENDED');
+ expect(await page.evaluate(()=>({collection:localStorage.getItem('spokemon-caught-v1'),eggs:localStorage.getItem('spindlkin-eggs-v1')}))).toEqual(before);
+});
+
+for(const biome of ['forest','coast','mountain','desert']){
+ test('Cinematic uses original '+biome+' artwork and colors',async({page})=>{
+  await page.goto('/?artboard=triple&pedalkinPreview=encounter&spokemonSpecies=dear');
+  const overlay=page.locator('#pk-cinematic-live');
+  await expect(overlay).toBeVisible({timeout:20000});
+  await page.evaluate(biome=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+    scene:'encounter',name:'Dear',speciesId:'dear',artSrc:'pedalkin/creatures/dear.png',
+    biomeId:biome,unit:'W',targetMin:148,targetMax:178,effort:160,
+    axisMin:100,axisMax:220,trust:55
+  }})),biome);
+  await expect(overlay).toHaveAttribute('data-biome',biome);
+  const path=await page.locator('.pk-cine-background').getAttribute('src');
+  expect(path).toContain(biome==='forest'?'forest-from-illustrator.png':biome+'-landscape.svg');
+ });
+}
