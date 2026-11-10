@@ -103,16 +103,15 @@ export function mountCombinedRideDevices():void {
  biomeSelect.addEventListener('change',()=>{
   const selected=biomeSelect.value==='pine'?'forest':biomeSelect.value;
   document.body.dataset.spindlkinStartingBiome=normalizedBiome(selected);
+  q<HTMLElement>('[data-combined-biome-summary]').textContent='START · '+BIOME_LABEL[normalizedBiome(selected)];
   window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
-  q<HTMLElement>('[data-combined-biome-summary]').textContent='START · '+BIOME_LABEL[normalizedBiome(selected)]+' · GENERATE ROUTE';
  });
  modeButtons.forEach(button=>button.addEventListener('click',()=>{
   selectedMode=normalizedMode(button.dataset.combinedMode);
   document.body.dataset.spindlkinBiomeMode=selectedMode;
-  window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
   try{localStorage.setItem(modeKey,selectedMode);}catch{}
   syncMode();
-  q<HTMLElement>('[data-combined-biome-summary]').textContent=(selectedMode==='single'?'SINGLE BIOME':'BIOME JOURNEY')+' · GENERATE ROUTE TO APPLY';
+  window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
  }));
  window.addEventListener('spindlkin:biome-mode-restored',(event:Event)=>{
   const detail=(event as CustomEvent<{mode:BiomeMode;startBiome:string}>).detail;
