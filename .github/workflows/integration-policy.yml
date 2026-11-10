@@ -37,7 +37,13 @@ jobs:
         if: github.base_ref == 'integration/spindlkin-next'
         run: |
           set -euo pipefail
-          git fetch --no-tags origin +refs/heads/integration/spindlkin-next:refs/remotes/origin/integration/spindlkin-next
+          # checkout uses fetch-depth: 0, which already fetches every remote
+          # branch. Do not run a second network fetch: persist-credentials is
+          # intentionally false and the private repository would reject it.
+          if ! git show-ref --verify --quiet refs/remotes/origin/integration/spindlkin-next; then
+            echo "::error::Integration tracking ref missing from full checkout."
+            exit 1
+          fi
           if ! git merge-base --is-ancestor origin/integration/spindlkin-next HEAD; then
             echo "::error::Branch is missing current integration commits. Update/rebase from integration/spindlkin-next before merge."
             exit 1

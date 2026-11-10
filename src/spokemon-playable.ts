@@ -518,7 +518,8 @@ export function mountSpokemonPlayable(options:{
    const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
    const egg=activeEgg();
    const friendship=egg&&!demoHatched?
-    'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP':
+    (egg.xp>=egg.requiredXp?'EGG READY - ART PENDING':
+     'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP'):
     'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower);
    const units=metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
    const announcement=corruptionActive?'A CORRUPTED '+species.name.toUpperCase()+' BLOCKS THE TRAIL!':
@@ -659,8 +660,9 @@ export function mountSpokemonPlayable(options:{
   // Shared companion card, using exactly the artist's XP bar bounds.
   rect(hud,1581,716,306,88,'#fcf0d6',0);
   text(hud,1586.3,745.3,
-   demoHatched?'SPRIGLET HATCHED! (TEST RIDE)':
-   egg?'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP':
+   demoHatched?'PIPCONE HATCHED! (TEST ONLY)':
+   egg?(egg.xp>=egg.requiredXp?'EGG READY - ART PENDING':
+    'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP'):
    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower),
    17,'#102f36');
   rect(hud,1592.9,758.2,274.9,40.5,'#fcf0d6',6.8);
@@ -1144,10 +1146,15 @@ export function mountSpokemonPlayable(options:{
    const activeSeconds=qualifyingActivitySeconds(dt,ready(),activity);
    if(ready()&&moving&&activeEgg()){
     const selected=activeEgg()!;
+    const previousEggXp=selected.xp;
     const progress=incubate(selected,activeSeconds);
     selected.xp=progress.egg.xp;
     if(progress.hatched){
-     const hatchedSpecies=PINE_FOREST_SPOKEMON.find(c=>c.id===previewHatchSpeciesId(selected.speciesId));
+     // A real egg must hatch into its OWN species. Never substitute an
+     // illustrated wild creature for an unillustrated exclusive hatchling.
+     // Keep the original ID and completed XP across reloads until its art
+     // and species are explicitly added to the playable catalogue.
+     const hatchedSpecies=PINE_FOREST_SPOKEMON.find(c=>c.id===selected.speciesId);
      if(hatchedSpecies){
       const hatch=applyFriendshipCapture(collection,hatchedSpecies);
       const specialHatch=rollSpecialColor();
@@ -1161,9 +1168,15 @@ export function mountSpokemonPlayable(options:{
       message=hatchedSpecies.name+' hatched! It is now your active buddy.';
       eggAnnouncement={phase:'hatched',egg:{...selected},species:hatchedSpecies};
       eggAnnouncementUntil=performance.now()+7000;
+     }else if(previousEggXp<selected.requiredXp){
+      message='EGG READY! Your original '+selected.name+' is safely incubated. Its species will hatch when its artwork is released.';
      }
     }
-    try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
+    // A completed egg with unreleased art can remain the buddy for weeks.
+    // Do not rewrite unchanged localStorage four times per second at full XP.
+    if(selected.xp!==previousEggXp||!eggs.includes(selected)){
+     try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
+    }
    }else if(ready()&&moving&&buddy()){
     const current=buddy()!;
     const previous=levelAt(current.xp||0);

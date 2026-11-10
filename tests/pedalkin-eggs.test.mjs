@@ -28,3 +28,11 @@ test('Egg-only hatchling has zero wild selection weight and buddy selector expos
  assert.match(playable,/simulator&&simulationRunning&&moving&&activeEgg\(\)/);
  assert.match(playable,/localStorage\.setItem\(EGG_STORAGE/);
 });
+
+test('Real egg hatches never swap exclusive identity for temporary preview stand-ins',async()=>{
+ const playable=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
+ assert.match(playable,/const hatchedSpecies=PINE_FOREST_SPOKEMON\.find\(c=>c\.id===selected\.speciesId\)/);
+ assert.doesNotMatch(playable,/const hatchedSpecies=PINE_FOREST_SPOKEMON\.find\(c=>c\.id===previewHatchSpeciesId\(selected\.speciesId\)\)/);
+ assert.match(playable,/selected\.xp=progress\.egg\.xp/);
+ assert.match(playable,/EGG READY - (?:HATCH )?ART PENDING/);
+});
