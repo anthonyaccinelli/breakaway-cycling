@@ -52,6 +52,18 @@ test('Previously collected buddy appears in both authored Explore and Encounter 
  });
  for(const scene of ['explore','encounter']){
   await page.goto('/?pedalkinPreview='+scene+'&spokemonSpecies=dear');
+  await page.waitForTimeout(1400);
+  const diagnostic=await page.evaluate(()=>{
+   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
+   return {scene:document.body.dataset.breakawayScreen,experience:document.body.dataset.rideExperience,
+    artboard:document.querySelector('object.pk-exact-artboard')?.dataset.artboard,
+    svg:!!svg,hasBuddy:!!svg?.querySelector('#pk-active-buddy'),
+    buddyMarkup:svg?.querySelector('#pk-active-buddy')?.outerHTML.slice(0,600),
+    caught:localStorage.getItem('spokemon-caught-v1'),
+    selected:localStorage.getItem('spokemon-buddy-v1'),
+    activeEgg:localStorage.getItem('pedalkin-active-egg-v1')};
+  });
+  console.log('BUDDY_ART_DIAGNOSTIC',JSON.stringify(diagnostic));
   await expect.poll(()=>page.evaluate(()=>{
    const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
    const node=svg?.querySelector('#pk-active-buddy image');
