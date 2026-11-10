@@ -12,10 +12,8 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
  object-fit:cover;object-position:center 57%;image-rendering:pixelated}
 .pk-cine-land::after{content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(0deg,rgba(12,38,42,.10),transparent 38%)}
-.pk-cine-name{position:absolute;z-index:3;top:3%;left:50%;transform:translateX(-50%);
- padding:clamp(8px,1.2vh,15px) clamp(15px,3vw,60px);background:#fcf0d6;
- border:clamp(3px,.3vw,6px) solid #3a2a27;font-size:clamp(16px,2vw,34px);
- font-weight:900;text-align:center;white-space:nowrap}
+.pk-cine-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ font-size:clamp(12px,1.55vw,27px);font-weight:900;text-align:center;white-space:nowrap}
 .pk-cine-creature{position:absolute;z-index:2;left:50%;bottom:1.5%;transform:translateX(-50%);
  width:min(42vw,580px);height:min(49vh,535px);max-height:83%;
  object-fit:contain;image-rendering:pixelated}

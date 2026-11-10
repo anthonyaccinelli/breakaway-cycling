@@ -87,8 +87,49 @@ test('True game snapshot drives cinematic targets, success outcome and scrolling
   targetMin:148,targetMax:178,axisMin:100,axisMax:220,effort:161,trust:100,outcome:'captured'
  }})));
  await expect(overlay).toHaveAttribute('data-outcome','captured');
- await expect(page.locator('#pk-cine-name')).toContainText('BEFRIENDED');
+ await expect(page.locator('#pk-cine-name')).toHaveText('Dear - TAME GAUGE');
+ await expect(page.locator('#pk-cine-trust-label')).toContainText('BEFRIENDED');
  expect(await page.evaluate(()=>({collection:localStorage.getItem('spokemon-caught-v1'),eggs:localStorage.getItem('spindlkin-eggs-v1')}))).toEqual(before);
+});
+
+
+test('No-device Encounter preview centers the creature name and moves the power gauge needle with the test slider',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.setViewportSize({width:1536,height:960});
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear&testInput=power');
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:18000});
+ await expect(page.locator('#pk-cine-name')).toHaveText('Dear - TAME GAUGE');
+ const layout=await page.evaluate(()=>{
+  const title=document.getElementById('pk-cine-name').getBoundingClientRect();
+  const panel=document.querySelector('.pk-cine-tame').getBoundingClientRect();
+  return {screenCenter:innerWidth/2,titleCenter:title.x+title.width/2,
+   insidePanel:title.top>=panel.top&&title.bottom<=panel.bottom,
+   nameInLandscape:!!document.querySelector('.pk-cine-land #pk-cine-name')};
+ });
+ expect(Math.abs(layout.titleCenter-layout.screenCenter)).toBeLessThan(3);
+ expect(layout.insidePanel).toBe(true);
+ expect(layout.nameInLandscape).toBe(false);
+ await expect(page.locator('#pk-cine-target')).toContainText('RIDE AT');
+ await expect(page.locator('#pk-cine-bars')).toHaveAttribute('data-ready','true');
+ const moveSlider=watts=>page.evaluate(value=>{
+  const input=document.querySelector('[data-pk-control="watts"]');
+  input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));
+  return {
+   current:document.getElementById('pk-cine-effort').textContent,
+   needle:Number.parseFloat(document.getElementById('pk-cine-needle').style.left),
+   hidden:document.getElementById('pk-cine-needle').hidden
+  };
+ },watts);
+ const low=await moveSlider(80),high=await moveSlider(250),mid=await moveSlider(165);
+ expect(low.current).toBe('80');
+ expect(high.current).toBe('250');
+ expect(mid.current).toBe('165');
+ expect(low.hidden||high.hidden||mid.hidden).toBe(false);
+ expect(low.needle).toBeLessThan(15);
+ expect(high.needle).toBeGreaterThan(85);
+ expect(mid.needle).toBeGreaterThan(low.needle);
+ expect(mid.needle).toBeLessThan(high.needle);
+ expect(errors).toEqual([]);
 });
 
 for(const biome of ['forest','coast','mountain','desert']){

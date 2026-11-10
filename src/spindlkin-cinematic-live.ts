@@ -26,7 +26,6 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  root.innerHTML=[
   '<div class="pk-cine-land">',
    '<img class="pk-cine-background" alt="" aria-hidden="true">',
-   '<div class="pk-cine-name" id="pk-cine-name">CREATURE ENCOUNTER</div>',
    '<img class="pk-cine-creature" id="pk-cine-creature" alt="" hidden>',
   '</div>',
   '<div class="pk-cine-hud">',
@@ -36,7 +35,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
     '<div class="pk-cine-measure" id="pk-cine-unit">W</div>',
    '</div>',
    '<div class="pk-cine-panel pk-cine-tame">',
-    '<div class="pk-cine-caption">TAME GAUGE</div>',
+    '<div class="pk-cine-caption pk-cine-name" id="pk-cine-name">TAME GAUGE</div>',
     '<div class="pk-cine-target" id="pk-cine-target">RIDE STEADY</div>',
     '<div class="pk-cine-bars" id="pk-cine-bars" role="meter" aria-label="Effort relative to taming target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">',
      '<div class="pk-cine-zone pk-cine-low"></div>',
@@ -137,8 +136,9 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   root.dataset.biome=biome;
   const who=s?.name||creature?.name||'Spindlkin';
   root.dataset.outcome=s?.outcome||'active';
-  name.textContent=s?.outcome==='captured'?who.toUpperCase()+' BEFRIENDED!':
-   s?.outcome==='escaped'?who.toUpperCase()+' WANDERED AWAY':who;
+  // Keep the creature title in the true screen-centered middle HUD panel.
+  // Capture/escape status is already shown by the taming progress label.
+  name.textContent=who+' - TAME GAUGE';
   const art=s?.artSrc||creature?.artSrc||'';
   const image=art?imagePath(art):'';
   if(lastArt!==image){lastArt=image;sprite.hidden=!image;
@@ -157,16 +157,31 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   const axisLow=finite(s?.axisMin)?s!.axisMin:Math.max(0,low-50);
   const axisHigh=finite(s?.axisMax)?Math.max(axisLow+1,s!.axisMax!):Math.max(axisLow+1,high+50);
   target.textContent=high>low?'RIDE AT '+Math.round(low)+'–'+Math.round(high)+' '+suffix:'RIDE STEADY';
-  const effort=finite(s?.effort)?s!.effort:measured??0;
+  // Use the unfiltered slider value for immediate visual feedback in a
+  // non-recording preview. Real rides still show the game-owned smoothed
+  // effort used by the actual taming calculation.
+  const previewEffort=frame?.connected===false&&finite(current)?current:null;
+  const effort=previewEffort??(finite(s?.effort)?s!.effort:measured??0);
   const position=clamp((effort-axisLow)/(axisHigh-axisLow),0,1);
   const a=clamp((low-axisLow)/(axisHigh-axisLow),0,1);
   const b=clamp((high-axisLow)/(axisHigh-axisLow),a,1);
   const zones=root.querySelectorAll<HTMLElement>('.pk-cine-zone');
-  zones[0].style.flexBasis=a*100+'%';
-  zones[1].style.flexBasis=(b-a)*100+'%';
-  zones[2].style.flexBasis=(1-b)*100+'%';
-  needle.style.left=position*100+'%';
-  bars.setAttribute('aria-valuenow',String(Math.round(position*100)));
+  const hasTarget=high>low;
+  bars.dataset.ready=String(hasTarget);
+  // Do not display a full red bar and a needle pinned to 100% while the
+  // initial encounter snapshot is still loading.
+  zones[0].style.flexBasis=(hasTarget?a*100:0)+'%';
+  zones[1].style.flexBasis=(hasTarget?(b-a)*100:0)+'%';
+  zones[2].style.flexBasis=(hasTarget?(1-b)*100:0)+'%';
+  needle.hidden=!hasTarget;
+  if(hasTarget){
+   needle.style.left=position*100+'%';
+   bars.setAttribute('aria-valuenow',String(Math.round(position*100)));
+   bars.removeAttribute('aria-valuetext');
+  }else{
+   bars.setAttribute('aria-valuenow','0');
+   bars.setAttribute('aria-valuetext','Waiting for encounter target');
+  }
   const trust=clamp(finite(s?.trust)?s!.trust:0,0,100);
   trustLabel.textContent=s?.outcome==='captured'?'BEFRIENDED!':
    s?.outcome==='escaped'?'ESCAPED':'TAMING '+Math.floor(trust)+'%';

@@ -968,11 +968,15 @@ export function mountSpokemonPlayable(options:{
   else paint();
   return result;
  }
- function encounter(){
-  if(getScene()==='encounter'||!active()||corruption.pendingId)return;
-  const selected=harmony.phase==='bonus'
+ function encounter(forceVisiblePreview=false){
+  // Direct Encounter preview URLs open the presentation before the game
+  // has initialized its challenge. Initialize that existing scene once,
+  // without starting a real ride or changing production encounter pacing.
+  const alreadyVisible=getScene()==='encounter';
+  if((alreadyVisible&&!forceVisiblePreview)||!active()||corruption.pendingId)return;
+  const selected=forceVisiblePreview?species:harmony.phase==='bonus'
    ?chooseFullHarmonyCreature(PINE_FOREST_WILD):choosePineForestSpokemon();
-  specialColorEncounter=rollSpecialColor();
+  specialColorEncounter=forceVisiblePreview?false:rollSpecialColor();
   species=specialColorEncounter?{...selected,variant:'golden',accent:'#e4b64e',dark:'#89602c'}:selected;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
   temperamentAttempt=initialTemperamentAttempt();
@@ -982,8 +986,11 @@ export function mountSpokemonPlayable(options:{
   effortWindow.reset();filteredEffort=0;
   encounterCount++;
   message='A wild '+species.name+' appeared! Keep pedaling steadily to earn Trust.';
-  switchScene('encounter',species);
+  if(!alreadyVisible)switchScene('encounter',species);
   paint();
+  // Publish the exact challenge immediately, even if its Illustrator SVG
+  // is still loading. This gives the cinematic preview valid gauge bounds.
+  publishCurrentEncounter();
  }
  function returnExplore(){
   outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
@@ -1025,7 +1032,12 @@ export function mountSpokemonPlayable(options:{
    }
   else if(action==='finish'&&ready())onFinishRide();
  }));
- wattsControl.addEventListener('input',()=>{simPower=Number(wattsControl.value);output.textContent=simPower+' W';paint();});
+ wattsControl.addEventListener('input',()=>{
+  simPower=Number(wattsControl.value);output.textContent=simPower+' W';
+  paint();
+  // Ensure slider tests repaint independently of SVG load/transition timing.
+  if(simulator&&getScene()==='encounter')publishCurrentEncounter();
+ });
  cadenceControl.addEventListener('input',()=>{simCadence=Number(cadenceControl.value);rpmOutput.textContent=simCadence+' RPM';paint();});
  speedControl.addEventListener('input',()=>{simSpeed=Number(speedControl.value);mphOutput.textContent=simSpeed.toFixed(1)+' MPH';paint();});
  function refreshInputControls(){
@@ -1045,7 +1057,7 @@ export function mountSpokemonPlayable(options:{
   refreshInputControls();paint();
   // The menu's Play Test button should reveal an actual RPM/W encounter
   // immediately rather than waiting for hundreds of virtual meters.
-  encounter();
+  encounter(getScene()==='encounter');
  };
  const choiceChanged=()=>{recentPower.reset();encounterPowerTarget=null;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;encounterInputMode='none';refreshInputControls();paint();};
  window.addEventListener('spokemon:demo-start',demoStart);
