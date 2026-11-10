@@ -19,6 +19,7 @@ import {validSeed,readSeededRoute,rememberSeededRoute} from './pedalkin-seed-lib
 import {terrainViewport} from './pedalkin-terrain-viewport';
 import {gradeColoredElevationSvg} from './pedalkin-grade-preview';
 import {pedalkinTcxFilename} from './pedalkin-tcx-name';
+import {tcxAltitudeElement} from './spindlkin-tcx-elevation';
 import {openHistoricalRideList} from './pedalkin-history';
 import type {Profile} from './standalone-route';
 import {PORTABLE_SAVE_KEYS,exportPortableSave,parsePortableSave} from './portable-save';
@@ -564,9 +565,11 @@ function tcx(){
  const started=new Date(Date.now()-elapsed*1000).toISOString();
  const points=recorder.map(p=>{
   const powerField=p.power===undefined?'':'<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>'+Math.round(p.power)+'</Watts></TPX></Extensions>';
-  return '<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time><DistanceMeters>'+p.distance.toFixed(2)+'</DistanceMeters>'+
-   (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+
-   (p.hr?'<HeartRateBpm><Value>'+Math.round(p.hr)+'</Value></HeartRateBpm>':'')+powerField+'</Trackpoint>';
+  return '<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time>'+
+   tcxAltitudeElement(profile.samples,profile.totalMeters,p.distance)+
+   '<DistanceMeters>'+p.distance.toFixed(2)+'</DistanceMeters>'+
+   (p.hr?'<HeartRateBpm><Value>'+Math.round(p.hr)+'</Value></HeartRateBpm>':'')+
+   (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+powerField+'</Trackpoint>';
  }).join('');
  return '<?xml version="1.0" encoding="utf-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>'+esc(started)+'</Id><Lap StartTime="'+esc(started)+'"><TotalTimeSeconds>'+elapsed.toFixed(0)+'</TotalTimeSeconds><DistanceMeters>'+distance.toFixed(2)+'</DistanceMeters><Track>'+points+'</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
 }

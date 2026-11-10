@@ -3,6 +3,7 @@
  */
 export type RecordedPoint={t:number;distance:number;cadence:number;power?:number;hr?:number};
 import type {BiomeTimeline} from './spindlkin-biome-journey';
+import {tcxAltitudeElement} from './spindlkin-tcx-elevation';
 export type LiveRideCheckpoint={
  version:1;savedAt:number;elapsed:number;distance:number;
  route:{terrain:string;seed:number;totalMeters:number;samples:number[];biomeTimeline?:BiomeTimeline};
@@ -69,9 +70,11 @@ export function recoveredTcx(checkpoint:LiveRideCheckpoint):string{
  if(!points.length)throw Error('No valid recorded trackpoints to export');
  const started=new Date(points[0].t).toISOString();
  const duration=Math.max(0,Number.isFinite(checkpoint.elapsed)?checkpoint.elapsed:(points.at(-1)!.t-points[0].t)/1000);
- const samples=points.map(p=>'<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time><DistanceMeters>'+Math.max(0,p.distance).toFixed(2)+'</DistanceMeters>'+
-  (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+
+ const samples=points.map(p=>'<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time>'+
+  tcxAltitudeElement(checkpoint.route.samples,checkpoint.route.totalMeters,p.distance)+
+  '<DistanceMeters>'+Math.max(0,p.distance).toFixed(2)+'</DistanceMeters>'+
   (p.hr&&p.hr>0?'<HeartRateBpm><Value>'+Math.round(p.hr)+'</Value></HeartRateBpm>':'')+
+  (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+
   (p.power!==undefined&&Number.isFinite(p.power)?'<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>'+Math.round(p.power)+'</Watts></TPX></Extensions>':'')+'</Trackpoint>').join('');
  return '<?xml version="1.0" encoding="utf-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>'+esc(started)+'</Id><Lap StartTime="'+esc(started)+'"><TotalTimeSeconds>'+duration.toFixed(0)+'</TotalTimeSeconds><DistanceMeters>'+Math.max(0,checkpoint.distance).toFixed(2)+'</DistanceMeters><Track>'+samples+'</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
 }

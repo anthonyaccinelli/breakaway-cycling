@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
 
 // These tests exercise the current author-SVG UI and the real recorder with
 // *mock* FTMS input. They are not a replacement for physical trainer QA.
@@ -76,6 +77,13 @@ test('real-session finish waits for durable local history before clearing checkp
  await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-save')?.click());
  const file=await gotFile;
  expect(file.suggestedFilename()).toMatch(/\.tcx$/);
+ const xml=await readFile(await file.path(),'utf8');
+ const altitudes=[...xml.matchAll(/<AltitudeMeters>(-?[0-9.]+)<\/AltitudeMeters>/g)]
+  .map(match=>Number(match[1]));
+ expect(altitudes.length).toBeGreaterThan(0);
+ expect(altitudes.every(Number.isFinite)).toBe(true);
+ expect(xml).toContain('<DistanceMeters>');
+ expect(xml).toContain('<Trackpoint>');
  await expect(page.locator('.pk-finish-overlay')).toBeVisible();
  const archive=await page.evaluate(()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('pedalkin-activity-history-v1');
