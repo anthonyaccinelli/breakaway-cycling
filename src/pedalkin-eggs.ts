@@ -1,7 +1,7 @@
 /** One active companion: either a collected Pedalkin or an incubating egg.
  * The initial preview grants one Woodland Egg; full egg discovery is a later milestone.
  */
-export type OwnedEgg={id:string;speciesId:string;name:string;xp:number;requiredXp:number};
+export type OwnedEgg={id:string;speciesId:string;name:string;xp:number;requiredXp:number;artVariant?:number};
 export const EGG_STORAGE='pedalkin-eggs-v1';
 export const ACTIVE_EGG_STORAGE='pedalkin-active-egg-v1';
 export const SAMPLE_WOODLAND_EGG:OwnedEgg={id:'woodland-preview-1',speciesId:'spriglet',name:'Woodland Egg',xp:0,requiredXp:900};
@@ -11,7 +11,7 @@ export function loadEggs():OwnedEgg[]{
   if(!Array.isArray(items))return [];
   return items.filter(x=>x&&typeof x.id==='string'&&typeof x.speciesId==='string'
    &&Number.isFinite(x.xp)&&Number.isFinite(x.requiredXp)&&x.requiredXp>0)
-   .map(x=>({id:x.id,speciesId:x.speciesId,name:String(x.name||'Egg'),xp:Math.max(0,x.xp),requiredXp:x.requiredXp}));
+   .map(x=>({id:x.id,speciesId:x.speciesId,name:String(x.name||'Egg'),xp:Math.max(0,x.xp),requiredXp:x.requiredXp,artVariant:Number.isInteger(x.artVariant)?Math.max(0,x.artVariant):undefined}));
  }catch{return [];}
 }
 export function incubate(egg:OwnedEgg,seconds:number):{egg:OwnedEgg;hatched:boolean}{
@@ -53,4 +53,18 @@ export const PREVIEW_HATCH_SUBSTITUTES:Readonly<Record<string,string>>={
 };
 export function previewHatchSpeciesId(speciesId:string):string{
  return PREVIEW_HATCH_SUBSTITUTES[speciesId]||speciesId;
+}
+
+/** Use only the ten original uploaded Pine Forest egg sprites. Existing saves
+ * with no artVariant continue to show the first art in their rarity tier. */
+export function eggArtworkSource(egg:OwnedEgg):string{
+ const text=egg.name.toLowerCase();
+ const rarity:'common'|'uncommon'|'rare'|'mystic'=
+  text.includes('mystic')?'mystic':
+  text.includes('ancient')||text.includes('rare')?'rare':
+  text.includes('mossy')||text.includes('uncommon')?'uncommon':'common';
+ const tier:EggTier=rarity==='common'?'woodland':rarity==='uncommon'?'mossy':rarity==='rare'?'ancient':'mystic';
+ const reserved=EGG_TIERS[tier].species.indexOf(egg.speciesId);
+ const n=Math.min(EGG_TIERS[tier].species.length-1,Math.max(0,egg.artVariant??reserved));
+ return 'pedalkin/eggs/'+rarity+(n?'-'+(n+1):'')+'.png';
 }
