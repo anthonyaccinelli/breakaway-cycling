@@ -1,4 +1,5 @@
 import {PREVIEW_UPLOADED_PIXEL_ART} from './pedalkin-preview-uploaded-art';
+import {PREVIEW_UPLOADED_EGG_ART} from './pedalkin-preview-uploaded-eggs';
 
 /** Embeds verified pixel-art PNG bytes into rendered SVGs.
  * External URLs referenced from a nested Illustrator SVG document can be
@@ -8,7 +9,8 @@ import {PREVIEW_UPLOADED_PIXEL_ART} from './pedalkin-preview-uploaded-art';
  */
 const pixelArtCache=new Map<string,Promise<string>>();
 export function pixelArtDataUri(assetPath:string):Promise<string>{
- const uploaded=PREVIEW_UPLOADED_PIXEL_ART[assetPath.replace(/^\//,'')];
+ const key=assetPath.replace(/^\//,'');
+ const uploaded=PREVIEW_UPLOADED_PIXEL_ART[key]||PREVIEW_UPLOADED_EGG_ART[key];
  if(uploaded)return Promise.resolve('data:image/png;base64,'+uploaded);
  const url=new URL(assetPath,document.baseURI).href;
  let task=pixelArtCache.get(url);
