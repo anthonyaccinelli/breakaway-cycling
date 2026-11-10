@@ -1,17 +1,33 @@
-# Pedalkin
+# Spindlkin
 
-A creature-collecting indoor cycling adventure.
+A creature-befriending indoor cycling game. The repository retains the historic name `pedalkin` to preserve existing paths, saves, and integrations.
 
-This repository is the new independent home for Pedalkin, formerly developed as Spokemon inside [Breakaway Cycling](https://github.com/anthonyaccinelli/breakaway-cycling).
+## Start here: one shared build
 
-**Migration in progress.** The standalone extraction is being reviewed and tested in a feature branch. The existing Breakaway game remains unchanged while we verify gameplay, saves, connectivity and deployment.
+**Canonical development branch:** [`integration/spindlkin-next`](https://github.com/anthonyaccinelli/pedalkin/tree/integration/spindlkin-next)
 
-## Migration acceptance gates
-- [ ] Standalone production build and unit tests
-- [ ] Browser playtest, including Illustrator SVG route and encounter views
-- [ ] Bluetooth power, speed/cadence and cadence-only ride verification
-- [ ] FTMS trainer resistance, SIM/ERG control and Zwift Click parity
-- [ ] Export existing collection on the old domain and import on the new domain
-- [ ] Separate Vercel deployment and safe transition plan
+**Stable hardware/browser preview:** https://pedalkin-preview-git-integration-s-1e93c9-anthonyaccinelli-6378.vercel.app/
 
-Do not remove the original game or production deployment until these checks pass.
+**Team/AI development rules:** [AGENTS.md](AGENTS.md) and [Integration Workflow](docs/INTEGRATION_WORKFLOW.md).
+
+**Release Queue:** [#37](https://github.com/anthonyaccinelli/pedalkin/issues/37) · **Real trainer acceptance:** [#48](https://github.com/anthonyaccinelli/pedalkin/issues/48).
+
+Do not start work from old feature branches, per-deployment URLs, or stale chat notes. Read the current integration head first. Open PRs into integration; no direct production changes without explicit release approval. Use `?buildInfo=1` on the stable preview to identify the actual deployed SHA.
+
+## Local development
+
+```sh
+npm install
+npm run dev
+npm test
+npm run build
+npm run test:browser
+```
+
+Use desktop Chrome or Edge for Web Bluetooth trainer hardware sessions. Simulated playtest progress does not prove physical FTMS and recording behavior.
+
+## Important boundaries
+
+The currently illustrated Pine Forest beta roster is 16 playable wild Spindlkin, not the final 40-per-biome catalogue. Future unillustrated species remain excluded. The 21 uploaded Pine Forest creature/egg PNG files are stored in `public/pedalkin` as original binary assets. Keep approved Illustrator artboards and their native bounding boxes intact; preserve legacy storage keys and real ride history. Corrupted/Purified content remains gated and HR-only virtual movement remains deferred.
+
+Remaining features from older PR #57 and #59 must be reconciled intentionally rather than merged wholesale. The new integrated line is the testing source of truth, while `main` remains the production branch.

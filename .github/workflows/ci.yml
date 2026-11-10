@@ -4,7 +4,11 @@ on:
     branches:
       - migration/standalone-pedalkin
       - main
+      - integration/spindlkin-next
   pull_request:
+concurrency:
+  group: spindlkin-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

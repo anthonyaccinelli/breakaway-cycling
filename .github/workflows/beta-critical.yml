@@ -2,7 +2,10 @@ name: Spindlkin beta critical checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, integration/spindlkin-next]
+concurrency:
+  group: spindlkin-critical-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
