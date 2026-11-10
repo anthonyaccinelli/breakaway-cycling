@@ -5,6 +5,7 @@ import {loadEggs} from './pedalkin-eggs';
 import {purifiedVisual} from './spindlkin-corruption-art';
 import {CORRUPTION_EXPANSION_ENABLED} from './spindlkin-expansion-flags';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
+import {pixelArtDataUri} from './pedalkin-pixel-art-loader';
 import './pedaldex.css';
 
 type CollectedCreature={id:string;name:string;count:number;xp?:number;variantCount?:number;purified?:boolean;purifiedTitle?:string};
@@ -101,12 +102,17 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
     rect.style.setProperty('stroke','none');
     const image=el('image',{
      x:String(x+10),y:String(y+22),width:'143.8',height:'103',
-     href:species.artSrc||'',preserveAspectRatio:'xMidYMid meet',
+     href:'',preserveAspectRatio:'xMidYMid meet',
      'image-rendering':'pixelated'
     });
     if(species.artSrc){
      if(showPurified)image.style.filter=purifiedVisual(species.id).filter;
      svg.append(image);
+     // Self-contained artwork also works when Pedaldex is rendered off-DOM.
+     void pixelArtDataUri(species.artSrc).then(uri=>{
+      image.setAttribute('href',uri);
+      image.setAttributeNS('http://www.w3.org/1999/xlink','href',uri);
+     }).catch(()=>image.setAttribute('data-pk-art-state','error'));
     }
     else{
      // The same original silhouette used by Encounter fills empty collected
