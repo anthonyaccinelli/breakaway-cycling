@@ -254,3 +254,81 @@ test('Real preview game announces Explore to an already-open mock PiP overlay',a
  await expect.poll(scene,{timeout:16000}).toBe('encounter');
  expect(errors).toEqual([]);
 });
+
+test('QA Explore to Encounter to Explore keeps the same open PiP window without navigation',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
+ await expect(page.locator('#spindlkin-biome-preview-controls')).toBeVisible();
+ // Playwright's framenavigated also fires for History API replaceState.
+ // Check document identity and pagehide instead of treating that as a reload.
+ await page.evaluate(()=>{
+  window.__pkRootDocument=document;
+  window.__pkPageHides=0;
+  window.addEventListener('pagehide',()=>window.__pkPageHides++);
+  const pane=document.createElement('iframe');
+  pane.id='pk-aot-qa-lifecycle';pane.hidden=true;
+  document.body.append(pane);
+  window.__pkPiPDocument=pane.contentDocument;
+  Object.defineProperty(window,'documentPictureInPicture',{
+   configurable:true,
+   value:{requestWindow:async()=>pane.contentWindow}
+  });
+  document.getElementById('nativeProfile').click();
+ });
+ const overlayState=()=>page.evaluate(()=>{
+  const iframe=document.getElementById('pk-aot-qa-lifecycle');
+  const svg=iframe?.contentDocument?.querySelector('svg');
+  const text=name=>svg?.getElementById(name.replace(/_/g,'_x5F_'))?.querySelector('text')?.textContent;
+  return {
+   liveDocument:document===window.__pkRootDocument,
+   livePiP:iframe?.contentDocument===window.__pkPiPDocument,
+   scene:svg?.dataset.pkOverlayScene,
+   width:svg?.getAttribute('viewBox'),
+   heading:text('creature_name'),
+   power:text('power_value'),
+   pagehides:window.__pkPageHides,
+   overlayCount:iframe?.contentDocument?.querySelectorAll('svg').length
+  };
+ });
+ await expect.poll(async()=>(await overlayState()).scene,{timeout:15000}).toBe('explore');
+ const qa=page.locator('#spindlkin-biome-preview-controls');
+ await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
+ await expect.poll(async()=>(await overlayState()).scene,{timeout:16000}).toBe('encounter');
+ await expect.poll(async()=>{
+  const heading=(await overlayState()).heading;
+  return !!heading&&heading!=='PINE FOREST'&&heading!=='SYNCING';
+ },{timeout:16000}).toBe(true);
+ await qa.getByRole('button',{name:'EXPLORE',exact:true}).click();
+ await expect.poll(async()=>(await overlayState()).scene,{timeout:16000}).toBe('explore');
+ await expect.poll(async()=>(await overlayState()).heading).toBe('PINE FOREST');
+ await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
+ await expect.poll(async()=>(await overlayState()).scene,{timeout:16000}).toBe('encounter');
+ const observed=await overlayState();
+ expect(observed.liveDocument).toBe(true);
+ expect(observed.livePiP).toBe(true);
+ expect(observed.pagehides).toBe(0);
+ expect(observed.overlayCount).toBe(1);
+ expect(observed.width).toBe('0 0 1600 170');
+
+ expect(errors).toEqual([]);
+});
+
+test('Rapid QA scene changes during the classic wipe are queued, never reloaded',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
+ const qa=page.locator('#spindlkin-biome-preview-controls');
+ // Playwright's framenavigated also fires for History API replaceState.
+ // Check document identity and pagehide instead of treating that as a reload.
+ await page.evaluate(()=>{
+  window.__pkQAOriginalDocument=document;
+  window.__pkQAUnloaded=false;
+  window.addEventListener('pagehide',()=>{window.__pkQAUnloaded=true;});
+ });
+ await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
+ await qa.getByRole('button',{name:'EXPLORE',exact:true}).click();
+ await expect.poll(()=>page.locator('#pk-cinematic-live').isVisible(),{timeout:16000}).toBe(false);
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',
+  '/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg',{timeout:16000});
+ expect(await page.evaluate(()=>document===window.__pkQAOriginalDocument&&!window.__pkQAUnloaded)).toBe(true);
+ expect(errors).toEqual([]);
+});

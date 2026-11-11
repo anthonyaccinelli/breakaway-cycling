@@ -43,14 +43,22 @@ export function mountBiomeVisualPreview():void{
   step=0;select(journey[step]);cycle.textContent='PAUSE JOURNEY';
   timer=window.setInterval(()=>{step=(step+1)%journey.length;select(journey[step]);},7500);
  });
- const scene=(label:string,target:string)=>{
+ const scene=(label:string,target:'explore'|'encounter')=>{
   const b=makeButton(label,()=>{
+   stop();
+   // Document Picture-in-Picture belongs to this document and Chromium
+   // closes it if the opener navigates. Switching the QA scene must NOT
+   // assign location.href or reload: ask the existing game engine instead.
+   window.dispatchEvent(new CustomEvent('spindlkin:qa-scene-request',{
+    detail:{scene:target}
+   }));
+   // Keep copyable preview links current WITHOUT creating a new document.
    const uri=new URL(location.href);
    uri.searchParams.set('biomePreview','1');
    uri.searchParams.set('pedalkinPreview',target);
-   location.href=uri.toString();
+   history.replaceState(history.state,'',uri.toString());
   });
-  b.title='Open '+target+' artwork; preserve the original screen layout';
+  b.title='Switch to '+target+' without reloading the game or closing overlay';
  };
  scene('EXPLORE','explore');scene('ENCOUNTER','encounter');
  makeButton('HIDE',()=>{box.style.opacity='.18';box.style.pointerEvents='none';restore.hidden=false;});

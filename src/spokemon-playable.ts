@@ -1081,6 +1081,37 @@ export function mountSpokemonPlayable(options:{
   // immediately rather than waiting for hundreds of virtual meters.
   encounter(getScene()==='encounter');
  };
+ // Preview-only scene requests originate in the biome QA toolbar.
+ // Do not navigate the opener page: that would close Document PiP.
+ // Queue requests during the classic wipe so rapid QA clicks cannot lose
+ // a scene change or desynchronize the window and game.
+ let queuedQaScene:Scene|null=null;
+ const applyQaScene=(requested:Scene):void=>{
+  if(!active()||ready())return; // Never hijack a real sensor-powered ride.
+  if(options.isTransitioning?.()){queuedQaScene=requested;return;}
+  if(requested==='explore'){
+   if(getScene()==='encounter')returnExplore();
+   else publishExploreOverlay();
+  }else{
+   simulator=true;simulationRunning=true;
+   tool.querySelector('details')?.setAttribute('open','');
+   refreshInputControls();
+   if(getScene()!=='encounter'){
+    // QA previously loaded the direct Encounter preview, which starts with
+    // Dear. Keep that predictable visual sample while real rides still use
+    // randomized encounters.
+    const selectedId=new URLSearchParams(location.search).get('spokemonSpecies');
+    species=PINE_FOREST_SPOKEMON.find(item=>item.id===selectedId)||nextPreviewSpokemon(0);
+    encounter(true);
+   }
+  }
+ };
+ const onQaSceneRequest=(event:Event)=>{
+  if(new URLSearchParams(location.search).get('biomePreview')!=='1')return;
+  const requested=(event as CustomEvent<{scene:Scene}>).detail?.scene;
+  if(requested==='explore'||requested==='encounter')applyQaScene(requested);
+ };
+ window.addEventListener('spindlkin:qa-scene-request',onQaSceneRequest);
  const choiceChanged=()=>{recentPower.reset();encounterPowerTarget=null;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;encounterInputMode='none';refreshInputControls();paint();};
  window.addEventListener('spokemon:demo-start',demoStart);
  window.addEventListener('spokemon:input-choice',choiceChanged);
@@ -1098,6 +1129,9 @@ export function mountSpokemonPlayable(options:{
   if(!active()){previousActive=false;lastTick=performance.now();return;}
   const now=performance.now(),dt=clamp((now-lastTick)/1000,0,1.5);
   lastTick=now;
+  if(queuedQaScene&&!options.isTransitioning?.()){
+   const requested=queuedQaScene;queuedQaScene=null;applyQaScene(requested);
+  }
   if(!previousActive){previousActive=true;paint();}
   if(!ready()&&simulator&&simulationRunning){
    // 5x traversal speed is exclusively a trainer-free game test. The native
@@ -1335,5 +1369,5 @@ export function mountSpokemonPlayable(options:{
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
+ return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
 }
