@@ -19,6 +19,7 @@ import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
 import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
+import {paintAuthoredBuddyXp} from './spindlkin-buddy-hud';
 import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId,eggArtworkSource} from './pedalkin-eggs';
 import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {colorMilestone} from './spindlkin-level-palettes';
@@ -538,10 +539,8 @@ export function mountSpokemonPlayable(options:{
     }
    }
   }
-  const example=svg.querySelector('circle[cx="1724"][cy="652.8"],circle[cx="1722.5"][cy="652"]');
-  if(example&&(currentBuddy||egg))example.setAttribute('visibility','hidden');
-  const exampleText=svg.querySelector('text[transform="translate(1675.3999 689.9976)"]');
-  if(exampleText)exampleText.setAttribute('visibility',currentBuddy||egg?'hidden':'visible');
+  // The submitted Illustrator placeholders use their original coordinates;
+  // paintAuthoredBuddyXp hides them on both Explore and Encounter views.
    const ftp=Math.max(50,Math.min(1000,f.ftpWatts||250));
    const metric=inputMode();
     const challenge=temperamentFeedback||(metric==='heart-rate'
@@ -591,6 +590,10 @@ export function mountSpokemonPlayable(options:{
     // native gear when virtual mode is active, never revert to calorie text.
     gear:Number.isFinite(f.gear)&&f.gear!>=1?f.gear:Number(document.getElementById('gear')?.textContent)||null
    });
+   const xpRatio=egg&&!demoHatched
+    ?clamp((egg.xp+demoEggXp)/Math.max(1,egg.requiredXp),0,1)
+    :clamp((currentXp-xpLower)/Math.max(1,xpUpper-xpLower),0,1);
+   paintAuthoredBuddyXp(svg,xpRatio);
    if(CORRUPTION_EXPANSION_ENABLED)paintCorruptionTint(svg,corruptionActive);
    // The SVG's light-green hill is a placeholder authored in Illustrator.
    // Keep the uploaded file intact and hide only that one path in preview.
@@ -1297,6 +1300,13 @@ export function mountSpokemonPlayable(options:{
     current.xp=(current.xp||0)+Math.max(0,activeSeconds);
     if(levelAt(current.xp)>previous)levelFlashUntil=performance.now()+3500;
     try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
+   }else if(isPreviewSession()&&simulationRunning&&moving&&buddy()){
+    // A preview test ride runs at 5x traversal speed. Award visual XP at
+    // the same simulated active-pedaling rate, ONLY to the RAM copy.
+    const current=buddy()!;
+    const previous=levelAt(current.xp||0);
+    current.xp=(current.xp||0)+Math.max(0,dt)*5;
+    if(levelAt(current.xp)>previous)levelFlashUntil=performance.now()+3500;
    }else if(simulator&&simulationRunning&&moving&&activeEgg()&&!demoHatched){
     demoEggXp+=dt*5; // Test ride is accelerated and NEVER saves hatch progress.
     if(activeEgg()!.xp+demoEggXp>=activeEgg()!.requiredXp){demoHatched=true;message='Pipcone hatched in TEST RIDE (not saved).';}
@@ -1387,8 +1397,8 @@ export function mountSpokemonPlayable(options:{
  window.addEventListener('pedalkin:ride-finished',checkpointCorruption);
  document.addEventListener('visibilitychange',checkpointOnHide);
  function stopTestRide(){
-  // This stops ONLY the trainer-free simulator. Captured creatures stay in
-  // localStorage, while native FTMS activity and recording remain untouched.
+  // This stops ONLY the trainer-free simulator. Temporary captures and XP
+  // stay in RAM; native FTMS activity and real save data are unchanged.
   simulator=false;simulationRunning=false;
   harmony=freshHarmony();broadcastHarmony();
   recentPower.reset();encounterPowerTarget=null;
