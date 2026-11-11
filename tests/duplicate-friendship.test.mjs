@@ -57,9 +57,15 @@ test('legacy records missing xp retain counts and gain duplicate rewards',async(
  assert.equal(result.totalCaptures,8);
  assert.equal(result.creature.xp,75);
 });
-test('the actual capture path excludes test rides and records species rewards',async()=>{
+test('real captures persist rewards while simulated captures only affect temporary preview state',async()=>{
  const code=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- assert.match(code,/if\(simulator&&!ready\(\)\)return;/);
+ const preview=code.split('function saveCreature():CaptureResult|undefined{')[1]
+  .split('const result=applyFriendshipCapture(collection,species);')[0];
+ assert.match(preview,/if\(isPreviewSession\(\)\)/);
+ assert.match(preview,/previewCollection\.push\(captured\)/);
+ assert.match(preview,/previewBuddyId=species\.id/);
+ assert.match(preview,/return \{duplicate,bonusXp:0/);
+ assert.doesNotMatch(preview,/localStorage\.setItem/);
  assert.match(code,/applyFriendshipCapture\(collection,species\)/);
  assert.match(code,/captureResult=saveCreature\(\)\?\?null;/);
  assert.match(code,/if\(outcome\)return;/,'repeated success cannot award a reward twice');

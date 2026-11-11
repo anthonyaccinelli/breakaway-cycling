@@ -82,13 +82,19 @@ test('True game snapshot drives cinematic targets, success outcome and scrolling
  expect(second.effort).toBe('190');
  expect(second.distanceMeters).toBe('5100.0');
  expect(second.windowStart).toBeGreaterThan(first.windowStart);
- await page.evaluate(()=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
-  scene:'encounter',name:'Dear',speciesId:'dear',biomeId:'coast',unit:'W',artSrc:'pedalkin/creatures/dear.png',
-  targetMin:148,targetMax:178,axisMin:100,axisMax:220,effort:161,trust:100,outcome:'captured'
- }})));
- await expect(overlay).toHaveAttribute('data-outcome','captured');
- await expect(page.locator('#pk-cine-name')).toHaveText('Dear - TAME GAUGE');
- await expect(page.locator('#pk-cine-trust-label')).toContainText('BEFRIENDED');
+ const success=await page.evaluate(()=>{
+  window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+   scene:'encounter',name:'Dear',speciesId:'dear',biomeId:'coast',unit:'W',artSrc:'pedalkin/creatures/dear.png',
+   targetMin:148,targetMax:178,axisMin:100,axisMax:220,effort:161,trust:100,outcome:'captured'
+  }}));
+  // Observe the synthetic state synchronously before live game tick replaces it.
+  return {
+   outcome:document.querySelector('#pk-cinematic-live')?.dataset.outcome,
+   name:document.querySelector('#pk-cine-name')?.textContent,
+   label:document.querySelector('#pk-cine-trust-label')?.textContent
+  };
+ });
+ expect(success).toEqual({outcome:'captured',name:'Dear - TAME GAUGE',label:'BEFRIENDED!'});
  expect(await page.evaluate(()=>({collection:localStorage.getItem('spokemon-caught-v1'),eggs:localStorage.getItem('spindlkin-eggs-v1')}))).toEqual(before);
 });
 

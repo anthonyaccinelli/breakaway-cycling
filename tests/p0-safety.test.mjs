@@ -23,7 +23,11 @@ test('XP implementation never reads ride elapsed-time differences or persists de
  const src=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
  assert.match(src,/qualifyingActivitySeconds\(dt,ready\(\),activity\)/);
  assert.doesNotMatch(src,/f\.elapsedSeconds\s*-\s*lastXpElapsed/);
- assert.match(src,/if\(simulator&&!ready\(\)\)return;/);
+ const preview=src.split('function saveCreature():CaptureResult|undefined{')[1]
+  .split('const result=applyFriendshipCapture(collection,species);')[0];
+ assert.match(preview,/if\(isPreviewSession\(\)\)/);
+ assert.doesNotMatch(preview,/localStorage\.setItem/,'temporary preview captures never persist');
+ assert.match(src,/if\(ready\(\)&&moving&&buddy\(\)\)/,'real active-time XP remains gated');
 });
 test('power-only riders move on fresh watts without inventing sensor speed or indefinite travel',async()=>{
  const {advanceCadenceSensorRide}=await load('../src/spokemon-sensor-progress.ts');

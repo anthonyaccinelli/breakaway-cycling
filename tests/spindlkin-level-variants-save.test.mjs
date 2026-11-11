@@ -33,7 +33,8 @@ test('Approved recoloring preserves alpha, unmatched pixels and black outlines',
 test('Real buddy art uses milestone tier without modifying gold or species collection keys',async()=>{
  const game=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
  const creature=await readFile(new URL('../src/pedalkin-creature-art.ts',import.meta.url),'utf8');
- assert.match(game,/buddyColorTier=selectedBuddyVariant==='golden'\?0:colorMilestone\(buddyLevel\)/);
- assert.match(game,/addWorkingCreatureSilhouette\(sprite,selectedBuddyVariant==='golden'\?/);
+ assert.match(game,/getBuddyVariantForSession=\(\)=>isPreviewSession\(\)\?previewBuddyVariant:selectedBuddyVariant/);
+ assert.match(game,/buddyColorTier=getBuddyVariantForSession\(\)==='golden'\?0:colorMilestone\(buddyLevel\)/);
+ assert.match(game,/addWorkingCreatureSilhouette\(sprite,getBuddyVariantForSession\(\)==='golden'\?/);
  assert.match(creature,/species.variant==='golden'\?undefined:species.id,friendshipLevel/);
 });

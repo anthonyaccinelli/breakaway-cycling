@@ -68,6 +68,10 @@ export function mountSpokemonPlayable(options:{
 }){
  const {host,slot,active,getScene,switchScene,onFinishRide}=options;
  let collection=loadCollection();
+ // No-device captures and Buddy selection live only in RAM.
+ const previewCollection=collection.map(creature=>({...creature}));
+ let previewBuddyId='';
+ let previewBuddyVariant:'standard'|'golden'='standard';
  // Optional deterministic *preview-only* real-hardware acceptance path:
  // natural 10-minute warmup and all 180 seconds of actual power still apply.
  // Production ridebreakaway.com can never force an encounter this way.
@@ -102,7 +106,7 @@ export function mountSpokemonPlayable(options:{
   };
   eggAnnouncementUntil=Infinity;
  }
- const activeEgg=()=>eggs.find(e=>e.id===selectedEggId);
+ const activeEgg=()=>isPreviewSession()&&previewBuddyId?undefined:eggs.find(e=>e.id===selectedEggId);
  const selectEgg=(id:string)=>{
   if(!eggs.some(e=>e.id===id))return false;
   selectedEggId=id;demoEggXp=0;demoHatched=false;
@@ -115,10 +119,21 @@ export function mountSpokemonPlayable(options:{
  try{selectedBuddyId=localStorage.getItem(BUDDY_STORAGE)||'';}catch{}
  if(!collection.some(c=>c.id===selectedBuddyId&&PINE_FOREST_SPOKEMON.some(species=>species.id===c.id)))
   selectedBuddyId=collection.find(c=>PINE_FOREST_SPOKEMON.some(species=>species.id===c.id))?.id||'';
- const buddy=()=>activeEgg()&&!demoHatched?undefined:collection.find(c=>c.id===selectedBuddyId);
+ const activeCollection=()=>isPreviewSession()?previewCollection:collection;
+ const getBuddyVariantForSession=()=>isPreviewSession()?previewBuddyVariant:selectedBuddyVariant;
+ const buddy=()=>{
+  if(activeEgg()&&!demoHatched&&!isPreviewSession())return undefined;
+  const id=isPreviewSession()?(previewBuddyId||selectedBuddyId):selectedBuddyId;
+  return activeCollection().find(c=>c.id===id);
+ };
  const setBuddy=(id:string,variant:'standard'|'golden'='standard')=>{
   if(!PINE_FOREST_SPOKEMON.some(species=>species.id===id)||
-    !collection.some(c=>c.id===id&&(variant==='standard'||(c.variantCount||0)>0)))return false;
+    !activeCollection().some(c=>c.id===id&&(variant==='standard'||(c.variantCount||0)>0)))return false;
+  if(isPreviewSession()){
+   previewBuddyVariant=variant;
+   previewBuddyId=id;
+   paint();return true; // Never touch the saved Buddy or localStorage in QA.
+  }
   selectedBuddyVariant=variant;
   selectedBuddyId=id;
   selectedEggId='';demoEggXp=0;demoHatched=false;
@@ -167,6 +182,7 @@ export function mountSpokemonPlayable(options:{
  let harmony:HarmonyState=freshHarmony();
  const broadcastHarmony=()=>window.dispatchEvent(new CustomEvent('pedalkin:harmony',{detail:{percent:harmonyPercent(harmony),full:harmony.phase==='bonus'}}));
  let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simSpeed=12,simElapsed=0,simKcal=0;
+ const isPreviewSession=()=>simulator&&!ready();
  let cadenceBaseline=82,cadenceSampleSeconds=0;
  let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
@@ -482,11 +498,11 @@ export function mountSpokemonPlayable(options:{
   // Only standard illustrated buddies unlock their approved level palettes.
   // Golden is independent, and future Purified art remains a separate slot.
   const buddyLevel=currentBuddy?levelAt(currentBuddy.xp||0):1;
-  const buddyColorTier=selectedBuddyVariant==='golden'?0:colorMilestone(buddyLevel);
+  const buddyColorTier=getBuddyVariantForSession()==='golden'?0:colorMilestone(buddyLevel);
   // Draw buddy art on BOTH authored Explore and Encounter artboards before
   // the modern painter's early return; legacy-only rendering hid the buddy.
   const existingBuddy=svg.querySelector('#pk-active-buddy');
-  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+selectedBuddyVariant+':level-'+buddyColorTier))){
+  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+getBuddyVariantForSession()+':level-'+buddyColorTier))){
    existingBuddy?.remove();
    if(egg&&!demoHatched){
     const group=svg.ownerDocument.createElementNS(NS,'g');
@@ -504,7 +520,7 @@ export function mountSpokemonPlayable(options:{
     const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'pipcone':currentBuddy?.id));
     if(creature){
      const group=svg.ownerDocument.createElementNS(NS,'g');
-     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+selectedBuddyVariant+':level-'+buddyColorTier);
+     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+getBuddyVariantForSession()+':level-'+buddyColorTier);
      const backdrop=svg.ownerDocument.createElementNS(NS,'rect');
      for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
      group.append(backdrop);
@@ -512,7 +528,7 @@ export function mountSpokemonPlayable(options:{
      for(const [k,v] of Object.entries({x:'1659',y:'608',width:'132',height:'112',viewBox:'730 355 460 370',preserveAspectRatio:'xMidYMid meet'}))sprite.setAttribute(k,v);
      sprite.setAttribute('role','img');sprite.setAttribute('aria-label',creature.name+' active buddy');
      sprite.setAttribute('shape-rendering','crispEdges');
-     addWorkingCreatureSilhouette(sprite,selectedBuddyVariant==='golden'?{...creature,variant:'golden'}:creature,buddyLevel);
+     addWorkingCreatureSilhouette(sprite,getBuddyVariantForSession()==='golden'?{...creature,variant:'golden'}:creature,buddyLevel);
      // Buddy artwork must never share the Encounter sprite ID. Otherwise
      // an encounter refresh can mistake this nested sprite for the active
      // encounter and remove it when clearing #pk-working-creature.
@@ -976,8 +992,21 @@ export function mountSpokemonPlayable(options:{
   finishCorruption(false);
  });
  function saveCreature():CaptureResult|undefined{
-  // A Test Ride is non-recording: do not award XP or capture counts.
-  if(simulator&&!ready())return;
+  if(isPreviewSession()){
+   // Visual QA: test captures and buddy selection are session-only.
+   // Never modify real collection, XP, capture counts or save slots.
+   let captured=previewCollection.find(c=>c.id===species.id);
+   const duplicate=Boolean(captured);
+   if(!captured){
+    captured={id:species.id,name:species.name,capturedAt:new Date().toISOString(),count:1,xp:0};
+    previewCollection.push(captured);
+   }else captured.count++;
+   previewBuddyId=species.id;
+   previewBuddyVariant='standard';
+   paint();
+   return {duplicate,bonusXp:0,totalCaptures:captured.count,
+    levelBefore:levelAt(captured.xp||0),levelAfter:levelAt(captured.xp||0),creature:captured};
+  }
   const result=applyFriendshipCapture(collection,species);
   awardSpecialColor(result.creature,specialColorEncounter);
   const entry=rideCaptures.get(species.id);
@@ -1029,7 +1058,7 @@ export function mountSpokemonPlayable(options:{
   outcome=success?'captured':'escaped';
   if(success){
    captureResult=saveCreature()??null;
-   message=simulator&&!ready()?species.name+' joined your team in this TEST RIDE (not saved).':
+   message=isPreviewSession()?species.name+' is your TEST BUDDY! Preview only — your saved collection is unchanged.':
     captureResult?.duplicate?species.name+' captured ×'+captureResult.totalCaptures+'! +'+captureResult.bonusXp+' Friendship XP.':
     (specialColorEncounter?'GOLDEN ':'')+species.name+' joined your collection! '+collection.length+' species discovered.';
   }
@@ -1037,10 +1066,19 @@ export function mountSpokemonPlayable(options:{
   resolveAt=performance.now()+3600;
   paint();
  }
+ // Browser QA can complete an encounter without waiting for human pedaling.
+ // This is strictly a non-persistent test-ride hook, never a real-ride reward.
+ const onQaPreviewTame=()=>{
+  if(new URLSearchParams(location.search).get('biomePreview')==='1'&&
+    active()&&isPreviewSession()&&getScene()==='encounter')resolve(true);
+ };
+ window.addEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);
  const journal=()=>{
-  const lines=collection.length?collection.map(c=>c.name+' ×'+c.count+' · Friendship Lv. '+levelAt(c.xp||0)).join('\n'):'No Pedalkin collected yet.';
-  if(options.onCollection)options.onCollection(collection.slice());
-  else window.alert('PEDALKIN COLLECTION\n\n'+lines+'\n\n'+collection.length+' / '+PINE_FOREST_SPOKEMON.length+' species');
+  const visible=activeCollection();
+  const lines=visible.length?visible.map(c=>c.name+' ×'+c.count+' · Friendship Lv. '+levelAt(c.xp||0)).join('\n'):'No Spindlkin befriended yet.';
+  if(options.onCollection)options.onCollection(visible.map(c=>({...c})));
+  else window.alert((isPreviewSession()?'TEST COLLECTION — NOT SAVED\n\n':'SPINDLKIN COLLECTION\n\n')+
+   lines+'\n\n'+visible.length+' / '+PINE_FOREST_SPOKEMON.length+' species');
  };
  tool.querySelectorAll<HTMLButtonElement>('button[data-pk-control]').forEach(button=>button.addEventListener('click',()=>{
   const action=button.dataset.pkControl;
@@ -1369,5 +1407,5 @@ export function mountSpokemonPlayable(options:{
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>selectedBuddyVariant,getCollection:()=>collection.slice(),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
+ return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
 }

@@ -751,8 +751,11 @@ export function mountPedalkinRide():void {
     const eggs=playable.getEggs();
     const activeEgg=playable.getActiveEgg();
     popupOpen('ACTIVE COMPANION',
+     (playable.isSimulating()?'TEST RIDE: Buddy changes are temporary and not saved.\\n':'')+
      'ACTIVE: '+(activeEgg?.name||selected?.name||'None')+
-     '\\nChoose a caught Pedalkin below or select an egg. Only the selected companion earns XP.');
+     '\\n'+(captured.length||eggs.length
+      ?'Choose a caught Pedalkin below or select an egg. Only the selected companion earns XP.'
+      :'No Spindlkin befriended yet. Tame one to choose your Buddy.'));
     const container=popup.querySelector<HTMLElement>('.pk-popup-body')!;
     const choices=document.createElement('div');choices.className='pk-buddy-choices';
     for(const caught of captured){
