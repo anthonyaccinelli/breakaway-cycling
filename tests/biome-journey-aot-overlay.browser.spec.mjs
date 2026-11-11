@@ -167,3 +167,90 @@ test('04 OVERLAY launches approved 1600x170 artwork without preview URL flag',as
  expect(result.prompt).toBe('Ride at');
  expect(result).toMatchObject({original:true,coast:true,mountain:true,desert:true});
 });
+
+
+test('AOT overlay repaints from Encounter to Explore and back without closing the 170px window',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/?overlayPreview=1');
+ const observed=await page.evaluate(async()=>{
+  const api=await import('/src/spindlkin-encounter-overlay.ts');
+  const cleanup=await api.openSpindlkinEncounterOverlay(window,window);
+  const svg=document.querySelector('svg');
+  const text=(name)=>svg.getElementById(name.replace(/_/g,'_x5F_'))?.querySelector('text')?.textContent;
+  const state=(detail)=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail}));
+  const frame=(detail)=>window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail}));
+  frame({biomeId:'forest',powerWatts:165,distanceMeters:1609.344,elapsedSeconds:360});
+  state({scene:'encounter',name:'Dear',speciesId:'dear',temperament:'Gentle',
+   unit:'W',effort:165,targetMin:135,targetMax:163,axisMin:100,axisMax:220,
+   trust:50,patience:40,patienceMax:90,artSrc:'pedalkin/creatures/dear.png'});
+  const encountered={
+   scene:svg.dataset.pkOverlayScene,title:text('creature_name'),
+   target:text('target_power_range'),
+   artHidden:svg.getElementById('creature_x5F_artwork')?.getAttribute('visibility'),
+   needleHidden:svg.getElementById('taming_x5F_bar_x5F_indicator')?.getAttribute('visibility')
+  };
+  state({scene:'explore',biomeId:'forest',unit:'W'});
+  frame({biomeId:'coast',powerWatts:177,distanceMeters:3218.688,elapsedSeconds:420});
+  const explored={
+   scene:svg.dataset.pkOverlayScene,title:text('creature_name'),
+   prompt:text('encounter_announcement'),middle:text('target_power_range'),
+   instruction:text('encounter_instruction'),power:text('power_value'),
+   distance:text('distance_value'),time:text('time_value'),
+   artHidden:svg.getElementById('creature_x5F_artwork')?.getAttribute('visibility'),
+   needleHidden:svg.getElementById('taming_x5F_bar_x5F_indicator')?.getAttribute('visibility'),
+   viewBox:svg.getAttribute('viewBox')
+  };
+  state({scene:'encounter',name:'Pipcone',speciesId:'pipcone',temperament:'Curious',
+   unit:'W',effort:190,targetMin:175,targetMax:205,axisMin:115,axisMax:240,
+   trust:20,patience:70,patienceMax:90,artSrc:'pedalkin/creatures/pipcone.png'});
+  const resumed={
+   scene:svg.dataset.pkOverlayScene,title:text('creature_name'),
+   target:text('target_power_range'),
+   artHidden:svg.getElementById('creature_x5F_artwork')?.getAttribute('visibility'),
+   needleHidden:svg.getElementById('taming_x5F_bar_x5F_indicator')?.getAttribute('visibility')
+  };
+  cleanup();
+  return {encountered,explored,resumed};
+ });
+ expect(observed.encountered).toMatchObject({
+  scene:'encounter',title:'GENTLE DEAR',target:'135-163'
+ });
+ expect(observed.explored).toMatchObject({
+  scene:'explore',title:'COAST',prompt:'CONTINUE',middle:'RIDING',
+  instruction:'TO EXPLORE',power:'177',distance:'2.00 mi',
+  viewBox:'0 0 1600 170',artHidden:'hidden',needleHidden:'hidden'
+ });
+ expect(observed.resumed).toMatchObject({
+  scene:'encounter',title:'CURIOUS PIPCONE',target:'175-205'
+ });
+ expect(observed.resumed.artHidden).not.toBe('hidden');
+ expect(observed.resumed.needleHidden).not.toBe('hidden');
+ expect(errors).toEqual([]);
+});
+
+test('Real preview game announces Explore to an already-open mock PiP overlay',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/?pedalkinPreview=encounter&testInput=power');
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:18000});
+ await page.evaluate(()=>{
+  const pane=document.createElement('iframe');
+  pane.id='pk-aot-scene-test';pane.hidden=true;document.body.append(pane);
+  Object.defineProperty(window,'documentPictureInPicture',{configurable:true,
+   value:{requestWindow:async()=>pane.contentWindow}});
+  document.getElementById('nativeProfile').click();
+ });
+ const scene=()=>page.evaluate(()=>document.getElementById('pk-aot-scene-test')
+  ?.contentDocument?.querySelector('svg')?.dataset.pkOverlayScene);
+ await expect.poll(scene,{timeout:16000}).toBe('encounter');
+ await page.keyboard.press('x');
+ await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',
+  '/pedalkin/SETUP_EXPLORE_ENCOUNTER_Explore.svg',{timeout:16000});
+ await expect.poll(scene,{timeout:16000}).toBe('explore');
+ await expect.poll(()=>page.evaluate(()=>document.getElementById('pk-aot-scene-test')
+  ?.contentDocument?.querySelector('svg')
+  ?.getElementById('creature_x5F_name')?.querySelector('text')?.textContent)).toBe('PINE FOREST');
+ // The real game's FIND control must turn the same PiP back to encounter.
+ await page.evaluate(()=>document.querySelector('[data-pk-control="encounter"]').click());
+ await expect.poll(scene,{timeout:16000}).toBe('encounter');
+ expect(errors).toEqual([]);
+});

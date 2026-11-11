@@ -2,7 +2,7 @@ import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {attachPixelArt} from './pedalkin-pixel-art-loader';
-import {isBiomeId} from './spindlkin-biome-journey';
+import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId} from './spindlkin-biome-journey';
 import {BIOME_BACKGROUNDS,BIOME_LANDSCAPE_URLS} from './spindlkin-biome-visuals';
 
@@ -19,7 +19,7 @@ export type OverlayRideFrame={
  powerWatts?:number;powerAvailable?:boolean;
  biomeId?:BiomeId;
  distanceMeters?:number;elapsedSeconds?:number;
- cadenceRpm?:number;heartRateBpm?:number|null;
+ cadenceRpm?:number;speedMph?:number;heartRateBpm?:number|null;
 };
 const SVG_NS='http://www.w3.org/2000/svg';
 let latestEncounterState:OverlayEncounterState|null=null;
@@ -203,6 +203,11 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
  let procedural:SVGSVGElement|null=null;
  let lastSrc='';
  function paint(state:OverlayEncounterState,ride:OverlayRideFrame){
+  // An Explore-to-Encounter transition must re-enable authored artwork and
+  // gauge groups hidden by the non-encounter scene.
+  art?.removeAttribute('visibility');
+  group('taming_bar_track')?.removeAttribute('visibility');
+  group('taming_bar_target_zone')?.removeAttribute('visibility');
   const min=finite(state.targetMin,148), max=Math.max(min,finite(state.targetMax,183));
   const effort=finite(state.effort,finite(ride.powerWatts));
   const axisMin=finite(state.axisMin,Math.max(0,min-60));
@@ -269,7 +274,49 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
    }
   }
  }
- return {paint};
+ /** Keep the existing author-approved 1600x170 SVG, with live ride data
+  * visible when there is no creature to tame. Hide only encounter content,
+  * never its landscape/biome layer, telemetry or outer box geometry. */
+ function paintExplore(state:OverlayEncounterState,ride:OverlayRideFrame,biome:BiomeId){
+  const p=bounds.prompt,m=bounds.metric,t=bounds.title;
+  const unit=state.unit||'W';
+  const label=unit==='RPM'?'CADENCE':unit==='MPH'?'SPEED':
+   unit==='BPM'?'HEART RATE':'POWER';
+  const current=unit==='RPM'?ride.cadenceRpm:unit==='MPH'?ride.speedMph:
+   unit==='BPM'?ride.heartRateBpm:ride.powerWatts;
+  const shown=typeof current==='number'&&Number.isFinite(current)?
+   (unit==='MPH'?current.toFixed(1):String(Math.round(current))):'—';
+  fitPanelText('encounter_announcement','CONTINUE',{
+   ...p,baseline:43,font:24,minFont:18,align:'middle',pad:15
+  });
+  fitPanelText('target_power_range','RIDING',{
+   ...p,baseline:110,font:56,minFont:25,align:'middle',pad:14
+  });
+  fitPanelText('encounter_instruction','TO EXPLORE',{
+   ...p,baseline:145,font:24,minFont:16,align:'middle',pad:14
+  });
+  fitPanelText('power_label',label,{
+   ...m,baseline:43,font:23,minFont:14,align:'start',pad:12
+  });
+  fitPanelText('power_value',shown,{
+   ...m,baseline:128,font:61,minFont:22,align:'middle',pad:13
+  });
+  fitPanelText('creature_name',BIOME_LABEL[biome],{
+   ...t,baseline:33,font:35,minFont:15,align:'middle',pad:13
+  });
+  setText('trust_value','—');
+  setText('patience_value','—');
+  setText('time_value',formatTime(finite(ride.elapsedSeconds)));
+  setText('distance_value',(finite(ride.distanceMeters)/1609.344).toFixed(2)+' mi');
+  if(trust)trust.setAttribute('width','0');
+  if(patience)patience.setAttribute('width','0');
+  zone?.setAttribute('width','0');
+  group('taming_bar_target_zone')?.setAttribute('visibility','hidden');
+  group('taming_bar_indicator')?.setAttribute('visibility','hidden');
+  group('taming_bar_track')?.setAttribute('visibility','hidden');
+  art?.setAttribute('visibility','hidden');
+ }
+ return {paint,paintExplore};
 }
 export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):Promise<()=>void>{
  const doc=pane.document;
@@ -279,7 +326,7 @@ export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):P
  const sourceSvg=xml.documentElement;
  if(sourceSvg.nodeName.toLowerCase()==='parsererror')throw new Error('Invalid encounter SVG');
  const svg=doc.importNode(sourceSvg,true) as unknown as SVGSVGElement;
- svg.setAttribute('role','img');svg.setAttribute('aria-label','Spindlkin taming encounter');
+ svg.setAttribute('role','img');svg.setAttribute('aria-label','Spindlkin cycling overlay');
  svg.style.cssText='display:block;width:100%;height:100%;max-height:170px';
  doc.body.style.cssText='margin:0;padding:0;overflow:hidden;background:#17363c';
  doc.body.replaceChildren(svg);
@@ -329,15 +376,19 @@ export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):P
  };
  const repaintBiome=()=>paintOverlayBiome(svg,currentBiome());
  paintOverlayBiome(svg,currentBiome(),true);
+ const repaint=()=>{
+  repaintBiome();
+  svg.dataset.pkOverlayScene=state?.scene==='encounter'?'encounter':'explore';
+  if(state?.scene==='encounter')overlay.paint(state,ride);
+  else overlay.paintExplore(state||{scene:'explore'},ride,currentBiome());
+ };
  const onState=(event:Event)=>{
   state=(event as CustomEvent<OverlayEncounterState>).detail||null;
-  repaintBiome();
-  if(state?.scene==='encounter')overlay.paint(state,ride);
+  repaint();
  };
  const onFrame=(event:Event)=>{
   ride=(event as CustomEvent<OverlayRideFrame>).detail||ride;
-  repaintBiome();
-  if(state?.scene==='encounter')overlay.paint(state,ride);
+  repaint();
  };
  source.addEventListener('spindlkin:overlay-encounter-state',onState);
  source.addEventListener('pedalkin:ride-frame',onFrame);
@@ -348,8 +399,7 @@ export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):P
  // prevented a previous render event. The response is synchronous.
  source.dispatchEvent(new Event('spindlkin:overlay-state-request'));
  state=getCurrentEncounterOverlayState();
- repaintBiome();
- if(state?.scene==='encounter')overlay.paint(state,ride);
+ repaint();
  return ()=>{
   source.removeEventListener('spindlkin:overlay-encounter-state',onState);
   source.removeEventListener('pedalkin:ride-frame',onFrame);

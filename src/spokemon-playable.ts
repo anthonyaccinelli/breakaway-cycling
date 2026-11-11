@@ -1,4 +1,4 @@
-import {publishEncounterOverlayState} from './spindlkin-encounter-overlay';
+import {publishEncounterOverlayState,getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
 import {PINE_FOREST_SPOKEMON,PINE_FOREST_WILD,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
 import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,chooseFullHarmonyCreature} from './pedalkin-harmony';
 import type {HarmonyState} from './pedalkin-harmony';
@@ -431,7 +431,25 @@ export function mountSpokemonPlayable(options:{
    artSrc:species.artSrc||'',outcome
   });
  }
- const onOverlayStateRequest=()=>publishCurrentEncounter();
+ /** Explicit Explore snapshot clears the last encounter in an already-open
+  * document PiP window. Real hardware data still comes from ride-frame. */
+ const overlayUnit=()=>{
+  const metric=inputMode();
+  return metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
+ };
+ function publishExploreOverlay():void{
+  if(!active()||getScene()!=='explore')return;
+  const f=frame();
+  publishEncounterOverlayState({
+   scene:'explore',biomeId:activeBiomeForPreview(f.biomeId),unit:overlayUnit()
+  });
+ }
+ function publishCurrentOverlay():void{
+  if(!active())return;
+  if(getScene()==='encounter')publishCurrentEncounter();
+  else publishExploreOverlay();
+ }
+ const onOverlayStateRequest=()=>publishCurrentOverlay();
  window.addEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);
  window.addEventListener('spindlkin:biome-preview-change',()=>paint());
  function paint(){
@@ -1279,6 +1297,12 @@ export function mountSpokemonPlayable(options:{
    }
   }
   if(getScene()==='encounter')publishCurrentEncounter();
+  else {
+   // Announce the finished encounter once the actual screen is Explore,
+   // including after a classic wipe; don't leave AOT on the last monster.
+   const last=getCurrentEncounterOverlayState();
+   if(last?.scene!=='explore'||last.unit!==overlayUnit())publishExploreOverlay();
+  }
   if(!savedAt||now-savedAt>600){
    paint();savedAt=now;
   }
