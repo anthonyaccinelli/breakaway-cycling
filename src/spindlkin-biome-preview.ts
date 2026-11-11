@@ -72,6 +72,71 @@ export function mountBiomeVisualPreview():void{
  note.style.cssText='font-size:10px;opacity:.85;margin-top:7px';
  box.append(note);
  document.body.append(box,restore);
+ const options=new URLSearchParams(location.search);
+ const showcase=options.get('transitionPreview')==='1'&&
+  (location.hostname==='localhost'||location.hostname==='127.0.0.1'||
+   /^pedalkin-preview-[a-z0-9-]+\.vercel\.app$/.test(location.hostname));
+ if(showcase){
+  // Same-document controls: a browser navigation would close Document PiP
+  // and would no longer be testing the real scene transition.
+  const lab=document.createElement('section');
+  lab.id='spindlkin-fullscreen-transition-lab';
+  lab.className='pk-transition-lab';
+  lab.setAttribute('aria-label','Compare five fullscreen Spindlkin transitions');
+  const head=document.createElement('div');
+  head.className='pk-transition-lab-head';
+  const heading=document.createElement('strong');
+  heading.textContent='FULL-SCREEN TRANSITION LAB · 5 EFFECTS';
+  const current=document.createElement('span');
+  current.className='pk-transition-lab-subtitle';
+  current.textContent='EXPLORE → ENCOUNTER · NO TRAINER';
+  head.append(heading,current);
+  const choices=document.createElement('div');
+  choices.className='pk-transition-lab-buttons';
+  const modes=[
+   {id:'dissolve',label:'01 PIXEL DISSOLVE',hint:'Random pixels fill the entire screen'},
+   {id:'flash',label:'02 YELLOW FLASH',hint:'Original retro golden battle flash'},
+   {id:'crossfade',label:'03 CROSSFADE',hint:'Actual full-screen old/new scene blend'},
+   {id:'mosaic',label:'04 PIXEL MOSAIC',hint:'Large pixels bloom outward from center'},
+   {id:'color-wipe',label:'05 COLOR WIPE',hint:'Full-screen diagonal gold and forest curtain'}
+  ] as const;
+  let selected=options.get('transitionEffect')||'color-wipe';
+  if(!modes.some(mode=>mode.id===selected))selected='color-wipe';
+  lab.dataset.effect=selected;
+  const foot=document.createElement('div');
+  foot.className='pk-transition-lab-foot';
+  foot.textContent='Choose any transition to switch screens; click again to reverse. Your original artwork stays unchanged.';
+  for(const mode of modes){
+   const button=document.createElement('button');
+   button.type='button';button.textContent=mode.label;
+   button.title=mode.hint;
+   button.dataset.effect=mode.id;
+   button.setAttribute('aria-pressed',String(mode.id===selected));
+   button.addEventListener('click',()=>{
+    const surface=document.getElementById('pk-fullscreen-transition-preview');
+    if(surface&&surface.dataset.phase&&surface.dataset.phase!=='idle')return;
+    selected=mode.id;lab.dataset.effect=mode.id;
+    for(const other of Array.from(choices.querySelectorAll<HTMLButtonElement>('button[data-effect]')))
+     other.setAttribute('aria-pressed',String(other.dataset.effect===selected));
+    window.dispatchEvent(new CustomEvent('spindlkin:transition-effect-change',{
+     detail:{effect:mode.id}
+    }));
+    const artboard=document.querySelector<HTMLObjectElement>('object.pk-exact-artboard');
+    const from=artboard?.dataset.artboard==='encounter'?'encounter':'explore';
+    const to=from==='explore'?'encounter':'explore';
+    current.textContent=from.toUpperCase()+' → '+to.toUpperCase()+' · '+mode.label;
+    lab.dataset.lastTarget=to;
+    window.dispatchEvent(new CustomEvent('spindlkin:qa-scene-request',{detail:{scene:to}}));
+    const url=new URL(location.href);
+    url.searchParams.set('pedalkinPreview',to);
+    url.searchParams.set('transitionEffect',mode.id);
+    history.replaceState(history.state,'',url.toString());
+   });
+   choices.append(button);
+  }
+  lab.append(head,choices,foot);
+  document.body.append(lab);
+ }
  // The rest of the game is mounted synchronously from standalone.ts.
  window.setTimeout(()=>select(current),200);
  window.addEventListener('pagehide',stop,{once:true});

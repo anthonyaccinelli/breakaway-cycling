@@ -15,6 +15,8 @@ import {openPedalkinFinishCard} from './pedalkin-finish-card';
 import {saveHistoricalRide,summarizeSamples} from './pedalkin-history';
 import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
+import {createSpindlkinFullscreenTransitionPreview} from './spindlkin-fullscreen-transition-preview';
+import type {FullscreenTransitionEffect} from './spindlkin-fullscreen-transition-preview';
 import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
 import {submittedArtworkPaths,paintSubmittedSvg,sizeExploreLeftReadouts,sizeEncounterLeftReadouts,placeSubmittedLandscape} from './spindlkin-submitted-artboards';
 import {mountLeftMetricReorder} from './spindlkin-left-metric-reorder';
@@ -44,7 +46,12 @@ type PedalkinRideFrame={
 export function mountPedalkinRide():void {
  const ride=document.getElementById('screenRide');
  if(!ride)return;
- const previewChoice=new URLSearchParams(location.search).get('pedalkinPreview');
+ const params=new URLSearchParams(location.search);
+ const previewChoice=params.get('pedalkinPreview');
+ const transitionLabEnabled=params.get('transitionPreview')==='1'&&
+  params.get('biomePreview')==='1'&&
+  (location.hostname==='localhost'||location.hostname==='127.0.0.1'||
+   /^pedalkin-preview-[a-z0-9-]+\.vercel\.app$/.test(location.hostname));
  // Opt-in-only preview: keep production artwork and gameplay unchanged.
  const exactSubmittedEncounter=new URLSearchParams(location.search).get('artboard')==='encounter-03';
  const exactSubmittedTriple=!['legacy','encounter-03'].includes(new URLSearchParams(location.search).get('artboard')||'');
@@ -156,6 +163,7 @@ export function mountPedalkinRide():void {
  }) as EventListener);
 
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
+ let transitionLab:ReturnType<typeof createSpindlkinFullscreenTransitionPreview>|null=null;
  const svgUrl=(s:string)=>new URL(exactSubmittedTriple?submittedArtworkPaths[s as 'explore'|'encounter']:(exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'pedalkin/'+s+'.svg'),document.baseURI).pathname;
  function loadArt(){
   if(explored!==null&&encounterSvg!==null)return Promise.resolve();
@@ -836,25 +844,50 @@ export function mountPedalkinRide():void {
   container.append(leave);
  }
  function changeSpokemonScene(which:'explore'|'encounter',species?:SpokemonSpecies){
-  if(stageName===which||classicWipe?.isRunning())return;
-  if(!exactArtwork||!classicWipe){
+  const effect=transitionLab||classicWipe;
+  if(stageName===which||effect?.isRunning())return;
+  if(!exactArtwork||!effect){
    stageName=which;if(species)currentSpecies=species;render();return;
   }
-  classicWipe.transition(()=>new Promise<void>(resolve=>{
+  effect.transition(()=>new Promise<void>(resolve=>{
    stageName=which;
    if(species)currentSpecies=species;
-   // Resolve on actual same-origin SVG object load, after live values paint.
+   // Do not uncover the next full-screen scene until the actual original
+   // Illustrator SVG has loaded with its live game readouts and creature.
    render(resolve);
   }));
  }
- if(exactArtwork)classicWipe=createSpokemonClassicWipe({
-  stage,onDone:()=>playable?.paint()
- });
+ if(exactArtwork){
+  // Selected after visual comparison: 05 COLOR WIPE now covers the entire
+  // game view for BOTH real and no-device rides, not only the old playfield.
+  // Leave the 16-bar version opt-in for QA regression/backward comparison.
+  const allowClassicForQA=(location.hostname==='localhost'||
+   location.hostname==='127.0.0.1'||
+   /^pedalkin-preview-[a-z0-9-]+\.vercel\.app$/.test(location.hostname));
+  if(params.get('classicWipe')==='1'&&allowClassicForQA){
+   classicWipe=createSpokemonClassicWipe({
+    stage,onDone:()=>playable?.paint()
+   });
+  }else{
+   transitionLab=createSpindlkinFullscreenTransitionPreview({
+    onDone:()=>playable?.paint(),
+    previewMode:transitionLabEnabled
+   });
+   // Five comparison effects remain accessible only through the opt-in lab.
+   if(transitionLabEnabled){
+    document.body.classList.add('pk-transition-lab-enabled');
+    window.addEventListener('spindlkin:transition-effect-change',(event:Event)=>{
+     const requested=(event as CustomEvent<{effect:FullscreenTransitionEffect}>).detail?.effect;
+     if(requested)transitionLab?.setEffect(requested);
+    });
+   }
+  }
+ }
  if(exactArtwork)playable=mountSpokemonPlayable({
   host,slot,active,getScene:()=>stageName,
   switchScene:changeSpokemonScene,
-  isTransitioning:()=>classicWipe?.isRunning()===true,
-  canPaintDuringTransition:()=>classicWipe?.hasSwapped()===true,
+  isTransitioning:()=>Boolean((transitionLab||classicWipe)?.isRunning()),
+  canPaintDuringTransition:()=>Boolean((transitionLab||classicWipe)?.hasSwapped()),
   onFinishRide:finishThroughNative,
   onCollection:()=>openPedaldex(()=>playable?.getCollection()||[])
  });
