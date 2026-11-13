@@ -217,7 +217,7 @@ export function mountPedalkinRide():void {
   if(rarityText)rarityText.textContent=currentSpecies.rarity.toUpperCase()+' · '+mood.toUpperCase();
  }
  function updateActualReadouts(){
-  if(demo||!active())return;
+  if((demo&&!playable?.hasRealSensor())||!active())return;
   // Read real UI telemetry only; no synthetic wattage, no trainer control.
   const value=(id:string)=>(document.getElementById(id)?.textContent||'').trim();
   const power=value('power'),cadence=value('cadence'),hr=value('heartRate'),speed=value('speed'),grade=value('profileBarGrade')||value('grade'),
@@ -477,7 +477,10 @@ export function mountPedalkinRide():void {
   render();
  }
  function animateDemo(now:number){
-  if(!active()){demoAnimationFrame=0;previousAnimationAt=0;return;}
+  if(!active()||playable?.hasRealSensor()){
+   demoPlaying=false;demoAnimationFrame=0;previousAnimationAt=0;
+   return; // No synthetic preview autoplay once physical devices connect.
+  }
   if(previousAnimationAt>0&&demoPlaying){
    const delta=Math.min(100,Math.max(0,now-previousAnimationAt));
    // Entire 25 km illustrated profile takes 80 seconds in fast-forward.
@@ -667,9 +670,16 @@ export function mountPedalkinRide():void {
   host.querySelectorAll<HTMLButtonElement>('[data-pk-demo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pkDemo===stageName)));
  }
  function show(which:'explore'|'encounter'){
+  if(exactArtwork){
+   // The legacy demo scene never initializes the real taming engine.
+   if(which==='encounter'){
+    if(playable?.hasRealSensor())return;
+    window.dispatchEvent(new Event('spokemon:demo-start'));
+   }else window.dispatchEvent(new Event('spindlkin:manual-return-explore'));
+   return;
+  }
   if(which==='encounter'){
-   stageName='explore';
-   beginEncounter();
+   stageName='explore';beginEncounter();
   }else{
    stageName='explore';trust=0;patience=48;outcome=null;render();
   }
@@ -742,11 +752,15 @@ export function mountPedalkinRide():void {
  popup.addEventListener('click',e=>{if(e.target===popup)popup.hidden=true});
  host.querySelectorAll<HTMLButtonElement>('[data-pk-demo]').forEach(button=>{
   button.addEventListener('click',()=>{
+   if(playable?.hasRealSensor())return;
    const action=button.dataset.pkDemo;
    if(action==='explore'||action==='encounter')show(action);
-   if(action==='pedal')pedal(15);
-   if(action==='escape'){patience=0;outcome='escaped';render();}
-   if(action==='reset'){demoKm=0;demoPlaying=true;previousAnimationAt=0;encounterCount=0;nextEncounterKm=1.35;show('explore');}
+   if(!exactArtwork&&action==='pedal')pedal(15);
+   if(!exactArtwork&&action==='escape'){patience=0;outcome='escaped';render();}
+   if(!exactArtwork&&action==='reset'){
+    demoKm=0;demoPlaying=true;previousAnimationAt=0;
+    encounterCount=0;nextEncounterKm=1.35;show('explore');
+   }
   });
  });
  host.querySelectorAll<HTMLButtonElement>('[data-pk-action]').forEach(button=>button.addEventListener('click',()=>{
@@ -886,11 +900,21 @@ export function mountPedalkinRide():void {
  if(exactArtwork)playable=mountSpokemonPlayable({
   host,slot,active,getScene:()=>stageName,
   switchScene:changeSpokemonScene,
+  // When a real trainer is paired from 02 Devices, discard an already
+  // mounted no-device Encounter without animating over the Devices screen.
+  resetSceneImmediately:(to)=>{stageName=to;render();},
   isTransitioning:()=>Boolean((transitionLab||classicWipe)?.isRunning()),
   canPaintDuringTransition:()=>Boolean((transitionLab||classicWipe)?.hasSwapped()),
   onFinishRide:finishThroughNative,
   onCollection:()=>openPedaldex(()=>playable?.getCollection()||[])
  });
+ const onRealDeviceConnection=(event:Event)=>{
+  const paired=Boolean((event as CustomEvent<{connected:boolean}>).detail?.connected);
+  const previewBar=host.querySelector<HTMLElement>('.pk-demo-bar');
+  if(previewBar){previewBar.hidden=paired;previewBar.style.display=paired?'none':'';}
+  if(paired){demoPlaying=false;previousAnimationAt=0;}
+ };
+ window.addEventListener('pedalkin:device-connection',onRealDeviceConnection);
  function sync(){
   const on=active();host.hidden=!on;
   cinematic?.setActive(on);

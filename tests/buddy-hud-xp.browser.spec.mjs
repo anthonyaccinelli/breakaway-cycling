@@ -97,9 +97,13 @@ test('taming Dear in no-device preview earns gradually increasing XP only in tem
  expect(gained.label).toMatch(/FRIENDSHIP LV\. 1 - XP \d+ \/ 120/);
  // A paused preview must stop gaining XP; a timer alone cannot grant it.
  await page.locator('[data-pk-control="simulate"]').click();
+ // Allow the last queued 250ms painter tick to settle before comparing a
+ // paused interval. XP must stay flat once the simulator is actually paused.
+ await page.waitForTimeout(700);
+ const pauseBaseline=await buddyState(page);
  await page.waitForTimeout(1300);
  const paused=await buddyState(page);
- expect(paused.width).toBeCloseTo(gained.width,0);
+ expect(paused.width).toBeCloseTo(pauseBaseline.width,0);
  expect(await page.evaluate(()=>localStorage.getItem('spokemon-caught-v1'))).toBe(realSavedBefore);
  expect(errors).toEqual([]);
 });

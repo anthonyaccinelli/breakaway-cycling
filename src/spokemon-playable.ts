@@ -62,6 +62,7 @@ function loadCollection():SavedCreature[]{
 export function mountSpokemonPlayable(options:{
  host:HTMLElement;slot:HTMLElement;active:()=>boolean;getScene:()=>Scene;
  switchScene:(to:Scene,species?:SpokemonSpecies)=>void;
+ resetSceneImmediately?:(to:Scene)=>void;
  isTransitioning?:()=>boolean;
  canPaintDuringTransition?:()=>boolean;
  onFinishRide:()=>void;
@@ -180,6 +181,10 @@ export function mountSpokemonPlayable(options:{
  let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
  let lastReal:SpokemonRideTelemetry|null=null;
  let lastSourceTime=0,lastTick=performance.now();
+ // Pairing and telemetry are distinct. A bookmarked simulator Encounter must
+ // never become a real uninitialized encounter when a trainer connects.
+ let physicalSensorPaired=false,realTelemetrySeen=false;
+ let realEncounterInitialized=false,pendingRealExplore=false;
  let harmony:HarmonyState=freshHarmony();
  const broadcastHarmony=()=>window.dispatchEvent(new CustomEvent('pedalkin:harmony',{detail:{percent:harmonyPercent(harmony),full:harmony.phase==='bonus'}}));
  let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simSpeed=12,simElapsed=0,simKcal=0;
@@ -1028,6 +1033,13 @@ export function mountSpokemonPlayable(options:{
   // without starting a real ride or changing production encounter pacing.
   const alreadyVisible=getScene()==='encounter';
   if((alreadyVisible&&!forceVisiblePreview)||!active()||corruption.pendingId)return;
+  const sensorMode=inputMode();
+  if(physicalSensorPaired||ready()){
+   if(!ready()||!frame().running||sensorMode==='none'){
+    message='START RIDING · Choose a connected power, cadence or speed input.';
+    paint();return;
+   }
+  }else if(!simulator)return;
   const selected=forceVisiblePreview?species:harmony.phase==='bonus'
    ?chooseFullHarmonyCreature(PINE_FOREST_WILD):choosePineForestSpokemon();
   specialColorEncounter=forceVisiblePreview?false:rollSpecialColor();
@@ -1040,6 +1052,7 @@ export function mountSpokemonPlayable(options:{
   effortWindow.reset();filteredEffort=0;
   encounterCount++;
   message='A wild '+species.name+' appeared! Keep pedaling steadily to earn Trust.';
+  realEncounterInitialized=ready()&&!simulator;
   if(!alreadyVisible)switchScene('encounter',species);
   paint();
   // Publish the exact challenge immediately, even if its Illustrator SVG
@@ -1047,6 +1060,7 @@ export function mountSpokemonPlayable(options:{
   publishCurrentEncounter();
  }
  function returnExplore(){
+  realEncounterInitialized=false;
   outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
   encounterPowerTarget=null;
   temperamentAttempt=initialTemperamentAttempt();
@@ -1087,7 +1101,15 @@ export function mountSpokemonPlayable(options:{
   const action=button.dataset.pkControl;
   if(action==='simulate'){if(ready())return;simulator=true;simulationRunning=!simulationRunning;paint();}
   else if(action==='session'){if(ready())document.getElementById('start')?.click();}
-  else if(action==='encounter')encounter();
+  else if(action==='encounter'){
+   // Explicitly requested no-device visual QA may start its simulator
+   // lazily from FIND. Never do this with a paired real cycling sensor.
+   if(!simulator&&!physicalSensorPaired&&!ready()&&
+    new URLSearchParams(location.search).has('pedalkinPreview')){
+    simulator=true;simulationRunning=true;refreshInputControls();
+   }
+   encounter();
+  }
   else if(action==='collection')journal();
    else if(action==='fullscreen'){
     if(document.fullscreenElement)void document.exitFullscreen?.();
@@ -1114,7 +1136,7 @@ export function mountSpokemonPlayable(options:{
   status.textContent=ready()?mode.toUpperCase():simulator?'DEMO · '+mode.toUpperCase():'OFFLINE';
  }
  const demoStart=()=>{
-  if(ready())return;
+  if(physicalSensorPaired||ready())return;
   simulator=true;simulationRunning=true;
   tool.querySelector('details')?.setAttribute('open','');
   refreshInputControls();paint();
@@ -1127,8 +1149,10 @@ export function mountSpokemonPlayable(options:{
  // Queue requests during the classic wipe so rapid QA clicks cannot lose
  // a scene change or desynchronize the window and game.
  let queuedQaScene:Scene|null=null;
+ let queuedManualExplore=false;
  const applyQaScene=(requested:Scene):void=>{
-  if(!active()||ready())return; // Never hijack a real sensor-powered ride.
+  if(!active()||physicalSensorPaired||ready())return;
+  // Never hijack a real sensor that's paired but has not sent telemetry yet.
   if(options.isTransitioning?.()){queuedQaScene=requested;return;}
   if(requested==='explore'){
    if(getScene()==='encounter')returnExplore();
@@ -1153,13 +1177,62 @@ export function mountSpokemonPlayable(options:{
   if(requested==='explore'||requested==='encounter')applyQaScene(requested);
  };
  window.addEventListener('spindlkin:qa-scene-request',onQaSceneRequest);
- const choiceChanged=()=>{recentPower.reset();encounterPowerTarget=null;temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;encounterInputMode='none';refreshInputControls();paint();};
+ const choiceChanged=()=>{
+  recentPower.reset();encounterPowerTarget=null;
+  temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
+  encounterInputMode='none';refreshInputControls();
+  if(ready()&&getScene()==='encounter'&&inputMode()==='none')returnExplore();
+  else paint();
+ };
  window.addEventListener('spokemon:demo-start',demoStart);
  window.addEventListener('spokemon:input-choice',choiceChanged);
+ function onHardwareConnection(connected:boolean){
+  physicalSensorPaired=connected;
+  if(!connected)return;
+  const wasPreview=simulator;
+  simulator=false;simulationRunning=false;queuedQaScene=null;
+  if(wasPreview||(getScene()==='encounter'&&!realEncounterInitialized)){
+   pendingRealExplore=true;
+   realEncounterInitialized=false;
+   trust=0;outcome=null;captureResult=null;resolveAt=0;
+   patience=ENCOUNTER_PATIENCE_SECONDS;
+   encounterPowerTarget=null;temperamentFeedback=null;
+   temperamentAttempt=initialTemperamentAttempt();
+   effortWindow.reset();filteredEffort=0;recentPower.reset();
+   encounterCooldown=Math.max(encounterCooldown,
+    Math.max(0,lastReal?.distanceMeters||0)+FIRST_ENCOUNTER_METERS);
+   message='Trainer connected. Explore before your first real encounter.';
+   // The rider normally pairs on 02 Devices while Ride is hidden. Clear
+   // the Encounter preview now instead of flashing it when Ride opens.
+   if(!active()&&options.resetSceneImmediately){
+    options.resetSceneImmediately('explore');
+    pendingRealExplore=false;
+   }
+  }
+ }
+ const onHardwareConnectionEvent=(event:Event)=>{
+  onHardwareConnection(Boolean((event as CustomEvent<{connected:boolean}>).detail?.connected));
+ };
+ window.addEventListener('pedalkin:device-connection',onHardwareConnectionEvent);
+ const onManualReturnExplore=()=>{
+  if(!active()||getScene()!=='encounter')return;
+  // Never lose the rider's X/escape request during the Color Wipe; the
+  // scene switcher correctly refuses changes while another wipe is active.
+  if(options.isTransitioning?.()){queuedManualExplore=true;return;}
+  returnExplore();
+ };
+ window.addEventListener('spindlkin:manual-return-explore',onManualReturnExplore);
  function setFrame(f:SpokemonRideTelemetry){
   if(!f||!Number.isFinite(f.totalMeters)||f.totalMeters<=0)return;
   lastReal=f;lastSourceTime=Date.now();
-  if(f.connected){simulationRunning=false;simulator=false;}
+  if(f.connected){
+   if(!realTelemetrySeen){
+    realTelemetrySeen=true;
+    onHardwareConnection(true); // Defensive fallback if pairing event was missed.
+    encounterCooldown=Math.max(encounterCooldown,
+     Math.max(0,f.distanceMeters)+FIRST_ENCOUNTER_METERS);
+   }else{simulator=false;simulationRunning=false;}
+  }
   if(active()){
    if(ready()&&f.running)progressDistance=f.distanceMeters;
    paint();
@@ -1170,8 +1243,23 @@ export function mountSpokemonPlayable(options:{
   if(!active()){previousActive=false;lastTick=performance.now();return;}
   const now=performance.now(),dt=clamp((now-lastTick)/1000,0,1.5);
   lastTick=now;
+  if(queuedManualExplore&&!options.isTransitioning?.()){
+   queuedManualExplore=false;
+   if(getScene()==='encounter')returnExplore();
+   return;
+  }
   if(queuedQaScene&&!options.isTransitioning?.()){
    const requested=queuedQaScene;queuedQaScene=null;applyQaScene(requested);
+  }
+  // Wait for an in-flight full-screen wipe, then restore Explore. Never
+  // score a stale test encounter using real trainer power or cadence.
+  if((physicalSensorPaired||ready())&&getScene()==='encounter'&&
+   !realEncounterInitialized)pendingRealExplore=true;
+  if(pendingRealExplore){
+   if(options.isTransitioning?.())return;
+   pendingRealExplore=false;
+   if(getScene()==='encounter')switchScene('explore');
+   paint();return;
   }
   if(!previousActive){previousActive=true;paint();}
   if(!ready()&&simulator&&simulationRunning){
@@ -1348,9 +1436,9 @@ export function mountSpokemonPlayable(options:{
     paint();return;
    }
   }
-  if(getScene()==='explore'&&!corruption.pendingId&&moving&&progressDistance>=encounterCooldown){
-   encounter();
-  }
+  if(getScene()==='explore'&&!corruption.pendingId&&moving&&
+   (simulator||(ready()&&f.running&&mode!=='none'))&&
+   progressDistance>=encounterCooldown)encounter();
   if(getScene()==='encounter'&&!corruption.pendingId){
    if(outcome){
     if(now>=resolveAt)returnExplore();
@@ -1417,5 +1505,6 @@ export function mountSpokemonPlayable(options:{
  function sync(){if(active()){lastTick=performance.now();paint();}else{tool.querySelector('details')?.removeAttribute('open');}}
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
- return {setFrame,paint,stopTestRide,setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
+ return {setFrame,paint,stopTestRide,hasRealSensor:()=>physicalSensorPaired||ready(),
+ setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('pedalkin:device-connection',onHardwareConnectionEvent);window.removeEventListener('spindlkin:manual-return-explore',onManualReturnExplore);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
 }

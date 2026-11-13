@@ -435,12 +435,22 @@ function connected(now:number){
  const fresh=(ts:number)=>ts>0&&now>=ts&&now-ts<4500;
  return fresh(lastCadenceAt)||fresh(lastSpeedAt)||fresh(lastPowerAt);
 }
+let previouslyPaired=false;
 function updateConnection(){
  const flags=[...sensors.values()];
  hasWheel=flags.some(x=>x.hasWheel);hasCrank=flags.some(x=>x.hasCrank);
  const el=get('speedCadenceStatus');
  el.textContent=flags.length?('Speed '+(hasWheel?'✓':'—')+' · Cadence '+(hasCrank?'✓':'—')):'Not connected';
- document.body.dataset.spokemonCscReady=String(hasWheel||hasCrank||trainerConnected);
+ const paired=trainerConnected||flags.length>0;
+ document.body.dataset.spokemonCscReady=String(paired);
+ // Publish real physical pairing before telemetry arrives, allowing game
+ // startup to cancel any stale simulated Encounter preview safely.
+ if(paired!==previouslyPaired){
+  previouslyPaired=paired;
+  window.dispatchEvent(new CustomEvent('pedalkin:device-connection',{
+   detail:{connected:paired}
+  }));
+ }
 }
 async function subscribe(gatt:any,service:number,characteristic:number,fn:(value:DataView)=>void){
  const serviceRef=await gatt.getPrimaryService(service);
