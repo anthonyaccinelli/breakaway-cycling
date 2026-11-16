@@ -14,7 +14,7 @@ async function load(){
  return import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 }
 const frame=(distanceMeters,options={})=>({
- distanceMeters,seconds:1,running:true,connected:true,
+ distanceMeters,seconds:1,gradePercent:0,running:true,connected:true,
  powerWatts:220,powerAvailable:true,ftpWatts:300,moving:true,...options
 });
 test('real riding triggers only after ten active minutes and a newly crossed mile',async()=>{
@@ -51,6 +51,74 @@ test('real riding triggers only after ten active minutes and a newly crossed mil
  assert.equal(game.pendingId,null);
  for(let i=0;i<2400;i++)game.tick(frame(distance+=3),owned);
  assert.equal(game.pendingId,null,'permanently purified species cannot be targeted again');
+});
+test('a descent of 3% or steeper blocks corruption distance, warmup and ambush rolls',async()=>{
+ map.clear();
+ const {RealRideCorruption}=await load();
+ const owned=[{id:'dear'}];
+ const game=new RealRideCorruption(owned,()=>0);
+ let distance=0;
+ for(let i=0;i<1200;i++){
+  distance+=3;
+  assert.notEqual(game.tick(frame(distance,{gradePercent:-3}),owned),'ambush');
+ }
+ assert.equal(game.gradeBlocked,true);
+ assert.equal(game.warmupSeconds,0);
+ assert.equal(game.state.cumulativeMeters,0);
+ assert.equal(game.pendingId,null);
+ let event=null;
+ // The first post-descent mile can be consumed before the 10-minute warmup ends;
+ // the next newly crossed mile is the first eligible corruption roll.
+ for(let i=0;i<1200&&event!=='ambush';i++){
+  distance+=3;
+  event=game.tick(frame(distance,{gradePercent:-2.99}),owned);
+ }
+ assert.equal(game.warmupSeconds,600);
+ assert.equal(event,'ambush','the pending encounter becomes eligible again on a safe grade');
+});
+test('a pending corruption prompt hides on steep descent and requires five safe minutes to return',async()=>{
+ map.clear();
+ const {RealRideCorruption}=await load();
+ const owned=[{id:'dear'}];
+ const game=new RealRideCorruption(owned,()=>0);
+ let distance=0,event=null;
+ for(let i=0;i<1500&&event!=='ambush';i++){
+  distance+=3;event=game.tick(frame(distance),owned);
+ }
+ assert.equal(event,'ambush');
+ assert.equal(game.ambushVisible,true);
+ assert.equal(game.tick(frame(distance+=3,{gradePercent:-3.2}),owned),'paused');
+ assert.equal(game.gradeBlocked,true);
+ assert.equal(game.ambushVisible,false);
+ assert.equal(game.warmupSeconds,300);
+ for(let i=0;i<299;i++){
+  distance+=3;
+  assert.notEqual(game.tick(frame(distance,{gradePercent:-2.9}),owned),'ambush');
+ }
+ assert.equal(game.warmupSeconds,599);
+ assert.equal(game.tick(frame(distance+=3,{gradePercent:-2.9}),owned),'ambush');
+ assert.equal(game.ambushVisible,true);
+});
+test('a downhill pauses purification and requires the normal five-minute restart warmup',async()=>{
+ map.clear();
+ const {RealRideCorruption}=await load();
+ const owned=[{id:'dear'}];
+ const game=new RealRideCorruption(owned,()=>0);
+ let distance=0,event=null;
+ for(let i=0;i<1500&&event!=='ambush';i++){
+  distance+=3;event=game.tick(frame(distance),owned);
+ }
+ assert.equal(event,'ambush');
+ assert.equal(game.accept(),true);
+ for(let i=0;i<45;i++)game.tick(frame(distance+=3,{powerWatts:380}),owned);
+ const earned=game.battle.qualifyingSeconds;
+ assert.equal(earned,45);
+ assert.equal(game.tick(frame(distance+=3,{gradePercent:-3.1,powerWatts:380}),owned),'paused');
+ assert.equal(game.battle.phase,'paused');
+ assert.equal(game.battle.qualifyingSeconds,earned,'downhill time never advances purification progress');
+ assert.equal(game.tick(frame(distance+=3,{gradePercent:-2.9,powerWatts:380}),owned),'resumed');
+ assert.equal(game.battle.phase,'warmup');
+ assert.equal(game.battle.warmupRemaining,300);
 });
 test('missing power, paused time, or simulated time does not advance corruption lottery',async()=>{
  map.clear();

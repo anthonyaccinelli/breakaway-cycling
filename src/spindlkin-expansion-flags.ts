@@ -21,6 +21,7 @@ export class DormantCorruption {
  readonly pendingId:string|null=null;
  readonly battle:null=null;
  readonly ambushVisible=false;
+ readonly gradeBlocked=false;
  readonly targetWatts:number|null=null;
  readonly phase='idle' as const;
  readonly resumed=false;

@@ -7,6 +7,12 @@ export const MIN_ENCOUNTER_SPACING_METERS=650*ENCOUNTER_DISTANCE_MULTIPLIER;
 export const RANDOM_ENCOUNTER_SPACING_METERS=950*ENCOUNTER_DISTANCE_MULTIPLIER;
 export const TRUST_GAIN_MULTIPLIER=0.5;
 export const ENCOUNTER_PATIENCE_SECONDS=90;
+
+/** Signed grade: -3.0 means a 3% downhill. Block that grade and anything steeper. */
+export const MIN_SAFE_ENCOUNTER_GRADE_PERCENT=-3;
+export function isEncounterGradeSafe(gradePercent:number):boolean{
+ return Number.isFinite(gradePercent)&&gradePercent>MIN_SAFE_ENCOUNTER_GRADE_PERCENT;
+}
 export function nextEncounterDistance(progressMeters:number,rng:()=>number=Math.random):number{
  return progressMeters+MIN_ENCOUNTER_SPACING_METERS+
   Math.min(1,Math.max(0,rng()))*RANDOM_ENCOUNTER_SPACING_METERS;

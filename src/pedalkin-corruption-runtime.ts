@@ -17,6 +17,7 @@ import {
  resumePowerPurification,purificationTargetWatts,PURIFICATION_RESTART_WARMUP_SECONDS
 } from './pedalkin-power-purification';
 import type {PowerPurificationState} from './pedalkin-power-purification';
+import {isEncounterGradeSafe} from './encounter-balance';
 import {
  PURIFICATION_RECOVERY_STORAGE,encodePurificationRecovery,readPurificationRecovery
 } from './pedalkin-purification-recovery';
@@ -25,7 +26,7 @@ export const CORRUPTION_STORAGE='pedalkin-corruption-v1';
 const FIRST_WARMUP_SECONDS=600;
 export type CorruptionEvent='ambush'|'paused'|'resumed'|'purified'|'restored'|null;
 export type CorruptionTick={
- distanceMeters:number;seconds:number;running:boolean;connected:boolean;
+ distanceMeters:number;seconds:number;gradePercent:number;running:boolean;connected:boolean;
  powerWatts:number|null|undefined;powerAvailable:boolean;
  ftpWatts:number|null|undefined;moving:boolean;
 };
@@ -51,6 +52,7 @@ export class RealRideCorruption {
  cursor:CorruptionDistanceCursor=newCorruptionDistanceCursor();
  warmupSeconds=0;
  ambushVisible=false;
+ gradeBlocked=false;
  private recoveryLoaded=false;
  private hadActivity=false;
  private lastBattleSavedAt=0;
@@ -102,7 +104,8 @@ export class RealRideCorruption {
  tick(input:CorruptionTick,owned:readonly EligibleCreature[]):CorruptionEvent{
   const dt=Math.max(0,Math.min(1.5,Number.isFinite(input.seconds)?input.seconds:0));
   const watts=Number.isFinite(input.powerWatts)?Math.max(0,input.powerWatts||0):0;
-  const powered=input.connected&&input.powerAvailable&&input.running&&input.moving&&watts>=20;
+  this.gradeBlocked=!isEncounterGradeSafe(input.gradePercent);
+  const powered=input.connected&&input.powerAvailable&&input.running&&input.moving&&watts>=20&&!this.gradeBlocked;
   const ftp=Number.isFinite(input.ftpWatts)?Math.round(input.ftpWatts||0):0;
   if(ftp>=50&&ftp<=1000)this.lastFtpWatts=ftp;
   const distance=corruptionDistanceDelta(this.cursor,input.distanceMeters,powered);
@@ -115,6 +118,13 @@ export class RealRideCorruption {
    return 'restored';
   }
   if(!this.battle){
+   if(this.gradeBlocked&&this.state.pendingSpeciesId){
+    this.warmupSeconds=Math.min(this.warmupSeconds,FIRST_WARMUP_SECONDS-PURIFICATION_RESTART_WARMUP_SECONDS);
+    if(this.ambushVisible){
+     this.ambushVisible=false;
+     return 'paused';
+    }
+   }
    // A disconnection/stop never advances the warmup, nor the distance lottery.
    if(powered)this.warmupSeconds=Math.min(FIRST_WARMUP_SECONDS,this.warmupSeconds+dt);
    const original=this.state;
@@ -178,7 +188,7 @@ export class RealRideCorruption {
   return null;
  }
  accept():boolean{
-  if(!this.state.pendingSpeciesId||this.battle)return false;
+  if(!this.state.pendingSpeciesId||this.battle||this.gradeBlocked||!this.ambushVisible)return false;
   // The ten-minute gate has already completed before displaying the ambush.
   if(this.warmupSeconds<FIRST_WARMUP_SECONDS||this.lastFtpWatts<50)return false;
   this.battle={...newPowerPurification(),phase:'battle',warmupRemaining:0};

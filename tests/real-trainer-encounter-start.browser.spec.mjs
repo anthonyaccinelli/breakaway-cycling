@@ -85,6 +85,57 @@ test('real riding enters a controllable natural Encounter only after warmup dist
  expect(errors).toEqual([]);
 });
 
+test('natural encounters wait until the gradient is above -3.0%',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await shieldNativeFrames(page);
+ await page.goto(preview);
+ const art=page.locator('object.pk-exact-artboard');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pedalkin:device-connection',{detail:{connected:true}})));
+ await expect(art).toHaveAttribute('data',/Explore.svg$/,{timeout:18000});
+ await send(page,frames.initial);
+ await send(page,frames.riding);
+ await page.waitForTimeout(700);
+ await send(page,{...frames.riding,distanceMeters:700,gradePercent:-3.1,elapsedSeconds:85});
+ await page.waitForTimeout(900);
+ await expect(art).toHaveAttribute('data',/Explore.svg$/);
+ await send(page,{...frames.riding,distanceMeters:700,gradePercent:-3,elapsedSeconds:86});
+ await page.waitForTimeout(650);
+ await expect(art).toHaveAttribute('data',/Explore.svg$/);
+ await send(page,{...frames.riding,distanceMeters:700,gradePercent:-2.9,elapsedSeconds:87});
+ await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:15000});
+ expect(errors).toEqual([]);
+});
+
+test('an active encounter pauses on a steep downhill and resumes with its Trust intact',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await shieldNativeFrames(page);
+ await page.goto(preview);
+ const art=page.locator('object.pk-exact-artboard');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pedalkin:device-connection',{detail:{connected:true}})));
+ await expect(art).toHaveAttribute('data',/Explore.svg$/,{timeout:18000});
+ await send(page,frames.initial);
+ await send(page,frames.riding);
+ await page.waitForTimeout(700);
+ const steady={...frames.riding,powerWatts:200,gradePercent:0};
+ await send(page,steady);
+ await page.waitForTimeout(5500); // establish a real exploration power baseline
+ await send(page,{...steady,distanceMeters:700,gradePercent:-2.9,elapsedSeconds:86});
+ await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:15000});
+ const trustFill=page.locator('#pk-cine-trust-fill');
+ await expect.poll(()=>trustFill.evaluate(el=>parseFloat(el.style.width)||0)).toBeGreaterThan(0);
+ const trustBefore=await trustFill.evaluate(el=>el.style.width);
+ await send(page,{...steady,distanceMeters:700,gradePercent:-3.1,elapsedSeconds:87});
+ await expect(art).toHaveAttribute('data',/Explore.svg$/,{timeout:15000});
+ const trustPaused=await trustFill.evaluate(el=>el.style.width);
+ expect(trustPaused).toBe(trustBefore);
+ await page.waitForTimeout(700);
+ expect(await trustFill.evaluate(el=>el.style.width)).toBe(trustBefore);
+ await send(page,{...steady,distanceMeters:700,gradePercent:-2.9,elapsedSeconds:88});
+ await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:15000});
+ expect(await trustFill.evaluate(el=>el.style.width)).toBe(trustBefore);
+ expect(errors).toEqual([]);
+});
+
 test('paired trainer with incompatible input cannot start a blind battle',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{

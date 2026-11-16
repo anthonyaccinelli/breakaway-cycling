@@ -16,7 +16,7 @@ import {terrainViewport} from './pedalkin-terrain-viewport';
 import {EffortWindow} from './pedalkin-effort-window';
 import {loadHeartRateZone,evaluateHeartRateTemperament} from './pedalkin-heart-rate-mode';
 import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
-import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain} from './encounter-balance';
+import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain,isEncounterGradeSafe} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import {paintAuthoredBuddyXp} from './spindlkin-buddy-hud';
@@ -179,6 +179,8 @@ export function mountSpokemonPlayable(options:{
  let outcome:'captured'|'escaped'|null=null;
  let captureResult:CaptureResult|null=null;
  let message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
+ let descentPausedEncounter=false,descentPausedAt=0,visualPreviewEncounter=false;
+ let lastKnownGradePercent=0;
  let lastReal:SpokemonRideTelemetry|null=null;
  let lastSourceTime=0,lastTick=performance.now();
  // Pairing and telemetry are distinct. A bookmarked simulator Encounter must
@@ -295,7 +297,7 @@ export function mountSpokemonPlayable(options:{
   const i=clamp(Math.floor(simDistance/totalMeters*(samples.length-1)),0,samples.length-2);
   const slope=(samples[i+1]-samples[i])/Math.max(1,totalMeters/(samples.length-1))*100;
   return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,biomeId:route?.biomeId,
-   gradePercent:simulator?slope:0,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
+   gradePercent:simulator?slope:lastKnownGradePercent,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?130:null,heartRateAvailable:simulator,
    speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
@@ -418,7 +420,7 @@ export function mountSpokemonPlayable(options:{
  }
  /** Current encounter snapshot is independent of Illustrator SVG paint timing. */
  function publishCurrentEncounter():void{
-  if(!active()||getScene()!=='encounter')return;
+  if(!active()||getScene()!=='encounter'||descentPausedEncounter)return;
   const f=frame(),metric=inputMode();
   // The same telemetry frame is shared with the read-only cinematic view.
   // No second scoring engine, saving, FTMS or resistance commands.
@@ -459,8 +461,8 @@ export function mountSpokemonPlayable(options:{
   const metric=inputMode();
   return metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
  };
- function publishExploreOverlay():void{
-  if(!active()||getScene()!=='explore')return;
+ function publishExploreOverlay(force=false):void{
+  if(!active()||(!force&&getScene()!=='explore'))return;
   const f=frame();
   publishEncounterOverlayState({
    scene:'explore',biomeId:activeBiomeForPreview(f.biomeId),unit:overlayUnit()
@@ -468,8 +470,8 @@ export function mountSpokemonPlayable(options:{
  }
  function publishCurrentOverlay():void{
   if(!active())return;
-  if(getScene()==='encounter')publishCurrentEncounter();
-  else publishExploreOverlay();
+  if(getScene()==='encounter'&&!descentPausedEncounter)publishCurrentEncounter();
+  else publishExploreOverlay(descentPausedEncounter);
  }
  const onOverlayStateRequest=()=>publishCurrentOverlay();
  window.addEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);
@@ -919,7 +921,8 @@ export function mountSpokemonPlayable(options:{
   const phase=corruption.phase;
   const name=collection.find(x=>x.id===id)?.name||id||'Pedalkin';
   const real=ready()&&!simulator&&!!lastReal?.running&&!!lastReal?.powerAvailable;
-  const visible=!!id;
+  const visible=!!id&&!corruption.gradeBlocked&&
+   (corruption.ambushVisible||phase==='warmup'||phase==='battle'||phase==='paused');
   // Inline display must be toggled explicitly because the panel has custom
   // author CSS; relying on the native hidden attribute can expose controls.
   corruptionPanel.hidden=!visible;
@@ -985,7 +988,8 @@ export function mountSpokemonPlayable(options:{
  }
  corruptionAccept.addEventListener('click',()=>{
   if(!CORRUPTION_EXPANSION_ENABLED)return;
-  if(!ready()||simulator||!lastReal?.running||!lastReal.powerAvailable)return;
+  if(!ready()||simulator||!lastReal?.running||!lastReal.powerAvailable||
+    !isEncounterGradeSafe(frame().gradePercent))return;
   if(corruption.accept()){
    message='PURIFICATION STARTED. HOLD '+(corruption.targetWatts||'—')+
     ' W FOR 144 OF THE NEXT 180 SECONDS. YOU CAN STOP AT ANY TIME.';
@@ -1032,7 +1036,14 @@ export function mountSpokemonPlayable(options:{
   // has initialized its challenge. Initialize that existing scene once,
   // without starting a real ride or changing production encounter pacing.
   const alreadyVisible=getScene()==='encounter';
-  if((alreadyVisible&&!forceVisiblePreview)||!active()||corruption.pendingId)return;
+  if((alreadyVisible&&!forceVisiblePreview)||!active()||corruption.pendingId||
+    (descentPausedEncounter&&!forceVisiblePreview))return;
+  if(!forceVisiblePreview&&!isEncounterGradeSafe(frame().gradePercent)){
+   message='ENCOUNTERS PAUSED ON DOWNHILLS OF 3% OR STEEPER.';
+   paint();return;
+  }
+  descentPausedEncounter=false;descentPausedAt=0;
+  visualPreviewEncounter=forceVisiblePreview;
   const sensorMode=inputMode();
   if(physicalSensorPaired||ready()){
    if(!ready()||!frame().running||sensorMode==='none'){
@@ -1060,6 +1071,7 @@ export function mountSpokemonPlayable(options:{
   publishCurrentEncounter();
  }
  function returnExplore(){
+  descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;
   realEncounterInitialized=false;
   outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
   encounterPowerTarget=null;
@@ -1155,7 +1167,7 @@ export function mountSpokemonPlayable(options:{
   // Never hijack a real sensor that's paired but has not sent telemetry yet.
   if(options.isTransitioning?.()){queuedQaScene=requested;return;}
   if(requested==='explore'){
-   if(getScene()==='encounter')returnExplore();
+   if(getScene()==='encounter'||descentPausedEncounter)returnExplore();
    else publishExploreOverlay();
   }else{
    simulator=true;simulationRunning=true;
@@ -1194,6 +1206,7 @@ export function mountSpokemonPlayable(options:{
   if(wasPreview||(getScene()==='encounter'&&!realEncounterInitialized)){
    pendingRealExplore=true;
    realEncounterInitialized=false;
+   descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;
    trust=0;outcome=null;captureResult=null;resolveAt=0;
    patience=ENCOUNTER_PATIENCE_SECONDS;
    encounterPowerTarget=null;temperamentFeedback=null;
@@ -1215,7 +1228,7 @@ export function mountSpokemonPlayable(options:{
  };
  window.addEventListener('pedalkin:device-connection',onHardwareConnectionEvent);
  const onManualReturnExplore=()=>{
-  if(!active()||getScene()!=='encounter')return;
+  if(!active()||(getScene()!=='encounter'&&!descentPausedEncounter))return;
   // Never lose the rider's X/escape request during the Color Wipe; the
   // scene switcher correctly refuses changes while another wipe is active.
   if(options.isTransitioning?.()){queuedManualExplore=true;return;}
@@ -1225,6 +1238,7 @@ export function mountSpokemonPlayable(options:{
  function setFrame(f:SpokemonRideTelemetry){
   if(!f||!Number.isFinite(f.totalMeters)||f.totalMeters<=0)return;
   lastReal=f;lastSourceTime=Date.now();
+  if(f.connected&&Number.isFinite(f.gradePercent))lastKnownGradePercent=f.gradePercent;
   if(f.connected){
    if(!realTelemetrySeen){
     realTelemetrySeen=true;
@@ -1245,7 +1259,7 @@ export function mountSpokemonPlayable(options:{
   lastTick=now;
   if(queuedManualExplore&&!options.isTransitioning?.()){
    queuedManualExplore=false;
-   if(getScene()==='encounter')returnExplore();
+   if(getScene()==='encounter'||descentPausedEncounter)returnExplore();
    return;
   }
   if(queuedQaScene&&!options.isTransitioning?.()){
@@ -1283,6 +1297,28 @@ export function mountSpokemonPlayable(options:{
   const activity={mode,running:!!f.running,cadenceRpm:f.cadenceRpm,
    powerWatts:f.powerWatts,speedMph:f.speedMph};
   const moving=isQualifyingActivity(activity);
+  const encounterGradeSafe=isEncounterGradeSafe(f.gradePercent);
+  if(!encounterGradeSafe&&getScene()==='encounter'&&!visualPreviewEncounter&&!corruption.pendingId){
+   if(!descentPausedEncounter){
+    descentPausedEncounter=true;descentPausedAt=now;
+    effortWindow.reset();filteredEffort=0;
+    message='ENCOUNTER PAUSED — STEEP DOWNHILL. IT WILL RESUME WHEN THE GRADE IS ABOVE −3.0%.';
+    switchScene('explore');
+    publishExploreOverlay(true);
+    paint();
+   }
+  }
+  if(descentPausedEncounter&&!corruption.pendingId&&encounterGradeSafe&&moving&&f.running&&(ready()||simulator)){
+   const pausedMs=Math.max(0,now-descentPausedAt);
+   if(outcome&&resolveAt)resolveAt+=pausedMs;
+   descentPausedEncounter=false;descentPausedAt=0;
+   effortWindow.reset();filteredEffort=0;
+   message='DOWNHILL CLEARED. YOUR ENCOUNTER RESUMES.';
+   switchScene('encounter',species);
+   paint();
+   publishCurrentEncounter();
+   return;
+  }
   // Sample the rider's valid exploration watts, excluding pauses, stale
   // sensor data and encounters; lock the last 30s mean at encounter start.
   if(getScene()==='explore'&&mode==='power')recentPower.add(f.powerWatts||0,now,dt,
@@ -1407,7 +1443,7 @@ export function mountSpokemonPlayable(options:{
   if(CORRUPTION_EXPANSION_ENABLED&&!simulator&&(getScene()==='explore'||!!corruption.pendingId)){
    const realDistance=lastReal?.distanceMeters??0;
    const corruptionEvent=corruption.tick({
-    distanceMeters:realDistance,seconds:dt,
+    distanceMeters:realDistance,seconds:dt,gradePercent:f.gradePercent,
     running:!!f.running&&ready(),connected:ready()&&!!f.connected,
     moving:moving&&!!f.running&&ready(),
     powerWatts:ready()&&f.powerAvailable?f.powerWatts:null,
@@ -1428,7 +1464,10 @@ export function mountSpokemonPlayable(options:{
    }
    if(corruptionEvent==='paused'){
     message='CORRUPTION PAUSED. CONTINUE YOUR RIDE WHEN READY; ANOTHER 5-MINUTE WARMUP WILL BEGIN.';
-    if(getScene()==='encounter')switchScene('explore');
+    if(getScene()==='encounter'){
+     switchScene('explore');
+     publishExploreOverlay(true);
+    }
     paint();return;
    }
    if(corruptionEvent==='resumed'){
@@ -1436,10 +1475,10 @@ export function mountSpokemonPlayable(options:{
     paint();return;
    }
   }
-  if(getScene()==='explore'&&!corruption.pendingId&&moving&&
+  if(getScene()==='explore'&&!corruption.pendingId&&!descentPausedEncounter&&encounterGradeSafe&&moving&&
    (simulator||(ready()&&f.running&&mode!=='none'))&&
    progressDistance>=encounterCooldown)encounter();
-  if(getScene()==='encounter'&&!corruption.pendingId){
+  if(getScene()==='encounter'&&!corruption.pendingId&&!descentPausedEncounter){
    if(outcome){
     if(now>=resolveAt)returnExplore();
    }else{
@@ -1466,19 +1505,19 @@ export function mountSpokemonPlayable(options:{
     }else if(patience<=0)resolve(false);
    }
   }
-  if(getScene()==='encounter')publishCurrentEncounter();
+  if(getScene()==='encounter'&&!descentPausedEncounter)publishCurrentEncounter();
   else {
    // Announce the finished encounter once the actual screen is Explore,
    // including after a classic wipe; don't leave AOT on the last monster.
    const last=getCurrentEncounterOverlayState();
-   if(last?.scene!=='explore'||last.unit!==overlayUnit())publishExploreOverlay();
+   if(last?.scene!=='explore'||last.unit!==overlayUnit()||descentPausedEncounter)publishExploreOverlay(descentPausedEncounter);
   }
   if(!savedAt||now-savedAt>600){
    paint();savedAt=now;
   }
  },250);
  encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
- const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;corruption.startRide();};
+ const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;lastKnownGradePercent=0;descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;corruption.startRide();};
  window.addEventListener('pedalkin:ride-start',resetRideCaptures);
  const checkpointCorruption=()=>corruption.checkpoint();
  const checkpointOnHide=()=>{if(document.hidden)corruption.checkpoint();};
@@ -1493,6 +1532,7 @@ export function mountSpokemonPlayable(options:{
   simDistance=0;simElapsed=0;simKcal=0;
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
+  descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;
   demoEggXp=0;demoHatched=false;
   pendingEgg=null;eggAnnouncement=null;eggPedalSeconds=0;eggStillSeconds=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;

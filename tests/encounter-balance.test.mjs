@@ -14,6 +14,15 @@ test('Experiment C schedules natural encounters with 40% reduced per-distance fr
   assert.ok(Math.abs(c.nextEncounterDistance(1200,()=>random)-1200-meters*5/3)<1e-5);
  }
 });
+test('encounters are blocked at -3.0% grade and steeper, including unknown gradients',async()=>{
+ const c=await balance();
+ assert.equal(c.MIN_SAFE_ENCOUNTER_GRADE_PERCENT,-3);
+ assert.equal(c.isEncounterGradeSafe(-3.01),false);
+ assert.equal(c.isEncounterGradeSafe(-3),false);
+ assert.equal(c.isEncounterGradeSafe(-2.99),true);
+ assert.equal(c.isEncounterGradeSafe(0),true);
+ assert.equal(c.isEncounterGradeSafe(Number.NaN),false);
+});
 test('Experiment C extends target capture time and patience without relaxing 100% trust capture',async()=>{
  const c=await balance();
  assert.equal(c.TRUST_GAIN_MULTIPLIER,0.5);
