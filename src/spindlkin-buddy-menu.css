@@ -1,0 +1,55 @@
+/* Full-screen Buddy selector. Only the in-game overlay changes; submitted
+   Illustrator scene geometry and real trainer controls remain untouched. */
+.pk-buddy-fullscreen{
+ position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483643;
+ box-sizing:border-box;background:#102f36;display:flex;align-items:stretch;
+ justify-content:center;color:#18373d;
+ font-family:"Minecraft","Pedalkin Minecraft",monospace!important;
+ pointer-events:auto;overflow:hidden;
+}
+.pk-buddy-fullscreen[hidden]{display:none!important}
+.pk-buddy-screen{box-sizing:border-box;width:min(1460px,100%);height:100%;
+ display:flex;flex-direction:column;gap:clamp(9px,1.2vh,22px);
+ padding:clamp(14px,2.5vw,50px);
+ background:#c4a788;border-inline:clamp(5px,1vw,17px) solid #3b2a2b}
+.pk-buddy-screen-head{display:flex;justify-content:space-between;align-items:start;
+ gap:16px;border:5px solid #3b2a2b;background:#fcf0d6;padding:clamp(12px,1.6vw,24px)}
+.pk-buddy-eyebrow{font-size:clamp(12px,1.2vw,20px);color:#2b654f;font-weight:900}
+.pk-buddy-screen-head h1{margin:5px 0;font-size:clamp(23px,3vw,53px);line-height:1.1}
+.pk-buddy-instructions{margin:6px 0 0;font-size:clamp(10px,1.1vw,19px)}
+.pk-buddy-screen-close{width:55px;height:55px;flex:none;border:4px solid #3b2a2b;
+ background:#f6d58c;font:900 36px "Minecraft",monospace;cursor:pointer}
+.pk-buddy-screen-list{flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start;
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));
+ gap:clamp(9px,1vw,20px);padding:4px}
+.pk-buddy-screen-choice{min-width:0;display:flex;align-items:center;gap:14px;
+ min-height:145px;padding:13px;border:5px solid #3b2a2b;
+ background:#f8ebd1;color:#18373d;font:inherit;text-align:left;
+ cursor:pointer;position:relative}
+.pk-buddy-screen-choice[data-focused="true"]{
+ outline:5px solid #f6d58c;outline-offset:-1px;background:#9eca96}
+.pk-buddy-screen-art{flex:none;width:95px;height:105px;display:flex;
+ align-items:center;justify-content:center;background:#e6d6b4;
+ border:3px solid #614838;font-size:54px;image-rendering:pixelated}
+.pk-buddy-screen-art img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.pk-buddy-screen-choice strong{display:block;font-size:clamp(14px,1.5vw,23px)}
+.pk-buddy-screen-choice span{display:block;margin-top:10px;font-size:clamp(10px,1vw,16px)}
+.pk-buddy-screen-choice em{position:absolute;top:5px;right:5px;
+ padding:3px 5px;background:#2b654f;color:#fff1d7;font-style:normal;font-size:10px}
+.pk-buddy-screen-empty{grid-column:1/-1;justify-self:center;
+ margin-top:10vh;font-size:clamp(18px,2vw,30px);text-align:center}
+.pk-buddy-screen footer{display:flex;gap:20px;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;padding:12px 15px;border:5px solid #3b2a2b;
+ background:#fcf0d6;font-size:clamp(10px,1vw,17px)}
+.pk-buddy-screen-confirm{padding:13px 27px;border:4px solid #3b2a2b;
+ background:#9eca96;color:#102f36;font:900 clamp(12px,1.2vw,20px) "Minecraft",monospace;
+ cursor:pointer}
+@media(max-width:800px){
+ .pk-buddy-screen{padding:8px;border-width:4px}
+ .pk-buddy-screen-head{padding:10px;border-width:3px}
+ .pk-buddy-screen-close{width:38px;height:38px;font-size:24px}
+ .pk-buddy-screen-list{grid-template-columns:1fr 1fr}
+ .pk-buddy-screen-choice{min-height:90px;gap:6px;padding:6px;border-width:3px}
+ .pk-buddy-screen-art{width:52px;height:64px;font-size:29px;border-width:2px}
+ .pk-buddy-screen footer{padding:7px;border-width:3px}
+}

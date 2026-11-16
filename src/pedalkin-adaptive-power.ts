@@ -3,8 +3,8 @@
  * Invalid/stale or paused samples are never treated as zero-watt riding.
  */
 export const POWER_BASELINE_WINDOW_MS=30_000;
-// 35 W total capture window, centered on the recent exploration baseline.
-export const POWER_TARGET_HALF_WIDTH_W=17.5;
+// Wider, steadier 60 W capture window (±30W) centered on the last 30s of real exploration power.
+export const POWER_TARGET_HALF_WIDTH_W=30;
 type Sample={at:number;watts:number;seconds:number};
 export class RecentPowerBaseline{
  private samples:Sample[]=[];

@@ -119,7 +119,7 @@ export function evaluateTemperament(
   cue:next.phase===phase?cue:next.phase.toUpperCase(),feedback,matched:true};
 }
 
-/** Adaptive Power Mode: all temperaments share the same locked 50 W window.
+/** Adaptive Power Mode: all temperaments use the same locked adaptive power window.
  * Personality changes how Trust is earned, never requires sprinting or
  * chasing a moving FTP-dependent watt target.
  */

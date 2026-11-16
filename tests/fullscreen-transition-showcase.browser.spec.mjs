@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test';
 
 // The real four-biome Explore/Encounter SVGs and game engine are used.
-// No devices, no saved progress, and no changes to the approved 16-bar wipe.
+// No devices or saved progress; Pixel Wave is the approved default transition.
 const url='/?biomePreview=1&pedalkinPreview=explore&testInput=power&transitionPreview=1';
 const effects=[
- {id:'dissolve',label:'01 PIXEL DISSOLVE'},
- {id:'flash',label:'02 YELLOW FLASH'},
- {id:'crossfade',label:'03 CROSSFADE'},
- {id:'mosaic',label:'04 PIXEL MOSAIC'},
- {id:'color-wipe',label:'05 COLOR WIPE'}
+ {id:'dissolve',label:'01 PIXEL STATIC'},
+ {id:'pixel-snow',label:'02 BAYER DITHER'},
+ {id:'pixel-wave',label:'03 PIXEL WAVE'},
+ {id:'pixel-spiral',label:'04 PIXEL SPIRAL'},
+ {id:'pixel-bloom',label:'05 PIXEL BLOOM'}
 ];
 
 test('each of five choices transitions across the actual full viewport and original artboards',async({page})=>{
@@ -43,7 +43,7 @@ test('each of five choices transitions across the actual full viewport and origi
   await expect(mask).toHaveAttribute('data-effect',effect.id);
   await expect(lab).toHaveAttribute('data-effect',effect.id);
   await expect(lab).toHaveAttribute('data-last-target',expected);
-  if(effect.id!=='crossfade'){
+  {
    await expect(mask).toBeVisible();
    const coverage=await page.evaluate(()=>{
     const layer=document.getElementById('pk-fullscreen-transition-preview');
@@ -55,8 +55,8 @@ test('each of five choices transitions across the actual full viewport and origi
    expect(coverage).toMatchObject({left:0,top:0,position:'fixed'});
    expect(coverage.width).toBe(coverage.viewportWidth);
    expect(coverage.height).toBe(coverage.viewportHeight);
-   if(effect.id==='dissolve')expect(coverage.children).toBe(510);
-   if(effect.id==='mosaic')expect(coverage.children).toBe(198);
+   if(effect.id==='dissolve')expect(coverage.children).toBe(680);
+   if(effect.id==='pixel-bloom')expect(coverage.children).toBe(680);
   }
   await expect(art).toHaveAttribute('data','/pedalkin/SETUP_EXPLORE_ENCOUNTER_'+
    (expected==='encounter'?'Encounter':'Explore')+'.svg',{timeout:20000});
@@ -78,7 +78,7 @@ test('each of five choices transitions across the actual full viewport and origi
  }));
  expect(after.collection).toBe(initial.startingCollection);
  expect(after.buddy).toBe(initial.startingBuddy);
- if(initial.real)expect(after.viewTransitions).toBeGreaterThan(0);
+ expect(after.viewTransitions).toBe(0);
  expect(errors).toEqual([]);
 });
 
@@ -101,17 +101,17 @@ test('transitions keep the opened 1600x170 always-on-top overlay alive',async({p
  });
  await expect.poll(async()=>(await scene()).scene,{timeout:15000}).toBe('explore');
  const lab=page.locator('#spindlkin-fullscreen-transition-lab');
- await lab.getByRole('button',{name:'01 PIXEL DISSOLVE'}).click();
+ await lab.getByRole('button',{name:'01 PIXEL STATIC'}).click();
  await expect.poll(async()=>(await scene()).scene,{timeout:18000}).toBe('encounter');
  // The scene state changes at the covered midpoint; do not click again
  // until the first animation has actually completed its reveal.
  await expect(page.locator('#pk-fullscreen-transition-preview')).toHaveAttribute('data-phase','idle',{timeout:18000});
- await lab.getByRole('button',{name:'03 CROSSFADE'}).click();
+ await lab.getByRole('button',{name:'03 PIXEL WAVE'}).click();
  await expect.poll(async()=>(await scene()).scene,{timeout:18000}).toBe('explore');
  expect(await scene()).toEqual({alive:true,scene:'explore',viewBox:'0 0 1600 170'});
 });
 
-test('approved 05 Color Wipe is the default full-screen transition outside the QA lab',async({page})=>{
+test('Pixel Wave is the default full-screen transition on the consolidated preview',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.setViewportSize({width:1536,height:960});
  await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
@@ -121,7 +121,7 @@ test('approved 05 Color Wipe is the default full-screen transition outside the Q
  await expect(page.locator('.pk-classic-wipe')).toHaveCount(0);
  const qa=page.locator('#spindlkin-biome-preview-controls');
  await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
- await expect(transition).toHaveAttribute('data-effect','color-wipe');
+ await expect(transition).toHaveAttribute('data-effect','pixel-wave');
  await expect(transition).toBeVisible({timeout:5000});
  // A hidden overlay correctly has zero geometry. Assert its true viewport
  // coverage while the curtain is visibly animating, not after it finishes.
@@ -151,7 +151,7 @@ test('reduced-motion preference skips all color flashes while retaining the scen
  await page.goto(url);
  const lab=page.locator('#spindlkin-fullscreen-transition-lab');
  const mask=page.locator('#pk-fullscreen-transition-preview');
- await lab.getByRole('button',{name:'02 YELLOW FLASH'}).click();
+ await lab.getByRole('button',{name:'02 BAYER DITHER'}).click();
  await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',
   '/pedalkin/SETUP_EXPLORE_ENCOUNTER_Encounter.svg',{timeout:18000});
  await expect(mask).toBeHidden();

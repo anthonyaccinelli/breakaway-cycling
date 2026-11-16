@@ -82,11 +82,11 @@ export function mountBiomeVisualPreview():void{
   const lab=document.createElement('section');
   lab.id='spindlkin-fullscreen-transition-lab';
   lab.className='pk-transition-lab';
-  lab.setAttribute('aria-label','Compare five fullscreen Spindlkin transitions');
+  lab.setAttribute('aria-label','Compare five fullscreen Spindlkin pixel transitions');
   const head=document.createElement('div');
   head.className='pk-transition-lab-head';
   const heading=document.createElement('strong');
-  heading.textContent='FULL-SCREEN TRANSITION LAB · 5 EFFECTS';
+  heading.textContent='PIXEL FADE LAB · 5 FULL-SCREEN EFFECTS';
   const current=document.createElement('span');
   current.className='pk-transition-lab-subtitle';
   current.textContent='EXPLORE → ENCOUNTER · NO TRAINER';
@@ -94,18 +94,18 @@ export function mountBiomeVisualPreview():void{
   const choices=document.createElement('div');
   choices.className='pk-transition-lab-buttons';
   const modes=[
-   {id:'dissolve',label:'01 PIXEL DISSOLVE',hint:'Random pixels fill the entire screen'},
-   {id:'flash',label:'02 YELLOW FLASH',hint:'Original retro golden battle flash'},
-   {id:'crossfade',label:'03 CROSSFADE',hint:'Actual full-screen old/new scene blend'},
-   {id:'mosaic',label:'04 PIXEL MOSAIC',hint:'Large pixels bloom outward from center'},
-   {id:'color-wipe',label:'05 COLOR WIPE',hint:'Full-screen diagonal gold and forest curtain'}
+   {id:'dissolve',label:'01 PIXEL STATIC',hint:'Random staggered pixels over the entire screen'},
+   {id:'pixel-snow',label:'02 BAYER DITHER',hint:'Ordered 4x4 SNES-style checkerboard dissolve'},
+   {id:'pixel-wave',label:'03 PIXEL WAVE',hint:'Small pixel fragments ripple across the screen'},
+   {id:'pixel-spiral',label:'04 PIXEL SPIRAL',hint:'Staggered pixel fade curling outward'},
+   {id:'pixel-bloom',label:'05 PIXEL BLOOM',hint:'Pixels grow outward from the center'}
   ] as const;
-  let selected=options.get('transitionEffect')||'color-wipe';
-  if(!modes.some(mode=>mode.id===selected))selected='color-wipe';
+  let selected=options.get('transitionEffect')||'pixel-wave';
+  if(!modes.some(mode=>mode.id===selected))selected='pixel-wave';
   lab.dataset.effect=selected;
   const foot=document.createElement('div');
   foot.className='pk-transition-lab-foot';
-  foot.textContent='Choose any transition to switch screens; click again to reverse. Your original artwork stays unchanged.';
+  foot.textContent='Click a pixel fade to enter Encounter; click another to return to Explore. TAME NOW shows the capture result.';
   for(const mode of modes){
    const button=document.createElement('button');
    button.type='button';button.textContent=mode.label;
@@ -134,7 +134,20 @@ export function mountBiomeVisualPreview():void{
    });
    choices.append(button);
   }
-  lab.append(head,choices,foot);
+  const actions=document.createElement('div');
+  actions.className='pk-transition-lab-actions';
+  const tame=document.createElement('button');
+  tame.type='button';tame.textContent='TAME NOW';
+  tame.title='Befriend the active preview Spindlkin and show the new/duplicate confirmation';
+  tame.onclick=()=>window.dispatchEvent(new Event('spindlkin:qa-preview-tame'));
+  const buddy=document.createElement('button');
+  buddy.type='button';buddy.textContent='FULL-SCREEN BUDDY';
+  buddy.title='Open the Buddy screen without pairing a physical Zwift Click';
+  buddy.onclick=()=>window.dispatchEvent(new CustomEvent('spindlkin:buddy-click',{
+   detail:{action:'open'},cancelable:true
+  }));
+  actions.append(tame,buddy);
+  lab.append(head,choices,actions,foot);
   document.body.append(lab);
  }
  // The rest of the game is mounted synchronously from standalone.ts.

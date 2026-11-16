@@ -13,10 +13,10 @@ test('virtual downhill coasting advances without pedaling, flat decelerates',asy
  const flat=coastStep({speedMps:5,gradePercent:0,seconds:1,totalMassKg:100});
  assert.ok(flat.speedMps>0&&flat.speedMps<5);
 });
-test('approved 35 W total power band',async()=>{
+test('preview widened 60 W total power band',async()=>{
  const {lockAdaptivePowerTarget,POWER_TARGET_HALF_WIDTH_W}=await load('pedalkin-adaptive-power');
- assert.equal(POWER_TARGET_HALF_WIDTH_W,17.5);
- assert.deepEqual(lockAdaptivePowerTarget(175),{center:175,min:157.5,max:192.5});
+ assert.equal(POWER_TARGET_HALF_WIDTH_W,30);
+ assert.deepEqual(lockAdaptivePowerTarget(175),{center:175,min:145,max:205});
 });
 test('egg decisions coexist with approved compact, static announcement',async()=>{
  const s=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
@@ -27,5 +27,6 @@ test('egg decisions coexist with approved compact, static announcement',async()=
  assert.match(s,/renderEggAnnouncement\(eggOverlayView,eggAnnouncement\)/);
  const native=await readFile(new URL('../src/standalone.ts',import.meta.url),'utf8');
  assert.match(native,/const sessionLive=live\|\|allowCoast/);
- assert.match(native,/if\(!choice\.defaultPrevented\)shift\(1\)/);
+ assert.match(native,/if\(!choice\.defaultPrevented\)shift\(button==='plus'\?1:-1\)/);
+ assert.match(native,/buddyClick\.handle\(state\)/);
 });

@@ -138,3 +138,12 @@ html.pk-transition-crossfade::view-transition-new(root){
  html.pk-transition-crossfade::view-transition-old(root),
  html.pk-transition-crossfade::view-transition-new(root){animation-duration:0s!important}
 }
+
+.pk-transition-lab-actions{display:flex;gap:10px;align-items:center;margin-top:9px}
+.pk-transition-lab-actions button{
+ flex:1;min-height:39px;border:2px solid #f6d58c;
+ border-radius:3px;padding:7px;background:#9eca96;color:#102f36;
+ font:900 12px "Minecraft","Pedalkin Minecraft",monospace;cursor:pointer
+}
+.pk-transition-lab-actions button:hover{background:#f6d58c}
+@media(max-width:760px){.pk-transition-lab-actions button{font-size:10px}}

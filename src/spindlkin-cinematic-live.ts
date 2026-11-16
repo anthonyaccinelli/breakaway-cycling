@@ -45,6 +45,10 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
     '</div>',
     '<div class="pk-cine-zones"><span>BELOW</span><span>IN RANGE</span><span>ABOVE</span></div>',
     '<div class="pk-cine-progress"><span id="pk-cine-trust-label">TAMING 0%</span><div class="pk-cine-trust-rail"><div id="pk-cine-trust-fill"></div></div></div>',
+    '<div class="pk-cine-patience" role="meter" id="pk-cine-patience" aria-label="Patience remaining" aria-valuemin="0" aria-valuemax="90" aria-valuenow="90">',
+     '<span id="pk-cine-patience-label">PATIENCE 90s</span>',
+     '<div class="pk-cine-patience-rail"><div id="pk-cine-patience-fill"></div></div>',
+    '</div>',
    '</div>',
    '<div class="pk-cine-panel pk-cine-elevation">',
     '<div class="pk-cine-caption">ELEVATION PROFILE</div>',
@@ -55,6 +59,13 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
      '<circle id="pk-cine-rider-dot" cx="20" cy="150" r="6" fill="#f6d58c" stroke="#17343b" stroke-width="2"></circle>',
     '</svg>',
     '<span class="pk-cine-elevation-empty" id="pk-cine-elevation-empty" hidden>WAITING FOR ROUTE</span>',
+   '</div>',
+  '</div>',
+  '<div class="pk-cine-capture" id="pk-cine-capture" hidden aria-live="polite">',
+   '<div class="pk-cine-capture-panel">',
+    '<div class="pk-cine-capture-heading">TAMED!</div>',
+    '<div class="pk-cine-capture-species" id="pk-cine-capture-species"></div>',
+    '<div class="pk-cine-capture-status" id="pk-cine-capture-status"></div>',
    '</div>',
   '</div>'
  ].join('');
@@ -68,6 +79,12 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  const target=q<HTMLElement>('#pk-cine-target'),bars=q<HTMLElement>('#pk-cine-bars');
  const needle=q<HTMLElement>('#pk-cine-needle'),trustLabel=q<HTMLElement>('#pk-cine-trust-label');
  const trustFill=q<HTMLElement>('#pk-cine-trust-fill');
+ const patienceMeter=q<HTMLElement>('#pk-cine-patience');
+ const patienceLabel=q<HTMLElement>('#pk-cine-patience-label');
+ const patienceFill=q<HTMLElement>('#pk-cine-patience-fill');
+ const capture=q<HTMLElement>('#pk-cine-capture');
+ const captureSpecies=q<HTMLElement>('#pk-cine-capture-species');
+ const captureStatus=q<HTMLElement>('#pk-cine-capture-status');
  const profile=q<SVGSVGElement>('#pk-cine-profile');
  const bands=q<SVGGElement>('#pk-cine-grade-bands'),contour=q<SVGPathElement>('#pk-cine-contour');
  const guide=q<SVGLineElement>('#pk-cine-rider-line'),dot=q<SVGCircleElement>('#pk-cine-rider-dot');
@@ -190,6 +207,19 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   trustLabel.textContent=s?.outcome==='captured'?'BEFRIENDED!':
    s?.outcome==='escaped'?'ESCAPED':'TAMING '+Math.floor(trust)+'%';
   trustFill.style.width=trust+'%';
+  const patienceMax=Math.max(1,finite(s?.patienceMax)?s!.patienceMax:90);
+  const patience=clamp(finite(s?.patience)?s!.patience:patienceMax,0,patienceMax);
+  patienceLabel.textContent='PATIENCE '+Math.ceil(patience)+'s';
+  patienceFill.style.width=(patience/patienceMax*100)+'%';
+  patienceMeter.setAttribute('aria-valuemax',String(patienceMax));
+  patienceMeter.setAttribute('aria-valuenow',String(Math.ceil(patience)));
+  capture.hidden=s?.outcome!=='captured';
+  if(!capture.hidden){
+   capture.dataset.newDiscovery=String(Boolean(s?.newDiscovery));
+   capture.dataset.holdMs=String(s?.captureHoldMs||5000);
+   captureSpecies.textContent=who.toUpperCase();
+   captureStatus.textContent=s?.newDiscovery?'NEW SPINDLKIN DISCOVERED!':'WELCOME BACK, FRIEND!';
+  }
   paintProfile();
  }
  const onState=(event:Event)=>{
@@ -208,7 +238,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   const changed=scene!==next||next==='encounter'&&species?.id!==creature?.id;
   scene=next;
   if(next==='explore'){
-   creature=undefined;snapshot=null;
+   creature=undefined;snapshot=null;capture.hidden=true;
    root.hidden=true;root.setAttribute('aria-hidden','true');root.dataset.scene='explore';
    return;
   }

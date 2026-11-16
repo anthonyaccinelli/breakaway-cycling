@@ -3,6 +3,10 @@ import './pedalkin-ride.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import {mountSpokemonPlayable} from './spokemon-playable';
 import {mountSpindlkinCinematicEncounter} from './spindlkin-cinematic-live';
+import {mountSpindlkinFullscreenBuddyMenu} from './spindlkin-buddy-menu';
+import type {FullscreenBuddyEntry} from './spindlkin-buddy-menu';
+import {eggArtworkSource} from './pedalkin-eggs';
+import {friendshipLevel} from './pedalkin-friendship';
 import {paintHarmonyBehindTitle,previewHarmonyPercent} from './pedalkin-harmony-title';
 import type {SpokemonRideTelemetry} from './spokemon-playable';
 import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
@@ -138,6 +142,7 @@ export function mountPedalkinRide():void {
  const navButtons=host.querySelectorAll<HTMLButtonElement>('[data-pk-nav]');
  const active=()=>document.body.dataset.rideExperience==='pedalkin'&&document.body.dataset.breakawayScreen==='ride';
  let playable:ReturnType<typeof mountSpokemonPlayable>|null=null;
+ let buddyMenu:ReturnType<typeof mountSpindlkinFullscreenBuddyMenu>|null=null;
  // Read-only cinematic HUD listens to the exact game's capture and telemetry snapshots.
  const cinematic=exactArtwork?mountSpindlkinCinematicEncounter(host,active):null;
  // Save & Finish is owned by the native recorder. A completed *real* ride
@@ -908,6 +913,49 @@ export function mountPedalkinRide():void {
   onFinishRide:finishThroughNative,
   onCollection:()=>openPedaldex(()=>playable?.getCollection()||[])
  });
+ if(exactArtwork){
+  buddyMenu=mountSpindlkinFullscreenBuddyMenu({
+   entries:()=>{
+    if(!playable)return [];
+    const activeBuddy=playable.getBuddy();
+    const activeEgg=playable.getActiveEgg();
+    const currentVariant=playable.getBuddyVariant();
+    const choices:FullscreenBuddyEntry[]=[];
+    for(const caught of playable.getCollection()){
+     const species=PINE_FOREST_SPOKEMON.find(x=>x.id===caught.id);
+     if(!species)continue;
+     choices.push({id:caught.id,name:caught.name,artSrc:species.artSrc,
+      subtitle:'LV '+friendshipLevel(caught.xp||0)+' · FRIENDSHIP · x'+caught.count,
+      variant:'standard',
+      selected:activeBuddy?.id===caught.id&&currentVariant==='standard'&&!activeEgg});
+     if((caught.variantCount||0)>0)choices.push({
+      id:caught.id,name:'GOLDEN '+caught.name,artSrc:species.artSrc,
+      subtitle:'SPECIAL COLOR VARIANT',variant:'golden',
+      selected:activeBuddy?.id===caught.id&&currentVariant==='golden'&&!activeEgg
+     });
+    }
+    for(const egg of playable.getEggs())choices.push({
+     id:egg.id,name:egg.name,artSrc:eggArtworkSource(egg),egg:true,
+     subtitle:'INCUBATE · '+Math.floor(egg.xp)+' / '+egg.requiredXp+' XP',
+     selected:activeEgg?.id===egg.id
+    });
+    return choices;
+   },
+   onSelect:entry=>entry.egg?Boolean(playable?.selectEgg(entry.id)):
+    Boolean(playable?.setBuddy(entry.id,entry.variant||'standard'))
+  });
+  window.addEventListener('spindlkin:buddy-click',(event:Event)=>{
+   if(!active()||!playable||!buddyMenu)return;
+   const message=event as CustomEvent<{action:'open'|'up'|'down'|'select'}>;
+   const action=message.detail?.action;
+   if(action==='open')popup.hidden=true;
+   const accepted=action==='open'?buddyMenu.open():
+    action==='up'?buddyMenu.move(-1):
+    action==='down'?buddyMenu.move(1):
+    action==='select'?buddyMenu.select():false;
+   if(accepted)event.preventDefault();
+  });
+ }
  const onRealDeviceConnection=(event:Event)=>{
   const paired=Boolean((event as CustomEvent<{connected:boolean}>).detail?.connected);
   const previewBar=host.querySelector<HTMLElement>('.pk-demo-bar');
@@ -917,6 +965,7 @@ export function mountPedalkinRide():void {
  window.addEventListener('pedalkin:device-connection',onRealDeviceConnection);
  function sync(){
   const on=active();host.hidden=!on;
+  if(!on)buddyMenu?.close();
   cinematic?.setActive(on);
   document.body.classList.toggle('pk-riding',on);
   if(on){

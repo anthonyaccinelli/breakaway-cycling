@@ -13,7 +13,7 @@ export type OverlayEncounterState={
  targetMin?:number;targetMax?:number;unit?:string;
  effort?:number;axisMin?:number;axisMax?:number;
  trust?:number;patience?:number;patienceMax?:number;
- artSrc?:string;outcome?:string|null;
+ artSrc?:string;outcome?:string|null;newDiscovery?:boolean;captureHoldMs?:number;
 };
 export type OverlayRideFrame={
  powerWatts?:number;powerAvailable?:boolean;

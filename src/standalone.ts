@@ -32,7 +32,8 @@ import {estimatedCaloriesDelta} from './estimated-calories';
 import {openPedalkinFinishCard} from './pedalkin-finish-card';
 import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
 import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
-import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState,pressedGearChanges} from './zwift-click';
+import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState} from './zwift-click';
+import {createSpindlkinBuddyClickControls} from './spindlkin-buddy-click';
 import type {ClickState} from './zwift-click';
 
 /** One verifiable version identity for every chat, issue, and hardware ride. */
@@ -118,7 +119,7 @@ let lastResistanceAt=0,lastResistanceGrade=NaN,lastResistanceWatts=NaN,appliedGr
 let lastResistanceFailure='';
 let clickDevice:BleDevice|null=null,clickNotify:any=null,clickWrite:any=null;
 let clickSession=0,clickKeepalive:ReturnType<typeof setInterval>|null=null;
-let clickPressed:ClickState={plus:false,minus:false};
+// Click +/- edges are routed by the short/long press gesture controller.
 let clickPackets=0;
 const {bluetooth,progressStorage}=createBrowserPlatformPorts();
 const localGameSlots=new LocalSaveSlots(progressStorage(),()=>
@@ -213,6 +214,29 @@ function shift(delta:number){
 }
 get('down').onclick=()=>shift(-1);
 get('up').onclick=()=>shift(1);
+const buddyClick=createSpindlkinBuddyClickControls({
+ isGame:()=>document.body.dataset.rideExperience==='pedalkin'&&document.body.dataset.breakawayScreen==='ride',
+ isBuddyOpen:()=>document.body.dataset.spindlkinBuddyMenu==='open',
+ command:action=>{
+  const e=new CustomEvent('spindlkin:buddy-click',{detail:{action},cancelable:true});
+  window.dispatchEvent(e);return e.defaultPrevented;
+ },
+ shortPress:button=>{
+  const choice=new CustomEvent('pedalkin:click-choice',{
+   detail:{choice:button==='plus'?'incubate':'store'},cancelable:true
+  });
+  window.dispatchEvent(choice);
+  if(!choice.defaultPrevented)shift(button==='plus'?1:-1);
+ }
+});
+// Use exact Zwift Click gesture emulation only on local/preview builds.
+const buddyGesturePreview=new URLSearchParams(location.search).get('buddyPreview')==='1'&&
+ (location.hostname==='localhost'||location.hostname==='127.0.0.1'||
+  /^pedalkin-preview-[a-z0-9-]+\.vercel\.app$/.test(location.hostname));
+if(buddyGesturePreview)window.addEventListener('spindlkin:qa-click-state',(event:Event)=>{
+ const state=(event as CustomEvent<ClickState>).detail;
+ if(typeof state?.plus==='boolean'&&typeof state?.minus==='boolean')buddyClick.handle(state);
+});
 get('drivetrainMode').onchange=()=>{lastResistanceAt=0;status('Shifting style updated. Resistance follows the selected mode during a real ride.');};
 get('trainerMode').onchange=()=>{lastResistanceAt=0;lastResistanceGrade=NaN;lastResistanceWatts=NaN;status('Trainer mode selected. New settings apply during a real ride.');};
 get('applyErgWatts').onclick=()=>{
@@ -225,7 +249,7 @@ get('applyErgWatts').onclick=()=>{
 function stopClick(){
  clickSession++;
  if(clickKeepalive!==null){clearInterval(clickKeepalive);clickKeepalive=null;}
- clickWrite=null;clickNotify=null;clickPressed={plus:false,minus:false};clickPackets=0;
+ clickWrite=null;clickNotify=null;buddyClick.reset();clickPackets=0;
 }
 get('connectClick').onclick=async()=>{
  const deviceSelector=bluetooth();
@@ -261,18 +285,7 @@ get('connectClick').onclick=async()=>{
    const bytes=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
    const state=decodeClickState(bytes);
    if(!state)return;
-   const {up,down}=pressedGearChanges(clickPressed,state);
-   clickPressed=state;
-   // Eggs use click edge presses before shifters; a choice must not
-   // accidentally shift the trainer's virtual gears.
-   if(up){
-    const choice=new CustomEvent('pedalkin:click-choice',{detail:{choice:'incubate'},cancelable:true});
-    window.dispatchEvent(choice);if(!choice.defaultPrevented)shift(1);
-   }
-   if(down){
-    const choice=new CustomEvent('pedalkin:click-choice',{detail:{choice:'store'},cancelable:true});
-    window.dispatchEvent(choice);if(!choice.defaultPrevented)shift(-1);
-   }
+   buddyClick.handle(state);
    const label='Click V1 ready · '+clickPackets+' packets · Gear '+gear+'/24';
    get('clickStatus').textContent=label;
    deviceIndicator('connectClick','connected',label);

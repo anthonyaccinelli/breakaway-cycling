@@ -53,9 +53,15 @@ test('fake FTMS device grants control, SIM changes resistance, and Click V1 only
  await page.locator('[data-pk-action="click"]').click();
  await expect(page.locator('[data-pk-status="click"]')).toContainText('Zwift Click V1');
  await expect(page.locator('[data-pk-gear-value]')).toContainText('06 / 24');
+ // + is only a SHIFT after a short-release. That prevents a 3-second
+ // hold-to-open-Buddy from accidentally changing virtual trainer gears.
  await page.evaluate(()=>window.__mockClick.emit([0x37,0x08,0,0x10,1]));
+ await expect(page.locator('[data-pk-gear-value]')).toContainText('06 / 24');
+ await page.evaluate(()=>window.__mockClick.emit([0x37,0x08,0,0x10,1]));
+ await expect(page.locator('[data-pk-gear-value]')).toContainText('06 / 24');
+ await page.evaluate(()=>window.__mockClick.emit([0x37,0x08,1,0x10,1]));
  await expect(page.locator('[data-pk-gear-value]')).toContainText('07 / 24');
- await page.evaluate(()=>window.__mockClick.emit([0x37,0x08,0,0x10,1]));
+ await page.evaluate(()=>window.__mockClick.emit([0x37,0x08,1,0x10,1]));
  await expect(page.locator('[data-pk-gear-value]')).toContainText('07 / 24');
  await expect.poll(()=>page.evaluate(()=>window.__bleWrites.some(p=>p.kind==='ftms-cp'&&p.data[0]===0x05)),{timeout:10000}).toBe(true);
 });

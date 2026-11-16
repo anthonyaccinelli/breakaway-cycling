@@ -452,7 +452,9 @@ export function mountSpokemonPlayable(options:{
    axisMax:metric==='heart-rate'?Math.min(240,loadHeartRateZone().max+25):
     metric==='power'&&encounterPowerTarget?base+75:base*1.30,
    trust,patience,patienceMax:ENCOUNTER_PATIENCE_SECONDS,
-   artSrc:species.artSrc||'',outcome
+   artSrc:species.artSrc||'',outcome,
+   newDiscovery:outcome==='captured'&&Boolean(captureResult&&!captureResult.duplicate),
+   captureHoldMs:outcome==='captured'?(captureResult?.duplicate?1000:5000):undefined
   });
  }
  /** Explicit Explore snapshot clears the last encounter in an already-open
@@ -1013,7 +1015,9 @@ export function mountSpokemonPlayable(options:{
     captured={id:species.id,name:species.name,capturedAt:new Date().toISOString(),count:1,xp:0};
     previewCollection.push(captured);
    }else captured.count++;
-   previewBuddyId=species.id;
+   // New friends join as the active Buddy; recaptures award bonus XP
+   // without overriding a companion the rider deliberately selected.
+   if(!duplicate||(!previewBuddyId&&!selectedBuddyId))previewBuddyId=species.id;
    previewBuddyVariant='standard';
    paint();
    return {duplicate,bonusXp:0,totalCaptures:captured.count,
@@ -1027,7 +1031,9 @@ export function mountSpokemonPlayable(options:{
   if(result.levelAfter>result.levelBefore&&result.creature.id===selectedBuddyId)
    levelFlashUntil=performance.now()+3500;
   try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
-  if(!selectedBuddyId&&!activeEgg())setBuddy(species.id);
+  // Return to Explore WITH a genuinely new Spindlkin. Preserve an
+  // incubating egg, and don't replace the chosen Buddy on duplicates.
+  if((!result.duplicate||!selectedBuddyId)&&!activeEgg())setBuddy(species.id);
   else paint();
   return result;
  }
@@ -1092,7 +1098,7 @@ export function mountSpokemonPlayable(options:{
     (specialColorEncounter?'GOLDEN ':'')+species.name+' joined your collection! '+collection.length+' species discovered.';
   }
   else message=species.name+' wandered away. Another chance awaits on the trail.';
-  resolveAt=performance.now()+3600;
+  resolveAt=performance.now()+(success?(captureResult?.duplicate?1000:5000):3600);
   paint();
  }
  // Browser QA can complete an encounter without waiting for human pedaling.
@@ -1474,6 +1480,13 @@ export function mountSpokemonPlayable(options:{
     message='CORRUPTION RESUMING. PEDAL AT YOUR OWN PACE FOR FIVE MINUTES BEFORE THE CHALLENGE.';
     paint();return;
    }
+  }
+  // The Buddy chooser is an intentional UI pause: leave physical trainer
+  // and route recording running, but do not burn encounter Patience or roll
+  // a new battle behind a full-screen selection menu.
+  if(document.body.dataset.spindlkinBuddyMenu==='open'){
+   if(getScene()==='encounter')publishCurrentEncounter();
+   paint();return;
   }
   if(getScene()==='explore'&&!corruption.pendingId&&!descentPausedEncounter&&encounterGradeSafe&&moving&&
    (simulator||(ready()&&f.running&&mode!=='none'))&&

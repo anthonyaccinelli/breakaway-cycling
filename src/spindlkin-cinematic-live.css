@@ -68,3 +68,36 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
  .pk-cine-progress,.pk-cine-zones{font-size:clamp(7px,1.1vw,13px)}
 }
 @media(prefers-reduced-motion:reduce){.pk-cine-needle,#pk-cine-trust-fill{transition:none}}
+
+/* Restored patience beneath Trust, sized for the existing central panel. */
+.pk-cine-patience{display:flex;align-items:center;justify-content:center;
+ gap:12px;width:100%;min-height:20px;margin-top:clamp(7px,.9vh,15px);
+ white-space:nowrap;font-size:clamp(10px,.92vw,17px);font-weight:900}
+.pk-cine-patience-rail{width:45%;height:10px;border:2px solid #564940;background:#dfc9a8}
+#pk-cine-patience-fill{height:100%;width:100%;background:#d5a44a;transition:width .16s linear}
+
+/* Full-screen befriend confirmation overlays Encounter; preserves visibility
+   of the original creature and artboard underneath its translucent curtain. */
+.pk-cine-capture{position:fixed!important;inset:0!important;width:100vw;height:100dvh;
+ display:flex;align-items:center;justify-content:center;z-index:120;
+ box-sizing:border-box;padding:clamp(16px,3vw,70px);
+ background:rgba(12,41,42,.50);pointer-events:none;
+ font-family:"Minecraft","Pedalkin Minecraft",monospace!important}
+.pk-cine-capture[hidden]{display:none!important}
+.pk-cine-capture-panel{display:flex;flex-direction:column;align-items:center;
+ width:min(970px,92vw);min-height:clamp(195px,32vh,390px);
+ justify-content:center;gap:clamp(9px,2vh,28px);text-align:center;
+ box-sizing:border-box;padding:clamp(18px,4vw,65px);
+ border:clamp(5px,.7vw,12px) solid #352b2b;background:#fcf0d6;
+ box-shadow:none}
+.pk-cine-capture-heading{font-size:clamp(45px,9vw,155px);line-height:1;
+ font-weight:900;color:#2b654f;text-shadow:none}
+.pk-cine-capture-species{font-size:clamp(21px,3vw,48px);font-weight:900;color:#352b2b}
+.pk-cine-capture-status{font-size:clamp(16px,2vw,32px);font-weight:900;color:#875b26}
+.pk-cine-capture[data-new-discovery="true"] .pk-cine-capture-status{color:#2b654f}
+@media(max-width:850px){
+ .pk-cine-patience{font-size:clamp(7px,1.1vw,13px);gap:3px;margin-top:5px}
+ .pk-cine-patience-rail{height:7px}
+ .pk-cine-capture-panel{min-height:190px}
+}
+@media(prefers-reduced-motion:reduce){#pk-cine-patience-fill{transition:none}}

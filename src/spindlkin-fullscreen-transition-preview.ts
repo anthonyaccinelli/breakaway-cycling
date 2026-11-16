@@ -1,13 +1,14 @@
 /**
  * Full-viewport Explore <-> Encounter transition engine.
- * Approved default: 05 Color Wipe. Other effects remain preview-only.
+ * Approved default: Pixel Wave. Other effects remain available in the QA comparison lab.
  * All effects cover the entire browser viewport (including readouts and menu).
  * Never touches route physics, save data, PiP, FTMS, or Illustrator SVGs.
  */
 import './spindlkin-fullscreen-transition-preview.css';
 
 export const FULLSCREEN_TRANSITION_EFFECTS=[
- 'dissolve','flash','crossfade','mosaic','color-wipe'
+ 'dissolve','pixel-snow','pixel-wave','pixel-spiral','pixel-bloom',
+ 'flash','crossfade','mosaic','color-wipe'
 ] as const;
 export type FullscreenTransitionEffect=typeof FULLSCREEN_TRANSITION_EFFECTS[number];
 
@@ -41,11 +42,12 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
  overlay.append(mask,grid);
  document.body.append(overlay);
 
- // Only a dedicated QA showcase may override the approved color wipe.
+ // Only a dedicated QA showcase may override the approved Pixel Wave transition.
  // An ordinary ride never switches transitions from an arbitrary URL flag.
  const starting=options.previewMode
   ?new URLSearchParams(location.search).get('transitionEffect'):null;
- let effect:FullscreenTransitionEffect=isEffect(starting)?starting:'color-wipe';
+ // Pixel Wave is the user-approved transition for the consolidated integration preview.
+ let effect:FullscreenTransitionEffect=isEffect(starting)?starting:'pixel-wave';
  let running=false,swapped=false,destroyed=false;
  let raf=0;
  let cells:{element:HTMLElement;threshold:number}[]=[];
@@ -57,8 +59,9 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
   mask.style.background='';mask.style.opacity='0';
   mask.style.clipPath='none';mask.style.display='none';
   grid.style.display='none';
-  if(next!=='dissolve'&&next!=='mosaic')return;
-  const cols=next==='dissolve'?30:18,rows=next==='dissolve'?17:11;
+  const pixelModes=['dissolve','mosaic','pixel-snow','pixel-wave','pixel-spiral','pixel-bloom'];
+  if(!pixelModes.includes(next))return;
+  const cols=next==='mosaic'?18:34,rows=next==='mosaic'?11:20;
   grid.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
   grid.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
   const fragment=document.createDocumentFragment();
@@ -66,17 +69,27 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
    const i=y*cols+x;
    const tile=document.createElement('span');
    tile.className='pk-fullscreen-transition-tile';
-   tile.style.backgroundColor=palette[(i+Math.floor(hash(i+11)*palette.length))%palette.length];
+   const noise=hash(i+41);
    const dx=(x+.5)/cols-.5,dy=((y+.5)/rows-.5)*.84;
-   // Independent random noise for dissolve; center-out concentric pixel
-   // rings for mosaic. Both reach 100% opaque coverage at the midpoint.
-   const radial=clamp(Math.hypot(dx,dy)/.68);
-   const threshold=next==='dissolve'
-    ?.035+.93*hash(i+42)
-    :.035+.93*clamp(radial*.85+hash(i+117)*.15);
+   const radial=clamp(Math.hypot(dx,dy)/.66);
+   let threshold=0;
+   if(next==='dissolve')threshold=.01+.98*noise;
+   else if(next==='mosaic'||next==='pixel-bloom')
+    threshold=.015+.97*clamp(radial*(next==='pixel-bloom'?.86:.91)+noise*.12);
+   else if(next==='pixel-snow'){
+    // Ordered 4x4 Bayer dither creates true checkerboard clusters, not a
+    // single sliding curtain. Different pixels are revealed every tick.
+    const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+    threshold=.025+.95*clamp((bayer[(y%4)*4+x%4]+.5)/16*.87+noise*.13);
+   }else if(next==='pixel-wave')
+    threshold=.025+.95*clamp((x/cols)*.82+Math.sin(y*.85)*.11+noise*.10);
+   else {
+    const angle=(Math.atan2(dy,dx)+Math.PI)/(Math.PI*2);
+    threshold=.025+.95*clamp(radial*.71+angle*.22+noise*.07);
+   }
+   tile.style.backgroundColor=palette[(i+Math.floor(noise*palette.length))%palette.length];
    tile.dataset.tileIndex=String(i);
-   tile.style.opacity='0';
-   fragment.append(tile);
+   tile.style.opacity='0';fragment.append(tile);
    cells.push({element:tile,threshold});
   }
   grid.append(fragment);
@@ -85,7 +98,7 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
  function paint(coverage:number):void{
   const p=clamp(coverage);
   overlay.dataset.coverage=p.toFixed(3);
-  if(effect==='dissolve'||effect==='mosaic'){
+  if(['dissolve','mosaic','pixel-snow','pixel-wave','pixel-spiral','pixel-bloom'].includes(effect)){
    mask.style.display='none';
    grid.style.display='grid';
    for(const tile of cells)tile.element.style.opacity=p>=tile.threshold?'1':'0';
@@ -139,8 +152,9 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
   overlay.hidden=false;
   rebuildTiles(effect);
   paint(0);
-  const duration=effect==='flash'?460:effect==='dissolve'?560:
-   effect==='mosaic'?590:effect==='color-wipe'?520:460;
+  const duration=effect==='flash'?460:
+   ['dissolve','mosaic','pixel-snow','pixel-wave','pixel-spiral','pixel-bloom'].includes(effect)?540:
+   effect==='color-wipe'?520:460;
   await animate(duration,paint);
   if(destroyed)return;
   overlay.dataset.phase='swap';
