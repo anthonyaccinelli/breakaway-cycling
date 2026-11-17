@@ -48,7 +48,7 @@ function duration(sec:number):string{
 export function paintSubmittedEncounterReadouts(svg:SVGSVGElement,frame:EncounterFrame):void{
  if(!frame)return;
  const num=(n:unknown)=>typeof n==='number'&&Number.isFinite(n);
- originalText(svg,'power',frame.powerAvailable&&num(frame.powerWatts)?Math.round(frame.powerWatts!)+'W':'—W');
+ originalText(svg,'power',frame.powerAvailable&&num(frame.powerWatts)?Math.round(frame.powerWatts!)+' W':'— W');
  originalText(svg,'heart',frame.heartRateAvailable&&num(frame.heartRateBpm)?Math.round(frame.heartRateBpm!)+' BPM':'— BPM');
  originalText(svg,'cadence',frame.cadenceAvailable&&num(frame.cadenceRpm)?Math.round(frame.cadenceRpm!)+' RPM':'— RPM');
  originalText(svg,'speed',frame.speedAvailable&&num(frame.speedMph)?frame.speedMph!.toFixed(1)+' MPH':'— MPH');

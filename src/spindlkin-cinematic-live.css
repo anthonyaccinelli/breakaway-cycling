@@ -26,15 +26,32 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
  border:clamp(3px,.28vw,6px) solid #37282a;background:#f8ebd1}
 .pk-cine-caption{font-size:clamp(12px,1.55vw,27px);line-height:1.13;
  font-weight:900;text-align:center;white-space:nowrap}
-.pk-cine-power .pk-cine-number{font-size:clamp(40px,6.3vw,112px);font-weight:900;
- letter-spacing:-.05em;flex:1;display:flex;align-items:center;justify-content:center;
+/* Number and unit read as one value, in the same face as the Explore cards. */
+.pk-cine-readout{flex:1;display:flex;align-items:baseline;justify-content:center;
+ align-content:center;flex-wrap:wrap;gap:.25em;min-height:0;padding-top:clamp(4px,1vh,14px)}
+.pk-cine-power .pk-cine-number{font-family:"Pedalkin Minecraft","Minecraft","Courier New",monospace;
+ font-size:clamp(40px,5.4vw,104px);font-weight:400;letter-spacing:0;
  font-variant-numeric:tabular-nums;line-height:1}
-.pk-cine-power .pk-cine-measure{font-size:clamp(12px,1.7vw,28px);font-weight:900}
+.pk-cine-power .pk-cine-measure{font-size:clamp(14px,1.9vw,34px);font-weight:900}
 .pk-cine-target{margin-top:clamp(5px,.65vw,12px);padding:4px 15px;border:3px solid #a48873;
  border-radius:6px;background:#f4debd;font-size:clamp(12px,1.16vw,21px);
  font-weight:900;text-align:center;white-space:nowrap}
+/* Direction cue: tells the rider what to do, not just where the needle is. */
+/* Target and direction cue share one row so the panel never overflows. */
+.pk-cine-target-row{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.1vw,22px);
+ margin-top:clamp(5px,.65vw,12px);max-width:100%;min-width:0}
+.pk-cine-target-row .pk-cine-target{margin-top:0}
+.pk-cine-cue{min-width:9.5em;font-size:clamp(12px,1.3vw,24px);
+ font-weight:900;text-align:left;white-space:nowrap;color:#6c5a4c}
+.pk-cine-cue:empty{display:none}
+.pk-cinematic-live[data-zone="below"] .pk-cine-cue{color:#9a6c12}
+.pk-cinematic-live[data-zone="above"] .pk-cine-cue{color:#a3402f}
+.pk-cinematic-live[data-zone="in"] .pk-cine-cue{color:#2b7a4b}
+.pk-cinematic-live[data-zone="in"] .pk-cine-target{border-color:#4f9f69;background:#d9f0d9;
+ animation:pk-cine-pulse 1.2s ease-in-out infinite}
+@keyframes pk-cine-pulse{50%{background:#bfe6c4}}
 .pk-cine-bars{position:relative;display:flex;flex:0 0 auto;align-self:stretch;
- height:clamp(29px,4vw,64px);margin-top:clamp(22px,3vh,45px);
+ height:clamp(26px,3.3vw,56px);margin-top:clamp(18px,2.4vh,36px);
  border:clamp(3px,.25vw,5px) solid #36282b}
 .pk-cine-zone{min-width:0;flex-grow:0;flex-shrink:0}
 .pk-cine-low{background:#dcb35b}
@@ -43,14 +60,19 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
 .pk-cine-needle{position:absolute;top:-23px;width:0;height:0;transform:translateX(-50%);
  border-left:clamp(9px,.8vw,14px) solid transparent;
  border-right:clamp(9px,.8vw,14px) solid transparent;
- border-top:clamp(17px,1.4vw,27px) solid #352b2b;transition:left .14s linear}
+ border-top:clamp(17px,1.4vw,27px) solid #352b2b;transition:left .14s linear,border-top-color .2s}
+.pk-cinematic-live[data-zone="in"] .pk-cine-needle{border-top-color:#2b7a4b}
+.pk-cinematic-live[data-zone="above"] .pk-cine-needle{border-top-color:#8f3426}
 .pk-cine-zones{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%;
  margin-top:clamp(8px,1.2vh,17px);font-size:clamp(9px,.94vw,16px);
  font-weight:900;text-align:center}
-.pk-cine-progress{display:flex;align-items:center;justify-content:center;gap:12px;
- width:100%;margin-top:auto;white-space:nowrap;font-size:clamp(10px,.92vw,17px);font-weight:900}
-.pk-cine-trust-rail{width:45%;height:10px;border:2px solid #564940;background:#dfc9a8}
-#pk-cine-trust-fill{height:100%;width:0;background:#539c71;transition:width .16s linear}
+/* Taming is the payoff: a full-width, tall bar. Patience sits beneath it,
+   smaller. Both use a fixed label column so the rails line up. */
+.pk-cine-progress,.pk-cine-patience{display:grid!important;grid-template-columns:minmax(9.5em,auto) 1fr;
+ align-items:center;gap:clamp(8px,.8vw,14px);width:100%;white-space:nowrap;font-weight:900}
+.pk-cine-progress{margin-top:auto;font-size:clamp(12px,1.15vw,21px)}
+.pk-cine-trust-rail{width:100%;height:clamp(14px,1.5vh,24px);border:3px solid #36282b;background:#dfc9a8}
+#pk-cine-trust-fill{height:100%;width:0;background:#4f9f69;transition:width .16s linear}
 .pk-cine-elevation{padding:clamp(6px,.6vw,12px)}
 .pk-cine-elevation .pk-cine-caption{font-size:clamp(10px,1.35vw,25px)}
 #pk-cine-profile{width:100%;height:0;flex:1 1 auto;display:block;overflow:hidden;margin-top:2px;min-height:0}
@@ -66,14 +88,13 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
  .pk-cine-power .pk-cine-number{font-size:clamp(24px,5vw,58px)}
  .pk-cine-land .pk-cine-creature{width:65vw;height:32vh}
  .pk-cine-progress,.pk-cine-zones{font-size:clamp(7px,1.1vw,13px)}
+ .pk-cine-progress,.pk-cine-patience{grid-template-columns:auto 1fr}
 }
 @media(prefers-reduced-motion:reduce){.pk-cine-needle,#pk-cine-trust-fill{transition:none}}
 
 /* Restored patience beneath Trust, sized for the existing central panel. */
-.pk-cine-patience{display:flex;align-items:center;justify-content:center;
- gap:12px;width:100%;min-height:20px;margin-top:clamp(7px,.9vh,15px);
- white-space:nowrap;font-size:clamp(10px,.92vw,17px);font-weight:900}
-.pk-cine-patience-rail{width:45%;height:10px;border:2px solid #564940;background:#dfc9a8}
+.pk-cine-patience{min-height:16px;margin-top:clamp(5px,.7vh,11px);font-size:clamp(10px,.86vw,15px);color:#6c5a4c}
+.pk-cine-patience-rail{width:100%;height:8px;border:2px solid #564940;background:#dfc9a8}
 #pk-cine-patience-fill{height:100%;width:100%;background:#d5a44a;transition:width .16s linear}
 
 /* Full-screen befriend confirmation overlays Encounter; preserves visibility
@@ -101,3 +122,42 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
  .pk-cine-capture-panel{min-height:190px}
 }
 @media(prefers-reduced-motion:reduce){#pk-cine-patience-fill{transition:none}}
+
+/* Creature grounding and reactions. A soft gradient ellipse (not a shadow
+   effect) anchors the sprite; the sprite responds to the rider's effort. */
+.pk-cine-ground{position:absolute;z-index:1;left:50%;bottom:.5%;transform:translateX(-50%);
+ width:min(30vw,420px);height:min(5vh,48px);border-radius:50%;
+ background:radial-gradient(closest-side,rgba(20,32,18,.42),rgba(20,32,18,0))}
+.pk-cine-creature{transform-origin:50% 100%}
+.pk-cinematic-live[data-zone="in"] .pk-cine-creature{animation:pk-cine-hop .9s ease-in-out infinite}
+.pk-cinematic-live[data-zone="above"] .pk-cine-creature{animation:pk-cine-shy 1.6s ease-in-out infinite}
+.pk-cinematic-live[data-zone="below"] .pk-cine-creature{animation:pk-cine-idle 2.4s ease-in-out infinite}
+.pk-cinematic-live[data-outcome="captured"] .pk-cine-creature{animation:pk-cine-hop .5s ease-in-out 3}
+@keyframes pk-cine-hop{0%,100%{transform:translateX(-50%) translateY(0)}45%{transform:translateX(-50%) translateY(-4%)}}
+@keyframes pk-cine-shy{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-53%) scale(.97)}}
+@keyframes pk-cine-idle{0%,100%{transform:translateX(-50%) rotate(0)}50%{transform:translateX(-50%) rotate(-1.2deg)}}
+
+/* Encounter is full screen: tabs fade away (hover/focus brings them back)
+   and Game Controls shows only what matters mid-encounter. */
+.pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav{opacity:0;transition:opacity .25s}
+.pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav:hover,
+.pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav:focus-within{opacity:1}
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar-buttons>button:not([data-pk-control]),
+.pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar-buttons>small,
+.pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar-body>small,
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[data-pk-control="encounter"],
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[data-pk-control="collection"],
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[data-pk-control="fullscreen"]{display:none!important}
+
+@media(prefers-reduced-motion:reduce){
+ .pk-cinematic-live .pk-cine-creature,.pk-cinematic-live .pk-cine-target{animation:none!important}
+ .pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav{transition:none}
+}
+
+/* Laptop-height screens: tighten vertical rhythm in the tame panel. */
+@media(max-height:820px){
+ .pk-cine-panel{padding-top:6px;padding-bottom:6px}
+ .pk-cine-bars{margin-top:22px;height:clamp(22px,3vw,40px)}
+ .pk-cine-zones{margin-top:4px}
+ .pk-cine-patience{margin-top:3px}
+}

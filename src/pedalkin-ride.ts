@@ -37,6 +37,8 @@ type PedalkinRideFrame={
  elapsedSeconds:number;
  gradePercent:number;
  endless?:boolean;
+ /** True only while a real native recording session is live. */
+ connected?:boolean;
  caloriesKcal?:number;
  gear?:number|null;
 };
@@ -523,7 +525,11 @@ export function mountPedalkinRide():void {
     playable?.setFrame(frame as SpokemonRideTelemetry);
     const svg=slot.querySelector<HTMLObjectElement>('object.pk-exact-artboard')?.contentDocument?.documentElement;
     if(svg?.localName==='svg'){
-     if(exactSubmittedTriple){
+     // A trainer-free Test Ride paints its own simulated readouts. The native
+     // recorder keeps broadcasting idle (disconnected) frames; painting those
+     // here reset every card to "—" each tick, so the test ride looked dead.
+     const idleDuringTestRide=!frame.connected&&Boolean(playable?.isSimulating());
+     if(exactSubmittedTriple&&!idleDuringTestRide){
       // The gameplay layer and the ride-frame listener must paint the same
       // metric, otherwise live frames reset VIRTUAL GEAR to CALORIES and flash.
       const virtualShifting=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';
@@ -600,7 +606,7 @@ export function mountPedalkinRide():void {
      if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
     });
     playable?.paint();
-    if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg'){
+    if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg'&&(liveFrame.connected||!playable?.isSimulating())){
      const virtualShifting=(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual';
      const nativeGear=Number(document.getElementById('gear')?.textContent);
      const gear=virtualShifting?(Number.isFinite(nativeGear)&&nativeGear>=1?nativeGear:liveFrame.gear):null;
@@ -819,7 +825,19 @@ export function mountPedalkinRide():void {
    case 'save':
     if(exactArtwork){
      if(!playable){popupOpen('SAVE & CLOSE','Game is loading.');break;}
-     finishThroughNative();break;
+     // Ending a ride is not undoable, so it gets one explicit confirmation
+     // rather than firing from a single mis-tap next to Journal/Buddy.
+     popupOpen('END THIS RIDE?',playable.isSimulating()&&!playable.hasRealSensor()
+      ?'This test ride is not recorded. Close it and return to 01 Route?'
+      :'Your ride will be saved, its TCX file exported, and the ride closed.');
+     {
+      const confirm=document.createElement('button');
+      confirm.type='button';confirm.className='pk-save-confirm';
+      confirm.textContent='SAVE & CLOSE RIDE';
+      confirm.onclick=()=>{popup.hidden=true;void finishThroughNative();};
+      popup.querySelector<HTMLElement>('.pk-popup-body')!.append(confirm);
+     }
+     break;
     }
     if(demo){(document.getElementById('stepRoute') as HTMLButtonElement|null)?.click();break;}
     popupOpen('SAVE & CLOSE','Use the existing Finish Ride control to save your ride; this preview does not auto-finish it.');break;

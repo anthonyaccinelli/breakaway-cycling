@@ -180,11 +180,33 @@ export function mountLeftMetricReorder(svg:SVGSVGElement):boolean{
    dot.setAttribute('fill','#102f36');
    dot.setAttribute('opacity','.42');
    dot.setAttribute('pointer-events','none');
+   dot.setAttribute('class','pk-grip-dot');
    controls.appendChild(dot);
   }
  }
  controls.append(outline);
+ // Grip dots are an affordance, not content: show them only on hover/focus.
+ const style=create('style');
+ style.textContent='#pk-left-metric-reorder .pk-grip-dot{opacity:0;transition:opacity .2s}'+
+  '#pk-left-metric-reorder:hover .pk-grip-dot,#pk-left-metric-reorder:focus-within .pk-grip-dot{opacity:.42}';
+ controls.append(style);
  svg.appendChild(controls);
  apply();
  return true;
+}
+
+/** Emphasize the readout that is driving the game (e.g. cadence in cadence
+ * mode) and quiet the other five borders so the eye lands on one number.
+ * Only stroke opacity/width change; geometry and colours are preserved. */
+export function emphasizeLeftMetric(svg:SVGSVGElement,active:LeftMetricId|null):void{
+ const pieces=findArtPieces(svg);
+ if(!pieces)return;
+ pieces.forEach((piece,i)=>{
+  const id=LEFT_METRIC_IDS[i];
+  piece.rect.dataset.pkMetricCard=id;
+  const focused=active===null||active===id;
+  piece.rect.dataset.pkMetricActive=String(active===id);
+  piece.rect.style.strokeOpacity=focused?'1':'.38';
+  piece.rect.style.strokeWidth=active===id?'9px':'';
+ });
 }

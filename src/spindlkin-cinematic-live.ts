@@ -26,17 +26,23 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  root.innerHTML=[
   '<div class="pk-cine-land">',
    '<img class="pk-cine-background" alt="" aria-hidden="true">',
+   '<div class="pk-cine-ground" aria-hidden="true"></div>',
    '<img class="pk-cine-creature" id="pk-cine-creature" alt="" hidden>',
   '</div>',
   '<div class="pk-cine-hud">',
    '<div class="pk-cine-panel pk-cine-power">',
     '<div class="pk-cine-caption" id="pk-cine-metric-label">CURRENT POWER</div>',
-    '<output class="pk-cine-number" id="pk-cine-effort">—</output>',
-    '<div class="pk-cine-measure" id="pk-cine-unit">W</div>',
+    '<div class="pk-cine-readout">',
+     '<output class="pk-cine-number" id="pk-cine-effort">—</output>',
+     '<span class="pk-cine-measure" id="pk-cine-unit">W</span>',
+    '</div>',
    '</div>',
    '<div class="pk-cine-panel pk-cine-tame">',
     '<div class="pk-cine-caption pk-cine-name" id="pk-cine-name">TAME GAUGE</div>',
-    '<div class="pk-cine-target" id="pk-cine-target">RIDE STEADY</div>',
+    '<div class="pk-cine-target-row">',
+     '<div class="pk-cine-target" id="pk-cine-target">RIDE STEADY</div>',
+     '<div class="pk-cine-cue" id="pk-cine-cue" role="status" aria-live="polite"></div>',
+    '</div>',
     '<div class="pk-cine-bars" id="pk-cine-bars" role="meter" aria-label="Effort relative to taming target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">',
      '<div class="pk-cine-zone pk-cine-low"></div>',
      '<div class="pk-cine-zone pk-cine-good"></div>',
@@ -44,7 +50,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
      '<div class="pk-cine-needle" id="pk-cine-needle"></div>',
     '</div>',
     '<div class="pk-cine-zones"><span>BELOW</span><span>IN RANGE</span><span>ABOVE</span></div>',
-    '<div class="pk-cine-progress"><span id="pk-cine-trust-label">TAMING 0%</span><div class="pk-cine-trust-rail"><div id="pk-cine-trust-fill"></div></div></div>',
+    '<div class="pk-cine-progress" role="meter" id="pk-cine-trust" aria-label="Taming progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="pk-cine-trust-label">TAMING 0%</span><div class="pk-cine-trust-rail"><div id="pk-cine-trust-fill"></div></div></div>',
     '<div class="pk-cine-patience" role="meter" id="pk-cine-patience" aria-label="Patience remaining" aria-valuemin="0" aria-valuemax="90" aria-valuenow="90">',
      '<span id="pk-cine-patience-label">PATIENCE 90s</span>',
      '<div class="pk-cine-patience-rail"><div id="pk-cine-patience-fill"></div></div>',
@@ -89,6 +95,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  const bands=q<SVGGElement>('#pk-cine-grade-bands'),contour=q<SVGPathElement>('#pk-cine-contour');
  const guide=q<SVGLineElement>('#pk-cine-rider-line'),dot=q<SVGCircleElement>('#pk-cine-rider-dot');
  const empty=q<HTMLElement>('#pk-cine-elevation-empty');
+ const cue=q<HTMLElement>('#pk-cine-cue'),trustMeter=q<HTMLElement>('#pk-cine-trust');
  let scene:'explore'|'encounter'='explore',creature:SpokemonSpecies|undefined;
  let snapshot:OverlayEncounterState|null=null,frame:SpokemonRideTelemetry|null=null;
  let biome:BiomeId='forest',lastBackground='',lastArt='',lastRoute='';
@@ -159,7 +166,11 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   root.dataset.outcome=s?.outcome||'active';
   // Keep the creature title in the true screen-centered middle HUD panel.
   // Capture/escape status is already shown by the taming progress label.
-  name.textContent=who+' - TAME GAUGE';
+  // One naming format everywhere (matches the 04 Overlay): TEMPERAMENT NAME.
+  // Only borrow the preview creature's temperament when the game hasn't
+  // named the species yet; never pair one creature's mood with another.
+  const temperament=(s?.name?s.temperament||'':s?.temperament||creature?.personality||'').trim();
+  name.textContent=((temperament?temperament+' ':'')+who).toUpperCase();
   const art=s?.artSrc||creature?.artSrc||'';
   const image=art?imagePath(art):'';
   if(lastArt!==image){lastArt=image;sprite.hidden=!image;
@@ -175,8 +186,12 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   const measured=finite(current)?current:finite(s?.effort)?s!.effort:null;
   value.textContent=measured===null?'—':suffix==='MPH'?measured.toFixed(1):String(Math.round(measured));
   const low=finite(s?.targetMin)?s!.targetMin:0,high=finite(s?.targetMax)?s!.targetMax:0;
-  const axisLow=finite(s?.axisMin)?s!.axisMin:Math.max(0,low-50);
-  const axisHigh=finite(s?.axisMax)?Math.max(axisLow+1,s!.axisMax!):Math.max(axisLow+1,high+50);
+  // Presentation scale is centred on the target so IN RANGE is roughly the
+  // middle third and readable at a glance mid-effort. The game's own axis
+  // and smoothing still own the taming maths; this only changes the drawing.
+  const pad=high>low?Math.max(high-low,(low+high)/2*.15):50;
+  const axisLow=high>low?Math.max(0,low-pad):finite(s?.axisMin)?s!.axisMin:Math.max(0,low-50);
+  const axisHigh=high>low?Math.max(axisLow+1,high+pad):finite(s?.axisMax)?Math.max(axisLow+1,s!.axisMax!):Math.max(axisLow+1,high+50);
   target.textContent=high>low?'RIDE AT '+Math.round(low)+'–'+Math.round(high)+' '+suffix:'RIDE STEADY';
   // Use the unfiltered slider value for immediate visual feedback in a
   // non-recording preview. Real rides still show the game-owned smoothed
@@ -195,6 +210,13 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   zones[1].style.flexBasis=(hasTarget?(b-a)*100:0)+'%';
   zones[2].style.flexBasis=(hasTarget?(1-b)*100:0)+'%';
   needle.hidden=!hasTarget;
+  const zone=!hasTarget||s?.outcome?'none':effort<low?'below':effort>high?'above':'in';
+  root.dataset.zone=zone;
+  const gap=zone==='below'?low-effort:zone==='above'?effort-high:0;
+  const amount=suffix==='MPH'?gap.toFixed(1):String(Math.max(1,Math.ceil(gap)));
+  cue.textContent=zone==='below'?'PUSH ▲ +'+amount+' '+suffix:
+   zone==='above'?'EASE UP ▼ −'+amount+' '+suffix:
+   zone==='in'?'IN RANGE · HOLD IT':'';
   if(hasTarget){
    needle.style.left=position*100+'%';
    bars.setAttribute('aria-valuenow',String(Math.round(position*100)));
@@ -207,6 +229,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   trustLabel.textContent=s?.outcome==='captured'?'BEFRIENDED!':
    s?.outcome==='escaped'?'ESCAPED':'TAMING '+Math.floor(trust)+'%';
   trustFill.style.width=trust+'%';
+  trustMeter.setAttribute('aria-valuenow',String(Math.floor(trust)));
   const patienceMax=Math.max(1,finite(s?.patienceMax)?s!.patienceMax:90);
   const patience=clamp(finite(s?.patience)?s!.patience:patienceMax,0,patienceMax);
   patienceLabel.textContent='PATIENCE '+Math.ceil(patience)+'s';
@@ -237,6 +260,15 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  function setScene(next:'explore'|'encounter',species?:SpokemonSpecies):void{
   const changed=scene!==next||next==='encounter'&&species?.id!==creature?.id;
   scene=next;
+  // Ride chrome reads this to compact Game Controls and tuck the top tabs
+  // away so the encounter is genuinely full screen.
+  host.dataset.pkScene=next;
+  if(changed&&next==='encounter'){
+   // Real rides: close the controls so they never cover the encounter.
+   // Test rides keep them open because the test slider IS the input.
+   const status=host.querySelector('.pk-game-status')?.textContent||'';
+   if(!/TEST|DEMO/i.test(status))host.querySelector('.pk-game-toolbar details')?.removeAttribute('open');
+  }
   if(next==='explore'){
    creature=undefined;snapshot=null;capture.hidden=true;
    root.hidden=true;root.setAttribute('aria-hidden','true');root.dataset.scene='explore';

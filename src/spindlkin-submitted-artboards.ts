@@ -114,7 +114,7 @@ function duration(seconds:number){
 }
 export function paintSubmittedSvg(svg:SVGSVGElement,scene:Scene,frame:SubmittedFrame,hud:SubmittedHud={}):void{
  const valid=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
- changeNativeText(svg,left.power,valid(frame.powerWatts)?Math.round(frame.powerWatts)+'W':'—W');
+ changeNativeText(svg,left.power,valid(frame.powerWatts)?Math.round(frame.powerWatts)+' W':'— W');
  changeNativeText(svg,left.heart,valid(frame.heartRateBpm)?Math.round(frame.heartRateBpm)+' BPM':'— BPM');
  changeNativeText(svg,left.cadence,valid(frame.cadenceRpm)?Math.round(frame.cadenceRpm)+' RPM':'— RPM');
  changeNativeText(svg,left.speed,valid(frame.speedMph)?frame.speedMph.toFixed(1)+' MPH':'— MPH');

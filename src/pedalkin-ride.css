@@ -31,7 +31,7 @@ body.pk-riding #screenRide>.survive-game-hud{display:none!important}
 .pk-hitspot:focus-visible{outline:3px dashed #f5c97b;background:rgba(255,232,191,.12)}
 .pk-journal{left:70.2%;top:84.1%;width:13.1%;height:3.9%}
 .pk-buddy{left:83.5%;top:84.1%;width:13%;height:3.9%}
-.pk-stats{left:72.9%;top:90.2%;width:10%;height:4.3%}
+.pk-stats{left:70.2%;top:90.2%;width:13.1%;height:4.3%}
 .pk-save{left:83.5%;top:90.2%;width:14.2%;height:4.3%}
 .pk-demo-bar{
  width:100%;height:54px;flex:0 0 54px;display:flex;
@@ -465,7 +465,8 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-buddy-choice[aria-pressed
 }
 
 
-body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-leave-confirm{
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-leave-confirm,
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-save-confirm{
  display:block!important;position:static!important;cursor:pointer!important;
  width:100%!important;min-height:43px!important;margin:15px 0 0!important;
  padding:10px 14px!important;border:2px solid #14333a!important;
@@ -491,4 +492,22 @@ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-leave-confirm{
    movable left metric boxes. Native menu hitspots remain above it. */
 body.pk-riding .pk-ride-host.pk-exact-artwork-mode.pk-metric-sortable .pk-svg-slot>object.pk-exact-artboard{
  pointer-events:auto!important;
+}
+
+/* Destructive action reads differently from the other menu actions. */
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-save-confirm{background:#e9a08f!important}
+
+/* FULL SCREEN matches the tab buttons and no longer butts against 04 OVERLAY. */
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-fullscreen{
+ flex:0 0 auto!important;height:38px!important;margin:0 0 0 14px!important;padding:5px 14px!important;
+ border:2px dashed #f6d58c!important;border-radius:7px!important;
+ background:transparent!important;color:#fff0d4!important;
+ font:700 clamp(9px,1.1vw,14px)/1 "Pedalkin Minecraft",monospace!important;
+ white-space:nowrap!important;cursor:pointer!important;
+}
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-fullscreen[aria-pressed="true"]{
+ background:#f6d58c!important;color:#0f292f!important;border-style:solid!important;
+}
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-ride-fullscreen:focus-visible{
+ outline:3px solid #9eca96!important;outline-offset:2px!important;
 }

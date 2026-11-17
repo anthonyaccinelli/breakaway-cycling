@@ -167,7 +167,8 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
   fitPanelText('target_power_range',Math.round(min)+'-'+Math.round(max),{
    ...p,baseline:110,font:56,minFont:25,align:'middle',pad:14
   });
-  fitPanelText('encounter_instruction','to tame it!',{
+  // Name the unit: "67-77" alone doesn't say RPM vs watts.
+  fitPanelText('encounter_instruction',(state.unit||'W')+' to tame it!',{
    ...p,baseline:145,font:24,minFont:16,align:'middle',pad:14
   });
   const metric=state.unit==='RPM'?'CADENCE':state.unit==='BPM'?'HEART RATE':
@@ -210,8 +211,11 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
   group('taming_bar_target_zone')?.removeAttribute('visibility');
   const min=finite(state.targetMin,148), max=Math.max(min,finite(state.targetMax,183));
   const effort=finite(state.effort,finite(ride.powerWatts));
-  const axisMin=finite(state.axisMin,Math.max(0,min-60));
-  const axisMax=Math.max(axisMin+1,finite(state.axisMax,max+60));
+  // Same target-centred scale as the full-screen gauge, so IN RANGE reads
+  // as the middle third in both views.
+  const pad=max>min?Math.max(max-min,(min+max)/2*.15):60;
+  const axisMin=max>min?Math.max(0,min-pad):finite(state.axisMin,Math.max(0,min-60));
+  const axisMax=max>min?Math.max(axisMin+1,max+pad):Math.max(axisMin+1,finite(state.axisMax,max+60));
 
   const currentValue=state.unit==='RPM'?ride.cadenceRpm:state.unit==='BPM'?ride.heartRateBpm:
    state.unit==='MPH'?undefined:ride.powerWatts;
@@ -223,7 +227,11 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
   setText('patience_value',Math.ceil(Math.max(0,finite(state.patience,48)))+'s');
   setText('time_value',formatTime(finite(ride.elapsedSeconds)));
   setText('distance_value',(finite(ride.distanceMeters)/1609.344).toFixed(2)+' mi');
-  if(trust)trust.setAttribute('width',String(trustWidth*clamp(finite(state.trust),0,100)/100));
+  if(trust){
+   trust.setAttribute('width',String(trustWidth*clamp(finite(state.trust),0,100)/100));
+   // Trust is progress, not danger: green like the full-screen taming bar.
+   trust.style.fill='#4f9f69';
+  }
   if(patience)patience.setAttribute('width',String(patienceWidth*clamp(finite(state.patience,48)/Math.max(1,finite(state.patienceMax,48)),0,1)));
   if(track&&zone&&indicator){
    const x=finite(Number(track.getAttribute('x')));
@@ -232,6 +240,8 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
    zone.setAttribute('x',String(px(min)));
    zone.setAttribute('width',String(Math.max(0,px(max)-px(min))));
    indicator.setAttribute('x',String(px(effort)-2.5));
+   indicator.style.fill=effort<min?'#9a6c12':effort>max?'#a3402f':'#2b7a4b';
+   svg.dataset.pkOverlayZone=effort<min?'below':effort>max?'above':'in';
    group('taming_bar_indicator')?.removeAttribute('visibility');
   }
   const species=PINE_FOREST_SPOKEMON.find(item=>item.id===state.speciesId)||

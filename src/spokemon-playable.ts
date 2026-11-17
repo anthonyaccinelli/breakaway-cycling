@@ -5,6 +5,7 @@ import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {paintSubmittedSvg} from './spindlkin-submitted-artboards';
+import {emphasizeLeftMetric} from './spindlkin-left-metric-reorder';
 import {paintSubmittedEncounterProfile} from './spindlkin-submitted-encounter-elevation';
 import {applyBiomeVisuals,activeBiomeForPreview,transitioningGradePalette,isBiomeTransitioning} from './spindlkin-biome-visuals';
 import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
@@ -195,6 +196,9 @@ export function mountSpokemonPlayable(options:{
  let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
  let progressDistance=0;
+ // Presentation-only: where the current encounter countdown started, so the
+ // empty Creature card can show how close the next Spindlkin is.
+ let rustleSeenCooldown=-1,rustleBase=0;
  let eggDiscoveryAt=EGG_DROP_FIRST_METERS;
  let levelFlashUntil=0;
  let encounterCount=0;
@@ -347,6 +351,50 @@ export function mountSpokemonPlayable(options:{
     el.setAttribute('visibility','hidden');
   });
  }
+ /** MENU is a clean 2x2 grid: JOURNAL/STATS share a left edge, BUDDY and
+  * SAVE & CLOSE a right edge; SAVE & CLOSE is tinted as the ride-ending action. */
+ function alignExploreMenu(svg:SVGSVGElement):void{
+  for(const t of Array.from(svg.querySelectorAll<SVGTextElement>('text[transform]'))){
+   const span=t.querySelector('tspan');
+   const label=(span?.textContent||t.textContent||'').trim();
+   const transform=t.getAttribute('transform')||'';
+   if(label==='JOURNAL'&&transform==='translate(1352 938)'&&span&&span.textContent!=='JOURNAL')span.textContent='JOURNAL';
+   if(label==='STATS'&&transform==='translate(1436 1004)'&&span)span.setAttribute('x','-84');
+   if(label==='SAVE & CLOSE'&&transform==='translate(1609 1004)')t.style.fill='#a3402f';
+  }
+ }
+ /** Empty Creature card: a five-pip "something's rustling" proximity meter
+  * toward the next natural encounter. Drawn only when there is no buddy or
+  * egg to show, and never alters encounter timing. */
+ function paintRustleMeter(svg:SVGSVGElement,show:boolean):void{
+  let group=svg.querySelector<SVGGElement>('#pk-rustle');
+  if(!show){group?.remove();return;}
+  if(encounterCooldown!==rustleSeenCooldown){rustleSeenCooldown=encounterCooldown;rustleBase=Math.min(progressDistance,encounterCooldown);}
+  const span=Math.max(1,encounterCooldown-rustleBase);
+  const ratio=clamp((progressDistance-rustleBase)/span,0,1);
+  const lit=Math.min(5,Math.floor(ratio*5+1e-9));
+  const label=lit>=4?"SOMETHING'S CLOSE!":lit>=2?'RUSTLING NEARBY…':'KEEP RIDING…';
+  if(!group){
+   group=svg.ownerDocument.createElementNS(NS,'g') as SVGGElement;
+   group.id='pk-rustle';group.setAttribute('pointer-events','none');
+   const t=svg.ownerDocument.createElementNS(NS,'text');
+   for(const [k,v] of Object.entries({x:'1729',y:'652','text-anchor':'middle','font-size':'19',
+    'font-family':'Minecraft, Pedalkin Minecraft, monospace','font-weight':'700',fill:'#17343b','data-pk-rustle-label':''}))t.setAttribute(k,v);
+   group.append(t);
+   for(let i=0;i<5;i++){
+    const pip=svg.ownerDocument.createElementNS(NS,'rect');
+    for(const [k,v] of Object.entries({x:String(1644+i*36),y:'670',width:'26',height:'26',rx:'4',
+     stroke:'#17343b','stroke-width':'3','data-pk-rustle-pip':String(i)}))pip.setAttribute(k,v);
+    group.append(pip);
+   }
+   svg.append(group);
+  }
+  group.dataset.lit=String(lit);
+  const t=group.querySelector('[data-pk-rustle-label]');
+  if(t&&t.textContent!==label)t.textContent=label;
+  group.querySelectorAll<SVGRectElement>('[data-pk-rustle-pip]').forEach((pip,i)=>
+   pip.setAttribute('fill',i<lit?(lit>=4?'#c6744a':'#6aad38'):'#fcf0d6'));
+ }
  function drawProfile(root:SVGElement,frame:SpokemonRideTelemetry,palette:readonly string[]){
   const viewport=terrainViewport(frame.samples,frame.totalMeters,frame.distanceMeters,!!frame.endless);
   const f={...frame,...viewport};
@@ -372,7 +420,9 @@ export function mountSpokemonPlayable(options:{
   if(heights.length<2)return;
   // No full-width grid over the forest; only terrain-clipped scanlines.
   const low=Math.min(...heights),high=Math.max(...heights),span=Math.max(1,high-low);
-  const py=(i:number)=>bottom-21-(heights[i]-low)/span*215;
+  // Keep the terrain to roughly the lower quarter of the scene so the forest
+  // art stays the hero; the profile is a guide, not a wall.
+  const py=(i:number)=>bottom-21-(heights[i]-low)/span*150;
   const meters=Math.max(1,f.totalMeters),step=meters/(heights.length-1);
   // Trace the exact same interpolated profile used by the cream contour.
   // Sampled rectangular grade columns otherwise poke above the line on
@@ -390,7 +440,7 @@ export function mountSpokemonPlayable(options:{
   plot.appendChild(defs);
   // BOTH the colored grade columns and the horizontal scanlines share one
   // closed silhouette mask. Neither can extend above the white profile line.
-  const clipped=make('g',{'clip-path':'url(#pk-spokemon-grade-clip)'});
+  const clipped=make('g',{'clip-path':'url(#pk-spokemon-grade-clip)',opacity:'.82'});
   for(let i=0;i<heights.length-1;i++){
    const x1=minX+width*i/(heights.length-1);
    const x2=minX+width*(i+1)/(heights.length-1);
@@ -398,9 +448,11 @@ export function mountSpokemonPlayable(options:{
    rect(clipped,x1,top,x2-x1+0.5,bottom-top,palette[bucket(slope)]);
   }
   // One clipped scanline layer, not thousands of separate profile fragments.
+  const scan=make('g',{opacity:'.35'});
   for(let y=Math.ceil(top/7)*7;y<bottom;y+=7){
-   line(clipped,minX,y,maxX,y,'#16383d',0.9);
+   line(scan as SVGElement,minX,y,maxX,y,'#16383d',0.9);
   }
+  clipped.appendChild(scan);
   plot.appendChild(clipped);
   // Cream silhouette is drawn last so antialiasing never exposes a grade tip.
   plot.appendChild(make('path',{d:silhouette,fill:'none',stroke:'#fff1d7','stroke-width':'4','stroke-linejoin':'round'}));
@@ -414,9 +466,43 @@ export function mountSpokemonPlayable(options:{
   const riderY=py(leftIndex)+(py(leftIndex+1)-py(leftIndex))*fraction;
   line(plot,x,top+9,x,bottom-5,'#f6d58c',2);
   plot.appendChild(make('circle',{cx:String(x),cy:String(riderY),r:'10',fill:'#f6d58c',stroke:'#17343b','stroke-width':'3'}));
-  text(plot,415,766,(frame.distanceMeters/METERS_PER_MILE).toFixed(1)+' mi',24,'#17343b');
-  const endLabel=text(plot,1520,766,(frame.endless?(viewport.endMeters/METERS_PER_MILE).toFixed(1):(meters/METERS_PER_MILE).toFixed(1))+' mi',24,'#17343b');
-  endLabel.setAttribute('text-anchor','end');
+  // Labels sit on small cream plates so they read over any terrain colour.
+  // The current-distance plate rides above the rider dot instead of
+  // colliding with it in the corner.
+  const plate=(cx:number,cy:number,label:string,anchor:'start'|'middle'|'end',id:string)=>{
+   const w=label.length*14+18,h=32;
+   const x0=anchor==='middle'?cx-w/2:anchor==='end'?cx-w:cx;
+   const g=make('g',{'data-pk-profile-label':id});
+   g.appendChild(make('rect',{x:x0.toFixed(1),y:String(cy-h+8),width:String(w),height:String(h),rx:'6',
+    fill:'#fcf0d6',stroke:'#17343b','stroke-width':'2.5',opacity:'.95'}));
+   const t=text(g as SVGElement,x0+w/2,cy,label,22,'#17343b');
+   t.setAttribute('text-anchor','middle');
+   plot.appendChild(g);
+  };
+  const here=(frame.distanceMeters/METERS_PER_MILE).toFixed(1)+' mi';
+  const hereX=clamp(x,minX+8+(here.length*14+18)/2,maxX-8-(here.length*14+18)/2);
+  plate(hereX,Math.max(top+40,riderY-22),here,'middle','rider');
+  const endText=(frame.endless?(viewport.endMeters/METERS_PER_MILE).toFixed(1):(meters/METERS_PER_MILE).toFixed(1))+' mi';
+  plate(maxX-10,bottom-10,endText,'end','end');
+  // Next climb marker: first sustained >=4% section ahead of the rider.
+  const startIndex=Math.ceil(samplePosition);
+  for(let i=startIndex;i<heights.length-2;i++){
+   const g1=(heights[i+1]-heights[i])/step*100,g2=(heights[i+2]-heights[i+1])/step*100;
+   if(g1>=4&&g2>=4){
+    const cx=minX+width*i/(heights.length-1);
+    if(cx-x<60)break;
+    let peak=i+1;
+    while(peak<heights.length-1&&heights[peak+1]>heights[peak])peak++;
+    const gradeAvg=(heights[peak]-heights[i])/Math.max(step,(peak-i)*step)*100;
+    const away=((i*step-f.distanceMeters)/METERS_PER_MILE);
+    const marker=make('g',{'data-pk-profile-label':'next-climb'});
+    marker.appendChild(make('path',{d:'M '+cx.toFixed(1)+' '+(py(i)-6).toFixed(1)+' l -9 -16 h 18 Z',
+     fill:'#c6744a',stroke:'#17343b','stroke-width':'2'}));
+    plot.appendChild(marker);
+    plate(clamp(cx,minX+90,maxX-90),Math.max(top+40,py(i)-30),'CLIMB '+Math.round(gradeAvg)+'% IN '+away.toFixed(1)+' mi','middle','climb');
+    break;
+   }
+  }
  }
  /** Current encounter snapshot is independent of Illustrator SVG paint timing. */
  function publishCurrentEncounter():void{
@@ -603,12 +689,15 @@ export function mountSpokemonPlayable(options:{
     ?clamp((egg.xp+demoEggXp)/Math.max(1,egg.requiredXp),0,1)
     :clamp((currentXp-xpLower)/Math.max(1,xpUpper-xpLower),0,1);
    paintAuthoredBuddyXp(svg,xpRatio);
+   paintRustleMeter(svg,scene==='explore'&&!egg&&!demoHatched&&!currentBuddy);
+   emphasizeLeftMetric(svg,metric==='heart-rate'?'heartrate':metric==='none'?null:metric);
    if(CORRUPTION_EXPANSION_ENABLED)paintCorruptionTint(svg,corruptionActive);
    // The SVG's light-green hill is a placeholder authored in Illustrator.
    // Keep the uploaded file intact and hide only that one path in preview.
    host.dataset.pkBottomRightChart=scene==='encounter'?'true':'false';
    if(scene==='explore'){
     svg.querySelector<SVGPathElement>('path.st26[d^="M378.5"]')?.setAttribute('visibility','hidden');
+    alignExploreMenu(svg);
     if(view.parentNode!==slot)slot.append(view);
     view.replaceChildren();
     drawProfile(view,themedFrame,gradePalette); // Unchanged terrain geometry, six biome-derived grade colors.
@@ -630,14 +719,30 @@ export function mountSpokemonPlayable(options:{
      'CONNECT A SENSOR OR START A TEST RIDE';
     for(const [selector,value,baseSize] of [
      ['[data-line="announcement"]',message,43],
-     ['[data-line="instruction"]',instruction,33]
+     ['[data-line="instruction"]',instruction,24]
     ] as const){
      const node=dialogue.querySelector<SVGTextElement>(selector);
      if(!node)continue;
      if(node.textContent!==value)node.textContent=value;
      node.setAttribute('font-size',String(baseSize));
      const width=node.getComputedTextLength();
-     if(width>1200)node.setAttribute('font-size',String(Math.max(25,baseSize*1200/width)));
+     if(width>1200)node.setAttribute('font-size',String(Math.max(18,baseSize*1200/width)));
+    }
+    // The sensor/ride state is secondary to the story line: show it as a
+    // compact status badge instead of a second headline.
+    const instructionNode=dialogue.querySelector<SVGTextElement>('[data-line="instruction"]');
+    if(instructionNode){
+     instructionNode.setAttribute('x','74');instructionNode.setAttribute('y','1002');
+     let chip=dialogue.querySelector<SVGRectElement>('[data-line="instruction-chip"]');
+     if(!chip){
+      chip=make('rect',{'data-line':'instruction-chip',x:'56',y:'974',height:'40',rx:'8',
+       fill:'#f6d58c',stroke:'#102f36','stroke-width':'3'}) as SVGRectElement;
+      dialogue.insertBefore(chip,instructionNode);
+     }
+     const live=ready()||simulator;
+     chip.setAttribute('fill',ready()?'#9eca96':simulator?'#f6d58c':'#f4c6b8');
+     chip.setAttribute('width',String(Math.round(instructionNode.getComputedTextLength()+36)));
+     dialogue.dataset.state=ready()?'real':live?'test':'idle';
     }
     if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
     if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||

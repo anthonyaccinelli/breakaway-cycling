@@ -94,7 +94,7 @@ test('True game snapshot drives cinematic targets, success outcome and scrolling
    label:document.querySelector('#pk-cine-trust-label')?.textContent
   };
  });
- expect(success).toEqual({outcome:'captured',name:'Dear - TAME GAUGE',label:'BEFRIENDED!'});
+ expect(success).toEqual({outcome:'captured',name:'DEAR',label:'BEFRIENDED!'});
  expect(await page.evaluate(()=>({collection:localStorage.getItem('spokemon-caught-v1'),eggs:localStorage.getItem('spindlkin-eggs-v1')}))).toEqual(before);
 });
 
@@ -104,7 +104,7 @@ test('No-device Encounter preview centers the creature name and moves the power 
  await page.setViewportSize({width:1536,height:960});
  await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear&testInput=power');
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:18000});
- await expect(page.locator('#pk-cine-name')).toHaveText('Dear - TAME GAUGE');
+ await expect(page.locator('#pk-cine-name')).toHaveText('GENTLE DEAR');
  const layout=await page.evaluate(()=>{
   const title=document.getElementById('pk-cine-name').getBoundingClientRect();
   const panel=document.querySelector('.pk-cine-tame').getBoundingClientRect();
@@ -148,7 +148,7 @@ test('Biome Explore to Encounter without a species query retains a visible, movi
  await expect(page).toHaveURL(/pedalkinPreview=encounter/);
  await expect(page).not.toHaveURL(/spokemonSpecies=/);
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
- await expect(page.locator('#pk-cine-name')).toHaveText('Dear - TAME GAUGE');
+ await expect(page.locator('#pk-cine-name')).toHaveText('GENTLE DEAR');
  await expect(page.locator('#pk-cine-target')).toContainText('RIDE AT');
  await expect(page.locator('#pk-cine-bars')).toHaveAttribute('data-ready','true');
  const inspect=()=>page.evaluate(()=>{
@@ -204,7 +204,7 @@ test('Cinematic follows real encounter species even when initial preview artwork
    src:document.getElementById('pk-cine-creature').getAttribute('src')
   };
  });
- expect(result.name).toBe('Pipcone - TAME GAUGE');
+ expect(result.name).toBe('PIPCONE');
  expect(result.target).toContain('145');
  expect(result.ready).toBe('true');
  expect(result.src).toContain('pipcone.png');
@@ -215,13 +215,18 @@ for(const biome of ['forest','coast','mountain','desert']){
   await page.goto('/?artboard=triple&pedalkinPreview=encounter&spokemonSpecies=dear');
   const overlay=page.locator('#pk-cinematic-live');
   await expect(overlay).toBeVisible({timeout:20000});
-  await page.evaluate(biome=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+  // The live game republishes its own (forest) snapshot every tick, so the
+  // injected state and the assertion must be read in the same JS turn.
+  const seen=await page.evaluate(biome=>{
+   window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
     scene:'encounter',name:'Dear',speciesId:'dear',artSrc:'pedalkin/creatures/dear.png',
     biomeId:biome,unit:'W',targetMin:148,targetMax:178,effort:160,
     axisMin:100,axisMax:220,trust:55
-  }})),biome);
-  await expect(overlay).toHaveAttribute('data-biome',biome);
-  const path=await page.locator('.pk-cine-background').getAttribute('src');
-  expect(path).toContain(biome==='forest'?'forest-from-illustrator.png':biome+'-landscape.svg');
+   }}));
+   return {biome:document.getElementById('pk-cinematic-live').dataset.biome,
+    src:document.querySelector('.pk-cine-background').getAttribute('src')};
+  },biome);
+  expect(seen.biome).toBe(biome);
+  expect(seen.src).toContain(biome==='forest'?'forest-from-illustrator.png':biome+'-landscape.svg');
  });
 }

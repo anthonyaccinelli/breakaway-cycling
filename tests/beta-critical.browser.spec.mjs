@@ -75,6 +75,7 @@ test('real-session finish waits for durable local history before clearing checkp
  await startRide(page);
  const gotFile=page.waitForEvent('download',{timeout:20000});
  await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-save')?.click());
+ await page.locator('.pk-save-confirm').click();
  const file=await gotFile;
  expect(file.suggestedFilename()).toMatch(/\.tcx$/);
  const xml=await readFile(await file.path(),'utf8');
@@ -111,6 +112,7 @@ test('failed archive retains full emergency checkpoint and allows retry/reload',
   };
  });
  await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-save')?.click());
+ await page.locator('.pk-save-confirm').click();
  await expect(page.locator('.pk-popup-title')).toContainText('SAVE FAILED',{timeout:20000});
  const checkpoint=await readIdb(page,'pedalkin-live-recorder-v1','checkpoint','latest');
  expect(checkpoint?.points?.length).toBeGreaterThan(0);
