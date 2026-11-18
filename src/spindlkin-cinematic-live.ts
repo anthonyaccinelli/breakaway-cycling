@@ -22,6 +22,13 @@ const landscape=(biome:BiomeId)=>biome==='forest'?'pedalkin/forest-from-illustra
  * and creature pixels are identical on screen. Missing files fall back. */
 export const NATIVE_BACKDROP_URL=(biome:BiomeId)=>'pedalkin/biomes/'+biome+'-encounter.png';
 const SPRITE_NATIVE=64;
+/** Backdrop layout on the 240x135 canvas (see docs/NATIVE_BACKDROPS.md and
+ * docs/templates). The creature's 64x64 box spans rows 25-88, columns 88-151:
+ * its feet stand on row GROUND_ROW on every screen shape. On 16:9 the scene
+ * shows rows 0-89 (VIEW_BOTTOM_ROW); taller screens reveal more floor and
+ * ultrawide screens trim sky, but the feet never move on the art. */
+export const BACKDROP_TEMPLATE={width:240,height:135,groundRow:89,viewBottomRow:90,
+ creature:{x:88,y:25,size:64}} as const;
 type NativeBackdrop={url:string;width:number;height:number};
 const nativeBackdrops=new Map<BiomeId,Promise<NativeBackdrop|null>>();
 function probeNativeBackdrop(biome:BiomeId):Promise<NativeBackdrop|null>{
@@ -129,14 +136,27 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  function applyPixelScale():void{
   if(!native){
    delete root.dataset.nativeBackdrop;
-   for(const name of ['--pk-px','--pk-bg-w','--pk-bg-h','--pk-sprite'])root.style.removeProperty(name);
+   for(const name of ['--pk-px','--pk-bg-w','--pk-bg-h','--pk-sprite','--pk-bg-top','--pk-sprite-bottom'])root.style.removeProperty(name);
    return;
   }
   const box=land.getBoundingClientRect();
   if(!box.width||!box.height)return;
-  const scale=Math.max(box.width/native.width,box.height/native.height);
+  // Template rows scale with the file height (240x135 is the reference).
+  const rowScale=native.height/BACKDROP_TEMPLATE.height;
+  const viewBottom=BACKDROP_TEMPLATE.viewBottomRow*rowScale,ground=BACKDROP_TEMPLATE.groundRow*rowScale;
+  // Cover the scene, except on very wide/short screens (phone landscape,
+  // 32:9) where covering would crop the creature: there, keep rows 23-90
+  // in view and let the biome colour fill the sides.
+  const mustShow=viewBottom-(BACKDROP_TEMPLATE.creature.y-2)*rowScale;
+  const scale=Math.min(Math.max(box.width/native.width,box.height/native.height),box.height/mustShow);
   const spriteSize=(sprite.naturalWidth||SPRITE_NATIVE)*scale;
+  // Put row 90 at the bottom of the scene when the art is tall enough,
+  // never leaving a gap above or below the image.
+  const top=Math.min(0,Math.max(box.height-native.height*scale,box.height-viewBottom*scale));
+  const feetFromBottom=box.height-(top+ground*scale);
   root.dataset.nativeBackdrop='true';
+  root.style.setProperty('--pk-bg-top',top.toFixed(2)+'px');
+  root.style.setProperty('--pk-sprite-bottom',feetFromBottom.toFixed(2)+'px');
   root.style.setProperty('--pk-px',scale.toFixed(4));
   root.style.setProperty('--pk-bg-w',(native.width*scale).toFixed(2)+'px');
   root.style.setProperty('--pk-bg-h',(native.height*scale).toFixed(2)+'px');

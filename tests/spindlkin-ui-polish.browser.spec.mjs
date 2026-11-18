@@ -186,3 +186,34 @@ test('without a native backdrop the legacy landscape and sizing stay unchanged',
  await expect(page.locator('#pk-cinematic-live')).not.toHaveAttribute('data-native-backdrop','true');
  expect(await page.locator('.pk-cine-background').getAttribute('src')).toContain('forest-from-illustrator.png');
 });
+
+for(const [label,w,h] of [['16:9',1920,1080],['16:10',1680,1050],['21:9',2560,1080],['32:9',3840,1080],['phone',390,844],['phone landscape',844,390]]){
+ test('creature stands in the template box on the backdrop at '+label,async({page})=>{
+  await page.setViewportSize({width:w,height:h});
+  const fixture=new URL('./fixtures/backdrop-240x135.png',import.meta.url).pathname;
+  await page.route('**/pedalkin/biomes/forest-encounter.png',route=>route.fulfill({path:fixture,contentType:'image/png'}));
+  await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear');
+  await expect(page.locator('#pk-cinematic-live')).toHaveAttribute('data-native-backdrop','true',{timeout:20000});
+  await page.waitForTimeout(300);
+  const g=await page.evaluate(()=>{
+   const bg=document.querySelector('.pk-cine-background').getBoundingClientRect();
+   const land=document.querySelector('.pk-cine-land').getBoundingClientRect();
+   const sp=document.getElementById('pk-cine-creature');
+   const px=bg.width/240;
+   // Layout box (offset*) ignores the reaction animation transforms.
+   const left=land.left+sp.offsetLeft-(sp.offsetWidth/2),top=land.top+sp.offsetTop;
+   return {px,feetRow:(top+sp.offsetHeight-bg.top)/px,leftCol:(left-bg.left)/px,topRow:(top-bg.top)/px,
+    gapTop:bg.top-land.top,gapBottom:land.bottom-bg.bottom,
+    creatureVisible:top>=land.top-.5&&top+sp.offsetHeight<=land.bottom+.5};
+  });
+  // Feet on row 89 and box at columns 88-151 of the 240x135 template.
+  expect(Math.abs(g.feetRow-89)).toBeLessThan(.6);
+  expect(Math.abs(g.topRow-25)).toBeLessThan(.6);
+  expect(Math.abs(g.leftCol-88)).toBeLessThan(.6);
+  // The art always fills the scene: no empty strip above or below.
+  expect(g.gapTop).toBeLessThanOrEqual(.5);
+  expect(g.gapBottom).toBeLessThanOrEqual(.5);
+  // The whole creature is always on screen.
+  expect(g.creatureVisible).toBe(true);
+ });
+}
