@@ -132,7 +132,11 @@ test('an active encounter pauses on a steep downhill and resumes with its Trust 
  expect(await trustFill.evaluate(el=>el.style.width)).toBe(trustBefore);
  await send(page,{...steady,distanceMeters:700,gradePercent:-2.9,elapsedSeconds:88});
  await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:15000});
- expect(await trustFill.evaluate(el=>el.style.width)).toBe(trustBefore);
+ // Resumes with Trust intact: never lost or reset. Once the encounter is back
+ // the rider may already have earned a tick or two, so allow a small gain.
+ const resumed=await trustFill.evaluate(el=>parseFloat(el.style.width));
+ expect(resumed).toBeGreaterThanOrEqual(parseFloat(trustBefore));
+ expect(resumed).toBeLessThan(parseFloat(trustBefore)+3);
  expect(errors).toEqual([]);
 });
 

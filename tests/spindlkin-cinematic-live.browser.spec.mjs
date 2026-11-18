@@ -212,7 +212,8 @@ test('Cinematic follows real encounter species even when initial preview artwork
 
 for(const biome of ['forest','coast','mountain','desert']){
  test('Cinematic uses original '+biome+' artwork and colors',async({page})=>{
-  await page.goto('/?artboard=triple&pedalkinPreview=encounter&spokemonSpecies=dear');
+  await page.route('**/pedalkin/biomes/*-scene.png',route=>route.fulfill({status:404,body:''})); // exercise the no-scene fallback
+ await page.goto('/?artboard=triple&pedalkinPreview=encounter&spokemonSpecies=dear');
   const overlay=page.locator('#pk-cinematic-live');
   await expect(overlay).toBeVisible({timeout:20000});
   // The live game republishes its own (forest) snapshot every tick, so the

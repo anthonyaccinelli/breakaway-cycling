@@ -66,9 +66,11 @@ export function createSpindlkinZoomTransition(options:{onDone:()=>void}){
   };
   requestAnimationFrame(step);
  });
- const fadeOut=()=>new Promise<void>(resolve=>{
+ // Stay "transitioning" until the encounter HUD has finished rising (0.32s),
+ // so Trust/Patience never tick before the rider can see the gauge.
+ const fadeOut=(hold=220)=>new Promise<void>(resolve=>{
   overlay.style.transition='opacity .2s linear';overlay.style.opacity='0';
-  setTimeout(resolve,220);
+  setTimeout(resolve,hold);
  });
  const ready=()=>new Promise<void>(resolve=>{
   if(img.complete&&img.naturalWidth)resolve();
@@ -96,7 +98,7 @@ export function createSpindlkinZoomTransition(options:{onDone:()=>void}){
      place(explore);overlay.style.opacity='0';
      await animate(explore,encounter,ZOOM_IN_MS,true);
      await Promise.resolve(swap());swapped=true;
-     await fadeOut();
+     await fadeOut(360);
     }else{
      place(encounter);
      await Promise.resolve(swap());swapped=true;

@@ -890,7 +890,9 @@ export function mountPedalkinRide():void {
   // A biome with its own scene image zooms the camera between Explore's
   // window and the encounter framing instead of wiping.
   const shown=host.dataset.pkLastShownBiome;
-  const art=exactArtwork&&zoom&&isBiomeId(shown)?sceneArtNow(shown):null;
+  // An explicitly opened QA transition lab or classic wipe keeps priority.
+  const qaTransition=transitionLabEnabled||params.get('classicWipe')==='1';
+  const art=exactArtwork&&zoom&&!qaTransition&&isBiomeId(shown)?sceneArtNow(shown):null;
   if(art&&art.kind==='scene'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
    const started=zoom!.run(which==='encounter'?'in':'out',art,()=>new Promise<void>(resolve=>{
     stageName=which;

@@ -157,6 +157,7 @@ test('a native 240x135 backdrop is drawn at the same pixel scale as the 64x64 cr
  await page.setViewportSize({width:1920,height:1080});
  const fixture=new URL('./fixtures/backdrop-240x135.png',import.meta.url).pathname;
  await page.route('**/pedalkin/biomes/forest-encounter.png',route=>route.fulfill({path:fixture,contentType:'image/png'}));
+ await page.route('**/pedalkin/biomes/*-scene.png',route=>route.fulfill({status:404,body:''})); // exercise the no-scene fallback
  await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear');
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
  await expect(page.locator('#pk-cinematic-live')).toHaveAttribute('data-native-backdrop','true',{timeout:10000});
@@ -180,6 +181,8 @@ test('a native 240x135 backdrop is drawn at the same pixel scale as the 64x64 cr
 });
 
 test('without a native backdrop the legacy landscape and sizing stay unchanged',async({page})=>{
+ await page.route('**/pedalkin/biomes/*-scene.png',route=>route.fulfill({status:404,body:''})); // exercise the no-scene fallback
+ await page.route('**/pedalkin/biomes/*-encounter.png',route=>route.fulfill({status:404,body:''}));
  await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear');
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
  await page.waitForTimeout(1500);
@@ -192,6 +195,7 @@ for(const [label,w,h] of [['16:9',1920,1080],['16:10',1680,1050],['21:9',2560,10
   await page.setViewportSize({width:w,height:h});
   const fixture=new URL('./fixtures/backdrop-240x135.png',import.meta.url).pathname;
   await page.route('**/pedalkin/biomes/forest-encounter.png',route=>route.fulfill({path:fixture,contentType:'image/png'}));
+ await page.route('**/pedalkin/biomes/*-scene.png',route=>route.fulfill({status:404,body:''})); // exercise the no-scene fallback
   await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear');
   await expect(page.locator('#pk-cinematic-live')).toHaveAttribute('data-native-backdrop','true',{timeout:20000});
   await page.waitForTimeout(300);
