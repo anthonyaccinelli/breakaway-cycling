@@ -1,4 +1,26 @@
-# Native encounter backdrops
+# Native biome scenes and encounter backdrops
+
+## Recommended: one scene per biome (Explore + Encounter + zoom)
+
+| | |
+|---|---|
+| Size | **480 × 290 px** pixel-art PNG per biome (fits the Explore window, ~2.4×). |
+| Files | `public/pedalkin/biomes/forest-scene.png`, `coast-scene.png`, `desert-scene.png`, `mountain-scene.png` |
+| Encounter frame | A **240 × 135** window inside the scene. Put its top-left X/Y in `public/pedalkin/biomes/scenes.json`, e.g. `{"forest":{"x":120,"y":155}}`. Missing entries default to bottom-centre (120, 155). |
+| Inside the frame | Use the backdrop template below (creature box, feet on frame row 89, rows 90–134 behind the HUD on 16:9). |
+| Explore overlap | Explore's elevation graph can cover scene rows ~217–289. |
+
+Explore shows the whole scene (crossfading between biomes as before). When an
+encounter starts, the camera pushes in from the Explore window to the frame
+(about 2×), the encounter HUD rises in, and leaving pulls back out. Biomes
+without a scene keep the existing transition. Templates: `docs/templates/`
+(`encounter-frame-240x135.png` is the movable frame layer;
+`scene-reference-1920x1160.png` explains it; `scenes.example.json`).
+
+## Standalone encounter backdrop (alternative)
+
+If a biome has no scene, a `<biome>-encounter.png` (240×135) is used for the
+encounter only, with the same framing rules below.
 
 Encounter backgrounds can be supplied as native pixel art so they match the
 64×64 Spindlkin sprites pixel-for-pixel.

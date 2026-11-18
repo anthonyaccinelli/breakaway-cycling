@@ -4,6 +4,7 @@
  */
 import type {BiomeId} from './spindlkin-biome-journey';
 import {PEDALKIN_GRADE_COLORS} from './pedalkin-grade-preview';
+import {loadSceneArt,EXPLORE_WINDOW} from './spindlkin-scenes';
 
 export type GradePalette=readonly [string,string,string,string,string,string];
 export const BIOME_BACKGROUNDS:Record<BiomeId,string>={
@@ -70,6 +71,32 @@ export function installBiomeLayers(svg:SVGSVGElement):void{
   group.appendChild(image);
  }
  source.after(group);
+ // Native pixel-art scenes (one per biome) sit above the legacy landscapes and
+ // only appear once a <biome>-scene.png exists. Same window, crisp pixels.
+ const scenes=svg.ownerDocument.createElementNS(NS,'g');
+ scenes.id='pk-biome-scene-layers';
+ scenes.setAttribute('pointer-events','none');
+ for(const id of ['forest','coast','mountain','desert'] as const){
+  const image=svg.ownerDocument.createElementNS(NS,'image');
+  image.id='pk-biome-scene-'+id;
+  image.setAttribute('x',String(EXPLORE_WINDOW.x));
+  image.setAttribute('y',String(EXPLORE_WINDOW.y));
+  image.setAttribute('width',String(EXPLORE_WINDOW.width));
+  image.setAttribute('height',String(EXPLORE_WINDOW.height));
+  image.setAttribute('preserveAspectRatio','xMidYMid slice');
+  image.setAttribute('clip-path','url(#pk-submitted-landscape-clip)');
+  image.style.imageRendering='pixelated';
+  image.style.opacity='0';
+  image.style.transition='opacity '+CROSSFADE_MS+'ms linear';
+  scenes.appendChild(image);
+  void loadSceneArt(id).then(art=>{
+   if(!art||art.kind!=='scene')return;
+   image.setAttribute('href',art.url);
+   image.dataset.ready='true';
+   syncSceneLayers(svg,true);
+  });
+ }
+ group.after(scenes);
  state.set(svg,{from:BIOME_GRADE_PALETTES.forest,to:BIOME_GRADE_PALETTES.forest,
   start:performance.now()-CROSSFADE_MS,active:'forest'});
 }
@@ -94,6 +121,16 @@ export function applyBiomeVisuals(svg:SVGSVGElement,id:BiomeId,instant=false):vo
   image.style.opacity=id===biome?'1':'0';
  }
  svg.dataset.pkActiveBiome=id;
+ syncSceneLayers(svg,instant);
+}
+function syncSceneLayers(svg:SVGSVGElement,instant:boolean):void{
+ const active=svg.dataset.pkActiveBiome||'forest';
+ for(const biome of ['forest','coast','mountain','desert'] as const){
+  const image=svg.querySelector<SVGImageElement>('#pk-biome-scene-'+biome);
+  if(!image)continue;
+  image.style.transition=instant?'none':'opacity '+CROSSFADE_MS+'ms linear';
+  image.style.opacity=active===biome&&image.dataset.ready==='true'?'1':'0';
+ }
 }
 export function activeBiomeForPreview(actual:BiomeId|undefined):BiomeId{
  const override=new URLSearchParams(location.search).get('biomePreview');

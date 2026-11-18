@@ -184,9 +184,20 @@ body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[
 /* Native pixel-art backdrop: covers the scene with row 90 at the HUD edge,
    and the creature is drawn at the same pixel scale with its feet on row 89. */
 .pk-cinematic-live[data-native-backdrop="true"] .pk-cine-background{
- inset:auto;top:var(--pk-bg-top,0);left:50%;width:var(--pk-bg-w);height:var(--pk-bg-h);max-width:none;
- transform:translateX(-50%);object-fit:fill;image-rendering:pixelated}
+ inset:auto;top:var(--pk-bg-top,0);left:var(--pk-bg-left,0);width:var(--pk-bg-w);height:var(--pk-bg-h);max-width:none;
+ transform:none;object-fit:fill;image-rendering:pixelated}
 .pk-cinematic-live[data-native-backdrop="true"] .pk-cine-creature{
  width:var(--pk-sprite);height:var(--pk-sprite);max-height:none;image-rendering:pixelated;
  bottom:var(--pk-sprite-bottom,1.5%)}
 .pk-cinematic-live[data-native-backdrop="true"] .pk-cine-ground{bottom:calc(var(--pk-sprite-bottom,1.5%) - 1.5%)}
+
+/* The encounter HUD rises in as the scene appears (after the camera zoom). */
+.pk-cinematic-live:not([hidden]) .pk-cine-hud{animation:pk-cine-hud-in .32s ease-out both}
+@keyframes pk-cine-hud-in{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.pk-cinematic-live .pk-cine-hud{animation:none!important}}
+
+/* Camera zoom between Explore and Encounter (native scenes only). */
+.pk-zoom-transition{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
+.pk-zoom-transition[hidden]{display:none}
+.pk-zoom-view{position:absolute;overflow:hidden}
+.pk-zoom-scene{position:absolute;max-width:none;image-rendering:pixelated}

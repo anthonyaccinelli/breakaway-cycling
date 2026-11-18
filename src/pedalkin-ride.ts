@@ -19,6 +19,8 @@ import {openPedalkinFinishCard} from './pedalkin-finish-card';
 import {saveHistoricalRide,summarizeSamples} from './pedalkin-history';
 import type {HistoricalRide} from './pedalkin-history';
 import {createSpokemonClassicWipe} from './spokemon-classic-wipe';
+import {createSpindlkinZoomTransition} from './spindlkin-zoom-transition';
+import {preloadSceneArt,sceneArtNow} from './spindlkin-scenes';
 import {createSpindlkinFullscreenTransitionPreview} from './spindlkin-fullscreen-transition-preview';
 import type {FullscreenTransitionEffect} from './spindlkin-fullscreen-transition-preview';
 import {paintSubmittedEncounterReadouts,submittedEncounterSvg} from './spindlkin-submitted-encounter';
@@ -170,6 +172,8 @@ export function mountPedalkinRide():void {
  }) as EventListener);
 
  let classicWipe:ReturnType<typeof createSpokemonClassicWipe>|null=null;
+ // Camera zoom for biomes that have a native scene image (else the wipe runs).
+ let zoom:ReturnType<typeof createSpindlkinZoomTransition>|null=null;
  let transitionLab:ReturnType<typeof createSpindlkinFullscreenTransitionPreview>|null=null;
  const svgUrl=(s:string)=>new URL(exactSubmittedTriple?submittedArtworkPaths[s as 'explore'|'encounter']:(exactSubmittedEncounter&&s==='encounter'?submittedEncounterSvg:'pedalkin/'+s+'.svg'),document.baseURI).pathname;
  function loadArt(){
@@ -882,7 +886,19 @@ export function mountPedalkinRide():void {
  }
  function changeSpokemonScene(which:'explore'|'encounter',species?:SpokemonSpecies){
   const effect=transitionLab||classicWipe;
-  if(stageName===which||effect?.isRunning())return;
+  if(stageName===which||effect?.isRunning()||zoom?.isRunning())return;
+  // A biome with its own scene image zooms the camera between Explore's
+  // window and the encounter framing instead of wiping.
+  const shown=host.dataset.pkLastShownBiome;
+  const art=exactArtwork&&zoom&&isBiomeId(shown)?sceneArtNow(shown):null;
+  if(art&&art.kind==='scene'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const started=zoom!.run(which==='encounter'?'in':'out',art,()=>new Promise<void>(resolve=>{
+    stageName=which;
+    if(species)currentSpecies=species;
+    render(resolve);
+   }));
+   if(started)return;
+  }
   if(!exactArtwork||!effect){
    stageName=which;if(species)currentSpecies=species;render();return;
   }
@@ -893,6 +909,10 @@ export function mountPedalkinRide():void {
    // Illustrator SVG has loaded with its live game readouts and creature.
    render(resolve);
   }));
+ }
+ if(exactArtwork){
+  preloadSceneArt();
+  zoom=createSpindlkinZoomTransition({onDone:()=>playable?.paint()});
  }
  if(exactArtwork){
   // Selected after visual comparison: 05 COLOR WIPE now covers the entire
@@ -926,8 +946,8 @@ export function mountPedalkinRide():void {
   // When a real trainer is paired from 02 Devices, discard an already
   // mounted no-device Encounter without animating over the Devices screen.
   resetSceneImmediately:(to)=>{stageName=to;render();},
-  isTransitioning:()=>Boolean((transitionLab||classicWipe)?.isRunning()),
-  canPaintDuringTransition:()=>Boolean((transitionLab||classicWipe)?.hasSwapped()),
+  isTransitioning:()=>Boolean((transitionLab||classicWipe)?.isRunning()||zoom?.isRunning()),
+  canPaintDuringTransition:()=>Boolean(zoom?.isRunning()?zoom.hasSwapped():(transitionLab||classicWipe)?.hasSwapped()),
   onFinishRide:finishThroughNative,
   onCollection:()=>openPedaldex(()=>playable?.getCollection()||[])
  });

@@ -7,6 +7,8 @@ import type {BiomeId} from './spindlkin-biome-journey';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import type {SpokemonRideTelemetry} from './spokemon-playable';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
+import {loadSceneArt,encounterFraming} from './spindlkin-scenes';
+import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 
 const NS='http://www.w3.org/2000/svg';
@@ -16,36 +18,9 @@ const bucket=(slope:number)=>slope<0?0:slope<1?1:slope<4?2:slope<8?3:slope<12?4:
 const BANDS=72;
 const imagePath=(s:string)=>new URL(s.startsWith('/')?s.slice(1):s,document.baseURI).pathname;
 const landscape=(biome:BiomeId)=>biome==='forest'?'pedalkin/forest-from-illustrator.png':BIOME_LANDSCAPE_URLS[biome];
-/** Drop-in native pixel-art backdrop for each biome (recommended 240x135,
- * 16:9 — exactly 8x at 1080p). When present it replaces the legacy landscape
- * and is drawn at the SAME scale as the 64x64 creature sprite, so background
- * and creature pixels are identical on screen. Missing files fall back. */
-export const NATIVE_BACKDROP_URL=(biome:BiomeId)=>'pedalkin/biomes/'+biome+'-encounter.png';
-const SPRITE_NATIVE=64;
-/** Backdrop layout on the 240x135 canvas (see docs/NATIVE_BACKDROPS.md and
- * docs/templates). The creature's 64x64 box spans rows 25-88, columns 88-151:
- * its feet stand on row GROUND_ROW on every screen shape. On 16:9 the scene
- * shows rows 0-89 (VIEW_BOTTOM_ROW); taller screens reveal more floor and
- * ultrawide screens trim sky, but the feet never move on the art. */
-export const BACKDROP_TEMPLATE={width:240,height:135,groundRow:89,viewBottomRow:90,
- creature:{x:88,y:25,size:64}} as const;
-type NativeBackdrop={url:string;width:number;height:number};
-const nativeBackdrops=new Map<BiomeId,Promise<NativeBackdrop|null>>();
-function probeNativeBackdrop(biome:BiomeId):Promise<NativeBackdrop|null>{
- let known=nativeBackdrops.get(biome);
- if(!known){
-  const url=imagePath(NATIVE_BACKDROP_URL(biome));
-  known=new Promise(resolve=>{
-   const probe=new Image();
-   probe.onload=()=>resolve(probe.naturalWidth>0&&probe.naturalHeight>0
-    ?{url,width:probe.naturalWidth,height:probe.naturalHeight}:null);
-   probe.onerror=()=>resolve(null);
-   probe.src=url;
-  });
-  nativeBackdrops.set(biome,known);
- }
- return known;
-}
+/** Native pixel-art art for the encounter: a biome scene (full Explore image,
+ * framed at its chosen 240x135 window) or a standalone 240x135 backdrop.
+ * Drawn at the same scale as the 64x64 creature; see spindlkin-scenes.ts. */
 
 export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boolean){
  const root=document.createElement('section');
@@ -129,38 +104,28 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  let scene:'explore'|'encounter'='explore',creature:SpokemonSpecies|undefined;
  let snapshot:OverlayEncounterState|null=null,frame:SpokemonRideTelemetry|null=null;
  let biome:BiomeId='forest',lastBackground='',lastArt='',lastRoute='';
- let native:NativeBackdrop|null=null;
+ let native:SceneArt|null=null;
  const land=q<HTMLElement>('.pk-cine-land');
  /** One shared pixel scale: the backdrop covers the scene, and the creature
   * uses the identical factor so its pixels match the backdrop's exactly. */
  function applyPixelScale():void{
   if(!native){
    delete root.dataset.nativeBackdrop;
-   for(const name of ['--pk-px','--pk-bg-w','--pk-bg-h','--pk-sprite','--pk-bg-top','--pk-sprite-bottom'])root.style.removeProperty(name);
+   for(const name of ['--pk-px','--pk-bg-w','--pk-bg-h','--pk-sprite','--pk-bg-top','--pk-bg-left','--pk-sprite-bottom'])root.style.removeProperty(name);
    return;
   }
   const box=land.getBoundingClientRect();
   if(!box.width||!box.height)return;
-  // Template rows scale with the file height (240x135 is the reference).
-  const rowScale=native.height/BACKDROP_TEMPLATE.height;
-  const viewBottom=BACKDROP_TEMPLATE.viewBottomRow*rowScale,ground=BACKDROP_TEMPLATE.groundRow*rowScale;
-  // Cover the scene, except on very wide/short screens (phone landscape,
-  // 32:9) where covering would crop the creature: there, keep rows 23-90
-  // in view and let the biome colour fill the sides.
-  const mustShow=viewBottom-(BACKDROP_TEMPLATE.creature.y-2)*rowScale;
-  const scale=Math.min(Math.max(box.width/native.width,box.height/native.height),box.height/mustShow);
-  const spriteSize=(sprite.naturalWidth||SPRITE_NATIVE)*scale;
-  // Put row 90 at the bottom of the scene when the art is tall enough,
-  // never leaving a gap above or below the image.
-  const top=Math.min(0,Math.max(box.height-native.height*scale,box.height-viewBottom*scale));
-  const feetFromBottom=box.height-(top+ground*scale);
+  const f=encounterFraming(box.width,box.height,native,sprite.naturalWidth||64);
   root.dataset.nativeBackdrop='true';
-  root.style.setProperty('--pk-bg-top',top.toFixed(2)+'px');
-  root.style.setProperty('--pk-sprite-bottom',feetFromBottom.toFixed(2)+'px');
-  root.style.setProperty('--pk-px',scale.toFixed(4));
-  root.style.setProperty('--pk-bg-w',(native.width*scale).toFixed(2)+'px');
-  root.style.setProperty('--pk-bg-h',(native.height*scale).toFixed(2)+'px');
-  root.style.setProperty('--pk-sprite',spriteSize.toFixed(2)+'px');
+  root.dataset.sceneKind=native.kind;
+  root.style.setProperty('--pk-px',f.scale.toFixed(4));
+  root.style.setProperty('--pk-bg-w',f.imgWidth.toFixed(2)+'px');
+  root.style.setProperty('--pk-bg-h',f.imgHeight.toFixed(2)+'px');
+  root.style.setProperty('--pk-bg-left',f.imgLeft.toFixed(2)+'px');
+  root.style.setProperty('--pk-bg-top',f.imgTop.toFixed(2)+'px');
+  root.style.setProperty('--pk-sprite',f.spriteSize.toFixed(2)+'px');
+  root.style.setProperty('--pk-sprite-bottom',f.feetFromBottom.toFixed(2)+'px');
  }
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>applyPixelScale()).observe(land);
  sprite.addEventListener('load',()=>applyPixelScale());
@@ -226,12 +191,12 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   root.style.backgroundColor=BIOME_BACKGROUNDS[biome];
   const fallback=imagePath(landscape(biome));
   const showBiome=biome;
-  if(lastBackground!==fallback&&lastBackground!==NATIVE_BACKDROP_URL(biome)){
-   // Show the legacy art immediately; swap to the native backdrop if one exists.
+  if(lastBackground!==fallback&&lastBackground!=='native:'+biome){
+   // Show the legacy art immediately; swap to native pixel art if it exists.
    lastBackground=fallback;native=null;background.src=fallback;applyPixelScale();
-   void probeNativeBackdrop(showBiome).then(found=>{
+   void loadSceneArt(showBiome).then(found=>{
     if(!found||biome!==showBiome)return;
-    native=found;lastBackground=NATIVE_BACKDROP_URL(showBiome);
+    native=found;lastBackground='native:'+showBiome;
     background.src=found.url;background.dataset.native='true';
     applyPixelScale();
    });
