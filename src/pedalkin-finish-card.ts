@@ -1,4 +1,4 @@
-import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
+import {findSpindlkin} from './pedalkin-creatures';
 import './pedalkin-finish-card.css';
 import {openHistoricalRideList} from './pedalkin-history';
 
@@ -7,7 +7,7 @@ export type FinishedRide={date:string;distanceMeters:number;seconds:number;climb
 const mi=1609.344;
 const COLORS={ink:'#102f36',deep:'#214f55',cream:'#fcf0d6',mint:'#9eca96',green:'#6aad38',gold:'#f6d58c'};
 const safe=(n:number)=>Number.isFinite(n)?Math.max(0,n):0;
-const speciesFor=(id:string)=>PINE_FOREST_SPOKEMON.find(p=>p.id===id||id==='bob-moss'&&p.id==='mossgob');
+const speciesFor=(id:string)=>findSpindlkin(id);
 const hours=(n:number)=>{const s=Math.round(safe(n));return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 const formattedDate=(date:string)=>{const d=new Date(date);return Number.isFinite(d.getTime())?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'TODAY';};
 const label=(ctx:CanvasRenderingContext2D,t:string,x:number,y:number,size=24,color=COLORS.ink,align:CanvasTextAlign='left')=>{

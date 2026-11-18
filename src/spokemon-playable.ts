@@ -1,5 +1,5 @@
 import {publishEncounterOverlayState,getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
-import {PINE_FOREST_SPOKEMON,PINE_FOREST_WILD,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
+import {PINE_FOREST_SPOKEMON,ALL_SPINDLKIN,findSpindlkin,biomeWild,chooseBiomeSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
 import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,chooseFullHarmonyCreature} from './pedalkin-harmony';
 import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
@@ -105,7 +105,7 @@ export function mountSpokemonPlayable(options:{
   eggAnnouncement={
    phase:eggArtPreview==='egg-hatch'?'hatched':'discovered',
    egg:{...SAMPLE_WOODLAND_EGG},
-   species:eggArtPreview==='egg-hatch'?PINE_FOREST_SPOKEMON.find(c=>c.id===previewHatchSpeciesId(SAMPLE_WOODLAND_EGG.speciesId)):undefined
+   species:eggArtPreview==='egg-hatch'?findSpindlkin(previewHatchSpeciesId(SAMPLE_WOODLAND_EGG.speciesId)):undefined
   };
   eggAnnouncementUntil=Infinity;
  }
@@ -120,8 +120,8 @@ export function mountSpokemonPlayable(options:{
  let selectedBuddyVariant:'standard'|'golden'='standard';
  try{if(localStorage.getItem('pedalkin-buddy-variant-v1')==='golden')selectedBuddyVariant='golden';}catch{}
  try{selectedBuddyId=localStorage.getItem(BUDDY_STORAGE)||'';}catch{}
- if(!collection.some(c=>c.id===selectedBuddyId&&PINE_FOREST_SPOKEMON.some(species=>species.id===c.id)))
-  selectedBuddyId=collection.find(c=>PINE_FOREST_SPOKEMON.some(species=>species.id===c.id))?.id||'';
+ if(!collection.some(c=>c.id===selectedBuddyId&&ALL_SPINDLKIN.some(species=>species.id===c.id)))
+  selectedBuddyId=collection.find(c=>ALL_SPINDLKIN.some(species=>species.id===c.id))?.id||'';
  const activeCollection=()=>isPreviewSession()?previewCollection:collection;
  const getBuddyVariantForSession=()=>isPreviewSession()?previewBuddyVariant:selectedBuddyVariant;
  const buddy=()=>{
@@ -130,7 +130,7 @@ export function mountSpokemonPlayable(options:{
   return activeCollection().find(c=>c.id===id);
  };
  const setBuddy=(id:string,variant:'standard'|'golden'='standard')=>{
-  if(!PINE_FOREST_SPOKEMON.some(species=>species.id===id)||
+  if(!ALL_SPINDLKIN.some(species=>species.id===id)||
     !activeCollection().some(c=>c.id===id&&(variant==='standard'||(c.variantCount||0)>0)))return false;
   if(isPreviewSession()){
    previewBuddyVariant=variant;
@@ -167,8 +167,8 @@ export function mountSpokemonPlayable(options:{
  // same first illustrated species as the cinematic renderer, otherwise its
  // species gate drops the real challenge and the gauge looks empty.
  const directEncounterPreview=new URLSearchParams(location.search).get('pedalkinPreview')==='encounter';
- let species:SpokemonSpecies=PINE_FOREST_SPOKEMON.find(x=>x.id===previewSpeciesId)
-  ||(directEncounterPreview?nextPreviewSpokemon(0):PINE_FOREST_SPOKEMON[0]);
+ let species:SpokemonSpecies=findSpindlkin(previewSpeciesId)
+  ||(directEncounterPreview?nextPreviewSpokemon(0,activeBiomeForPreview(undefined)):PINE_FOREST_SPOKEMON[0]);
  let trust=0,patience=ENCOUNTER_PATIENCE_SECONDS,encounterCooldown=0,resolveAt=0;
  let specialColorEncounter=false;
  let temperamentAttempt=initialTemperamentAttempt();
@@ -613,7 +613,7 @@ export function mountSpokemonPlayable(options:{
     group.append(image);svg.append(group);
     attachPixelArt(image,eggArtworkSource(egg));
    }else if(currentBuddy||demoHatched){
-    const creature=PINE_FOREST_SPOKEMON.find(c=>c.id===(demoHatched?'pipcone':currentBuddy?.id));
+    const creature=findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
     if(creature){
      const group=svg.ownerDocument.createElementNS(NS,'g');
      group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+getBuddyVariantForSession()+':level-'+buddyColorTier);
@@ -1059,7 +1059,7 @@ export function mountSpokemonPlayable(options:{
  function showCorruptedEncounter(){
   if(!CORRUPTION_EXPANSION_ENABLED)return;
   const id=corruption.pendingId;
-  const selected=id&&PINE_FOREST_SPOKEMON.find(x=>x.id===id);
+  const selected=id&&findSpindlkin(id);
   if(!selected)return;
   species=selected;
   outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
@@ -1162,8 +1162,11 @@ export function mountSpokemonPlayable(options:{
     paint();return;
    }
   }else if(!simulator)return;
+  // Each biome spawns only its own illustrated creatures: whatever scenery
+  // the rider is looking at decides the pool.
+  const encounterBiome=isBiomeId(host.dataset.pkLastShownBiome)?host.dataset.pkLastShownBiome:activeBiomeForPreview(frame().biomeId);
   const selected=forceVisiblePreview?species:harmony.phase==='bonus'
-   ?chooseFullHarmonyCreature(PINE_FOREST_WILD):choosePineForestSpokemon();
+   ?chooseFullHarmonyCreature(biomeWild(encounterBiome)):chooseBiomeSpokemon(encounterBiome);
   specialColorEncounter=forceVisiblePreview?false:rollSpecialColor();
   species=specialColorEncounter?{...selected,variant:'golden',accent:'#e4b64e',dark:'#89602c'}:selected;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
@@ -1218,7 +1221,7 @@ export function mountSpokemonPlayable(options:{
   const lines=visible.length?visible.map(c=>c.name+' ×'+c.count+' · Friendship Lv. '+levelAt(c.xp||0)).join('\n'):'No Spindlkin befriended yet.';
   if(options.onCollection)options.onCollection(visible.map(c=>({...c})));
   else window.alert((isPreviewSession()?'TEST COLLECTION — NOT SAVED\n\n':'SPINDLKIN COLLECTION\n\n')+
-   lines+'\n\n'+visible.length+' / '+PINE_FOREST_SPOKEMON.length+' species');
+   lines+'\n\n'+visible.length+' / '+ALL_SPINDLKIN.length+' species');
  };
  tool.querySelectorAll<HTMLButtonElement>('button[data-pk-control]').forEach(button=>button.addEventListener('click',()=>{
   const action=button.dataset.pkControl;
@@ -1289,7 +1292,7 @@ export function mountSpokemonPlayable(options:{
     // Dear. Keep that predictable visual sample while real rides still use
     // randomized encounters.
     const selectedId=new URLSearchParams(location.search).get('spokemonSpecies');
-    species=PINE_FOREST_SPOKEMON.find(item=>item.id===selectedId)||nextPreviewSpokemon(0);
+    species=findSpindlkin(selectedId)||nextPreviewSpokemon(0,activeBiomeForPreview(frame().biomeId));
     encounter(true);
    }
   }
@@ -1506,7 +1509,7 @@ export function mountSpokemonPlayable(options:{
      // illustrated wild creature for an unillustrated exclusive hatchling.
      // Keep the original ID and completed XP across reloads until its art
      // and species are explicitly added to the playable catalogue.
-     const hatchedSpecies=PINE_FOREST_SPOKEMON.find(c=>c.id===selected.speciesId);
+     const hatchedSpecies=findSpindlkin(selected.speciesId);
      if(hatchedSpecies){
       const hatch=applyFriendshipCapture(collection,hatchedSpecies);
       const specialHatch=rollSpecialColor();

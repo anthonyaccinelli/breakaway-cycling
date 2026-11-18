@@ -9,7 +9,7 @@ import {eggArtworkSource} from './pedalkin-eggs';
 import {friendshipLevel} from './pedalkin-friendship';
 import {paintHarmonyBehindTitle,previewHarmonyPercent} from './pedalkin-harmony-title';
 import type {SpokemonRideTelemetry} from './spokemon-playable';
-import {PINE_FOREST_SPOKEMON,choosePineForestSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
+import {choosePineForestSpokemon,nextPreviewSpokemon,findSpindlkin} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {pixelateElevation} from './pedalkin-pixel-elevation';
@@ -124,7 +124,7 @@ export function mountPedalkinRide():void {
  let lastEncounterTick=0;
  const previewSpeciesId=demo?new URLSearchParams(location.search).get('spokemonSpecies'):null;
  let currentSpecies:SpokemonSpecies=
-  PINE_FOREST_SPOKEMON.find(creature=>creature.id===previewSpeciesId) || nextPreviewSpokemon(0);
+  findSpindlkin(previewSpeciesId) || nextPreviewSpokemon(0);
  let encounterCount=0;
  let nextEncounterKm=1.35;
  let resolveAfter=0;
@@ -940,7 +940,7 @@ export function mountPedalkinRide():void {
     const currentVariant=playable.getBuddyVariant();
     const choices:FullscreenBuddyEntry[]=[];
     for(const caught of playable.getCollection()){
-     const species=PINE_FOREST_SPOKEMON.find(x=>x.id===caught.id);
+     const species=findSpindlkin(caught.id);
      if(!species)continue;
      choices.push({id:caught.id,name:caught.name,artSrc:species.artSrc,
       subtitle:'LV '+friendshipLevel(caught.xp||0)+' · FRIENDSHIP · x'+caught.count,

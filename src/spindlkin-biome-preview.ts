@@ -68,7 +68,7 @@ export function mountBiomeVisualPreview():void{
  restore.addEventListener('click',()=>{restore.hidden=true;box.style.opacity='1';box.style.pointerEvents='auto';});
  box.append(heading,buttons);
  const note=document.createElement('div');
- note.textContent='Only background, original landscape and grade colors change. All creatures remain Pine Forest until biome catalogues are supplied.';
+ note.textContent='Background, landscape and grade colors change, and encounters draw from the selected biome\'s own Spindlkin.';
  note.style.cssText='font-size:10px;opacity:.85;margin-top:7px';
  box.append(note);
  document.body.append(box,restore);

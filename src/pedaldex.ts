@@ -1,4 +1,5 @@
-import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
+import {PINE_FOREST_SPOKEMON,BIOME_SPOKEMON} from './pedalkin-creatures';
+import type {SpindlkinBiome} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {friendshipProgress} from './pedalkin-friendship';
 import {loadEggs} from './pedalkin-eggs';
@@ -15,6 +16,13 @@ const aliases:Record<string,string>={'bob-moss':'mossgob'};
 // Keep the approved Mossgob artwork in the first slot, as in the Illustrator layout.
 const orderedSpecies=[...PINE_FOREST_SPOKEMON].sort((a,b)=>
  a.id==='mossgob'?-1:b.id==='mossgob'?1:0);
+/** One 40-slot page per biome, using the same approved artboard. */
+const PAGES:readonly {biome:SpindlkinBiome;label:string;species:readonly SpokemonSpecies[]}[]=[
+ {biome:'forest',label:'PINE FOREST',species:orderedSpecies},
+ {biome:'coast',label:'COAST',species:BIOME_SPOKEMON.coast},
+ {biome:'desert',label:'HIGH DESERT',species:BIOME_SPOKEMON.desert},
+ {biome:'mountain',label:'MOUNTAINS',species:BIOME_SPOKEMON.mountain}
+];
 const el=(name:string,attributes:Record<string,string>={})=>{
  const node=document.createElementNS(NS,name);
  for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
@@ -76,17 +84,24 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
  void fetch('pedalkin/pedaldex-pineforest.svg')
   .then(response=>{if(!response.ok)throw new Error('Artboard missing');return response.text();})
   .then(source=>{
+   let page=0;
+   const render=()=>{
    if(!overlay.isConnected)return;
+   const {label:biomeLabel,species:pageSpecies}=PAGES[page];
    const doc=new DOMParser().parseFromString(source,'image/svg+xml');
    if(doc.querySelector('parsererror'))throw new Error('Invalid artboard');
    const svg=document.importNode(doc.documentElement,true) as unknown as SVGSVGElement;
    svg.classList.add('pk-pedaldex-artboard');
    svg.setAttribute('role','img');
-   svg.setAttribute('aria-label','Pine Forest Pedaldex with forty creature spaces');
+   svg.setAttribute('aria-label',biomeLabel+' Pedaldex with forty creature spaces');
+   svg.dataset.pkPedaldexBiome=PAGES[page].biome;
+   for(const t of Array.from(svg.querySelectorAll('text')))
+    if((t.textContent||'').trim().startsWith('BIOME:'))t.textContent='BIOME: '+biomeLabel;
+   overlay.setAttribute('aria-label','Pedaldex — '+biomeLabel);
    const existing=new Map(getCollection().map(creature=>[aliases[creature.id]||creature.id,creature] as const));
    let count=0;
    for(let i=0;i<TOTAL_PINE_FOREST;i++){
-    const species:SpokemonSpecies|undefined=orderedSpecies[i];
+    const species:SpokemonSpecies|undefined=pageSpecies[i];
     if(!species||!existing.has(species.id))continue;
     const caught=existing.get(species.id)!;
     // Preserve saved purification metadata; conceal DLC cosmetics and titles
@@ -170,16 +185,20 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
    }
    const counter=svg.querySelector('[data-pedaldex-count]');
    if(counter)counter.textContent='PEDALKIN COLLECTED '+count+' / '+TOTAL_PINE_FOREST;
-   screen.append(svg);
    const next=document.createElement('button');
    next.className='pk-pedaldex-next';
    next.type='button';
-   next.setAttribute('aria-label','Next biome');
+   const upcoming=PAGES[(page+1)%PAGES.length].label;
+   next.setAttribute('aria-label','Next biome: '+upcoming);
    next.addEventListener('click',()=>{
-    message.hidden=false;
-    message.textContent='NEXT BIOME COMING SOON — PINE FOREST IS THE ONLY AVAILABLE BIOME.';
+    page=(page+1)%PAGES.length;
+    message.hidden=true;
+    render();
+    screen.querySelector<HTMLButtonElement>('.pk-pedaldex-next')?.focus();
    });
-   screen.append(next);
+   screen.replaceChildren(svg,next);
+   };
+   render();
   }).catch(()=>{
    message.hidden=false;
    message.textContent='Unable to load Pedaldex artwork. Please reload the game.';

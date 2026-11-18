@@ -1,7 +1,7 @@
 /** Runtime-only Corruption/Purification art treatment. The author-supplied
  * 1920x1080 Illustrator files and each creature's source PNG remain unchanged.
  */
-import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
+import {ALL_SPINDLKIN} from './pedalkin-creatures';
 const NS='http://www.w3.org/2000/svg';
 const EPITHETS=[
  'Keeper of First Light','Dawnleaf Wanderer','Lantern of Morning','Amberwind Guardian',
@@ -17,7 +17,7 @@ const EPITHETS=[
 ];
 export type PurifiedVisual={title:string;accent:string;filter:string};
 export function purifiedVisual(speciesId:string):PurifiedVisual{
- const index=PINE_FOREST_SPOKEMON.findIndex(x=>x.id===speciesId);
+ const index=ALL_SPINDLKIN.findIndex(x=>x.id===speciesId);
  const n=Math.max(0,index);
  // A species-specific but consistent ivory/gold colorway; never randomizes
  // an already-purified collectible on a subsequent visit.

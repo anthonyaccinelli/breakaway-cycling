@@ -51,7 +51,7 @@ test('100% Harmony rarity chances are exactly 49/35/15/1 across 100000 determini
 });
 test('real gameplay chooses boosted rarity only during bonus, while demo cannot accumulate Harmony',async()=>{
  const s=await readFile(new URL('../src/spokemon-playable.ts',import.meta.url),'utf8');
- assert.match(s,/harmony\.phase==='bonus'[\s\S]*chooseFullHarmonyCreature\(PINE_FOREST_WILD\)/);
+ assert.match(s,/harmony\.phase==='bonus'[\s\S]*chooseFullHarmonyCreature\(biomeWild\(encounterBiome\)\)/);
  assert.match(s,/advanceHarmony\(harmony,dt,ready\(\)&&isAerobicHarmonyEffort/);
  assert.match(s,/const resetRideCaptures=\(\)=>\{rideCaptures\.clear\(\);harmony=freshHarmony\(\)/);
  const ui=await readFile(new URL('../src/pedalkin-ride.ts',import.meta.url),'utf8');

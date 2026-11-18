@@ -1,5 +1,5 @@
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
-import {PINE_FOREST_SPOKEMON} from './pedalkin-creatures';
+import {ALL_SPINDLKIN,findSpindlkin} from './pedalkin-creatures';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
@@ -244,8 +244,8 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
    svg.dataset.pkOverlayZone=effort<min?'below':effort>max?'above':'in';
    group('taming_bar_indicator')?.removeAttribute('visibility');
   }
-  const species=PINE_FOREST_SPOKEMON.find(item=>item.id===state.speciesId)||
-   PINE_FOREST_SPOKEMON.find(item=>item.name.toLowerCase()===state.name?.toLowerCase());
+  const species=findSpindlkin(state.speciesId)||
+   ALL_SPINDLKIN.find(item=>item.name.toLowerCase()===state.name?.toLowerCase());
   const requested=state.artSrc||species?.artSrc||'';
   const src=requested.startsWith('/')?requested:requested?'/'+requested:'';
   const identity=state.speciesId||state.name||'';

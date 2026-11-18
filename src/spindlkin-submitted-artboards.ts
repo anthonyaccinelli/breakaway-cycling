@@ -134,8 +134,8 @@ export function paintSubmittedSvg(svg:SVGSVGElement,scene:Scene,frame:SubmittedF
  }
  if(frame.biomeId){
   // Both user-authored screens share this exact BIOME value coordinate.
-  // The scenery and encounter pool remain Pine Forest until other biome
-  // artwork/species have been approved; show the planned geography only.
+  // Each biome has its own illustrated encounter pool; this label shows
+  // the biome the rider is currently in.
   changeNativeText(svg,'translate(1590.6 500) scale(1 1)',BIOME_LABEL[frame.biomeId]);
  }
  if(hud.friendship!==undefined)changeNativeText(svg,'translate(1590.6 748.2) scale(1 1)',hud.friendship);

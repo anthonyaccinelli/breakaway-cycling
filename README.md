@@ -28,6 +28,6 @@ Use desktop Chrome or Edge for Web Bluetooth trainer hardware sessions. Simulate
 
 ## Important boundaries
 
-The currently illustrated Pine Forest beta roster is 16 playable wild Spindlkin, not the final 40-per-biome catalogue. Future unillustrated species remain excluded. The 21 uploaded Pine Forest creature/egg PNG files are stored in `public/pedalkin` as original binary assets. Keep approved Illustrator artboards and their native bounding boxes intact; preserve legacy storage keys and real ride history. Corrupted/Purified content remains gated and HR-only virtual movement remains deferred.
+The illustrated beta roster is 29 playable wild Spindlkin across four biomes (Pine Forest 19, Coast 6, High Desert 3, Mountains 1), not the final 40-per-biome catalogue. Each biome spawns only its own species and has its own Pedaldex page. Future unillustrated species remain excluded. The 21 uploaded Pine Forest creature/egg PNG files are stored in `public/pedalkin` as original binary assets. Keep approved Illustrator artboards and their native bounding boxes intact; preserve legacy storage keys and real ride history. Corrupted/Purified content remains gated and HR-only virtual movement remains deferred.
 
 Remaining features from older PR #57 and #59 must be reconciled intentionally rather than merged wholesale. The new integrated line is the testing source of truth, while `main` remains the production branch.
