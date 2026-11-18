@@ -16,6 +16,29 @@ const bucket=(slope:number)=>slope<0?0:slope<1?1:slope<4?2:slope<8?3:slope<12?4:
 const BANDS=72;
 const imagePath=(s:string)=>new URL(s.startsWith('/')?s.slice(1):s,document.baseURI).pathname;
 const landscape=(biome:BiomeId)=>biome==='forest'?'pedalkin/forest-from-illustrator.png':BIOME_LANDSCAPE_URLS[biome];
+/** Drop-in native pixel-art backdrop for each biome (recommended 240x135,
+ * 16:9 — exactly 8x at 1080p). When present it replaces the legacy landscape
+ * and is drawn at the SAME scale as the 64x64 creature sprite, so background
+ * and creature pixels are identical on screen. Missing files fall back. */
+export const NATIVE_BACKDROP_URL=(biome:BiomeId)=>'pedalkin/biomes/'+biome+'-encounter.png';
+const SPRITE_NATIVE=64;
+type NativeBackdrop={url:string;width:number;height:number};
+const nativeBackdrops=new Map<BiomeId,Promise<NativeBackdrop|null>>();
+function probeNativeBackdrop(biome:BiomeId):Promise<NativeBackdrop|null>{
+ let known=nativeBackdrops.get(biome);
+ if(!known){
+  const url=imagePath(NATIVE_BACKDROP_URL(biome));
+  known=new Promise(resolve=>{
+   const probe=new Image();
+   probe.onload=()=>resolve(probe.naturalWidth>0&&probe.naturalHeight>0
+    ?{url,width:probe.naturalWidth,height:probe.naturalHeight}:null);
+   probe.onerror=()=>resolve(null);
+   probe.src=url;
+  });
+  nativeBackdrops.set(biome,known);
+ }
+ return known;
+}
 
 export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boolean){
  const root=document.createElement('section');
@@ -99,6 +122,28 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  let scene:'explore'|'encounter'='explore',creature:SpokemonSpecies|undefined;
  let snapshot:OverlayEncounterState|null=null,frame:SpokemonRideTelemetry|null=null;
  let biome:BiomeId='forest',lastBackground='',lastArt='',lastRoute='';
+ let native:NativeBackdrop|null=null;
+ const land=q<HTMLElement>('.pk-cine-land');
+ /** One shared pixel scale: the backdrop covers the scene, and the creature
+  * uses the identical factor so its pixels match the backdrop's exactly. */
+ function applyPixelScale():void{
+  if(!native){
+   delete root.dataset.nativeBackdrop;
+   for(const name of ['--pk-px','--pk-bg-w','--pk-bg-h','--pk-sprite'])root.style.removeProperty(name);
+   return;
+  }
+  const box=land.getBoundingClientRect();
+  if(!box.width||!box.height)return;
+  const scale=Math.max(box.width/native.width,box.height/native.height);
+  const spriteSize=(sprite.naturalWidth||SPRITE_NATIVE)*scale;
+  root.dataset.nativeBackdrop='true';
+  root.style.setProperty('--pk-px',scale.toFixed(4));
+  root.style.setProperty('--pk-bg-w',(native.width*scale).toFixed(2)+'px');
+  root.style.setProperty('--pk-bg-h',(native.height*scale).toFixed(2)+'px');
+  root.style.setProperty('--pk-sprite',spriteSize.toFixed(2)+'px');
+ }
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>applyPixelScale()).observe(land);
+ sprite.addEventListener('load',()=>applyPixelScale());
  function syncVisibility():boolean{
   const visible=scene==='encounter'&&active();
   root.hidden=!visible;root.setAttribute('aria-hidden',String(!visible));
@@ -159,8 +204,19 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
    frame?.biomeId&&isBiomeId(frame.biomeId)?frame.biomeId:'forest';
   if(biome!==actualBiome){biome=actualBiome;lastRoute='';}
   root.style.backgroundColor=BIOME_BACKGROUNDS[biome];
-  const backdrop=imagePath(landscape(biome));
-  if(lastBackground!==backdrop){lastBackground=backdrop;background.src=backdrop;}
+  const fallback=imagePath(landscape(biome));
+  const showBiome=biome;
+  if(lastBackground!==fallback&&lastBackground!==NATIVE_BACKDROP_URL(biome)){
+   // Show the legacy art immediately; swap to the native backdrop if one exists.
+   lastBackground=fallback;native=null;background.src=fallback;applyPixelScale();
+   void probeNativeBackdrop(showBiome).then(found=>{
+    if(!found||biome!==showBiome)return;
+    native=found;lastBackground=NATIVE_BACKDROP_URL(showBiome);
+    background.src=found.url;background.dataset.native='true';
+    applyPixelScale();
+   });
+  }
+  if(!native)delete background.dataset.native;
   root.dataset.biome=biome;
   const who=s?.name||creature?.name||'Spindlkin';
   root.dataset.outcome=s?.outcome||'active';

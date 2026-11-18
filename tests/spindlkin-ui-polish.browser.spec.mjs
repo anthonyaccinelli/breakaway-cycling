@@ -152,3 +152,37 @@ test('gliding Curious/Playful target slides along a fixed scale with its label',
  expect(Math.abs(low.width-high.width)).toBeLessThan(.03);
  for(const s of [low,mid,high])expect(Math.abs(s.labelCentre-s.centre)).toBeLessThan(.08);
 });
+
+test('a native 240x135 backdrop is drawn at the same pixel scale as the 64x64 creature',async({page})=>{
+ await page.setViewportSize({width:1920,height:1080});
+ const fixture=new URL('./fixtures/backdrop-240x135.png',import.meta.url).pathname;
+ await page.route('**/pedalkin/biomes/forest-encounter.png',route=>route.fulfill({path:fixture,contentType:'image/png'}));
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear');
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
+ await expect(page.locator('#pk-cinematic-live')).toHaveAttribute('data-native-backdrop','true',{timeout:10000});
+ const m=await page.evaluate(()=>{
+  const bg=document.querySelector('.pk-cine-background'),sp=document.getElementById('pk-cine-creature');
+  const land=document.querySelector('.pk-cine-land').getBoundingClientRect();
+  const b=bg.getBoundingClientRect(),s=sp.getBoundingClientRect();
+  return {src:bg.getAttribute('src'),bgPx:b.width/240,bgPxY:b.height/135,spritePx:sp.offsetWidth/64,spriteH:sp.offsetHeight/64,
+   coversWidth:b.left<=land.left+.5&&b.right>=land.right-.5,top:b.top-land.top,
+   rendering:[getComputedStyle(bg).imageRendering,getComputedStyle(sp).imageRendering]};
+ });
+ expect(m.src).toContain('forest-encounter.png');
+ expect(m.bgPx).toBeCloseTo(8,1);           // exactly 8x at 1080p
+ expect(m.bgPxY).toBeCloseTo(m.bgPx,2);     // square pixels
+ // Layout size (ignores the creature's reaction animation transforms).
+ expect(m.spritePx).toBeCloseTo(m.bgPx,1);  // creature pixels == background pixels
+ expect(m.spriteH).toBeCloseTo(m.bgPx,1);
+ expect(m.coversWidth).toBe(true);
+ expect(Math.abs(m.top)).toBeLessThan(1);   // anchored to the top; HUD hides the bottom rows
+ expect(m.rendering).toEqual(['pixelated','pixelated']);
+});
+
+test('without a native backdrop the legacy landscape and sizing stay unchanged',async({page})=>{
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=dear');
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
+ await page.waitForTimeout(1500);
+ await expect(page.locator('#pk-cinematic-live')).not.toHaveAttribute('data-native-backdrop','true');
+ expect(await page.locator('.pk-cine-background').getAttribute('src')).toContain('forest-from-illustrator.png');
+});

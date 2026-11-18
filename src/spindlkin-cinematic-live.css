@@ -180,3 +180,11 @@ body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[
  .pk-cine-zone{transition:none}
  .pk-cinematic-live .pk-cine-good::after{animation:none!important}
 }
+
+/* Native pixel-art backdrop: cover the scene anchored to the top (the HUD
+   hides the bottom rows), and draw the creature at the same pixel scale. */
+.pk-cinematic-live[data-native-backdrop="true"] .pk-cine-background{
+ inset:auto;top:0;left:50%;width:var(--pk-bg-w);height:var(--pk-bg-h);max-width:none;
+ transform:translateX(-50%);object-fit:fill;image-rendering:pixelated}
+.pk-cinematic-live[data-native-backdrop="true"] .pk-cine-creature{
+ width:var(--pk-sprite);height:var(--pk-sprite);max-height:none;image-rendering:pixelated}
