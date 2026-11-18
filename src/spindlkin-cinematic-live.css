@@ -161,3 +161,22 @@ body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[
  .pk-cine-zones{margin-top:4px}
  .pk-cine-patience{margin-top:3px}
 }
+
+/* Gliding target (Curious/Playful): the game updates 4x a second, so ease
+   each zone change over one tick for a continuous Stardew-style slide. */
+.pk-cine-zone{transition:flex-basis .25s linear}
+.pk-cine-zones{transition:grid-template-columns .25s linear}
+.pk-cine-zones>span{white-space:nowrap;overflow:visible}
+.pk-cine-good{position:relative}
+.pk-cinematic-live[data-motion="rising"] .pk-cine-good::after,
+.pk-cinematic-live[data-motion="falling"] .pk-cine-good::after{
+ position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ font-size:clamp(14px,1.6vw,28px);font-weight:900;color:#1f5a37;
+ animation:pk-cine-drift .8s ease-in-out infinite}
+.pk-cinematic-live[data-motion="rising"] .pk-cine-good::after{content:"»"}
+.pk-cinematic-live[data-motion="falling"] .pk-cine-good::after{content:"«"}
+@keyframes pk-cine-drift{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){
+ .pk-cine-zone{transition:none}
+ .pk-cinematic-live .pk-cine-good::after{animation:none!important}
+}

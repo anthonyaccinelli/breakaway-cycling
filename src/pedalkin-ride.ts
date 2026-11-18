@@ -198,6 +198,7 @@ export function mountPedalkinRide():void {
    curious:'Stay relaxed and let it come closer.',
    stubborn:'Keep a smooth pace and be patient.',
    gentle:'Ride comfortably and let it settle.',
+   playful:'Follow its rhythm as it bounces up and back.',
   };
   updateText('48%',Math.max(0,Math.round(trust))+'%');
   updateText('48 s',Math.max(0,Math.round(patience))+' s');

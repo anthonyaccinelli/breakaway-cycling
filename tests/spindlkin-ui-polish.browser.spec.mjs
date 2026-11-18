@@ -122,3 +122,33 @@ test('04 Overlay names the unit and colours trust as progress',async({page})=>{
  expect(out.trustFill).toMatch(/79, 159, 105|#4f9f69/i);
  expect(out.zone).toBe('above');
 });
+
+test('gliding Curious/Playful target slides along a fixed scale with its label',async({page})=>{
+ await page.setViewportSize({width:1536,height:960});
+ await page.goto('/?biomePreview=1&pedalkinPreview=encounter&spokemonSpecies=pipcone');
+ await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
+ const at=(min,max,motion)=>page.evaluate(({min,max,motion})=>{
+  const root=document.getElementById('pk-cinematic-live');
+  // Disable the 0.25s easing so geometry is read at its final position.
+  root.querySelectorAll('.pk-cine-zone,.pk-cine-zones').forEach(el=>el.style.transition='none');
+  window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{
+   scene:'encounter',name:'Pipcone',speciesId:'pipcone',temperament:'curious',unit:'RPM',
+   artSrc:'pedalkin/creatures/pipcone.png',targetMin:min,targetMax:max,
+   envelopeMin:67,envelopeMax:93,targetMotion:motion,effort:(min+max)/2,trust:30}}));
+  const meter=document.getElementById('pk-cine-bars').getBoundingClientRect();
+  const g=document.querySelector('.pk-cine-good').getBoundingClientRect();
+  const label=[...document.querySelectorAll('.pk-cine-zones span')][1].getBoundingClientRect();
+  return {centre:(g.x+g.width/2-meter.x)/meter.width,width:g.width/meter.width,
+   labelCentre:(label.x+label.width/2-meter.x)/meter.width,
+   motion:root.dataset.motion,gliding:root.dataset.gliding,cue:document.getElementById('pk-cine-cue').textContent};
+ },{min,max,motion});
+ const low=await at(67,77,'resting'),mid=await at(74,84,'rising'),high=await at(84,93,'resting');
+ expect(low.gliding).toBe('true');
+ expect(mid.motion).toBe('rising');
+ expect(mid.cue).toBe('IN RANGE · FOLLOW IT ▲');
+ expect(low.centre).toBeLessThan(mid.centre);
+ expect(mid.centre).toBeLessThan(high.centre);
+ // Fixed scale: the band keeps (nearly) the same width as it travels.
+ expect(Math.abs(low.width-high.width)).toBeLessThan(.03);
+ for(const s of [low,mid,high])expect(Math.abs(s.labelCentre-s.centre)).toBeLessThan(.08);
+});

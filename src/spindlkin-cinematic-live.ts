@@ -189,9 +189,15 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   // Presentation scale is centred on the target so IN RANGE is roughly the
   // middle third and readable at a glance mid-effort. The game's own axis
   // and smoothing still own the taming maths; this only changes the drawing.
-  const pad=high>low?Math.max(high-low,(low+high)/2*.15):50;
-  const axisLow=high>low?Math.max(0,low-pad):finite(s?.axisMin)?s!.axisMin:Math.max(0,low-50);
-  const axisHigh=high>low?Math.max(axisLow+1,high+pad):finite(s?.axisMax)?Math.max(axisLow+1,s!.axisMax!):Math.max(axisLow+1,high+50);
+  // A gliding (Curious/Playful) target reports its full travel range; the
+  // scale is fixed to that so the green zone slides like a fishing bar.
+  const envLow=Math.min(low,finite(s?.envelopeMin)?s!.envelopeMin!:low);
+  const envHigh=Math.max(high,finite(s?.envelopeMax)?s!.envelopeMax!:high);
+  const pad=high>low?Math.max(high-low,(envLow+envHigh)/2*.15):50;
+  const axisLow=high>low?Math.max(0,envLow-pad):finite(s?.axisMin)?s!.axisMin:Math.max(0,low-50);
+  const axisHigh=high>low?Math.max(axisLow+1,envHigh+pad):finite(s?.axisMax)?Math.max(axisLow+1,s!.axisMax!):Math.max(axisLow+1,high+50);
+  root.dataset.motion=s?.targetMotion||'resting';
+  root.dataset.gliding=String(envHigh-envLow>(high-low)+.5);
   target.textContent=high>low?'RIDE AT '+Math.round(low)+'–'+Math.round(high)+' '+suffix:'RIDE STEADY';
   // Use the unfiltered slider value for immediate visual feedback in a
   // non-recording preview. Real rides still show the game-owned smoothed
@@ -209,6 +215,11 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   zones[0].style.flexBasis=(hasTarget?a*100:0)+'%';
   zones[1].style.flexBasis=(hasTarget?(b-a)*100:0)+'%';
   zones[2].style.flexBasis=(hasTarget?(1-b)*100:0)+'%';
+  // Labels track their zones so IN RANGE stays under the green bar as it
+  // glides; a small floor keeps a squeezed edge label readable.
+  const zoneLabels=root.querySelector<HTMLElement>('.pk-cine-zones');
+  if(zoneLabels)zoneLabels.style.gridTemplateColumns=hasTarget
+   ?[a,b-a,1-b].map(w=>'minmax(0,'+Math.max(.16,w).toFixed(3)+'fr)').join(' '):'';
   needle.hidden=!hasTarget;
   const zone=!hasTarget||s?.outcome?'none':effort<low?'below':effort>high?'above':'in';
   root.dataset.zone=zone;
@@ -216,7 +227,8 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   const amount=suffix==='MPH'?gap.toFixed(1):String(Math.max(1,Math.ceil(gap)));
   cue.textContent=zone==='below'?'PUSH ▲ +'+amount+' '+suffix:
    zone==='above'?'EASE UP ▼ −'+amount+' '+suffix:
-   zone==='in'?'IN RANGE · HOLD IT':'';
+   zone==='in'?(s?.targetMotion==='rising'?'IN RANGE · FOLLOW IT ▲':
+    s?.targetMotion==='falling'?'IN RANGE · FOLLOW IT ▼':'IN RANGE · HOLD IT'):'';
   if(hasTarget){
    needle.style.left=position*100+'%';
    bars.setAttribute('aria-valuenow',String(Math.round(position*100)));

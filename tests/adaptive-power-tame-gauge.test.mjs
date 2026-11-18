@@ -28,7 +28,7 @@ test('baseline rejects missing/stale power and zero watts',async()=>{
 });
 test('personality challenges preserve same power range without high intensity demands',async()=>{
  const {evaluateAdaptivePowerTemperament,initialTemperamentAttempt}=await load('spokemon-temperament');
- for(const temperament of ['gentle','shy','stubborn','curious']){
+ for(const temperament of ['gentle','shy','stubborn','curious','playful']){
   let state=initialTemperamentAttempt();let total=0;
   for(let i=0;i<38;i++){
    const output=evaluateAdaptivePowerTemperament(temperament,150,200,175,true,1,state);

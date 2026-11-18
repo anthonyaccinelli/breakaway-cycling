@@ -28,7 +28,7 @@ test('every new Spindlkin has its labelled biome, rarity, temperament and origin
    assert.equal(s.name,name);
    assert.equal(s.rarity,rarity,name+' rarity');
    assert.equal(s.weight,RARITY_WEIGHTS[rarity],name+' weight');
-   assert.ok(['shy','curious','stubborn','gentle'].includes(s.personality),name+' temperament');
+   assert.ok(['shy','curious','stubborn','gentle','playful'].includes(s.personality),name+' temperament');
    assert.equal(biomeOfSpindlkin(id),biome,name+' biome');
    assert.ok(BIOME_SPOKEMON[biome].some(x=>x.id===id));
    const bytes=await readFile(new URL('../public/'+s.artSrc,import.meta.url));
@@ -38,8 +38,6 @@ test('every new Spindlkin has its labelled biome, rarity, temperament and origin
   }
  }
  assert.equal(findSpindlkin('bob-moss')?.id,'mossgob','legacy alias still resolves');
- // Playful (easy/brisk switching every 4s) is retired from every biome.
- assert.deepEqual(ALL_SPINDLKIN.filter(s=>s.personality==='playful').map(s=>s.id),[]);
 });
 
 test('encounters draw only from the rider\'s current biome, and every species can spawn',async()=>{

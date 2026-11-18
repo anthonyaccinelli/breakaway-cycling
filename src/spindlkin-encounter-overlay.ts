@@ -11,6 +11,8 @@ export type OverlayEncounterState={
  biomeId?:BiomeId;
  name?:string;speciesId?:string;temperament?:string;announcement?:string;
  targetMin?:number;targetMax?:number;unit?:string;
+ /** Travel range of a gliding target; equals the target when it never moves. */
+ envelopeMin?:number;envelopeMax?:number;targetMotion?:'resting'|'rising'|'falling';
  effort?:number;axisMin?:number;axisMax?:number;
  trust?:number;patience?:number;patienceMax?:number;
  artSrc?:string;outcome?:string|null;newDiscovery?:boolean;captureHoldMs?:number;
@@ -213,9 +215,12 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
   const effort=finite(state.effort,finite(ride.powerWatts));
   // Same target-centred scale as the full-screen gauge, so IN RANGE reads
   // as the middle third in both views.
-  const pad=max>min?Math.max(max-min,(min+max)/2*.15):60;
-  const axisMin=max>min?Math.max(0,min-pad):finite(state.axisMin,Math.max(0,min-60));
-  const axisMax=max>min?Math.max(axisMin+1,max+pad):Math.max(axisMin+1,finite(state.axisMax,max+60));
+  // Scale to the target's full travel range so a gliding band slides along
+  // a fixed axis (and a steady band sits in the middle third).
+  const envLo=Math.min(min,finite(state.envelopeMin,min)),envHi=Math.max(max,finite(state.envelopeMax,max));
+  const pad=envHi>envLo?Math.max(max-min,(envLo+envHi)/2*.15):60;
+  const axisMin=envHi>envLo?Math.max(0,envLo-pad):finite(state.axisMin,Math.max(0,min-60));
+  const axisMax=envHi>envLo?Math.max(axisMin+1,envHi+pad):Math.max(axisMin+1,finite(state.axisMax,max+60));
 
   const currentValue=state.unit==='RPM'?ride.cadenceRpm:state.unit==='BPM'?ride.heartRateBpm:
    state.unit==='MPH'?undefined:ride.powerWatts;

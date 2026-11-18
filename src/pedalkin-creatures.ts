@@ -10,16 +10,16 @@ export const RARITY_WEIGHTS={common:14,uncommon:8,rare:3,mystic:0.6} as const;
 export type SpokemonSpecies={
  id:string;name:string;rarity:SpokemonRarity;weight:number;
  kind:'pinecone'|'deer'|'squirrel'|'rabbit'|'mushroom'|'owl'|'bear'|'moth'|'rock'|'fox'|'fungus'|'guardian';
- accent:string;dark:string;personality:'shy'|'curious'|'stubborn'|'gentle';
+ accent:string;dark:string;personality:'shy'|'curious'|'stubborn'|'gentle'|'playful';
  artSrc?:string;
  variant?:'golden';
 };
 export const PINE_FOREST_SPOKEMON:readonly SpokemonSpecies[]=[
  {id:'pipcone',name:'Pipcone',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'pinecone',accent:'#b9874e',dark:'#67492f',personality:'curious',artSrc:'pedalkin/creatures/pipcone.png'},
  {id:'dear',name:'Dear',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'deer',accent:'#dfaa73',dark:'#6d492f',personality:'gentle',artSrc:'pedalkin/creatures/dear.png'},
- {id:'peary',name:'Peary',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'moth',accent:'#14e628',dark:'#1554ad',personality:'gentle',artSrc:'pedalkin/creatures/peary.png'},
+ {id:'peary',name:'Peary',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'moth',accent:'#14e628',dark:'#1554ad',personality:'playful',artSrc:'pedalkin/creatures/peary.png'},
  {id:'fernie',name:'Fernie',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'guardian',accent:'#58bd49',dark:'#2c7735',personality:'gentle',artSrc:'pedalkin/creatures/fernie.png'},
- {id:'hedgie',name:'Hedgie',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'rabbit',accent:'#63b750',dark:'#2e7138',personality:'shy',artSrc:'pedalkin/creatures/hedgie.png'},
+ {id:'hedgie',name:'Hedgie',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'rabbit',accent:'#63b750',dark:'#2e7138',personality:'playful',artSrc:'pedalkin/creatures/hedgie.png'},
  {id:'mossgob',name:'Bob Moss',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'rock',accent:'#78bd61',dark:'#515a54',personality:'stubborn',artSrc:'pedalkin/creatures/bob-moss.png'},
  {id:'barkbud',name:'Barkbud',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'bear',accent:'#b99465',dark:'#6b593b',personality:'gentle',artSrc:'pedalkin/creatures/barkbud.png'},
  {id:'sapsqueak',name:'Sapsqueak',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'squirrel',accent:'#e1b568',dark:'#815f38',personality:'curious',artSrc:'pedalkin/creatures/sapsqueak.png'},
@@ -34,7 +34,7 @@ export const PINE_FOREST_SPOKEMON:readonly SpokemonSpecies[]=[
  // Nov 18 artist additions (appended so existing indices/epithets stay stable).
  {id:'hushowl',name:'Hushowl',rarity:'rare',weight:RARITY_WEIGHTS.rare,kind:'owl',accent:'#a77b4f',dark:'#5a3d26',personality:'shy',artSrc:'pedalkin/creatures/hushowl.png'},
  {id:'lanternmoth',name:'Lanternmoth',rarity:'uncommon',weight:RARITY_WEIGHTS.uncommon,kind:'moth',accent:'#e9c25a',dark:'#6e5634',personality:'curious',artSrc:'pedalkin/creatures/lanternmoth.png'},
- {id:'pebblepup',name:'Pebblepup',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'rock',accent:'#a9a9a9',dark:'#5c5c5c',personality:'gentle',artSrc:'pedalkin/creatures/pebblepup.png'},
+ {id:'pebblepup',name:'Pebblepup',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'rock',accent:'#a9a9a9',dark:'#5c5c5c',personality:'playful',artSrc:'pedalkin/creatures/pebblepup.png'},
 ];
 /** Illustrated creatures only; egg hatches are deferred until their species art exists. */
 export const PINE_FOREST_WILD=PINE_FOREST_SPOKEMON.filter(creature=>creature.weight>0);
@@ -44,10 +44,10 @@ export const PINE_FOREST_WILD=PINE_FOREST_SPOKEMON.filter(creature=>creature.wei
 export type SpindlkinBiome='forest'|'coast'|'desert'|'mountain';
 const art=(id:string)=>'pedalkin/creatures/'+id+'.png';
 export const COAST_SPOKEMON:readonly SpokemonSpecies[]=[
- {id:'krablegs',name:'Krablegs',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'squirrel',accent:'#d8402e',dark:'#7a1f16',personality:'stubborn',artSrc:art('krablegs')},
+ {id:'krablegs',name:'Krablegs',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'squirrel',accent:'#d8402e',dark:'#7a1f16',personality:'playful',artSrc:art('krablegs')},
  {id:'pb-jelly',name:'PB Jelly',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'fungus',accent:'#c06ad0',dark:'#6b3a73',personality:'gentle',artSrc:art('pb-jelly')},
  {id:'sealine',name:'Sealine',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'fox',accent:'#d6a46b',dark:'#7b5734',personality:'curious',artSrc:art('sealine')},
- {id:'oktokin',name:'Oktokin',rarity:'uncommon',weight:RARITY_WEIGHTS.uncommon,kind:'fungus',accent:'#a873c8',dark:'#5a3473',personality:'shy',artSrc:art('oktokin')},
+ {id:'oktokin',name:'Oktokin',rarity:'uncommon',weight:RARITY_WEIGHTS.uncommon,kind:'fungus',accent:'#a873c8',dark:'#5a3473',personality:'playful',artSrc:art('oktokin')},
  {id:'seaswole',name:'Seaswole',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'owl',accent:'#e8e8e8',dark:'#4a4a4a',personality:'stubborn',artSrc:art('seaswole')},
  {id:'germwhale',name:'Germwhale',rarity:'rare',weight:RARITY_WEIGHTS.rare,kind:'rock',accent:'#9ccf9a',dark:'#4f7c5c',personality:'gentle',artSrc:art('germwhale')}
 ];
@@ -57,7 +57,7 @@ export const DESERT_SPOKEMON:readonly SpokemonSpecies[]=[
  {id:'volcamel',name:'Volcamel',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'deer',accent:'#e0874a',dark:'#7c3b1c',personality:'stubborn',artSrc:art('volcamel')}
 ];
 export const MOUNTAIN_SPOKEMON:readonly SpokemonSpecies[]=[
- {id:'sketi',name:'Sketi',rarity:'rare',weight:RARITY_WEIGHTS.rare,kind:'bear',accent:'#cfe3f2',dark:'#4f6f8a',personality:'stubborn',artSrc:art('sketi')}
+ {id:'sketi',name:'Sketi',rarity:'rare',weight:RARITY_WEIGHTS.rare,kind:'bear',accent:'#cfe3f2',dark:'#4f6f8a',personality:'playful',artSrc:art('sketi')}
 ];
 export const BIOME_SPOKEMON:Readonly<Record<SpindlkinBiome,readonly SpokemonSpecies[]>>={
  forest:PINE_FOREST_SPOKEMON,coast:COAST_SPOKEMON,desert:DESERT_SPOKEMON,mountain:MOUNTAIN_SPOKEMON

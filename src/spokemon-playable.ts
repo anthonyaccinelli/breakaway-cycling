@@ -532,6 +532,10 @@ export function mountSpokemonPlayable(options:{
    temperament:species.personality,
    announcement:'A '+species.personality.toUpperCase()+' '+species.name+' appeared!',
    targetMin:challenge.targetMin,targetMax:challenge.targetMax,unit,
+   // Full travel range of a gliding (Curious/Playful) target, so gauges hold
+   // a fixed scale and the green zone visibly slides along it.
+   envelopeMin:challenge.envelopeMin,envelopeMax:challenge.envelopeMax,
+   targetMotion:challenge.motion,
    effort:filteredEffort,
    axisMin:metric==='heart-rate'?Math.max(30,loadHeartRateZone().min-25):
     metric==='power'&&encounterPowerTarget?Math.max(0,base-75):Math.max(0,base*.35),
