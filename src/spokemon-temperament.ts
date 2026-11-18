@@ -2,7 +2,9 @@
  * The rider earns Trust only by meeting the current temperament target.
  * Brief shifting/gradient fluctuations never remove earned Trust.
  */
-export type SpokemonTemperament='shy'|'curious'|'stubborn'|'gentle'|'playful';
+/** 'playful' was retired Nov 18: its easy/brisk band switched every 4s of
+ * holding, which was too frequent to follow on a trainer. */
+export type SpokemonTemperament='shy'|'curious'|'stubborn'|'gentle';
 export type TemperamentPhase='easy'|'brisk';
 export type TemperamentAttempt={
  phase:TemperamentPhase;heldSeconds:number;offTargetSeconds:number;
@@ -20,15 +22,13 @@ const settings:Record<SpokemonTemperament,{
  gentle:{easy:[.54,.65]},
  shy:{easy:[.59,.71]},
  stubborn:{easy:[.68,.76],holdSeconds:4},
- curious:{easy:[.55,.63],brisk:[.69,.76],holdSeconds:5},
- playful:{easy:[.55,.64],brisk:[.68,.76],holdSeconds:4}
+ curious:{easy:[.55,.63],brisk:[.69,.76],holdSeconds:5}
 };
 const cadenceSettings:typeof settings={
  gentle:{easy:[.75,.87]},
  shy:{easy:[.90,1.02]},
  stubborn:{easy:[1.00,1.12],holdSeconds:4},
- curious:{easy:[.82,.94],brisk:[1.02,1.13],holdSeconds:5},
- playful:{easy:[.85,.96],brisk:[1.08,1.18],holdSeconds:4}
+ curious:{easy:[.82,.94],brisk:[1.02,1.13],holdSeconds:5}
 };
 export function evaluateCadenceTemperament(
  personality:SpokemonTemperament,baselineRpm:number,cadenceRpm:number,
@@ -44,8 +44,7 @@ const speedSettings:typeof settings={
  gentle:{easy:[.78,.92]},
  shy:{easy:[.89,1.03]},
  stubborn:{easy:[.98,1.09],holdSeconds:4},
- curious:{easy:[.83,.96],brisk:[1.03,1.13],holdSeconds:5},
- playful:{easy:[.85,.97],brisk:[1.04,1.14],holdSeconds:4}
+ curious:{easy:[.83,.96],brisk:[1.03,1.13],holdSeconds:5}
 };
 export function evaluateSpeedTemperament(
  personality:SpokemonTemperament,baselineMph:number,speedMph:number,
@@ -136,8 +135,7 @@ export function evaluateAdaptivePowerTemperament(
  const matched=moving&&within&&(personality!=='shy'||smooth);
  const next={...previous,phase:'easy' as TemperamentPhase,transitionSeconds:0,
   lastWatts:moving?power:previous.lastWatts};
- const cue=personality==='stubborn'?'HOLD STRONG':personality==='shy'?'STAY SMOOTH':
-  personality==='playful'?'KEEP THE RHYTHM':'STAY STEADY';
+ const cue=personality==='stubborn'?'HOLD STRONG':personality==='shy'?'STAY SMOOTH':'STAY STEADY';
  if(!matched){
   next.offTargetSeconds+=dt;
   if(next.offTargetSeconds>2.5){next.heldSeconds=0;if(!moving)next.lastWatts=null;}

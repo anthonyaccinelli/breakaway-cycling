@@ -50,7 +50,7 @@ test('curious changes displayed bounds immediately and grants time to adjust',as
 });
 test('all temperaments always produce ordered finite ranges',async()=>{
  const {initialTemperamentAttempt,evaluateTemperament}=await load('../src/spokemon-temperament.ts');
- for(const kind of ['gentle','shy','stubborn','curious','playful']){
+ for(const kind of ['gentle','shy','stubborn','curious']){
   const result=evaluateTemperament(kind,250,170,true,.25,initialTemperamentAttempt());
   assert.ok(Number.isFinite(result.targetMin)&&result.targetMin<result.targetMax);
  }
