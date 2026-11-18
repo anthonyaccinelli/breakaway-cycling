@@ -50,3 +50,15 @@ test('Pedaldex pages through all four biomes and files each catch on its own pag
   if(i<expected.length-1)await page.locator('.pk-pedaldex-next').click();
  }
 });
+
+test('Pedaldex text uses the game pixel font, not a monospace fallback',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('spokemon-caught-v1',JSON.stringify([{id:'dear',name:'Dear',count:1,xp:10}])));
+ await page.goto('/');
+ await page.evaluate(()=>document.getElementById('stepRide').click());
+ await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-journal').click());
+ await expect(page.locator('.pk-pedaldex-artboard')).toBeVisible({timeout:15000});
+ const fonts=await page.evaluate(()=>[...document.querySelectorAll('.pk-pedaldex-artboard text')]
+  .map(t=>getComputedStyle(t).fontFamily.split(',')[0].replace(/["']/g,'').trim()));
+ expect(fonts.length).toBeGreaterThan(3);
+ expect(new Set(fonts)).toEqual(new Set(['Pedalkin Minecraft']));
+});

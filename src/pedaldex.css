@@ -21,3 +21,6 @@
  font-size:clamp(12px,1.25vw,18px)}
 .pk-pedaldex-egg-drawer h2{font:inherit;font-size:1.1em;color:#f6d58c}
 .pk-pedaldex-egg-drawer[hidden]{display:none!important}
+/* The artboard asks for "Minecraft"; the game ships the face as "Pedalkin
+   Minecraft". Without this the Pedaldex fell back to a plain monospace. */
+.pk-pedaldex-artboard text{font-family:"Pedalkin Minecraft",Minecraft,"Courier New",monospace!important}
