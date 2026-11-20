@@ -872,7 +872,12 @@ function publishFrame(now:number){
  const progress=advanceCadenceSensorRide({
   nowMs:wall,lastSpeedAtMs:lastSpeedAt,lastCadenceAtMs:lastCadenceAt,lastPowerAtMs:lastPowerAt,
   speedSensorConnected:hasWheel||trainerConnected, speedMps, cadenceRpm:cadence, powerWatts:power,
-  distanceMeters:distance,stepSeconds:riding?dt:0,routeLimitMeters:isEndless?Infinity:profile.totalMeters
+  distanceMeters:distance,stepSeconds:riding?dt:0,routeLimitMeters:isEndless?Infinity:profile.totalMeters,
+  // Without a separate wheel sensor, a power rider's speed follows physics
+  // (watts, grade, total mass), like other trainer apps. A trainer's own
+  // flywheel speed ignores the route grade and read ~2x too fast on climbs.
+  roadPhysics:hasWheel?undefined:{gradePercent:currentGrade,previousSpeedMps:estimatedRideSpeedMps,
+   totalMassKg:(Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220)*.45359237}
  });
  // Real physical wheel rotation takes precedence. Without a separate wheel
  // sensor, virtual momentum survives zero-RPM / zero-watt downhill sections.

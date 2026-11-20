@@ -46,6 +46,9 @@ test('no-device Dear tame equips approved Buddy art, enables Buddy choices, and 
   window.dispatchEvent(new Event('spokemon:demo-start'));
   window.dispatchEvent(new Event('spindlkin:qa-preview-tame'));
  });
+ // Hedgie is already the chosen Buddy, so Dear only takes over on Keep (+).
+ await expect(page.locator('#pk-cine-tame-choice')).toBeVisible({timeout:16000});
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('spindlkin:tame-choice',{detail:{keep:true}})));
  await expect.poll(()=>page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   return svg?.querySelector('#pk-active-buddy')?.getAttribute('data-creature-id');

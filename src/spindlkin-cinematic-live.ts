@@ -44,6 +44,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
    '</div>',
    '<div class="pk-cine-panel pk-cine-tame">',
     '<div class="pk-cine-caption pk-cine-name" id="pk-cine-name">TAME GAUGE</div>',
+    '<div class="pk-cine-rarity" id="pk-cine-rarity" hidden></div>',
     '<div class="pk-cine-target-row">',
      '<div class="pk-cine-target" id="pk-cine-target">RIDE STEADY</div>',
      '<div class="pk-cine-cue" id="pk-cine-cue" role="status" aria-live="polite"></div>',
@@ -76,7 +77,16 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
    '<div class="pk-cine-capture-panel">',
     '<div class="pk-cine-capture-heading">TAMED!</div>',
     '<div class="pk-cine-capture-species" id="pk-cine-capture-species"></div>',
+    '<div class="pk-cine-rarity pk-cine-capture-rarity" id="pk-cine-capture-rarity" hidden></div>',
     '<div class="pk-cine-capture-status" id="pk-cine-capture-status"></div>',
+    '<div class="pk-cine-tame-choice" id="pk-cine-tame-choice" hidden>',
+     '<div class="pk-cine-tame-question" id="pk-cine-tame-question"></div>',
+     '<div class="pk-cine-tame-buttons">',
+      '<button type="button" class="pk-cine-tame-keep" data-tame-keep="true">+ KEEP AS BUDDY</button>',
+      '<button type="button" class="pk-cine-tame-stow" data-tame-keep="false">− STOW</button>',
+     '</div>',
+     '<div class="pk-cine-tame-hint" id="pk-cine-tame-hint"></div>',
+    '</div>',
    '</div>',
   '</div>'
  ].join('');
@@ -96,6 +106,13 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
  const capture=q<HTMLElement>('#pk-cine-capture');
  const captureSpecies=q<HTMLElement>('#pk-cine-capture-species');
  const captureStatus=q<HTMLElement>('#pk-cine-capture-status');
+ const rarityTag=q<HTMLElement>('#pk-cine-rarity'),captureRarity=q<HTMLElement>('#pk-cine-capture-rarity');
+ const tameChoice=q<HTMLElement>('#pk-cine-tame-choice');
+ const tameQuestion=q<HTMLElement>('#pk-cine-tame-question'),tameHint=q<HTMLElement>('#pk-cine-tame-hint');
+ // Keep (+) / Stow (−) also work with the Zwift Click; buttons are for mouse/touch.
+ tameChoice.querySelectorAll<HTMLButtonElement>('[data-tame-keep]').forEach(button=>button.addEventListener('click',()=>{
+  window.dispatchEvent(new CustomEvent('spindlkin:tame-choice',{detail:{keep:button.dataset.tameKeep==='true'}}));
+ }));
  const profile=q<SVGSVGElement>('#pk-cine-profile');
  const bands=q<SVGGElement>('#pk-cine-grade-bands'),contour=q<SVGPathElement>('#pk-cine-contour');
  const guide=q<SVGLineElement>('#pk-cine-rider-line'),dot=q<SVGCircleElement>('#pk-cine-rider-dot');
@@ -212,6 +229,11 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   // named the species yet; never pair one creature's mood with another.
   const temperament=(s?.name?s.temperament||'':s?.temperament||creature?.personality||'').trim();
   name.textContent=((temperament?temperament+' ':'')+who).toUpperCase();
+  const rarity=s?.rarity;
+  for(const tag of [rarityTag,captureRarity]){
+   tag.hidden=!rarity;
+   if(rarity){tag.textContent=rarity.toUpperCase();tag.dataset.rarity=rarity;}
+  }
   const art=s?.artSrc||creature?.artSrc||'';
   const image=art?imagePath(art):'';
   if(lastArt!==image){lastArt=image;sprite.hidden=!image;
@@ -295,6 +317,13 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
    capture.dataset.holdMs=String(s?.captureHoldMs||5000);
    captureSpecies.textContent=who.toUpperCase();
    captureStatus.textContent=s?.newDiscovery?'NEW SPINDLKIN DISCOVERED!':'WELCOME BACK, FRIEND!';
+   const choice=s?.tameChoice;
+   tameChoice.hidden=!choice;
+   if(choice){
+    tameQuestion.textContent='MAKE '+choice.name.toUpperCase()+' YOUR BUDDY?';
+    tameHint.textContent='CLICK + / −  ·  STOWING IN '+choice.secondsLeft+'s'+
+     (choice.keeps?' — '+choice.keeps.toUpperCase()+' KEEPS LEVELING':'');
+   }
   }
   paintProfile();
  }

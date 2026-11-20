@@ -1,5 +1,5 @@
 import {publishEncounterOverlayState,getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
-import {PINE_FOREST_SPOKEMON,ALL_SPINDLKIN,findSpindlkin,biomeWild,chooseBiomeSpokemon,nextPreviewSpokemon} from './pedalkin-creatures';
+import {PINE_FOREST_SPOKEMON,ALL_SPINDLKIN,findSpindlkin,biomeWild,chooseBiomeSpokemon,nextPreviewSpokemon,normalizedRarity} from './pedalkin-creatures';
 import {freshHarmony,advanceHarmony,harmonyPercent,isAerobicHarmonyEffort,chooseFullHarmonyCreature} from './pedalkin-harmony';
 import type {HarmonyState} from './pedalkin-harmony';
 import type {SpokemonSpecies} from './pedalkin-creatures';
@@ -20,7 +20,7 @@ import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
 import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain,isEncounterGradeSafe} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
-import {paintAuthoredBuddyXp} from './spindlkin-buddy-hud';
+import {paintAuthoredBuddyXp,paintBuddyTitle} from './spindlkin-buddy-hud';
 import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId,eggArtworkSource} from './pedalkin-eggs';
 import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {colorMilestone} from './spindlkin-level-palettes';
@@ -97,6 +97,11 @@ export function mountSpokemonPlayable(options:{
  if(!eggs.some(e=>e.id===selectedEggId))selectedEggId='';
  let demoEggXp=0,demoHatched=false;
  let pendingEgg:OwnedEgg|null=null;
+ /** A newly tamed species waits for the rider: Keep (+) makes it the Buddy,
+  * Stow (−) files it in the Journal. Silence = Stow, so the companion the
+  * rider chose keeps leveling unless they deliberately switch. */
+ let pendingTame:{id:string;name:string;until:number}|null=null;
+ const TAME_CHOICE_MS=10000;
  let eggPedalSeconds=0,eggStillSeconds=0;
  let eggAnnouncement:EggAnnouncement|null=null,eggAnnouncementUntil=0;
  // Art-only previews show each announcement without modifying ride/egg saves.
@@ -153,6 +158,30 @@ export function mountSpokemonPlayable(options:{
   message=incubateNow?discovered.name+' selected for incubation.':discovered.name+' saved to your egg collection.';
   paint();return true;
  };
+ const decideTame=(keep:boolean):boolean=>{
+  if(!pendingTame)return false;
+  const tamed=pendingTame;pendingTame=null;
+  const kept=buddy()?.name||activeEgg()?.name||'Your Buddy';
+  if(keep&&setBuddy(tamed.id))message=tamed.name+' is now your Buddy!';
+  else message=tamed.name+' stowed in your Journal. '+kept+' keeps leveling.';
+  // Close the TAMED card shortly after a deliberate choice.
+  if(outcome==='captured')resolveAt=Math.min(resolveAt||Infinity,performance.now()+1200);
+  if(getScene()==='encounter')publishCurrentEncounter();
+  paint();return true;
+ };
+ const onClickTameChoice=(event:Event)=>{
+  if(!pendingTame)return;
+  const selection=(event as CustomEvent<{choice:'incubate'|'store'}>).detail?.choice;
+  if(selection!=='incubate'&&selection!=='store')return;
+  event.preventDefault();event.stopImmediatePropagation();
+  decideTame(selection==='incubate');
+ };
+ const onTameChoice=(event:Event)=>{
+  const keep=(event as CustomEvent<{keep:boolean}>).detail?.keep;
+  if(typeof keep==='boolean')decideTame(keep);
+ };
+ window.addEventListener('pedalkin:click-choice',onClickTameChoice);
+ window.addEventListener('spindlkin:tame-choice',onTameChoice);
  const onClickEggChoice=(event:Event)=>{
   if(!active()||!pendingEgg)return;
   const selection=(event as CustomEvent<{choice:'incubate'|'store'}>).detail?.choice;
@@ -544,7 +573,10 @@ export function mountSpokemonPlayable(options:{
    trust,patience,patienceMax:ENCOUNTER_PATIENCE_SECONDS,
    artSrc:species.artSrc||'',outcome,
    newDiscovery:outcome==='captured'&&Boolean(captureResult&&!captureResult.duplicate),
-   captureHoldMs:outcome==='captured'?(captureResult?.duplicate?1000:5000):undefined
+   captureHoldMs:outcome==='captured'?(pendingTame?TAME_CHOICE_MS:captureResult?.duplicate?1000:5000):undefined,
+   rarity:normalizedRarity(species.rarity),
+   tameChoice:pendingTame?{name:pendingTame.name,keeps:buddy()?.name||activeEgg()?.name||'',
+    secondsLeft:Math.max(0,Math.ceil((pendingTame.until-performance.now())/1000))}:undefined
   });
  }
  /** Explicit Explore snapshot clears the last encounter in an already-open
@@ -693,6 +725,8 @@ export function mountSpokemonPlayable(options:{
     ?clamp((egg.xp+demoEggXp)/Math.max(1,egg.requiredXp),0,1)
     :clamp((currentXp-xpLower)/Math.max(1,xpUpper-xpLower),0,1);
    paintAuthoredBuddyXp(svg,xpRatio);
+   {const shown=egg&&!demoHatched?null:findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
+    paintBuddyTitle(svg,egg&&!demoHatched?egg.name:shown?.name||null,shown?normalizedRarity(shown.rarity):null);}
    paintRustleMeter(svg,scene==='explore'&&!egg&&!demoHatched&&!currentBuddy);
    emphasizeLeftMetric(svg,metric==='heart-rate'?'heartrate':metric==='none'?null:metric);
    if(CORRUPTION_EXPANSION_ENABLED)paintCorruptionTint(svg,corruptionActive);
@@ -960,7 +994,7 @@ export function mountSpokemonPlayable(options:{
    const requirement=outcome==='captured'?(captureResult?.duplicate
      ?'CAPTURED ×'+captureResult.totalCaptures+' · FRIENDSHIP LV. '+captureResult.levelAfter
      +(captureResult.levelAfter>captureResult.levelBefore?' · LEVEL UP!':'')
-     :'Your new friend is ready to ride!'):
+     :pendingTame?'CLICK + KEEP AS BUDDY  ·  - STOW':'Your new friend is ready to ride!'):
     outcome==='escaped'?'Keep riding to discover another.':
     cue+' '+challenge.targetMin+' - '+challenge.targetMax+(metric==='heart-rate'?' BPM':metric==='cadence'?' RPM':metric==='speed'?' MPH':' W')+' to earn its trust!';
    // Preserve the approved dialogue copy and its Illustrator typography.
@@ -1124,10 +1158,11 @@ export function mountSpokemonPlayable(options:{
     captured={id:species.id,name:species.name,capturedAt:new Date().toISOString(),count:1,xp:0};
     previewCollection.push(captured);
    }else captured.count++;
-   // New friends join as the active Buddy; recaptures award bonus XP
-   // without overriding a companion the rider deliberately selected.
-   if(!duplicate||(!previewBuddyId&&!selectedBuddyId))previewBuddyId=species.id;
-   previewBuddyVariant='standard';
+   // The first friend joins as the Buddy. After that, a new friend never
+   // silently replaces the companion the rider chose: they Keep or Stow it.
+   if(!previewBuddyId&&!selectedBuddyId){previewBuddyId=species.id;previewBuddyVariant='standard';}
+   else if(!duplicate&&(previewBuddyId||selectedBuddyId)!==species.id)
+    pendingTame={id:species.id,name:species.name,until:performance.now()+TAME_CHOICE_MS};
    paint();
    return {duplicate,bonusXp:0,totalCaptures:captured.count,
     levelBefore:levelAt(captured.xp||0),levelAfter:levelAt(captured.xp||0),creature:captured};
@@ -1140,9 +1175,13 @@ export function mountSpokemonPlayable(options:{
   if(result.levelAfter>result.levelBefore&&result.creature.id===selectedBuddyId)
    levelFlashUntil=performance.now()+3500;
   try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
-  // Return to Explore WITH a genuinely new Spindlkin. Preserve an
-  // incubating egg, and don't replace the chosen Buddy on duplicates.
-  if((!result.duplicate||!selectedBuddyId)&&!activeEgg())setBuddy(species.id);
+  // Only the very first friend is equipped automatically. Otherwise the
+  // chosen Buddy (or incubating egg) keeps leveling unless the rider picks
+  // Keep (+) on the TAMED card; doing nothing stows the newcomer.
+  const hasCompanion=Boolean(activeEgg())||collection.some(c=>c.id===selectedBuddyId&&c.id!==species.id);
+  if(!hasCompanion&&!selectedBuddyId)setBuddy(species.id);
+  else if(!result.duplicate&&selectedBuddyId!==species.id)
+   pendingTame={id:species.id,name:species.name,until:performance.now()+TAME_CHOICE_MS};
   else paint();
   return result;
  }
@@ -1189,6 +1228,7 @@ export function mountSpokemonPlayable(options:{
   publishCurrentEncounter();
  }
  function returnExplore(){
+  if(pendingTame)decideTame(false);
   descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;
   realEncounterInitialized=false;
   outcome=null;trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;
@@ -1205,12 +1245,13 @@ export function mountSpokemonPlayable(options:{
   outcome=success?'captured':'escaped';
   if(success){
    captureResult=saveCreature()??null;
-   message=isPreviewSession()?species.name+' is your TEST BUDDY! Preview only — your saved collection is unchanged.':
+   message=pendingTame?species.name+' joined your collection! + Keep as Buddy  /  − Stow':
+    isPreviewSession()?species.name+' is your TEST BUDDY! Preview only — your saved collection is unchanged.':
     captureResult?.duplicate?species.name+' captured ×'+captureResult.totalCaptures+'! +'+captureResult.bonusXp+' Friendship XP.':
     (specialColorEncounter?'GOLDEN ':'')+species.name+' joined your collection! '+collection.length+' species discovered.';
   }
   else message=species.name+' wandered away. Another chance awaits on the trail.';
-  resolveAt=performance.now()+(success?(captureResult?.duplicate?1000:5000):3600);
+  resolveAt=performance.now()+(success?(pendingTame?TAME_CHOICE_MS:captureResult?.duplicate?1000:5000):3600);
   paint();
  }
  // Browser QA can complete an encounter without waiting for human pedaling.
@@ -1606,6 +1647,7 @@ export function mountSpokemonPlayable(options:{
   if(getScene()==='encounter'&&!corruption.pendingId&&!descentPausedEncounter){
    if(outcome){
     if(now>=resolveAt)returnExplore();
+    else if(pendingTame)publishCurrentEncounter(); // live Keep/Stow countdown
    }else{
     if(mode==='none'||(!ready()&&!simulator)||!f.running){paint();return;}
     // HR takes time to respond. Never penalize the rider for settling into
@@ -1671,5 +1713,5 @@ export function mountSpokemonPlayable(options:{
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
  return {setFrame,paint,stopTestRide,hasRealSensor:()=>physicalSensorPaired||ready(),
- setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('pedalkin:device-connection',onHardwareConnectionEvent);window.removeEventListener('spindlkin:manual-return-explore',onManualReturnExplore);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
+ setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('pedalkin:device-connection',onHardwareConnectionEvent);window.removeEventListener('spindlkin:manual-return-explore',onManualReturnExplore);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:click-choice',onClickTameChoice);window.removeEventListener('spindlkin:tame-choice',onTameChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
 }

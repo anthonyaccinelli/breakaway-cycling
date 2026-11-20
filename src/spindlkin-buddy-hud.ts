@@ -41,3 +41,41 @@ export function paintAuthoredBuddyXp(svg:SVGSVGElement,ratio:number):void{
  fill.setAttribute('width',String(266.1*progress));
  fill.dataset.pkBuddyXpRatio=progress.toFixed(4);
 }
+
+/** Rarity colours shared by the Buddy panel and the taming card. */
+export const RARITY_STYLE:Readonly<Record<'common'|'uncommon'|'rare'|'mystic',{fill:string;ink:string}>>={
+ common:{fill:'#fcf0d6',ink:'#352b2b'},
+ uncommon:{fill:'#cfe8c5',ink:'#2b654f'},
+ rare:{fill:'#cfe0f2',ink:'#24507a'},
+ mystic:{fill:'#e6d6f4',ink:'#5a2f86'}
+};
+const CREATURE_LABEL='text[transform="translate(1593.3 589.4) scale(1 1)"]';
+/** Name the Buddy in the authored CREATURE heading and add its rarity title.
+ * Only live text/badge change; the panel geometry is untouched. */
+export function paintBuddyTitle(svg:SVGSVGElement,name:string|null,rarity:'common'|'uncommon'|'rare'|'mystic'|null):void{
+ const heading=svg.querySelector<SVGTextElement>(CREATURE_LABEL);
+ if(heading){
+  const target=heading.querySelector('tspan')||heading;
+  const text=(name||'CREATURE').toUpperCase();
+  if(target.textContent!==text)target.textContent=text;
+  // Long names shrink so they never run under the rarity title.
+  heading.style.fontSize=text.length>9?'19px':'';
+ }
+ let badge=svg.querySelector<SVGGElement>('#pk-buddy-rarity');
+ if(!rarity){badge?.remove();return;}
+ const style=RARITY_STYLE[rarity];
+ const label=rarity.toUpperCase();
+ if(badge?.dataset.rarity===rarity)return;
+ badge?.remove();
+ badge=svg.ownerDocument.createElementNS(NS,'g') as SVGGElement;
+ badge.id='pk-buddy-rarity';badge.dataset.rarity=rarity;badge.setAttribute('pointer-events','none');
+ const width=label.length*12+18;
+ const rect=svg.ownerDocument.createElementNS(NS,'rect');
+ for(const [k,v] of Object.entries({x:String(1878-width),y:'566',width:String(width),height:'28',rx:'4',ry:'4',
+  fill:style.fill,stroke:style.ink,'stroke-width':'2.5'}))rect.setAttribute(k,v);
+ const text=svg.ownerDocument.createElementNS(NS,'text');
+ for(const [k,v] of Object.entries({x:String(1878-width/2),y:'586','text-anchor':'middle','font-size':'17',
+  'font-family':'Minecraft, monospace','font-weight':'bold',fill:style.ink,'letter-spacing':'1.5'}))text.setAttribute(k,v);
+ text.textContent=label;
+ badge.append(rect,text);svg.append(badge);
+}

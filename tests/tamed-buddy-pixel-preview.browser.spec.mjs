@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 const url='/?biomePreview=1&pedalkinPreview=encounter&testInput=power&transitionPreview=1&buddyPreview=1&spokemonSpecies=dear';
-test('new capture announces TAMED in Minecraft fullscreen for 5s, duplicate for 1s',async({page})=>{
+test('new capture announces TAMED with a Keep / Stow choice; duplicate for 1s',async({page})=>{
  await page.addInitScript(()=>{
   localStorage.setItem('spokemon-caught-v1',JSON.stringify([
    {id:'hedgie',name:'Hedgie',count:1,xp:150,capturedAt:'saved'}
@@ -15,17 +15,21 @@ test('new capture announces TAMED in Minecraft fullscreen for 5s, duplicate for 
  await page.evaluate(()=>window.dispatchEvent(new Event('spindlkin:qa-preview-tame')));
  await expect(captured).toBeVisible({timeout:10000});
  await expect(captured).toHaveAttribute('data-new-discovery','true');
- await expect(captured).toHaveAttribute('data-hold-ms','5000');
+ // A Buddy is already chosen, so the newcomer waits for Keep (+) / Stow (−).
+ await expect(captured).toHaveAttribute('data-hold-ms','10000');
+ await expect(page.locator('#pk-cine-tame-choice')).toBeVisible();
+ await expect(page.locator('#pk-cine-tame-question')).toHaveText('MAKE DEAR YOUR BUDDY?');
+ await expect(page.locator('#pk-cine-capture-rarity')).toHaveText('COMMON');
  await expect(page.locator('#pk-cine-capture-status')).toHaveText('NEW SPINDLKIN DISCOVERED!');
  await expect(page.locator('#pk-cine-capture-species')).toHaveText('DEAR');
  const font=await captured.evaluate(x=>getComputedStyle(x).fontFamily.toLowerCase());
  expect(font).toContain('minecraft');
- await page.waitForTimeout(3000);
  await expect(art).toHaveAttribute('data',/Encounter.svg$/);
+ await page.locator('.pk-cine-tame-keep').click();
  await expect(art).toHaveAttribute('data',/Explore.svg$/,{timeout:8000});
  await expect.poll(()=>page.evaluate(()=>document.querySelector('object.pk-exact-artboard')
   ?.contentDocument?.querySelector('#pk-active-buddy')?.getAttribute('data-creature-id')))
-  .toContain('dear'); // New capture replaces Hedgie as active Buddy.
+  .toContain('dear'); // Only an explicit Keep replaces Hedgie as active Buddy.
  // The SVG swaps at the COVERED midpoint. A click before reveal finishes
  // is deliberately ignored so transitions never overlap.
  await expect(page.locator('#pk-fullscreen-transition-preview'))
@@ -107,4 +111,30 @@ test('full-screen Buddy opens, navigates and selects without changing virtual ge
   ?.contentDocument?.querySelector('#pk-active-buddy')?.getAttribute('data-creature-id')))
   .toContain('hedgie');
  expect(await gear()).toBe(before);
+});
+
+test('Nov 20 playtest: Click − (or no choice) stows the newcomer; the chosen Buddy keeps leveling',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('spokemon-caught-v1',JSON.stringify([
+   {id:'hedgie',name:'Hedgie',count:1,xp:150,capturedAt:'saved'}
+  ]));
+  localStorage.setItem('spokemon-buddy-v1','hedgie');
+ });
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url);
+ const art=page.locator('object.pk-exact-artboard');
+ await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:16000});
+ await page.evaluate(()=>window.dispatchEvent(new Event('spindlkin:qa-preview-tame')));
+ await expect(page.locator('#pk-cine-tame-choice')).toBeVisible({timeout:10000});
+ await expect(page.locator('#pk-cine-tame-hint')).toContainText('HEDGIE KEEPS LEVELING');
+ // Zwift Click "−" is the Stow button.
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pedalkin:click-choice',{detail:{choice:'store'},cancelable:true})));
+ await expect(art).toHaveAttribute('data',/Explore.svg$/,{timeout:8000});
+ await expect.poll(()=>page.evaluate(()=>document.querySelector('object.pk-exact-artboard')
+  ?.contentDocument?.querySelector('#pk-active-buddy')?.getAttribute('data-creature-id')))
+  .toContain('hedgie');
+ // The Buddy panel names the companion and shows its rarity title.
+ await expect.poll(()=>page.evaluate(()=>document.querySelector('object.pk-exact-artboard')
+  ?.contentDocument?.querySelector('#pk-buddy-rarity')?.textContent)).toBe('COMMON');
+ expect(errors).toEqual([]);
 });

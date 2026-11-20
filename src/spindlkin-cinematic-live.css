@@ -201,3 +201,23 @@ body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[
 .pk-zoom-transition[hidden]{display:none}
 .pk-zoom-view{position:absolute;overflow:hidden}
 .pk-zoom-scene{position:absolute;max-width:none;image-rendering:pixelated}
+
+/* Rarity title shown while taming and on the TAMED card. */
+.pk-cine-rarity{display:inline-block;align-self:center;margin-top:4px;padding:2px 10px;
+ font-size:clamp(9px,1vw,17px);font-weight:900;letter-spacing:.12em;
+ border:2px solid #352b2b;background:#fcf0d6;color:#352b2b}
+.pk-cine-rarity[hidden]{display:none!important}
+.pk-cine-rarity[data-rarity="uncommon"]{background:#cfe8c5;color:#2b654f;border-color:#2b654f}
+.pk-cine-rarity[data-rarity="rare"]{background:#cfe0f2;color:#24507a;border-color:#24507a}
+.pk-cine-rarity[data-rarity="mystic"]{background:#e6d6f4;color:#5a2f86;border-color:#5a2f86}
+.pk-cine-capture-rarity{font-size:clamp(14px,1.6vw,28px)}
+/* Keep (+) / Stow (−) choice on the TAMED card. Only these buttons take input. */
+.pk-cine-tame-choice{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,16px)}
+.pk-cine-tame-choice[hidden]{display:none!important}
+.pk-cine-tame-question{font-size:clamp(15px,1.8vw,30px);font-weight:900;color:#352b2b}
+.pk-cine-tame-buttons{display:flex;gap:clamp(8px,1.4vw,22px)}
+.pk-cine-tame-buttons button{pointer-events:auto;cursor:pointer;font:inherit;font-weight:900;
+ font-size:clamp(14px,1.6vw,28px);padding:clamp(6px,.8vw,14px) clamp(12px,1.6vw,28px);
+ border:clamp(3px,.35vw,6px) solid #352b2b;background:#fcf0d6;color:#352b2b}
+.pk-cine-tame-buttons .pk-cine-tame-keep{background:#2b654f;color:#fcf0d6}
+.pk-cine-tame-hint{font-size:clamp(11px,1.1vw,19px);font-weight:900;color:#875b26}

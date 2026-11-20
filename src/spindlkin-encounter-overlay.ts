@@ -16,6 +16,9 @@ export type OverlayEncounterState={
  effort?:number;axisMin?:number;axisMax?:number;
  trust?:number;patience?:number;patienceMax?:number;
  artSrc?:string;outcome?:string|null;newDiscovery?:boolean;captureHoldMs?:number;
+ rarity?:'common'|'uncommon'|'rare'|'mystic';
+ /** A new friend waiting for Keep (+) / Stow (−). */
+ tameChoice?:{name:string;keeps:string;secondsLeft:number};
 };
 export type OverlayRideFrame={
  powerWatts?:number;powerAvailable?:boolean;
