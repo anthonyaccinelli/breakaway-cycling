@@ -81,6 +81,9 @@ test('Encounter is truly full screen: tabs tuck away and controls compact',async
  await page.goto('/?biomePreview=1&pedalkinPreview=encounter');
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:20000});
  await expect(page.locator('.pk-ride-host')).toHaveAttribute('data-pk-scene','encounter');
+ // The tabs fade back in on hover by design; Playwright's mouse starts at
+ // (0,0), on top of the tab bar, so move it into the scene first.
+ await page.mouse.move(683,500);
  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.querySelector('.pk-ride-nav')).opacity)).toBe('0');
  const hidden=await page.evaluate(()=>['collection','fullscreen','encounter'].map(id=>
   getComputedStyle(document.querySelector('[data-pk-control="'+id+'"]')).display));
