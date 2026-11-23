@@ -48,10 +48,10 @@ body.pk-riding .pk-ride-host .pk-fw{
 .pk-fw-tile .v{font-size:calc(var(--u) * 66);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pk-fw-tile .v em{font-style:normal;font-size:calc(var(--u) * 30);margin-left:calc(var(--u) * 8)}
 .pk-fw-lower{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(var(--u) * 14)}
-.pk-fw-msgbar{background:#fcf0d6;border-radius:calc(var(--u) * 10);display:flex;min-width:0;overflow:hidden}
-.pk-fw-bud{position:relative;flex:0 0 calc(var(--u) * 430);box-sizing:border-box;
+.pk-fw-msgbar{display:flex;gap:calc(var(--u) * 14);min-width:0}
+.pk-fw-bud{position:relative;flex:0 0 calc(var(--u) * 430);box-sizing:border-box;background:#fcf0d6;
  padding:calc(var(--u) * 8) calc(var(--u) * 20) calc(var(--u) * 10) calc(var(--u) * 22);
- border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10) 0 0 calc(var(--u) * 10);
+ border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10);
  display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 5);min-width:0}
 .pk-fw-bud[data-rarity="common"]{border-color:#8e9298}
 .pk-fw-bud[data-rarity="uncommon"]{border-color:#3c7fd6}
@@ -67,7 +67,7 @@ body.pk-riding .pk-ride-host .pk-fw{
 .pk-fw-bud-xp-text{display:block;font-size:calc(var(--u) * 14);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-fw-xp{flex:0 0 auto;height:calc(var(--u) * 16);box-sizing:border-box;border:calc(var(--u) * 3) solid #102f36;border-radius:calc(var(--u) * 5);overflow:hidden}
 .pk-fw-xp span{display:block;height:100%;width:0;background:#6aad38;transition:width .3s}
-.pk-fw-msg{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 6);
+.pk-fw-msg{flex:1;min-width:0;background:#fcf0d6;border-radius:calc(var(--u) * 10);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 6);
  padding:0 calc(var(--u) * 26);overflow:hidden}
 .pk-fw-msg-text{font-size:calc(var(--u) * 30);white-space:nowrap}
 .pk-fw-msg[data-alert="true"] .pk-fw-msg-text{color:#8a2b25}
