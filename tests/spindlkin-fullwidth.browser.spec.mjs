@@ -1,0 +1,170 @@
+import {test,expect} from '@playwright/test';
+
+/** 20 km route sampled every 50 m: flat, then a 1.2 km 6% climb at 8 km, then a
+ * steep descent, so the road both rises above and drops toward the profile. */
+const ROUTE=(()=>{const step=50,n=20000/step+1,samples=[];let e=100;
+ for(let i=0;i<n;i++){const m=i*step;if(m>8000&&m<=9200)e+=step*.06;if(m>9600&&m<=10600)e-=step*.05;samples.push(Math.round(e*100)/100);}
+ return {samples,totalMeters:20000};})();
+
+/** Feed the full-width layer a synthetic route and block the game's own
+ * snapshots, so the road, profile and props are measured on a known route. */
+async function driveSyntheticRoute(page){
+ await page.evaluate(route=>{
+  window.addEventListener('spindlkin:fullwidth-hud',event=>{if(!event.detail?.__test)event.stopImmediatePropagation();},true);
+  window.__fwDistance=0;
+  window.__fwTimer=setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:'forest',message:'',status:'',statusState:'idle',metric:'power',buddy:null,friendship:'',xpRatio:0,
+   encounterInMeters:null,virtualShifting:false,gear:null,
+   frame:{...route,distanceMeters:window.__fwDistance,elapsedSeconds:60,gradePercent:0,biomeId:'forest',speedMph:0,running:false}}})),80);
+ },ROUTE);
+}
+const setDistance=(page,m)=>page.evaluate(d=>{window.__fwDistance=d;},m);
+const fw=page=>page.locator('#pk-fullwidth');
+const data=(page,key)=>page.evaluate(k=>document.getElementById('pk-fullwidth')?.dataset[k]??'',key);
+
+test('Explore road never overlaps the elevation profile and ground objects stay above it',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ await expect.poll(()=>data(page,'roadProfileGap'),{timeout:15000}).not.toBe('');
+ let sawProps=false;
+ // Flat, approaching the climb, on the climb, cresting, and on the descent.
+ for(const meters of [500,6600,8400,9150,10100,10500]){
+  await setDistance(page,meters);
+  await page.waitForTimeout(400);
+  for(let i=0;i<10;i++){
+   const gap=Number(await data(page,'roadProfileGap'));
+   expect(gap,'road underside vs profile at '+meters+' m').toBeGreaterThanOrEqual(0);
+   const overlap=await data(page,'propProfileOverlap');
+   if(overlap!=='')expect(Number(overlap),'ground object vs profile at '+meters+' m').toBeLessThanOrEqual(0);
+   if(Number(await data(page,'propCount'))>0)sawProps=true;
+   await page.waitForTimeout(90);
+  }
+ }
+ expect(sawProps,'ground objects are drawn on the grade bars').toBe(true);
+});
+
+test('Auto climb zoom: 5 miles normally, tightens onto the next climb, then the climb you are on',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ const profile=page.locator('.pk-fw-profile');
+ const width=async()=>Number(await profile.getAttribute('data-window-end'))-Number(await profile.getAttribute('data-window-start'));
+ await setDistance(page,1000);
+ await expect(profile).toHaveAttribute('data-zoom','next-5-mi',{timeout:10000});
+ await expect.poll(width,{timeout:8000}).toBeGreaterThan(5*1609.344-30);
+ await setDistance(page,6600);   // climb starts in ~0.87 mi
+ await expect(profile).toHaveAttribute('data-zoom','climb',{timeout:8000});
+ await expect.poll(width,{timeout:8000}).toBeLessThan(3*1609.344);
+ const start=Number(await profile.getAttribute('data-window-start'));
+ expect(start,'rider stays in the zoomed window').toBeLessThanOrEqual(6600);
+ await setDistance(page,8500);
+ await expect(profile).toHaveAttribute('data-zoom','on-climb',{timeout:8000});
+ await setDistance(page,14000);  // well past the climb
+ await expect(profile).toHaveAttribute('data-zoom','next-5-mi',{timeout:8000});
+});
+
+test('Encounter zooms into the biome scene and fills the same 1920x720 window as the road',async({page})=>{
+ await page.setViewportSize({width:1600,height:900});
+ await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await page.mouse.move(800,600);
+ await page.keyboard.press('e');
+ await expect(fw(page)).toHaveAttribute('data-scene','encounter',{timeout:10000});
+ await expect(page.locator('.pk-fw-creature.pk-fw-pop')).toBeVisible({timeout:10000});
+ // Measure once the pop-in has settled (the game may restart it if it
+ // settles on a different species a moment after the encounter starts).
+ await page.addStyleTag({content:'.pk-fw-creature.pk-fw-pop{animation:none!important}'}); // idle hop moves the sprite
+ const measure=()=>page.evaluate(()=>{
+  const r=s=>document.querySelector(s).getBoundingClientRect();
+  const screen=r('.pk-fw-screen'),scene=r('.pk-fw-scene'),bg=r('.pk-fw-scene-bg'),crit=r('.pk-fw-creature');
+  return {screen:{top:screen.top,width:screen.width,height:screen.height},
+   scene:{top:scene.top,height:scene.height,width:scene.width},bgWidth:bg.width,
+   crit:{width:crit.width,bottom:crit.bottom,center:crit.left+crit.width/2}};
+ });
+ await expect.poll(async()=>{const m=await measure();return Math.abs(m.crit.width-512*m.screen.width/1920)<=3;},{timeout:10000}).toBe(true);
+ const m=await measure();
+ const px=m.screen.width/1920;
+ expect(Math.abs(m.scene.top-m.screen.top)).toBeLessThanOrEqual(1);
+ expect(Math.abs(m.scene.height-720*px)).toBeLessThanOrEqual(1.5);
+ expect(Math.abs(m.scene.width-m.screen.width)).toBeLessThanOrEqual(1);
+ // 240x135 frame at scale 8: the 480 px scene is 3840 design units wide,
+ // the 64 px creature 512 units, feet on frame row 89 (712 units down).
+ expect(Math.abs(m.bgWidth-3840*px)).toBeLessThanOrEqual(3);
+ expect(Math.abs(m.crit.width-512*px)).toBeLessThanOrEqual(3);
+ expect(Math.abs(m.crit.bottom-(m.screen.top+712*px))).toBeLessThanOrEqual(8*px+2);
+ expect(Math.abs(m.crit.center-(m.screen.width/2+(1600-m.screen.width)/2))).toBeLessThanOrEqual(3);
+ // The full-route mini-map stays up during encounters.
+ await expect(page.locator('.pk-fw-mini')).toBeVisible();
+});
+
+test('Explore and Encounter readouts swap places in the bottom third',async({page})=>{
+ await page.setViewportSize({width:1600,height:900});
+ await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await page.mouse.move(800,600);
+ const placement=()=>page.evaluate(()=>{
+  const screen=document.querySelector('.pk-fw-screen').getBoundingClientRect();
+  const top=s=>(document.querySelector(s).getBoundingClientRect().top-screen.top)/screen.height*1080;
+  return {explore:Math.round(top('.pk-fw-explore-band')),encounter:Math.round(top('.pk-fw-encounter-band'))};
+ });
+ await expect.poll(placement).toEqual({explore:726,encounter:expect.any(Number)});
+ expect((await placement()).encounter).toBeGreaterThanOrEqual(1080);
+ const exploreLabels=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
+ expect(exploreLabels).toEqual(['ELAPSED TIME','DISTANCE','ASCENT','VIRTUAL GEAR','HEART RATE','POWER']);
+ await page.keyboard.press('e');
+ await expect.poll(placement,{timeout:10000}).toEqual({explore:expect.any(Number),encounter:726});
+ expect((await placement()).explore).toBeGreaterThanOrEqual(1080);
+ const encounterLabels=await page.locator('.pk-fw-encounter-band .pk-fw-tile .k').allTextContents();
+ expect(encounterLabels).toEqual(['WILD SPINDLKIN','POWER','RIDE AT','TAMING','PATIENCE']);
+ await expect(page.locator('.pk-fw-gauge .pk-fw-track')).toBeVisible();
+ await page.keyboard.press('x');
+ await expect.poll(placement,{timeout:10000}).toEqual({explore:726,encounter:expect.any(Number)});
+});
+
+test('Buddy block shows the rarity name with a rarity-coloured border; menu still opens the Journal',async({page})=>{
+ await page.addInitScript(()=>{
+  if(window.top!==window)return;
+  localStorage.setItem('spokemon-caught-v1',JSON.stringify([{id:'shroomble',name:'Shroomble',capturedAt:'2026-11-20',count:1,xp:150}]));
+  localStorage.setItem('spokemon-buddy-v1','shroomble');
+ });
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ const bud=page.locator('.pk-fw-bud');
+ await expect(bud).toHaveAttribute('data-rarity','rare',{timeout:10000});
+ await expect(page.locator('.pk-fw-bud-name')).toHaveText('SHROOMBLE');
+ await expect(page.locator('.pk-fw-bud-rarity')).toHaveText('RARE');
+ await expect(bud).not.toContainText('RIDING IN');
+ expect(await bud.evaluate(el=>getComputedStyle(el).borderTopColor)).toBe('rgb(229, 181, 42)');
+ await page.locator('.pk-hitspot.pk-journal').click();
+ await expect(page.locator('.pk-pedaldex')).toBeVisible();
+});
+
+test('TAMED card over the scene offers Keep / Stow and sends the same choice as the Zwift Click',async({page})=>{
+ await page.setViewportSize({width:1600,height:900});
+ await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await page.mouse.move(800,600);
+ await page.keyboard.press('e');
+ await expect(fw(page)).toHaveAttribute('data-encounter-hud','true',{timeout:10000});
+ await page.evaluate(()=>{
+  window.__fwChoices=[];
+  window.addEventListener('spindlkin:tame-choice',e=>window.__fwChoices.push(e.detail.keep),true);
+  // Hold this captured snapshot: block the live game's own updates for the test.
+  window.addEventListener('spindlkin:overlay-encounter-state',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true);
+  // Re-assert it: the game may still settle its encounter species a moment later.
+  const captured=()=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{__test:true,scene:'encounter',name:'Dear',speciesId:'dear',
+   rarity:'common',temperament:'gentle',unit:'W',targetMin:150,targetMax:180,trust:100,patience:40,patienceMax:90,
+   outcome:'captured',newDiscovery:true,tameChoice:{name:'Dear',keeps:'Fernie',secondsLeft:8}}}));
+  captured();window.__fwCaptured=setInterval(captured,150);
+ });
+ const card=page.locator('.pk-fw-tamed');
+ await expect(card).toBeVisible();
+ await expect(card).toContainText('MAKE DEAR YOUR BUDDY?');
+ await expect(card).toContainText('FERNIE KEEPS LEVELING');
+ // Retry if a test-ride encounter restart re-hides the card mid-click.
+ await expect.poll(async()=>{
+  await card.getByRole('button',{name:'+ KEEP AS BUDDY'}).click({timeout:2000}).catch(()=>{});
+  return page.evaluate(()=>window.__fwChoices.includes(true));
+ },{timeout:20000}).toBe(true);
+});

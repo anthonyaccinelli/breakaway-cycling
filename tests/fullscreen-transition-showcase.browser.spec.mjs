@@ -111,11 +111,13 @@ test('transitions keep the opened 1600x170 always-on-top overlay alive',async({p
  expect(await scene()).toEqual({alive:true,scene:'explore',viewBox:'0 0 1600 170'});
 });
 
+// Pixel Wave stays the default transition for the Illustrator-artboard layout
+// (?layout=artboard). The full-width layout uses its own camera zoom instead.
 test('Pixel Wave is the default full-screen transition on the consolidated preview',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.setViewportSize({width:1536,height:960});
  await page.route('**/pedalkin/biomes/*-scene.png',route=>route.fulfill({status:404,body:''})); // exercise the no-scene fallback
- await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power&layout=artboard');
  await expect(page.locator('#spindlkin-fullscreen-transition-lab')).toHaveCount(0);
  const transition=page.locator('#pk-fullscreen-transition-preview');
  await expect(transition).toHaveCount(1);

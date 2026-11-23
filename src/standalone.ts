@@ -945,6 +945,8 @@ function publishFrame(now:number){
  }
  document.body.dataset.spindlkinActiveBiome=biomeId;
  const frame={distanceMeters:distance,totalMeters:profile.totalMeters,samples:profile.samples,endless:isEndless,biomeId,
+  // View-only route context for the full-width road (biome at any distance).
+  biomeTimeline:profile.biomeTimeline,routeSeed:profile.seed,
   elapsedSeconds:elapsed,gradePercent:grade,caloriesKcal,
   powerWatts:livePower?power:undefined,powerAvailable:livePower,
   cadenceRpm:lastCadenceAt>0&&wall-lastCadenceAt<4500?cadence:undefined,

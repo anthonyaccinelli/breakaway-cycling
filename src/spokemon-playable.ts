@@ -39,10 +39,10 @@ import {paintCorruptionTint,paintCorruptedCreature,purifiedVisual} from './spind
 import './spokemon-playable.css';
 
 import {isBiomeId} from './spindlkin-biome-journey';
-import type {BiomeId} from './spindlkin-biome-journey';
+import type {BiomeId,BiomeTimeline} from './spindlkin-biome-journey';
 export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;endless?:boolean;
- gradePercent:number;biomeId?:BiomeId;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
+ gradePercent:number;biomeId?:BiomeId;biomeTimeline?:BiomeTimeline;routeSeed?:number;powerWatts?:number;cadenceRpm?:number;heartRateBpm?:number|null;
  speedMph?:number;speedEstimated?:boolean;caloriesKcal?:number;gear?:number|null;ftpWatts?:number;running?:boolean;connected?:boolean;heartRateAvailable?:boolean;
  powerAvailable?:boolean;cadenceAvailable?:boolean;speedAvailable?:boolean;
 };
@@ -68,6 +68,8 @@ export function mountSpokemonPlayable(options:{
  canPaintDuringTransition?:()=>boolean;
  onFinishRide:()=>void;
  onCollection?:(items:SavedCreature[])=>void;
+ /** Where egg announcements are drawn (the full-width layer when active). */
+ overlayParent?:()=>HTMLElement|null;
 }){
  const {host,slot,active,getScene,switchScene,onFinishRide}=options;
  let collection=loadCollection();
@@ -330,6 +332,7 @@ export function mountSpokemonPlayable(options:{
   const i=clamp(Math.floor(simDistance/totalMeters*(samples.length-1)),0,samples.length-2);
   const slope=(samples[i+1]-samples[i])/Math.max(1,totalMeters/(samples.length-1))*100;
   return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,biomeId:route?.biomeId,
+   biomeTimeline:route?.biomeTimeline,routeSeed:route?.routeSeed,
    gradePercent:simulator?slope:lastKnownGradePercent,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?130:null,heartRateAvailable:simulator,
@@ -728,6 +731,23 @@ export function mountSpokemonPlayable(options:{
    {const shown=egg&&!demoHatched?null:findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
     paintBuddyTitle(svg,egg&&!demoHatched?egg.name:shown?.name||null,shown?normalizedRarity(shown.rarity):null);}
    paintRustleMeter(svg,scene==='explore'&&!egg&&!demoHatched&&!currentBuddy);
+   {// Same state, published for the full-width screen (presentation only).
+    const shown=egg&&!demoHatched?null:findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
+    const live=ready()||simulator;
+    window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{
+     scene,frame:themedFrame,biome,message,
+     status:ready()?'REAL RIDE · '+labelSource():simulator?'TEST RIDE · '+inputMode().toUpperCase():'CONNECT A SENSOR OR START A TEST RIDE',
+     statusState:ready()?'real':live?'test':'idle',
+     metric,
+     buddy:egg&&!demoHatched?{name:egg.name,speciesId:null,rarity:null,artSrc:null,level:1,egg:true,golden:false}:
+      shown?{name:shown.name,speciesId:shown.id,rarity:normalizedRarity(shown.rarity),artSrc:shown.artSrc||null,
+       level:buddyLevel,egg:false,golden:getBuddyVariantForSession()==='golden'}:null,
+     friendship,xpRatio,
+     encounterInMeters:scene==='explore'&&Number.isFinite(encounterCooldown-progressDistance)?Math.max(0,encounterCooldown-progressDistance):null,
+     virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
+     gear:Number.isFinite(f.gear)&&f.gear!>=1?f.gear:Number(document.getElementById('gear')?.textContent)||null
+    }}));
+   }
    emphasizeLeftMetric(svg,metric==='heart-rate'?'heartrate':metric==='none'?null:metric);
    if(CORRUPTION_EXPANSION_ENABLED)paintCorruptionTint(svg,corruptionActive);
    // The SVG's light-green hill is a placeholder authored in Illustrator.
@@ -782,7 +802,7 @@ export function mountSpokemonPlayable(options:{
      chip.setAttribute('width',String(Math.round(instructionNode.getComputedTextLength()+36)));
      dialogue.dataset.state=ready()?'real':live?'test':'idle';
     }
-    if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
+    {const parent=options.overlayParent?.()||slot;if(eggOverlayView.parentNode!==parent)parent.append(eggOverlayView);}
     if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
        performance.now()<eggAnnouncementUntil)){
      renderEggAnnouncement(eggOverlayView,eggAnnouncement);
@@ -1041,7 +1061,7 @@ export function mountSpokemonPlayable(options:{
    drawProfile(view,f,transitioningGradePalette(svg));
    // Independent topmost scene overlay ensures the elevation profile is
    // always BEHIND the egg or hatched sprite, never through its artwork.
-   if(eggOverlayView.parentNode!==slot)slot.append(eggOverlayView);
+   {const parent=options.overlayParent?.()||slot;if(eggOverlayView.parentNode!==parent)parent.append(eggOverlayView);}
    if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
      performance.now()<eggAnnouncementUntil)){
     renderEggAnnouncement(eggOverlayView,eggAnnouncement);

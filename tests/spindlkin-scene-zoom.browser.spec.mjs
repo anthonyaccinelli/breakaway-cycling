@@ -39,10 +39,12 @@ test('Encounter frames the artist-chosen 240x135 window at the sprite pixel scal
  expect(m.frameTopRow).toBeCloseTo(FRAME.y,0);
 });
 
+// The Illustrator-artboard presentation keeps its own camera zoom. The default
+// full-width screen zooms inside its own layer (spindlkin-fullwidth.browser.spec).
 test('camera zooms in to the encounter and back out to Explore',async({page})=>{
  await page.setViewportSize({width:1920,height:1080});
  await withScene(page);
- await page.goto('/?biomePreview=1&pedalkinPreview=explore&spokemonSpecies=pipcone');
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&spokemonSpecies=pipcone&layout=artboard');
  await expect.poll(()=>page.evaluate(()=>document.querySelector('object.pk-exact-artboard')
   ?.contentDocument?.querySelector('#pk-biome-scene-forest')?.dataset.ready),{timeout:15000}).toBe('true');
  await page.evaluate(()=>{

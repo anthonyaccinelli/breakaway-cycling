@@ -12,6 +12,11 @@ test('Find Pedalkin draws the selected species over the forest in the exact Enco
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   return svg?.querySelector('#pk-working-creature')?.getAttribute('data-creature-id')||null;
  }),{timeout:15000}).not.toBeNull();
+ // The artboard can swap without a wipe (full-width layout), so wait for the
+ // landscape layer too instead of reading it in the same instant.
+ await expect.poll(()=>page.evaluate(()=>document.querySelector('object.pk-exact-artboard')
+  ?.contentDocument?.documentElement?.querySelector('image')?.getAttribute('href')||null),{timeout:15000})
+  .toBe('/pedalkin/forest-from-illustrator.png');
  const details=await page.evaluate(()=>{
   const svg=document.querySelector('object.pk-exact-artboard')?.contentDocument?.documentElement;
   const sprite=svg?.querySelector('#pk-working-creature');

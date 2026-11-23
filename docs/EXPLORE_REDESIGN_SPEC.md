@@ -1,37 +1,37 @@
-# Explore Redesign — approved direction (queued for an upcoming release)
+# Explore + Encounter redesign: full-width road, zoom into the landscape
 
-Status: **design approved by the user on 2026-11-20; not implemented yet.**
-Live mockup: https://claude.ai/artifact/6pqMbVnScRQBijNpY6Jegn (private to the owner).
-Editable art pack and guide: `spindlkin-2d-art.zip` and the doc "Spindlkin 2D Road — Background Art Guidelines".
+Status: **approved 2026-11-23 for the integration preview; implemented on `integration/spindlkin-next`.**
+Not yet ridden on hardware (#48). The original 1920×1080 Illustrator artboards are unchanged and still load underneath; `?layout=artboard` shows them instead, for comparison.
 
-The original 1920×1080 Explore Illustrator artboard stays byte-for-byte unchanged; everything below is applied at runtime in the live SVG DOM, as the game already does for the Buddy XP bar and placeholders.
+Mockup (private): https://claude.ai/artifact/XiiACjzkQRhE5jRH585eDz. Supersedes the 2026-11-20 in-window layout.
 
-## Landscape window (x 380.6, y 111.3, 1160×700)
-- Replace the still landscape with the **2D pixel road**: art at 580×350, drawn 2× (pixels stay small; not full screen).
-- Layers: sky, clouds, far, mid, optional near, road + props, all loaded from `public/pedalkin/biomes/side/<biome>/` (see `manifest.json` in the art pack). Original images are never replaced.
-- **No winding depth** (removed). Road sits at one distance.
-- Below the road: grade-coloured bars (biome grade palette). Grade tags at colour changes.
-- **Whole-route elevation profile** along the bottom of the window, about one third of its height: grade colours per biome, cream top edge, ridden part dimmed, biome strip, rider marker + distance tag, total distance plate on the right, "CLIMB x% IN y mi" callout. **No 0.0 mi plate.**
-- **Large GRADE % readout** in the window's top-left corner with a grade-colour stripe.
-- Biome name banner on biome change. Buddy rides behind the rider. **No wild Spindlkin on the road** — encounters stay random.
+## Where it lives
+- `src/spindlkin-fullwidth.ts` / `.css`: the full-screen layer (Explore and Encounter views, readouts, mini-map, TAMED card).
+- `src/spindlkin-road-renderer.ts`: the 2D pixel road, drawn only from `public/pedalkin/biomes/side/<biome>/` (see its `manifest.json`).
+- `src/spindlkin-route-view.ts`: view-only route maths (climbs, 5-mile/climb-zoom window, ascent, biome at a distance).
+- The game (`spokemon-playable.ts`) publishes `spindlkin:fullwidth-hud` on every paint; the layer also reads `spindlkin:overlay-encounter-state` and `spindlkin:cinematic-frame`. The ride frame carries `biomeTimeline` and `routeSeed` for the road. **No physics, FTMS/ERG, TCX, encounter timing, taming or save logic changed.**
 
-## Left readouts, top → bottom
-Elapsed Time · Distance · Ascent · Cadence · Heart Rate · Power.
-Only the metric used to play (Power, Cadence or Heart Rate, from the rider's setting) keeps its coloured border (red / yellow / orange, slightly thicker); the rest use the panel ink colour. Speed, Grade (moved to the window) and Calories are dropped.
-Open question: virtual shifting currently shows its gear in the Calories slot — needs a new home.
+## Explore (1920×1080 design units, scaled as one 16:9 screen)
+- **Top 1920×720:** pixel road at full width (960×360 art at 2×). The buddy rides behind the rider, with level colours.
+- **The road rests on the elevation profile:** each frame the scene shifts so the road's underside is ~2 px above whatever the profile draws in that column. It rises fast when it would overlap and settles slowly. On a climb the road's vertical stretch eases from 5× to 6× (look only).
+- **Ground objects** (rocks, bushes, driftwood, beach grass, flowers, by biome; no trees) are scattered over the grade bars by route seed. They are only drawn above the profile, never through it.
+- **5-mile profile** (bottom of the road window, 50% transparent, ridden part 25%): 0.5 mi behind to 4.5 mi ahead. **Auto climb zoom:** a climb is ≥3% average over ≥300 m (held while ≥2%, dips ≤100 m allowed). Within 1.5 mi, or on it, the window tightens to the climb (18% padding, 1–5 mi, rider kept in view). Badge: NEXT 5 MI / CLIMB ZOOM / CLIMB ZOOM · ON CLIMB. Callout: CLIMB x% · y mi · +z ft IN d mi → CLIMBING x% · d mi TO TOP → CRESTING.
+- **Mini-map** (option 3), top right, 420×132: full route, progress, 5-mile window ticks, position, biome strip. It stays visible during encounters.
+- GRADE box top left; SPINDLKIN logo top centre.
+- **Bottom third:** six tiles: Elapsed Time · Distance · Ascent · **Virtual Gear** (replaces Cadence; shows CADENCE or SPEED instead if that is the play metric) · Heart Rate · Power. Speed is not shown. Only the play metric's tile is highlighted.
+- **Message bar:** the Buddy block (name, **rarity name**, friendship/XP bar; border colour by rarity: common grey, uncommon blue, rare yellow, mystic purple), then the game's message. Its idle line becomes approach prompts counting down to the already pre-rolled next encounter (≤600 m rustling, ≤300 m in the distance, ≤100 m runs across the path), plus the ride-state chip.
+- **Menu:** JOURNAL · BUDDY · STATS · SAVE & CLOSE (the original hit targets, moved over the labels).
+- Tabs and Game Controls are tucked away and revealed on hover or focus.
+- Egg discovery/hatch announcements draw above both views.
 
-## Right column
-Elapsed-time and distance boxes removed; the **Buddy window spans y 95 → 811**. Name at top, "RIDING IN <BIOME>" line, sprite at 4×, friendship line and XP bar at the bottom. Rarity title per the Nov 20 playtest work.
+## Encounter
+- **Top 1920×720:** the biome's scene painting, framed with `src/spindlkin-scenes.ts` maths at 1920×720 (240×135 frame, scale 8, 512 px creature, feet on row 89).
+- **Transition:** the scene fades in over the road at whole-image framing, then a ~1.1 s camera push. The readouts swap as it starts. The creature pops in with "A WILD <NAME> APPEARS!". Exit reverses this with a 0.9 s pull-out. This replaces the Pixel Wave/Color Wipe on the full-width layout; those remain on `?layout=artboard` (and `classicWipe=1` / the transition lab).
+- **Bottom third:** Wild Spindlkin (name, rarity, temperament) · play metric · Ride at (target + PUSH/EASE UP/HOLD IT hint) · Taming · Patience, then a full-width below / in range / above gauge.
+- **TAMED card** over the scene, left of the creature: rarity, discovery line, and **+ KEEP AS BUDDY / − STOW** (same `spindlkin:tame-choice` as the Zwift Click; silence still stows).
 
-## Bottom-left message box
-"Cruising through <Biome>. Stay steady to attract nearby Spindlkin." plus approach prompts counting down to the next pre-rolled encounter distance (`nextEncounterDistance`, randomness unchanged), typed out RPG-style:
-- ≤ 600 m: "You hear rustling nearby..."
-- ≤ 300 m: "You see something in the distance..."
-- ≤ 100 m: "A creature runs across the path in front of you!"
-If an encounter is held back on a steep descent (grade ≤ −3%), keep the last prompt until it actually starts.
-
-## Background
-Artboard background follows the biome with the existing 6 s fade: Pine Forest `#102f36`, Coast `#176fa4`, High Desert `#dd8f34`, Mountains `#bdc2d8`. Logo stays as is.
+## Tests
+`tests/spindlkin-fullwidth.browser.spec.mjs` covers: road never overlaps the profile and props stay above it (measured each frame on a synthetic climb/descent route), auto climb zoom, 720 px encounter framing, readout swap, rarity border and menu, and TAMED Keep/Stow. `tests/spindlkin-route-view.test.mjs` covers the route maths.
 
 ## Not changed
-Encounter screen (until decided), FTMS/ERG control, recording/TCX, saves, the 1600×170 overlay artboard.
+FTMS/ERG, physics, recording/TCX, saves and storage keys, original submitted art, the 1600×170 overlay artboard, and the Corrupted/Purified gate.

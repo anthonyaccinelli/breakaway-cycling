@@ -3,6 +3,7 @@ import './pedalkin-ride.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import {mountSpokemonPlayable} from './spokemon-playable';
 import {mountSpindlkinCinematicEncounter} from './spindlkin-cinematic-live';
+import {mountSpindlkinFullwidth,fullwidthLayoutEnabled} from './spindlkin-fullwidth';
 import {mountSpindlkinFullscreenBuddyMenu} from './spindlkin-buddy-menu';
 import type {FullscreenBuddyEntry} from './spindlkin-buddy-menu';
 import {eggArtworkSource} from './pedalkin-eggs';
@@ -149,6 +150,16 @@ export function mountPedalkinRide():void {
  let buddyMenu:ReturnType<typeof mountSpindlkinFullscreenBuddyMenu>|null=null;
  // Read-only cinematic HUD listens to the exact game's capture and telemetry snapshots.
  const cinematic=exactArtwork?mountSpindlkinCinematicEncounter(host,active):null;
+ // Approved full-width Explore + zoom Encounter (2026-11-23). It covers the
+ // unchanged Illustrator artboards and cinematic view, which keep running
+ // underneath; `?layout=artboard` shows those instead for comparison.
+ const fullwidth=exactArtwork&&fullwidthLayoutEnabled(params)?mountSpindlkinFullwidth({host,active,hitspots:{
+  journal:host.querySelector<HTMLElement>('.pk-hitspot.pk-journal'),
+  buddy:host.querySelector<HTMLElement>('.pk-hitspot.pk-buddy'),
+  stats:host.querySelector<HTMLElement>('.pk-hitspot.pk-stats'),
+  save:host.querySelector<HTMLElement>('.pk-hitspot.pk-save'),
+  buddyArt:host.querySelector<HTMLElement>('.pk-hitspot.pk-buddy-art')
+ }}):null;
  // Save & Finish is owned by the native recorder. A completed *real* ride
  // emits this event only after the TCX is generated and its summary is saved.
  window.addEventListener('pedalkin:ride-finished',((event:Event)=>{
@@ -565,6 +576,7 @@ export function mountPedalkinRide():void {
  function render(onReady?:()=>void){
   if(exactArtwork){
    cinematic?.setScene(stageName,currentSpecies);
+   fullwidth?.setScene(stageName,currentSpecies);
    // A real <img> is deliberate: inline SVG inherited Minecraft/global CSS,
    // and the old render logic shifted elements, rewrote text, modified elevation
    // paths, and injected creatures. An image of the supplied SVG changes NONE
@@ -887,6 +899,11 @@ export function mountPedalkinRide():void {
  function changeSpokemonScene(which:'explore'|'encounter',species?:SpokemonSpecies){
   const effect=transitionLab||classicWipe;
   if(stageName===which||effect?.isRunning()||zoom?.isRunning())return;
+  // The full-width layer runs its own camera push into the landscape; the
+  // artboard underneath switches at once with no wipe.
+  if(fullwidth&&!transitionLabEnabled&&params.get('classicWipe')!=='1'){
+   stageName=which;if(species)currentSpecies=species;render();return;
+  }
   // A biome with its own scene image zooms the camera between Explore's
   // window and the encounter framing instead of wiping.
   const shown=host.dataset.pkLastShownBiome;
@@ -948,9 +965,13 @@ export function mountPedalkinRide():void {
   // When a real trainer is paired from 02 Devices, discard an already
   // mounted no-device Encounter without animating over the Devices screen.
   resetSceneImmediately:(to)=>{stageName=to;render();},
-  isTransitioning:()=>Boolean((transitionLab||classicWipe)?.isRunning()||zoom?.isRunning()),
-  canPaintDuringTransition:()=>Boolean(zoom?.isRunning()?zoom.hasSwapped():(transitionLab||classicWipe)?.hasSwapped()),
+  // The full-width camera push counts as a transition too, so Trust/Patience
+  // and new encounters pause while it plays, exactly as during a wipe.
+  isTransitioning:()=>Boolean((transitionLab||classicWipe)?.isRunning()||zoom?.isRunning()||fullwidth?.isTransitioning()),
+  canPaintDuringTransition:()=>fullwidth?.isTransitioning()?true:
+   Boolean(zoom?.isRunning()?zoom.hasSwapped():(transitionLab||classicWipe)?.hasSwapped()),
   onFinishRide:finishThroughNative,
+  overlayParent:()=>fullwidth?.overlayParent||null,
   onCollection:()=>openPedaldex(()=>playable?.getCollection()||[])
  });
  if(exactArtwork){
@@ -1007,6 +1028,7 @@ export function mountPedalkinRide():void {
   const on=active();host.hidden=!on;
   if(!on)buddyMenu?.close();
   cinematic?.setActive(on);
+  fullwidth?.setActive(on);
   document.body.classList.toggle('pk-riding',on);
   if(on){
    if(exactArtwork)render();

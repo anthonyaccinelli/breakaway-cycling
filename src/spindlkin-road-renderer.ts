@@ -1,0 +1,356 @@
+/** Full-width 2D pixel road for Explore (presentation only).
+ * Drawn entirely from the art pack in public/pedalkin/biomes/side/<biome>/,
+ * described by its manifest.json. World pixels are 2x2 screen pixels: the
+ * 960x360 world fills the 1920x720 road window. No ride, trainer, TCX or
+ * encounter state is read back from this module. */
+import {BIOME_GRADE_PALETTES} from './spindlkin-biome-visuals';
+import {biomeAt,elevationAt,gradeAt,gradeBucket} from './spindlkin-route-view';
+import type {RouteShape} from './spindlkin-route-view';
+import type {BiomeId} from './spindlkin-biome-journey';
+
+export const ROAD_SCREEN={width:1920,height:720} as const;
+const S=2,W=ROAD_SCREEN.width/S,H=ROAD_SCREEN.height/S;
+const MPP=.6;            // metres per world pixel along the road
+const LAYER_TOP=80;      // manifest row shown at the top of the window
+const RX=Math.min(170,Math.round(W*.3)); // rider column
+const BASE_ROW=Math.round(H*(.649-.21*.357)); // road row at rest (before resting on the profile)
+const BLEND=240;         // metres over which two biome backdrops dither together
+const MILE=1609.344;
+const ROOT='pedalkin/biomes/side/';
+
+type Pix={w:number;h:number;d:Uint32Array;top?:number};
+type Prop={name:string;weight:number;v:Pix[]};
+type BiomeArt={sky:Pix|null;far:Pix|null;mid:Pix|null;near:Pix|null;fg:Pix|null;
+ verge:Pix;road:Pix;soil:Pix;clouds:Pix[];back:Prop[];front:Prop[];cycle:Record<string,number[]>};
+type Manifest={
+ layers:Record<'sky'|'far'|'mid'|'near'|'fg',{file:string;speed:number;drift?:number}>;
+ textures:{verge:string;road:string;soil:string};
+ common:{marker:string};
+ biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>}>;
+};
+/** Ground-level art scattered over the grade bars below the road (no trees). */
+const GROUND:Record<BiomeId,string[]>={forest:['rock','bush','flowers'],coast:['drift','beachgrass','flowers'],
+ desert:['rock','sage','rabbitbrush'],mountain:['boulder','flowers']};
+
+const hexCache:Record<string,[number,number,number]>={};
+const rgb=(h:string):[number,number,number]=>hexCache[h]||(hexCache[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)) as [number,number,number]);
+const packed=(h:string)=>{const[r,g,b]=rgb(h);return((255<<24)|(b<<16)|(g<<8)|r)>>>0;};
+const shadeCache:Record<string,number[]>={};
+function gradeShades(h:string):number[]{
+ if(shadeCache[h])return shadeCache[h];
+ const sh=(a:number)=>{const[r,g,b]=rgb(h),f=(v:number)=>Math.max(0,Math.min(255,v+a));return((255<<24)|(f(b)<<16)|(f(g)<<8)|f(r))>>>0;};
+ return shadeCache[h]=[packed(h),sh(34),sh(-46),sh(-22)];
+}
+export function hash2(x:number,y:number,s:number):number{
+ let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul((s|0)+1,2246822519);
+ h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296;
+}
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const bay=(x:number,y:number)=>BAYER[(y&3)*4+(x&3)];
+const canvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+const assetUrl=(path:string)=>new URL(ROOT+path,document.baseURI).pathname;
+
+function loadPix(path:string):Promise<Pix>{
+ return new Promise((resolve,reject)=>{
+  const image=new Image();
+  image.onload=()=>{
+   const c=canvas(image.width,image.height),g=c.getContext('2d')!;g.drawImage(image,0,0);
+   const d=new Uint32Array(g.getImageData(0,0,image.width,image.height).data.buffer);
+   // First row with any opaque pixel, so transparent bands are skipped.
+   let top=0;scan:for(;top<image.height;top++)for(let x=0;x<image.width;x++)if((d[top*image.width+x]>>>24)>=128)break scan;
+   resolve({w:image.width,h:image.height,d,top});
+  };
+  image.onerror=()=>reject(Error('missing road art '+path));
+  image.src=assetUrl(path);
+ });
+}
+function line(P:(x:number,y:number,c:string)=>void,x0:number,y0:number,x1:number,y1:number,c:string){
+ x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+ const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+ for(;;){P(x0,y0,c);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}
+}
+
+export type RoadFrame={
+ route:RouteShape;
+ riderMeters:number;
+ dt:number;
+ cadenceRpm:number;
+ speedMps:number;
+ buddy:HTMLImageElement|null;
+ verticalExaggeration:number;
+ /** Highest drawn row of the elevation profile per screen column (profile
+  * canvas coordinates); the road rests just above it and never overlaps. */
+ profileTop:Int16Array|null;
+ profileTopOffset:number;
+};
+
+export class SpindlkinRoadRenderer{
+ readonly canvas:HTMLCanvasElement;
+ /** World pixels go straight into a 960x360 canvas that CSS scales 2x
+  * (pixelated); the rider and Buddy go on a separate 1920x720 sprite layer. */
+ private ctx:CanvasRenderingContext2D;
+ private sprites:CanvasRenderingContext2D;
+ private image:ImageData;
+ private buf:Uint32Array;
+ private alt=new Uint32Array(W*H);
+ private ry=new Int16Array(W);
+ private rT=new Int16Array(W);
+ private riderCanvas=canvas(34,32);
+ private manifest:Manifest|null=null;
+ private art:Partial<Record<BiomeId,BiomeArt>>={};
+ private marker:Pix|null=null;
+ private ready=false;
+ private failed='';
+ private time=0;
+ private crank=0;
+ private wheel=0;
+ private camElev:number|null=null;
+ private lift=NaN;
+ private seed=1;
+ /** Lowest screen row the road surface occupied on the last frame. */
+ lastRoadBottom=0;
+ /** Smallest screen-pixel gap between the road's underside and the profile
+  * (negative would mean overlap). Infinity when no profile is drawn. */
+ lastProfileGap=Infinity;
+ /** Ground objects drawn last frame and their worst overlap into the profile (px). */
+ lastPropCount=0;
+ lastPropOverlap=-Infinity;
+ constructor(target:HTMLCanvasElement,spriteLayer:HTMLCanvasElement){
+  this.canvas=target;
+  target.width=W;target.height=H;
+  spriteLayer.width=ROAD_SCREEN.width;spriteLayer.height=ROAD_SCREEN.height;
+  this.ctx=target.getContext('2d')!;
+  this.sprites=spriteLayer.getContext('2d')!;
+  this.sprites.imageSmoothingEnabled=false;
+  this.image=this.ctx.createImageData(W,H);
+  this.buf=new Uint32Array(this.image.data.buffer);
+ }
+ isReady(){return this.ready;}
+ async load():Promise<void>{
+  try{
+   const response=await fetch(assetUrl('manifest.json'));
+   if(!response.ok)throw Error('road manifest '+response.status);
+   const manifest=await response.json() as Manifest;
+   this.marker=await loadPix(manifest.common.marker).catch(()=>null);
+   for(const [biome,spec] of Object.entries(manifest.biomes)){
+    const L=manifest.layers,T=manifest.textures;
+    const layer=(k:keyof Manifest['layers'])=>loadPix(biome+'/'+L[k].file).catch(()=>null);
+    const props=(list:{name:string;weight:number;files:string[]}[])=>Promise.all(list.map(async p=>({name:p.name,weight:p.weight,
+     v:await Promise.all(p.files.map(f=>loadPix(biome+'/'+f)))})));
+    const [sky,far,mid,near,fg,verge,road,soil,clouds,back,front]=await Promise.all([
+     layer('sky'),layer('far'),layer('mid'),layer('near'),layer('fg'),
+     loadPix(biome+'/'+T.verge),loadPix(biome+'/'+T.road),loadPix(biome+'/'+T.soil),
+     Promise.all(spec.clouds.map(f=>loadPix(biome+'/'+f))),props(spec.back),props(spec.front)]);
+    const cycle:Record<string,number[]>={};
+    for(const [k,arr] of Object.entries(spec.cycle||{}))cycle[k]=arr.map(packed);
+    // An empty placeholder layer (all transparent) is skipped.
+    const nearUsed=near&&near.d.some(c=>(c>>>24)>=128)?near:null;
+    this.art[biome as BiomeId]={sky,far,mid,near:nearUsed,fg,verge,road,soil,clouds,back,front,cycle};
+   }
+   this.manifest=manifest;this.ready=true;
+  }catch(error){
+   this.failed=error instanceof Error?error.message:String(error);
+   console.warn('Spindlkin road art could not load:',error);
+  }
+ }
+ setSeed(seed:number){this.seed=Number.isFinite(seed)?seed|0:1;}
+ private biomeArt(b:BiomeId):BiomeArt{return this.art[b]||this.art.forest!;}
+ private blit(buf:Uint32Array,s:Pix,x:number,y:number){
+  x|=0;y|=0;
+  for(let j=0;j<s.h;j++){const yy=y+j;if(yy<0||yy>=H)continue;const row=yy*W;
+   for(let i=0;i<s.w;i++){const xx=x+i;if(xx<0||xx>=W)continue;const c=s.d[j*s.w+i];if((c>>>24)>=128)buf[row+xx]=c;}}
+ }
+ private layer(buf:Uint32Array,s:Pix|null,xoff:number,yoff:number,cyc?:number[]){
+  if(!s)return;const w=s.w,shift=Math.floor(this.time*5);
+  for(let y=Math.max(0,(s.top||0)-yoff);y<H;y++){let sy=y+yoff;if(sy<0)continue;if(sy>=s.h)sy=s.h-1;const row=sy*w;let sx=((Math.floor(xoff)%w)+w)%w;
+   for(let x=0;x<W;x++,sx++){if(sx>=w)sx=0;let c=s.d[row+sx];if((c>>>24)<128)continue;
+    if(cyc){for(let i=0;i<cyc.length;i++)if(c===cyc[i]){c=cyc[(i+shift)%cyc.length];break;}}
+    buf[y*W+x]=c;}}
+ }
+ private skyCache=new Map<Pix,Uint32Array>();
+ /** The sky never scrolls: build it once per biome, then copy it in. */
+ private sky(buf:Uint32Array,s:Pix|null,yoff:number){
+  if(!s)return;
+  let cached=this.skyCache.get(s);
+  if(!cached){
+   cached=new Uint32Array(W*H);
+   for(let y=0;y<H;y++){const sy=Math.max(0,Math.min(s.h-1,y+yoff)),row=sy*s.w;
+    for(let x=0;x<W;x++)cached[y*W+x]=s.d[row+(x<s.w?x:s.w-4+(x&3))];}
+   this.skyCache.set(s,cached);
+  }
+  buf.set(cached);
+ }
+ private background(buf:Uint32Array,b:BiomeId,camPx:number,es:number){
+  const a=this.biomeArt(b),L=this.manifest!.layers;
+  this.sky(buf,a.sky,LAYER_TOP);
+  for(let i=0;i<5&&a.clouds.length;i++){
+   const span=W+120,x=((i*173+hash2(i,9,1)*300-camPx*.06-this.time*4)%span+span)%span-60;
+   const y=12+Math.round(hash2(i,3,2)*Math.max(10,(150+es*.12)*.45));
+   this.blit(buf,a.clouds[i%a.clouds.length],x,y);
+  }
+  for(const k of ['far','mid','near'] as const)
+   this.layer(buf,a[k],camPx*L[k].speed,LAYER_TOP-Math.round(es*(L[k].drift||0)),a.cycle[k]);
+ }
+ private pickProp(list:Prop[],q:number,near:number):Pix|null{
+  let acc=0;for(const p of list){acc+=p.weight;if(q<acc)return p.v[Math.floor(near*p.v.length)]||null;}return null;
+ }
+ private drawRider(jersey:[string,string,string]){
+  const rg=this.riderCanvas.getContext('2d')!;
+  rg.clearRect(0,0,34,32);
+  const P=(x:number,y:number,c:string)=>{rg.fillStyle=c;rg.fillRect(Math.round(x),Math.round(y),1,1);};
+  const G=29,crank=this.crank,wheel=this.wheel;
+  const wheelAt=(cx:number,cy:number)=>{
+   for(let a=0;a<64;a++){const t=a/64*Math.PI*2;P(cx+Math.cos(t)*4.6,cy+Math.sin(t)*4.6,'#1b1d22');}
+   for(let k=0;k<2;k++){const t=wheel+k*Math.PI/2;line(P,cx-Math.cos(t)*3.4,cy-Math.sin(t)*3.4,cx+Math.cos(t)*3.4,cy+Math.sin(t)*3.4,'#8c919b');}
+   P(cx,cy,'#d8dde6');
+  };
+  const rh=[7,G-5],fh=[25,G-5],bb=[15,G-5],st=[13,G-14],ht=[23,G-13];
+  const leg=(a:number,c1:string,c2:string)=>{
+   const F=[bb[0]+Math.cos(a)*3,bb[1]+Math.sin(a)*3],Hp=[12.5,G-16];
+   let dx=F[0]-Hp[0],dy=F[1]-Hp[1];const dd=Math.hypot(dx,dy),L=6.6,half=Math.min(dd/2,L-.01),hh=Math.sqrt(L*L-half*half);
+   dx/=dd;dy/=dd;const K=[Hp[0]+dx*dd/2+dy*hh,Hp[1]+dy*dd/2-dx*hh];
+   line(P,bb[0],bb[1],F[0],F[1],'#5d636e');line(P,Hp[0],Hp[1],K[0],K[1],c1);line(P,Hp[0]+1,Hp[1],K[0],K[1],c1);line(P,K[0],K[1],F[0],F[1],c2);
+   P(F[0]+1,F[1],'#15161a');P(F[0],F[1],'#15161a');
+  };
+  leg(crank+Math.PI,'#14161d','#b98760');
+  wheelAt(rh[0],rh[1]);wheelAt(fh[0],fh[1]);
+  const fr='#e9eef4';
+  line(P,rh[0],rh[1],bb[0],bb[1],fr);line(P,rh[0],rh[1],st[0],st[1],fr);line(P,bb[0],bb[1],st[0],st[1],fr);
+  line(P,st[0],st[1],ht[0],ht[1],fr);line(P,bb[0],bb[1],ht[0]-1,ht[1]+2,fr);line(P,ht[0],ht[1],fh[0],fh[1],'#c7cdd6');
+  line(P,11,G-15,14,G-15,'#15161a');line(P,ht[0],ht[1]-1,ht[0]+2,ht[1]-1,'#2b2f38');P(ht[0]+2,ht[1],'#2b2f38');P(ht[0]+1,ht[1]+1,'#2b2f38');
+  const sh=[20,G-21];
+  line(P,12,G-16,sh[0],sh[1],jersey[0]);line(P,12,G-17,sh[0],sh[1]-1,jersey[0]);line(P,13,G-15,sh[0]-1,sh[1]+1,jersey[1]);line(P,12,G-18,sh[0]-1,sh[1]-2,jersey[0]);
+  line(P,sh[0],sh[1],ht[0]+2,ht[1]-1,'#d39a6e');P(sh[0]+1,sh[1],jersey[1]);
+  const hx=22,hy=G-23;
+  for(const [x,y,c] of [[0,0,'#e3ab7c'],[1,0,'#e3ab7c'],[0,1,'#d39a6e'],[1,1,'#e3ab7c'],[-1,-1,jersey[2]],[0,-1,jersey[2]],[1,-1,jersey[2]],[-2,0,jersey[2]],[-1,0,jersey[2]],[2,-1,'#20232b'],[-2,-1,jersey[2]],[0,-2,jersey[2]],[-1,-2,jersey[2]]] as [number,number,string][])
+   P(hx+x,hy+y,c);
+  leg(crank,'#1f2230','#e0a878');
+ }
+ render(f:RoadFrame):void{
+  const ctx=this.ctx;
+  this.time+=f.dt;
+  this.crank+=Math.max(0,f.cadenceRpm)/60*Math.PI*2*f.dt;
+  this.wheel+=Math.max(0,f.speedMps)/.34*f.dt;
+  if(!this.ready||!this.manifest){
+   ctx.fillStyle='#102f36';ctx.fillRect(0,0,W,H);
+   if(this.failed){ctx.fillStyle='#fcf0d6';ctx.font='12px monospace';ctx.fillText('ROAD ART UNAVAILABLE',20,30);}
+   return;
+  }
+  const route=f.route,total=Math.max(1,route.totalMeters),riderM=Math.max(0,Math.min(total,f.riderMeters));
+  const buf=this.buf,ry=this.ry,rT=this.rT,VEX=f.verticalExaggeration;
+  const camPx=Math.floor(riderM/MPP)-RX,camM=camPx*MPP;
+  const target=elevationAt(route,riderM);
+  this.camElev=this.camElev===null||Math.abs(this.camElev-target)>80?target:this.camElev+(target-this.camElev)*Math.min(1,f.dt*3);
+  const camElev=this.camElev;
+  for(let x=0;x<W;x++){const m=(camPx+x)*MPP;rT[x]=15;ry[x]=Math.round(BASE_ROW-(elevationAt(route,Math.max(0,m))-camElev)*VEX);}
+  // Rest the road's underside just above whatever the profile draws in each
+  // column: rise quickly if it would overlap, settle back down slowly.
+  {
+   const P=f.profileTop;let off=1e9;
+   for(let x=0;x<W;x++){
+    const pt=P?Math.min(P[2*x]??32767,P[2*x+1]??32767):32767;
+    const limit=pt>=32767?H*S:(f.profileTopOffset+pt);
+    off=Math.min(off,limit/S-(ry[x]+rT[x])-2);
+   }
+   if(!Number.isFinite(this.lift))this.lift=off;
+   this.lift+=(off-this.lift)*Math.min(1,f.dt*(off<this.lift?8:1.5));
+   const sh=Math.floor(Math.min(this.lift,off));
+   if(sh)for(let x=0;x<W;x++)ry[x]+=sh;
+  }
+  let bottom=0,gap=Infinity;
+  for(let x=0;x<W;x++){
+   bottom=Math.max(bottom,ry[x]+rT[x]);
+   const P=f.profileTop,pt=P?Math.min(P[2*x]??32767,P[2*x+1]??32767):32767;
+   if(pt<32767)gap=Math.min(gap,f.profileTopOffset+pt-(ry[x]+rT[x])*S);
+  }
+  this.lastRoadBottom=bottom*S;this.lastProfileGap=gap;
+  const es=Math.max(-120,Math.min(120,-(camElev-elevationAt(route,0))*VEX*.25));
+  // Backdrop: dither two biomes together across a boundary.
+  const center=camM+W*MPP*.5,here=biomeAt(route,center);
+  let a=here,b:BiomeId|null=null,t=0;
+  const ahead=biomeAt(route,center+BLEND/2),behind=biomeAt(route,center-BLEND/2);
+  // Continuous dither weight from the boundary's distance to screen centre.
+  const boundary=(lo:number,hi:number,after:BiomeId)=>{for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(biomeAt(route,mid)===after)hi=mid;else lo=mid;}return hi;};
+  if(ahead!==here){b=ahead;t=.5-(boundary(center,center+BLEND/2,ahead)-center)/BLEND;}
+  else if(behind!==here){a=behind;b=here;t=.5+(center-boundary(center-BLEND/2,center,here))/BLEND;}
+  this.background(buf,a,camPx,es);
+  if(b&&b!==a){this.background(this.alt,b,camPx,es);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(bay(x,y)<t)buf[y*W+x]=this.alt[y*W+x];}
+  // Per-column biome, dithered over 80 m at a boundary.
+  const cb:BiomeId[]=new Array(W),cbo:BiomeId[]=new Array(W),ctt=new Float32Array(W);
+  for(let x=0;x<W;x++){const m=(camPx+x)*MPP;cb[x]=biomeAt(route,m);const prev=biomeAt(route,m-80);cbo[x]=prev;
+   if(prev!==cb[x]){let lo=m-80,hi=m;for(let i=0;i<8;i++){const mid=(lo+hi)/2;if(biomeAt(route,mid)===cb[x])hi=mid;else lo=mid;}ctt[x]=(m-hi)/80;}else ctt[x]=1;}
+  const pb=(x:number,y:number)=>bay(x,y)<ctt[x]?cb[x]:cbo[x];
+  const colB=(x:number)=>{const xc=Math.max(0,Math.min(W-1,x));return hash2(camPx+xc,0,77)<ctt[xc]?cb[xc]:cbo[xc];};
+  // Back verge (6 rows above the road).
+  for(let x=0;x<W;x++){const tx=(((camPx+x)%64)+64)%64,y0=ry[x];
+   for(let k=0;k<6;k++){const y=y0-6+k;if(y<0||y>=H)continue;const v=this.biomeArt(pb(x,y)).verge;buf[y*W+x]=v.d[Math.min(5,k)*v.w+tx];}}
+  // Props behind the road every 5 m, chosen by route seed; a marker every half mile.
+  for(let k=Math.floor(camM/5)-8;k<=Math.floor((camM+W*MPP)/5)+2;k++){
+   const m=k*5+hash2(k,1,this.seed)*3;if(m<0)continue;
+   const x=Math.round(m/MPP)-camPx,xc=Math.max(0,Math.min(W-1,x));
+   const sp=k>0&&this.marker&&Math.floor((k*5)/(MILE/2))!==Math.floor((k*5+5)/(MILE/2))?this.marker:
+    this.pickProp(this.biomeArt(colB(x)).back,hash2(k,2,this.seed+11),hash2(k,3,this.seed+13));
+   if(sp)this.blit(buf,sp,x-Math.round(sp.w/2),ry[xc]-2-sp.h);
+  }
+  // Road texture with grade-coloured shoulders, grade bars below it.
+  for(let x=0;x<W;x++){
+   const wx=camPx+x,tx=((wx%64)+64)%64,y0=ry[x];
+   const mg=(Math.floor(wx/4)*4+2)*MPP,gg=mg>=0?gradeBucket(gradeAt(route,mg)):1,edge=((wx%4)+4)%4===3;
+   // Colours are fixed for a column unless it straddles a biome boundary.
+   const mixed=ctt[x]<1,b0=cb[x],b1=cbo[x];
+   const sh0=gradeShades(BIOME_GRADE_PALETTES[b0][gg]),sh1=mixed?gradeShades(BIOME_GRADE_PALETTES[b1][gg]):sh0;
+   const road0=this.biomeArt(b0).road,road1=mixed?this.biomeArt(b1).road:road0;
+   for(let y=Math.max(0,y0);y<H;y++){
+    const useNew=!mixed||bay(x,y)<ctt[x],k=y-y0;let c:number;
+    if(k>=10){const sh=useNew?sh0:sh1,d=k-10;c=d<2?sh[1]:edge?sh[3]:(bay(x,y)<Math.min(.6,d/260)?sh[2]:sh[0]);}
+    else{const r=useNew?road0:road1;c=r.d[k*r.w+tx];}
+    buf[y*W+x]=c;
+   }
+  }
+  // Ground objects over the grade bars (nearer = lower = drawn later), and
+  // never below the top of the elevation profile so none show through it.
+  const items:{sp:Pix;x:number;y:number}[]=[];
+  for(let k=Math.floor(camM/4)-4;k<=Math.floor((camM+W*MPP)/4)+2;k++){
+   if(hash2(k,21,this.seed)>.34)continue;
+   const m=k*4+hash2(k,22,this.seed)*3,x=Math.round(m/MPP)-camPx,xc=Math.max(0,Math.min(W-1,x)),bio=colB(x);
+   const list=this.biomeArt(bio).back.filter(p=>GROUND[bio].includes(p.name));if(!list.length)continue;
+   const tot=list.reduce((s,p)=>s+p.weight,0),q=hash2(k,23,this.seed)*tot;let acc=0,pick=list[0];
+   for(const p of list){acc+=p.weight;if(q<acc){pick=p;break;}}
+   const sp=pick.v[Math.floor(hash2(k,24,this.seed)*pick.v.length)];if(!sp)continue;
+   const y=ry[xc]+rT[xc]+4+Math.floor(Math.pow(hash2(k,25,this.seed),1.4)*70);
+   let limit=1e9;
+   if(f.profileTop){for(let i=Math.max(0,x-(sp.w>>1));i<=Math.min(W-1,x+(sp.w>>1));i++)
+    limit=Math.min(limit,(f.profileTopOffset+Math.min(f.profileTop[2*i]??32767,f.profileTop[2*i+1]??32767))/S-1);}
+   if(y<=limit)items.push({sp,x,y});
+  }
+  items.sort((p,q)=>p.y-q.y);
+  let worst=-Infinity;
+  for(const it of items){
+   this.blit(buf,it.sp,it.x-(it.sp.w>>1),it.y-it.sp.h);
+   if(f.profileTop)for(let i=Math.max(0,it.x-(it.sp.w>>1));i<=Math.min(W-1,it.x+(it.sp.w>>1));i++){
+    const pt=Math.min(f.profileTop[2*i]??32767,f.profileTop[2*i+1]??32767);
+    if(pt<32767)worst=Math.max(worst,it.y*S-(f.profileTopOffset+pt));
+   }
+  }
+  this.lastPropCount=items.length;this.lastPropOverlap=worst;
+  // Roadside tufts and flowers every 7 m.
+  for(let k=Math.floor(camM/7)-2;k<=Math.floor((camM+W*MPP)/7)+2;k++){
+   const x=Math.round((k*7)/MPP)-camPx,xc=Math.max(0,Math.min(W-1,x));
+   const sp=this.pickProp(this.biomeArt(colB(x)).front,hash2(k,6,this.seed),hash2(k,8,this.seed));
+   if(sp)this.blit(buf,sp,x-Math.round(sp.w/2),ry[xc]+rT[xc]-sp.h+2+Math.floor(hash2(k,7,1)*5));
+  }
+  ctx.putImageData(this.image,0,0);
+  // Buddy rides behind the rider; rider on top. Sprites at screen resolution.
+  const sp=this.sprites,bx=RX-36;
+  sp.clearRect(0,0,ROAD_SCREEN.width,ROAD_SCREEN.height);
+  if(f.buddy&&f.buddy.complete&&f.buddy.naturalWidth){
+   const bob=Math.round(Math.abs(Math.sin(this.time*7))*6),size=64,gy=(ry[bx]+7)*S;
+   sp.fillStyle='rgba(0,0,0,.22)';sp.fillRect(bx*S-14,gy-2,28,4);
+   sp.drawImage(f.buddy,bx*S-size/2,gy-62-bob,size,size);
+  }
+  this.drawRider(['#2f9a5a','#1f6e40','#f4d17d']);
+  const rgy=(ry[RX]+7)*S;
+  sp.fillStyle='rgba(0,0,0,.25)';sp.fillRect(RX*S-22,rgy-2,44,4);
+  sp.drawImage(this.riderCanvas,RX*S-32,rgy-58,68,64);
+ }
+}

@@ -1,0 +1,277 @@
+{
+ "version": 1,
+ "frame": {
+  "width": 580,
+  "height": 350,
+  "scale": 2
+ },
+ "layerHeight": 430,
+ "horizonRow": 190,
+ "layers": {
+  "sky": {
+   "file": "sky.png",
+   "speed": 0,
+   "drift": 0
+  },
+  "far": {
+   "file": "far.png",
+   "speed": 0.12,
+   "drift": 0.12
+  },
+  "mid": {
+   "file": "mid.png",
+   "speed": 0.4,
+   "drift": 0.3
+  },
+  "near": {
+   "file": "near.png",
+   "speed": 0.7,
+   "drift": 0.4
+  },
+  "fg": {
+   "file": "fg.png",
+   "speed": 1.5
+  }
+ },
+ "textures": {
+  "verge": "verge-back.png",
+  "road": "road.png",
+  "soil": "soil.png",
+  "reservedRoadRows": [
+   10,
+   11
+  ]
+ },
+ "common": {
+  "marker": "common/marker.png"
+ },
+ "biomes": {
+  "forest": {
+   "clouds": [
+    "clouds/cloud-1.png",
+    "clouds/cloud-2.png",
+    "clouds/cloud-3.png"
+   ],
+   "back": [
+    {
+     "name": "pine",
+     "weight": 0.42,
+     "files": [
+      "props/pine-a.png",
+      "props/pine-b.png",
+      "props/pine-c.png"
+     ]
+    },
+    {
+     "name": "bush",
+     "weight": 0.18,
+     "files": [
+      "props/bush-a.png"
+     ]
+    },
+    {
+     "name": "rock",
+     "weight": 0.04,
+     "files": [
+      "props/rock-a.png"
+     ]
+    },
+    {
+     "name": "flowers",
+     "weight": 0.08,
+     "files": [
+      "props/flowers-a.png"
+     ]
+    }
+   ],
+   "front": [
+    {
+     "name": "front-tuft",
+     "weight": 0.43,
+     "files": [
+      "props/front-tuft-a.png"
+     ]
+    },
+    {
+     "name": "front-flowers",
+     "weight": 0.12,
+     "files": [
+      "props/front-flowers-a.png"
+     ]
+    }
+   ],
+   "cycle": {}
+  },
+  "coast": {
+   "clouds": [
+    "clouds/cloud-1.png",
+    "clouds/cloud-2.png",
+    "clouds/cloud-3.png"
+   ],
+   "back": [
+    {
+     "name": "cpine",
+     "weight": 0.16,
+     "files": [
+      "props/cpine-a.png",
+      "props/cpine-b.png"
+     ]
+    },
+    {
+     "name": "beachgrass",
+     "weight": 0.34,
+     "files": [
+      "props/beachgrass-a.png"
+     ]
+    },
+    {
+     "name": "drift",
+     "weight": 0.06,
+     "files": [
+      "props/drift-a.png"
+     ]
+    },
+    {
+     "name": "flowers",
+     "weight": 0.06,
+     "files": [
+      "props/flowers-a.png"
+     ]
+    }
+   ],
+   "front": [
+    {
+     "name": "front-tuft",
+     "weight": 0.43,
+     "files": [
+      "props/front-tuft-a.png"
+     ]
+    },
+    {
+     "name": "front-flowers",
+     "weight": 0.12,
+     "files": [
+      "props/front-flowers-a.png"
+     ]
+    }
+   ],
+   "cycle": {
+    "far": [
+     "#3888c3",
+     "#4797cf",
+     "#58a7da",
+     "#6db6e3"
+    ]
+   }
+  },
+  "desert": {
+   "clouds": [
+    "clouds/cloud-1.png",
+    "clouds/cloud-2.png",
+    "clouds/cloud-3.png"
+   ],
+   "back": [
+    {
+     "name": "juniper",
+     "weight": 0.16,
+     "files": [
+      "props/juniper-a.png"
+     ]
+    },
+    {
+     "name": "sage",
+     "weight": 0.34,
+     "files": [
+      "props/sage-a.png"
+     ]
+    },
+    {
+     "name": "rock",
+     "weight": 0.06,
+     "files": [
+      "props/rock-a.png"
+     ]
+    },
+    {
+     "name": "rabbitbrush",
+     "weight": 0.08,
+     "files": [
+      "props/rabbitbrush-a.png"
+     ]
+    }
+   ],
+   "front": [
+    {
+     "name": "front-tuft",
+     "weight": 0.43,
+     "files": [
+      "props/front-tuft-a.png"
+     ]
+    },
+    {
+     "name": "front-flowers",
+     "weight": 0.12,
+     "files": [
+      "props/front-flowers-a.png"
+     ]
+    }
+   ],
+   "cycle": {}
+  },
+  "mountain": {
+   "clouds": [
+    "clouds/cloud-1.png",
+    "clouds/cloud-2.png",
+    "clouds/cloud-3.png"
+   ],
+   "back": [
+    {
+     "name": "fir",
+     "weight": 0.3,
+     "files": [
+      "props/fir-a.png",
+      "props/fir-b.png"
+     ]
+    },
+    {
+     "name": "snowfir",
+     "weight": 0.08,
+     "files": [
+      "props/snowfir-a.png"
+     ]
+    },
+    {
+     "name": "boulder",
+     "weight": 0.12,
+     "files": [
+      "props/boulder-a.png"
+     ]
+    },
+    {
+     "name": "flowers",
+     "weight": 0.08,
+     "files": [
+      "props/flowers-a.png"
+     ]
+    }
+   ],
+   "front": [
+    {
+     "name": "front-tuft",
+     "weight": 0.43,
+     "files": [
+      "props/front-tuft-a.png"
+     ]
+    },
+    {
+     "name": "front-flowers",
+     "weight": 0.12,
+     "files": [
+      "props/front-flowers-a.png"
+     ]
+    }
+   ],
+   "cycle": {}
+  }
+ }
+}
