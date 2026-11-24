@@ -3,7 +3,7 @@
  * described by its manifest.json. World pixels are 2x2 screen pixels: the
  * 960x360 world fills the 1920x720 road window. No ride, trainer, TCX or
  * encounter state is read back from this module. */
-import {BIOME_GRADE_PALETTES} from './spindlkin-biome-visuals';
+import {ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {biomeAt,elevationAt,gradeAt,gradeBucket} from './spindlkin-route-view';
 import type {RouteShape} from './spindlkin-route-view';
 import type {BiomeId} from './spindlkin-biome-journey';
@@ -343,7 +343,7 @@ export class SpindlkinRoadRenderer{
    const mg=(Math.floor(wx/4)*4+2)*MPP,gg=mg>=0?gradeBucket(gradeAt(route,mg)):1,edge=((wx%4)+4)%4===3;
    // Colours are fixed for a column unless it straddles a biome boundary.
    const mixed=ctt[x]<1,b0=cb[x],b1=cbo[x];
-   const sh0=gradeShades(BIOME_GRADE_PALETTES[b0][gg]),sh1=mixed?gradeShades(BIOME_GRADE_PALETTES[b1][gg]):sh0;
+   const sh0=gradeShades(ROAD_GRADE_PALETTES[b0][gg]),sh1=mixed?gradeShades(ROAD_GRADE_PALETTES[b1][gg]):sh0;
    const road0=this.biomeArt(b0).road,road1=mixed?this.biomeArt(b1).road:road0;
    for(let y=Math.max(0,y0);y<H;y++){
     const useNew=!mixed||bay(x,y)<ctt[x],k=y-y0;let c:number;

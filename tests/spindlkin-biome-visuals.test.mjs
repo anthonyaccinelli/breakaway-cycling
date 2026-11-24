@@ -6,8 +6,9 @@ import {build} from 'esbuild';
 const source=await readFile(new URL('../src/spindlkin-biome-visuals.ts',import.meta.url),'utf8');
 const result=await build({entryPoints:[new URL('../src/spindlkin-biome-visuals.ts',import.meta.url).pathname],bundle:true,
  format:'esm',platform:'neutral',write:false,target:'es2022'});
-const {BIOME_BACKGROUNDS,BIOME_GRADE_PALETTES,interpolateBiomePalette,BIOME_LANDSCAPE_URLS}=
+const mod=
  await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const {BIOME_BACKGROUNDS,BIOME_GRADE_PALETTES,interpolateBiomePalette,BIOME_LANDSCAPE_URLS}=mod;
 
 test('all four source-specific backgrounds match the authored Illustrator color palette',()=>{
  assert.deepEqual(BIOME_BACKGROUNDS,{
@@ -47,4 +48,20 @@ test('the original Illustrator Explore and Encounter source artboards remain byt
  }
  assert.ok(!source.includes('innerHTML'));
  assert.ok(!source.includes('replaceChildren'));
+});
+
+test('Nov 24 road palette: shared race colours for climbs, biome colours for downhill and flat',()=>{
+ const {ROAD_GRADE_PALETTES:P}=mod;
+ const climbs=['#e9d77f','#e9a865','#d8695a','#9a4752'];
+ for(const biome of ['forest','coast','mountain','desert']){
+  assert.equal(P[biome].length,6);
+  assert.deepEqual(P[biome].slice(2),climbs,biome+' climbs share the race colours');
+ }
+ assert.deepEqual(P.forest.slice(0,2),['#5f9a6a','#8cbf8a']);   // greens
+ assert.deepEqual(P.coast.slice(0,2),['#e3cfa0','#efdfb8']);    // tans
+ assert.deepEqual(P.mountain.slice(0,2),['#eef2f7','#dbe4ee']); // whites
+ assert.deepEqual(P.desert.slice(0,2),['#b86b4b','#d39a6c']);   // red-browns
+ // No biome's downhill or flat colour is used by another biome.
+ const own=Object.values(P).flatMap(p=>p.slice(0,2));
+ assert.equal(new Set(own).size,own.length);
 });

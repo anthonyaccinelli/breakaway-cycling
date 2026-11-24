@@ -8,7 +8,7 @@
  * saves or ride history. The bar overlay stays available unchanged.
  */
 import universalFontCss from './pedalkin-universal-font.css?raw';
-import {BIOME_GRADE_PALETTES} from './spindlkin-biome-visuals';
+import {ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId} from './spindlkin-biome-journey';
 import {findSpindlkin} from './pedalkin-creatures';
@@ -239,7 +239,7 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
   // At least ~30 m of vertical range so a flat road reads as flat.
   const range=Math.max(30,hi-lo),floor=lo-range*.15,top=14,base=h;
   ctx.clearRect(0,0,w,h);
-  const palette=BIOME_GRADE_PALETTES[biome]||BIOME_GRADE_PALETTES.forest;
+  const palette=ROAD_GRADE_PALETTES[biome]||ROAD_GRADE_PALETTES.forest;
   for(let i=0;i<cols;i++){
    const y=base-(el[i]-floor)/(range*1.15)*(base-top);
    ctx.fillStyle=palette[gradeBucket(gr[i])];

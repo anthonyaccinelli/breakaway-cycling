@@ -16,6 +16,19 @@ export const BIOME_GRADE_PALETTES:Record<BiomeId,GradePalette>={
  mountain:['#f0f2f7','#d6e6f2','#a5c9e9','#6e9fd0','#4064a2','#293f73'],
  desert:['#f6dda7','#ebc892','#d9a666','#bb7f4a','#925a36','#704c2f']
 };
+/** Grade colours for the full-width road, map, grade box, encounter HUD and
+ * always-on-top overlay (approved Nov 24). One race-profile set for climbs in
+ * every biome, while downhill and flat road take the biome's own colour, so a
+ * stretch without a climb never looks like another biome.
+ * Order: downhill, 0-1%, 1-4%, 4-8%, 8-12%, 12%+.
+ * The legacy Illustrator artboards (?layout=artboard) keep BIOME_GRADE_PALETTES. */
+const RACE_CLIMB=['#e9d77f','#e9a865','#d8695a','#9a4752'] as const;
+export const ROAD_GRADE_PALETTES:Record<BiomeId,GradePalette>={
+ forest:['#5f9a6a','#8cbf8a',...RACE_CLIMB],
+ coast:['#e3cfa0','#efdfb8',...RACE_CLIMB],
+ mountain:['#eef2f7','#dbe4ee',...RACE_CLIMB],
+ desert:['#b86b4b','#d39a6c',...RACE_CLIMB]
+};
 export const BIOME_LANDSCAPE_URLS:Record<Exclude<BiomeId,'forest'>,string>={
  coast:'pedalkin/biomes/coast-landscape.svg',
  mountain:'pedalkin/biomes/mountain-landscape.svg',

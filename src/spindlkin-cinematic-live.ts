@@ -1,7 +1,7 @@
 /** Presentation-only default encounter. Existing game owns trust, captures,
  * timed resolution, physics, storage, and the separate 170px AOT overlay. */
 import './spindlkin-cinematic-live.css';
-import {BIOME_BACKGROUNDS,BIOME_GRADE_PALETTES,BIOME_LANDSCAPE_URLS} from './spindlkin-biome-visuals';
+import {BIOME_BACKGROUNDS,ROAD_GRADE_PALETTES,BIOME_LANDSCAPE_URLS} from './spindlkin-biome-visuals';
 import {isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId} from './spindlkin-biome-journey';
 import type {SpokemonSpecies} from './pedalkin-creatures';
@@ -174,7 +174,7 @@ export function mountSpindlkinCinematicEncounter(host:HTMLElement,active:()=>boo
   const lo=Math.min(...heights),hi=Math.max(...heights),span=Math.max(12,hi-lo);
   const x=(i:number)=>12+496*i/BANDS;
   const y=(h:number)=>177-(h-lo)/span*160;
-  const palette=BIOME_GRADE_PALETTES[biome],fragment=profile.ownerDocument.createDocumentFragment();
+  const palette=ROAD_GRADE_PALETTES[biome],fragment=profile.ownerDocument.createDocumentFragment();
   let path='';
   heights.forEach((h,i)=>{path+=(i===0?'M':' L')+x(i).toFixed(2)+' '+y(h).toFixed(2);});
   for(let i=0;i<BANDS;i++){

@@ -15,7 +15,7 @@
 import './spindlkin-fullwidth.css';
 import {nextStep} from './spindlkin-frame';
 import type {CancelStep} from './spindlkin-frame';
-import {BIOME_BACKGROUNDS,BIOME_GRADE_PALETTES} from './spindlkin-biome-visuals';
+import {BIOME_BACKGROUNDS,ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId,BiomeTimeline} from './spindlkin-biome-journey';
 import {loadSceneArt,encounterFraming} from './spindlkin-scenes';
@@ -301,7 +301,7 @@ export function mountSpindlkinFullwidth(options:{
    const c=focus.climb;
    for(let i=0;i<w;i++){const m=M(i);if(m<c.startMeters||m>c.endMeters)continue;
     const g=(elevationAt(route,m+15)-elevationAt(route,m-15))/30*100;
-    mg.fillStyle=BIOME_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(g)];
+    mg.fillStyle=ROAD_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(g)];
     const y=FY(pts[i]);mg.fillRect(x0+i,y,1,y0+h-y+2);}
   }
   for(let i=0;i<w;i++){mg.fillStyle=BIOME_STRIP[biomeAt(route,M(i))];mg.fillRect(x0+i,ih-19,1,5);}
@@ -541,7 +541,7 @@ export function mountSpindlkinFullwidth(options:{
   const g=detail.frame.gradePercent;
   const gb=q<HTMLElement>('.pk-fw-grade');
   gb.querySelector('.pk-fw-grade-v')!.textContent=finite(g)?((g>=0?'+':'')+(Math.abs(g)<.05?0:g).toFixed(1)+'%'):'—%';
-  (gb.querySelector('i') as HTMLElement).style.background=finite(g)?BIOME_GRADE_PALETTES[detail.biome][gradeBucket(g)]:CREAM;
+  (gb.querySelector('i') as HTMLElement).style.background=finite(g)?ROAD_GRADE_PALETTES[detail.biome][gradeBucket(g)]:CREAM;
   paintExploreReadouts(detail);
   syncBuddyArt(detail);
   kick();
