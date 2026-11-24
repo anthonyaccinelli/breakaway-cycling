@@ -170,3 +170,35 @@ test('TAMED card over the scene offers Keep / Stow and sends the same choice as 
   return page.evaluate(()=>window.__fwChoices.includes(true));
  },{timeout:20000}).toBe(true);
 });
+
+test('SPINDLKIN logo text is centred in its pill, horizontally and vertically',async({page})=>{
+ await page.setViewportSize({width:1640,height:1025});
+ await page.goto('/?pedalkinPreview=explore');
+ const logo=page.locator('.pk-fw-logo');
+ await expect(logo).toBeVisible({timeout:20000});
+ await page.evaluate(()=>document.fonts.ready);
+ const png=(await logo.screenshot()).toString('base64');
+ // Find the cream interior and the dark letter ink from the rendered pixels.
+ const gaps=await page.evaluate(async b64=>{
+  const img=new Image();img.src='data:image/png;base64,'+b64;await img.decode();
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+  const g=c.getContext('2d');g.drawImage(img,0,0);
+  const {data,width:w,height:h}=g.getImageData(0,0,c.width,c.height);
+  const sum=(x,y)=>{const i=(y*w+x)*4;return data[i]+data[i+1]+data[i+2];};
+  const cx=Math.floor(w/2),cy=Math.floor(h/2);
+  let top=0;while(top<h&&sum(cx,top)<=600)top++;
+  let bottom=h-1;while(bottom>0&&sum(cx,bottom)<=600)bottom--;
+  let left=0;while(left<w&&sum(left,cy)<=600)left++;
+  let right=w-1;while(right>0&&sum(right,cy)<=600)right--;
+  let x0=w,x1=0,y0=h,y1=0;
+  for(let y=top+1;y<bottom;y++){
+   // Stay inside this row's cream run so the rounded border never counts as ink.
+   let l=0;while(l<w&&sum(l,y)<=600)l++;
+   let r=w-1;while(r>0&&sum(r,y)<=600)r--;
+   for(let x=l;x<r;x++)if(sum(x,y)<200){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  }
+  return {left:x0-left,right:right-x1,top:y0-top,bottom:bottom-y1,height:bottom-top};
+ },png);
+ expect(Math.abs(gaps.left-gaps.right),'horizontal: '+JSON.stringify(gaps)).toBeLessThanOrEqual(4);
+ expect(Math.abs(gaps.top-gaps.bottom),'vertical: '+JSON.stringify(gaps)).toBeLessThanOrEqual(Math.max(4,gaps.height*.05));
+});
