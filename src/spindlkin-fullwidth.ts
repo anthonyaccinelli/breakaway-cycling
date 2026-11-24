@@ -544,6 +544,7 @@ export function mountSpindlkinFullwidth(options:{
     root.dataset.roadBottom=String(road.lastRoadBottom);
     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
     root.dataset.propCount=String(road.lastPropCount);
+    root.dataset.foregroundCount=String(road.lastForegroundCount);root.dataset.riderHidden=String(road.lastRiderHidden);
     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
    }
    if(now>=miniDue){miniDue=now+250;drawMini(f);}

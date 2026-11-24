@@ -22,12 +22,15 @@ type Pix={w:number;h:number;d:Uint32Array;top?:number};
 /** cluster: [min,max] extra copies drawn beside the picked one, so trees grow in clumps. */
 type Prop={name:string;weight:number;v:Pix[];cluster?:[number,number]};
 type BiomeArt={sky:Pix|null;far:Pix|null;mid:Pix|null;near:Pix|null;fg:Pix|null;
- verge:Pix;road:Pix;soil:Pix;clouds:Pix[];back:Prop[];front:Prop[];cycle:Record<string,number[]>};
+ verge:Pix;road:Pix;soil:Pix;clouds:Pix[];back:Prop[];front:Prop[];cycle:Record<string,number[]>;
+ foreground:{art:HTMLCanvasElement[];spec:ForegroundSpec}|null};
+/** Occasional big, dark trees that pass in front of the rider (screen pixels). */
+type ForegroundSpec={files:string[];scale:number;shade:number;everyMeters:number;chance:number;speed?:number};
 type Manifest={
  layers:Record<'sky'|'far'|'mid'|'near'|'fg',{file:string;speed:number;drift?:number}>;
  textures:{verge:string;road:string;soil:string};
  common:{marker:string};
- biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[];cluster?:[number,number]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>}>;
+ biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[];cluster?:[number,number]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>;foreground?:ForegroundSpec}>;
 };
 /** Ground-level art scattered over the grade bars below the road (no trees). */
 const GROUND:Record<BiomeId,string[]>={forest:['rock','bush','flowers'],coast:['drift','beachgrass','flowers'],
@@ -51,6 +54,19 @@ const bay=(x:number,y:number)=>BAYER[(y&3)*4+(x&3)];
 const canvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const assetUrl=(path:string)=>new URL(ROOT+path,document.baseURI).pathname;
 
+/** Scale a prop up with hard pixels and darken it: a close, out-of-light tree. */
+function silhouette(px:Pix,spec:ForegroundSpec):HTMLCanvasElement{
+ const k=Math.max(0,Math.min(1,spec.shade)),scale=Math.max(1,Math.round(spec.scale));
+ const small=canvas(px.w,px.h),g=small.getContext('2d')!,img=g.createImageData(px.w,px.h);
+ const out=new Uint32Array(img.data.buffer);
+ for(let i=0;i<px.d.length;i++){const c=px.d[i];if((c>>>24)<128){out[i]=0;continue;}
+  const r=c&255,gg=(c>>>8)&255,b=(c>>>16)&255;
+  out[i]=((255<<24)|(Math.round(b*k)<<16)|(Math.round(gg*k)<<8)|Math.round(r*k))>>>0;}
+ g.putImageData(img,0,0);
+ const big=canvas(px.w*scale,px.h*scale),bg=big.getContext('2d')!;
+ bg.imageSmoothingEnabled=false;bg.drawImage(small,0,0,big.width,big.height);
+ return big;
+}
 function loadPix(path:string):Promise<Pix>{
  return new Promise((resolve,reject)=>{
   const image=new Image();
@@ -147,7 +163,11 @@ export class SpindlkinRoadRenderer{
     for(const [k,arr] of Object.entries(spec.cycle||{}))cycle[k]=arr.map(packed);
     // An empty placeholder layer (all transparent) is skipped.
     const nearUsed=near&&near.d.some(c=>(c>>>24)>=128)?near:null;
-    this.art[biome as BiomeId]={sky,far,mid,near:nearUsed,fg,verge,road,soil,clouds,back,front,cycle};
+    const fgSpec=spec.foreground;
+    const fgArt=fgSpec&&Array.isArray(fgSpec.files)&&fgSpec.files.length?
+     (await Promise.all(fgSpec.files.map(f=>loadPix(biome+'/'+f).catch(()=>null)))).filter((x):x is Pix=>!!x).map(px=>silhouette(px,fgSpec)):[];
+    this.art[biome as BiomeId]={sky,far,mid,near:nearUsed,fg,verge,road,soil,clouds,back,front,cycle,
+     foreground:fgSpec&&fgArt.length?{art:fgArt,spec:fgSpec}:null};
    }
    this.manifest=manifest;this.ready=true;
   }catch(error){
@@ -368,5 +388,29 @@ export class SpindlkinRoadRenderer{
   const rgy=(ry[RX]+7)*S;
   sp.fillStyle='rgba(0,0,0,.25)';sp.fillRect(RX*S-22,rgy-2,44,4);
   sp.drawImage(this.riderCanvas,RX*S-32,rgy-58,68,64);
+  this.drawForeground(route,camM,riderM,rgy);
+ }
+ /** Foreground trees: rare, big and dark, sliding past faster than the road,
+  * so the rider (and Buddy) briefly disappear behind them. */
+ lastForegroundCount=0;
+ lastRiderHidden=false;
+ private drawForeground(route:RoadFrame['route'],camM:number,riderM:number,riderY:number){
+  const fg=this.biomeArt(biomeAt(route,riderM)).foreground;
+  this.lastForegroundCount=0;this.lastRiderHidden=false;
+  if(!fg)return;
+  const {spec,art}=fg,speed=spec.speed??1.6,every=Math.max(40,spec.everyMeters);
+  const fgCam=camM*speed,spanM=ROAD_SCREEN.width/S*MPP,margin=300;
+  const sp=this.sprites,riderX=RX*S;
+  for(let k=Math.floor((fgCam-margin)/every);k<=Math.floor((fgCam+spanM+margin)/every);k++){
+   if(hash2(k,31,this.seed)>=spec.chance)continue;
+   const tree=art[Math.floor(hash2(k,32,this.seed)*art.length)];if(!tree)continue;
+   const m=(k+.15+hash2(k,33,this.seed)*.7)*every;
+   const x=Math.round((m-fgCam)/MPP*S),left=x-(tree.width>>1);
+   if(left>ROAD_SCREEN.width||left+tree.width<0)continue;
+   const top=ROAD_SCREEN.height+24-tree.height;
+   sp.drawImage(tree,left,top);
+   this.lastForegroundCount++;
+   if(riderX>left+tree.width*.3&&riderX<left+tree.width*.7&&riderY>top+tree.height*.2)this.lastRiderHidden=true;
+  }
  }
 }

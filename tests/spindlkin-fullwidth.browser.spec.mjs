@@ -202,3 +202,29 @@ test('SPINDLKIN logo text is centred in its pill, horizontally and vertically',a
  expect(Math.abs(gaps.left-gaps.right),'horizontal: '+JSON.stringify(gaps)).toBeLessThanOrEqual(4);
  expect(Math.abs(gaps.top-gaps.bottom),'vertical: '+JSON.stringify(gaps)).toBeLessThanOrEqual(Math.max(4,gaps.height*.05));
 });
+
+test('Forest has trees on near.png and big foreground trees the rider briefly rides behind',async({page})=>{
+ // Block the game's own HUD from page start so only the synthetic route drives the road.
+ await page.addInitScript(route=>{
+  window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true);
+  window.__fgD=1200;
+  setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:'forest',message:'',status:'',statusState:'idle',metric:'power',buddy:null,friendship:'',xpRatio:0,
+   encounterInMeters:null,virtualShifting:false,gear:null,
+   frame:{...route,distanceMeters:window.__fgD,elapsedSeconds:60,gradePercent:0,biomeId:'forest',speedMph:0,running:false}}})),60);
+ },ROUTE);
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect.poll(()=>data(page,'foregroundCount'),{timeout:15000}).not.toBe('');
+ let hidden=0,visible=0,seen=0;
+ for(let d=1200;d<=1700;d+=10){
+  await page.evaluate(x=>{window.__fgD=x;},d);
+  await page.waitForTimeout(90);
+  if(Number(await data(page,'foregroundCount'))>0)seen++;
+  if(await data(page,'riderHidden')==='true')hidden++;else visible++;
+ }
+ expect(seen,'foreground trees pass by').toBeGreaterThan(0);
+ expect(hidden,'the rider goes behind a foreground tree').toBeGreaterThan(0);
+ // Briefly: most of the time the rider stays in view.
+ expect(visible).toBeGreaterThan(hidden*3);
+});

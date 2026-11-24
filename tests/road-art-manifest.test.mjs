@@ -26,3 +26,21 @@ test('Nov 24: forests are dense — pines fill most roadside slots and grow in c
    assert.ok(p.cluster[0]>=0&&p.cluster[1]>=p.cluster[0]&&p.cluster[1]<=3,biome+' '+p.name+' cluster '+p.cluster);
   }
 });
+
+test('Nov 24: forest backdrop has trees on near.png and foreground trees are set up',async()=>{
+ const {inflateSync}=await import('node:zlib');
+ // near.png must not be the old fully transparent placeholder (the game skips that).
+ const png=readFileSync(new URL('forest/near.png',root));
+ assert.equal(png.toString('ascii',12,16),'IHDR');
+ assert.equal(png.readUInt32BE(16),2320);assert.equal(png.readUInt32BE(20),430);
+ let off=8,idat=[];while(off<png.length){const len=png.readUInt32BE(off),type=png.toString('ascii',off+4,off+8);
+  if(type==='IDAT')idat.push(png.subarray(off+8,off+8+len));off+=12+len;}
+ const raw=inflateSync(Buffer.concat(idat));
+ let opaque=0;for(let i=0;i<raw.length;i+=97)if(raw[i]>=128)opaque++;
+ assert.ok(opaque>100,'near.png has painted pixels');
+ for(const biome of ['forest','mountain','coast']){
+  const fg=manifest.biomes[biome].foreground;
+  assert.ok(fg&&fg.files.length&&fg.scale>=8&&fg.chance>0&&fg.chance<.6,biome+' foreground trees');
+  for(const f of fg.files)assert.ok(existsSync(new URL(biome+'/'+f,root)),biome+'/'+f);
+ }
+});
