@@ -243,9 +243,12 @@ test('Forest has trees on near.png and big foreground trees the rider briefly ri
  await expect(fw(page)).toBeVisible({timeout:20000});
  await expect.poll(()=>data(page,'foregroundCount'),{timeout:15000}).not.toBe('');
  let hidden=0,visible=0,seen=0;
- for(let d=1200;d<=1700;d+=10){
+ // The shown rider eases toward each new distance and a parked road redraws
+ // at 10 fps, so give every step time to settle (slow CI machines too).
+ test.setTimeout(60000);
+ for(let d=1200;d<=1800;d+=10){
   await page.evaluate(x=>{window.__fgD=x;},d);
-  await page.waitForTimeout(90);
+  await page.waitForTimeout(250);
   if(Number(await data(page,'foregroundCount'))>0)seen++;
   if(await data(page,'riderHidden')==='true')hidden++;else visible++;
  }
