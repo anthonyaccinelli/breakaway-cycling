@@ -1,7 +1,8 @@
 /** Full-width 2D pixel road for Explore (presentation only).
  * Drawn entirely from the art pack in public/pedalkin/biomes/side/<biome>/,
  * described by its manifest.json. World pixels are 2x2 screen pixels: the
- * 960x360 world fills the 1920x720 road window. No ride, trainer, TCX or
+ * 640x240 world fills the 1920x720 road window (3x pixels: zoomed in 50%
+ * on Nov 24, was 960x360 at 2x). No ride, trainer, TCX or
  * encounter state is read back from this module. */
 import {ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {biomeAt,elevationAt,gradeAt,gradeBucket} from './spindlkin-route-view';
@@ -9,7 +10,9 @@ import type {RouteShape} from './spindlkin-route-view';
 import type {BiomeId} from './spindlkin-biome-journey';
 
 export const ROAD_SCREEN={width:1920,height:720} as const;
-const S=2,W=ROAD_SCREEN.width/S,H=ROAD_SCREEN.height/S;
+const S=3,W=ROAD_SCREEN.width/S,H=ROAD_SCREEN.height/S;
+/** Sprite sizes were authored for 2x world pixels; keep them in proportion. */
+const K=S/2;
 const MPP=.6;            // metres per world pixel along the road
 const LAYER_TOP=80;      // manifest row shown at the top of the window
 const RX=Math.min(170,Math.round(W*.3)); // rider column
@@ -22,15 +25,12 @@ type Pix={w:number;h:number;d:Uint32Array;top?:number};
 /** cluster: [min,max] extra copies drawn beside the picked one, so trees grow in clumps. */
 type Prop={name:string;weight:number;v:Pix[];cluster?:[number,number]};
 type BiomeArt={sky:Pix|null;far:Pix|null;mid:Pix|null;near:Pix|null;fg:Pix|null;
- verge:Pix;road:Pix;soil:Pix;clouds:Pix[];back:Prop[];front:Prop[];cycle:Record<string,number[]>;
- foreground:{art:HTMLCanvasElement[];spec:ForegroundSpec}|null};
-/** Occasional big, dark trees that pass in front of the rider (screen pixels). */
-type ForegroundSpec={files:string[];scale:number;shade:number;everyMeters:number;chance:number;speed?:number};
+ verge:Pix;road:Pix;soil:Pix;clouds:Pix[];back:Prop[];front:Prop[];cycle:Record<string,number[]>};
 type Manifest={
  layers:Record<'sky'|'far'|'mid'|'near'|'fg',{file:string;speed:number;drift?:number}>;
  textures:{verge:string;road:string;soil:string};
  common:{marker:string};
- biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[];cluster?:[number,number]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>;foreground?:ForegroundSpec}>;
+ biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[];cluster?:[number,number]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>}>;
 };
 /** Ground-level art scattered over the grade bars below the road (no trees). */
 const GROUND:Record<BiomeId,string[]>={forest:['rock','bush','flowers'],coast:['drift','beachgrass','flowers'],
@@ -54,19 +54,6 @@ const bay=(x:number,y:number)=>BAYER[(y&3)*4+(x&3)];
 const canvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const assetUrl=(path:string)=>new URL(ROOT+path,document.baseURI).pathname;
 
-/** Scale a prop up with hard pixels and darken it: a close, out-of-light tree. */
-function silhouette(px:Pix,spec:ForegroundSpec):HTMLCanvasElement{
- const k=Math.max(0,Math.min(1,spec.shade)),scale=Math.max(1,Math.round(spec.scale));
- const small=canvas(px.w,px.h),g=small.getContext('2d')!,img=g.createImageData(px.w,px.h);
- const out=new Uint32Array(img.data.buffer);
- for(let i=0;i<px.d.length;i++){const c=px.d[i];if((c>>>24)<128){out[i]=0;continue;}
-  const r=c&255,gg=(c>>>8)&255,b=(c>>>16)&255;
-  out[i]=((255<<24)|(Math.round(b*k)<<16)|(Math.round(gg*k)<<8)|Math.round(r*k))>>>0;}
- g.putImageData(img,0,0);
- const big=canvas(px.w*scale,px.h*scale),bg=big.getContext('2d')!;
- bg.imageSmoothingEnabled=false;bg.drawImage(small,0,0,big.width,big.height);
- return big;
-}
 function loadPix(path:string):Promise<Pix>{
  return new Promise((resolve,reject)=>{
   const image=new Image();
@@ -110,7 +97,7 @@ export type RoadFrame={
 
 export class SpindlkinRoadRenderer{
  readonly canvas:HTMLCanvasElement;
- /** World pixels go straight into a 960x360 canvas that CSS scales 2x
+ /** World pixels go straight into a 640x240 canvas that CSS scales 3x
   * (pixelated); the rider and Buddy go on a separate 1920x720 sprite layer. */
  private ctx:CanvasRenderingContext2D;
  private sprites:CanvasRenderingContext2D;
@@ -139,6 +126,8 @@ export class SpindlkinRoadRenderer{
  /** Ground objects drawn last frame and their worst overlap into the profile (px). */
  lastPropCount=0;
  lastPropOverlap=-Infinity;
+ lastBuddyFlipped=false;
+ private layerTop=LAYER_TOP;
  constructor(target:HTMLCanvasElement,spriteLayer:HTMLCanvasElement){
   this.canvas=target;
   target.width=W;target.height=H;
@@ -170,11 +159,7 @@ export class SpindlkinRoadRenderer{
     for(const [k,arr] of Object.entries(spec.cycle||{}))cycle[k]=arr.map(packed);
     // An empty placeholder layer (all transparent) is skipped.
     const nearUsed=near&&near.d.some(c=>(c>>>24)>=128)?near:null;
-    const fgSpec=spec.foreground;
-    const fgArt=fgSpec&&Array.isArray(fgSpec.files)&&fgSpec.files.length?
-     (await Promise.all(fgSpec.files.map(f=>loadPix(biome+'/'+f).catch(()=>null)))).filter((x):x is Pix=>!!x).map(px=>silhouette(px,fgSpec)):[];
-    this.art[biome as BiomeId]={sky,far,mid,near:nearUsed,fg,verge,road,soil,clouds,back,front,cycle,
-     foreground:fgSpec&&fgArt.length?{art:fgArt,spec:fgSpec}:null};
+    this.art[biome as BiomeId]={sky,far,mid,near:nearUsed,fg,verge,road,soil,clouds,back,front,cycle};
    }
    this.manifest=manifest;this.ready=true;
   }catch(error){
@@ -390,44 +375,19 @@ export class SpindlkinRoadRenderer{
   sp.clearRect(0,0,ROAD_SCREEN.width,ROAD_SCREEN.height);
   this.lastBuddyFlipped=false;
   if(f.buddy&&f.buddy.complete&&f.buddy.naturalWidth){
-   const bob=Math.round(Math.abs(Math.sin(this.time*7))*6),size=64,gy=(ry[bx]+7)*S;
-   sp.fillStyle='rgba(0,0,0,.22)';sp.fillRect(bx*S-14,gy-2,28,4);
+   const bob=Math.round(Math.abs(Math.sin(this.time*7))*6*K),size=64*K,gy=(ry[bx]+7)*S;
+   sp.fillStyle='rgba(0,0,0,.22)';sp.fillRect(bx*S-14*K,gy-2*K,28*K,4*K);
    if(f.buddyFlip){
     sp.save();sp.translate(bx*S,0);sp.scale(-1,1);
-    sp.drawImage(f.buddy,-size/2,gy-62-bob,size,size);
+    sp.drawImage(f.buddy,-size/2,gy-62*K-bob,size,size);
     sp.restore();
-   }else sp.drawImage(f.buddy,bx*S-size/2,gy-62-bob,size,size);
+   }else sp.drawImage(f.buddy,bx*S-size/2,gy-62*K-bob,size,size);
    this.lastBuddyFlipped=!!f.buddyFlip;
   }
   this.drawRider(['#2f9a5a','#1f6e40','#f4d17d']);
   const rgy=(ry[RX]+7)*S;
-  sp.fillStyle='rgba(0,0,0,.25)';sp.fillRect(RX*S-22,rgy-2,44,4);
-  sp.drawImage(this.riderCanvas,RX*S-32,rgy-58,68,64);
-  this.drawForeground(route,camM,riderM,rgy);
+  sp.fillStyle='rgba(0,0,0,.25)';sp.fillRect(RX*S-22*K,rgy-2*K,44*K,4*K);
+  sp.drawImage(this.riderCanvas,RX*S-32*K,rgy-58*K,68*K,64*K);
  }
- /** Foreground trees: rare, big and dark, sliding past faster than the road,
-  * so the rider (and Buddy) briefly disappear behind them. */
- lastForegroundCount=0;
- private layerTop=LAYER_TOP;
- lastBuddyFlipped=false;
- lastRiderHidden=false;
- private drawForeground(route:RoadFrame['route'],camM:number,riderM:number,riderY:number){
-  const fg=this.biomeArt(biomeAt(route,riderM)).foreground;
-  this.lastForegroundCount=0;this.lastRiderHidden=false;
-  if(!fg)return;
-  const {spec,art}=fg,speed=spec.speed??1.6,every=Math.max(40,spec.everyMeters);
-  const fgCam=camM*speed,spanM=ROAD_SCREEN.width/S*MPP,margin=300;
-  const sp=this.sprites,riderX=RX*S;
-  for(let k=Math.floor((fgCam-margin)/every);k<=Math.floor((fgCam+spanM+margin)/every);k++){
-   if(hash2(k,31,this.seed)>=spec.chance)continue;
-   const tree=art[Math.floor(hash2(k,32,this.seed)*art.length)];if(!tree)continue;
-   const m=(k+.15+hash2(k,33,this.seed)*.7)*every;
-   const x=Math.round((m-fgCam)/MPP*S),left=x-(tree.width>>1);
-   if(left>ROAD_SCREEN.width||left+tree.width<0)continue;
-   const top=ROAD_SCREEN.height+24-tree.height;
-   sp.drawImage(tree,left,top);
-   this.lastForegroundCount++;
-   if(riderX>left+tree.width*.3&&riderX<left+tree.width*.7&&riderY>top+tree.height*.2)this.lastRiderHidden=true;
-  }
- }
+
 }

@@ -27,7 +27,7 @@ test('Nov 24: forests are dense — pines fill most roadside slots and grow in c
   }
 });
 
-test('Nov 24: forest backdrop has trees on near.png and foreground trees are set up',async()=>{
+test('Nov 24: forest backdrop has trees on near.png; no foreground trees',async()=>{
  const {inflateSync}=await import('node:zlib');
  // near.png must not be the old fully transparent placeholder (the game skips that).
  const png=readFileSync(new URL('forest/near.png',root));
@@ -38,9 +38,6 @@ test('Nov 24: forest backdrop has trees on near.png and foreground trees are set
  const raw=inflateSync(Buffer.concat(idat));
  let opaque=0;for(let i=0;i<raw.length;i+=97)if(raw[i]>=128)opaque++;
  assert.ok(opaque>100,'near.png has painted pixels');
- for(const biome of ['forest','mountain','coast']){
-  const fg=manifest.biomes[biome].foreground;
-  assert.ok(fg&&fg.files.length&&fg.scale>=8&&fg.chance>0&&fg.chance<.6,biome+' foreground trees');
-  for(const f of fg.files)assert.ok(existsSync(new URL(biome+'/'+f,root)),biome+'/'+f);
- }
+ // Foreground trees were removed on Nov 24.
+ for(const [biome,spec] of Object.entries(manifest.biomes))assert.equal(spec.foreground,undefined,biome+' has no foreground trees');
 });

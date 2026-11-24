@@ -52,8 +52,8 @@ const U=1920;            // design width; 1 u = screen width / 1920
 // No 5-mile profile (removed Nov 24): the road sits low in the 720 window with
 // grade-coloured ground under it, and the scenery shifts down with it so more
 // mountains and sky show.
-const ROAD_GROUND_ROWS=64;  // world rows of ground under the road's lowest point
-const ROAD_LAYER_TOP=0;     // backdrop manifest row at the top of the window (was 80)
+const ROAD_GROUND_ROWS=44;  // world rows (3 px each) of ground under the road's lowest point
+const ROAD_LAYER_TOP=70;    // backdrop manifest row at the top of the window (zoomed in 50% on Nov 24)
 const DEFAULT_MESSAGE='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
@@ -86,7 +86,7 @@ export function mountSpindlkinFullwidth(options:{
  root.setAttribute('aria-label','Spindlkin ride screen');
  root.innerHTML=`
  <div class="pk-fw-screen" data-pk-fw-screen>
-  <canvas class="pk-fw-road" width="960" height="360" aria-label="Pixel road following your route" role="img"></canvas>
+  <canvas class="pk-fw-road" width="640" height="240" aria-label="Pixel road following your route" role="img"></canvas>
   <canvas class="pk-fw-sprites" width="1920" height="720" aria-hidden="true"></canvas>
   <div class="pk-fw-scene" aria-hidden="true">
    <img class="pk-fw-scene-bg" alt="">
@@ -520,7 +520,6 @@ export function mountSpindlkinFullwidth(options:{
     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
     root.dataset.propCount=String(road.lastPropCount);
     root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
-    root.dataset.foregroundCount=String(road.lastForegroundCount);root.dataset.riderHidden=String(road.lastRiderHidden);
     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
    }
    miniDt+=dt;

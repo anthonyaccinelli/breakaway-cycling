@@ -104,19 +104,7 @@
      ]
     }
    ],
-   "cycle": {},
-   "foreground": {
-    "files": [
-     "props/pine-a.png",
-     "props/pine-b.png",
-     "props/pine-c.png"
-    ],
-    "scale": 17,
-    "shade": 0.3,
-    "everyMeters": 220,
-    "chance": 0.42,
-    "speed": 1.6
-   }
+   "cycle": {}
   },
   "coast": {
    "clouds": [
@@ -182,17 +170,6 @@
      "#58a7da",
      "#6db6e3"
     ]
-   },
-   "foreground": {
-    "files": [
-     "props/cpine-a.png",
-     "props/cpine-b.png"
-    ],
-    "scale": 20,
-    "shade": 0.3,
-    "everyMeters": 220,
-    "chance": 0.42,
-    "speed": 1.6
    }
   },
   "desert": {
@@ -310,18 +287,7 @@
      ]
     }
    ],
-   "cycle": {},
-   "foreground": {
-    "files": [
-     "props/fir-a.png",
-     "props/fir-b.png"
-    ],
-    "scale": 24,
-    "shade": 0.3,
-    "everyMeters": 220,
-    "chance": 0.42,
-    "speed": 1.6
-   }
+   "cycle": {}
   }
  }
 }
