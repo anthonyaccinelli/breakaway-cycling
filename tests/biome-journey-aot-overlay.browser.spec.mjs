@@ -133,7 +133,10 @@ test('overlay obeys the biome actually shown by the game while active tame holds
  expect(observed).toEqual({stillForest:'forest',nowMountain:'mountain'});
 });
 
-test('04 OVERLAY launches approved 1600x170 artwork without preview URL flag',async({page})=>{
+// Since Nov 24 the handheld is the default layout (its own spec); a player who
+// picks BOTTOM BAR in Game Controls still gets the approved artwork, no URL flag.
+test('04 OVERLAY launches approved 1600x170 artwork when the saved layout is the bar',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('spindlkin-overlay-layout-v1','bar'));
  await page.goto('/?biomePreview=1&pedalkinPreview=encounter');
  await page.evaluate(()=>{
   const pane=document.createElement('iframe');
@@ -230,7 +233,7 @@ test('AOT overlay repaints from Encounter to Explore and back without closing th
 
 test('Real preview game announces Explore to an already-open mock PiP overlay',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/?pedalkinPreview=encounter&testInput=power');
+ await page.goto('/?pedalkinPreview=encounter&testInput=power&overlayLayout=bar');
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:18000});
  await page.evaluate(()=>{
   const pane=document.createElement('iframe');
@@ -257,7 +260,7 @@ test('Real preview game announces Explore to an already-open mock PiP overlay',a
 
 test('QA Explore to Encounter to Explore keeps the same open PiP window without navigation',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power&overlayLayout=bar');
  await expect(page.locator('#spindlkin-biome-preview-controls')).toBeVisible();
  // Playwright's framenavigated also fires for History API replaceState.
  // Check document identity and pagehide instead of treating that as a reload.

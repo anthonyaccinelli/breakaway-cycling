@@ -3,6 +3,8 @@ import {test,expect} from '@playwright/test';
 // The real four-biome Explore/Encounter SVGs and game engine are used.
 // No devices or saved progress; Pixel Wave is the approved default transition.
 const url='/?biomePreview=1&pedalkinPreview=explore&testInput=power&transitionPreview=1';
+// The approved bar layout; the handheld default has its own spec.
+const barUrl=url+'&overlayLayout=bar';
 const effects=[
  {id:'dissolve',label:'01 PIXEL STATIC'},
  {id:'pixel-snow',label:'02 BAYER DITHER'},
@@ -84,7 +86,7 @@ test('each of five choices transitions across the actual full viewport and origi
 
 test('transitions keep the opened 1600x170 always-on-top overlay alive',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.goto(url);
+ await page.goto(barUrl);
  await page.evaluate(()=>{
   const pane=document.createElement('iframe');
   pane.id='pk-transition-pip';pane.hidden=true;document.body.append(pane);

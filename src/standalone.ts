@@ -1,4 +1,5 @@
 import {openSpindlkinEncounterOverlay} from './spindlkin-encounter-overlay';
+import {HANDHELD_HEIGHT,HANDHELD_WIDTH,openSpindlkinHandheldOverlay,overlayLayoutPreference,saveOverlayLayout} from './spindlkin-handheld-overlay';
 import './standalone.css';
 import {mountSpindlkinWelcomePreview} from './spindlkin-welcome-preview';
 import {createBrowserPlatformPorts} from './platform-ports';
@@ -749,11 +750,13 @@ async function openOverlay(){
  const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
  if(!api?.requestWindow){status('Always-on-top overlay requires supported desktop Chrome.');return;}
  try{
-  // The approved 1600×170 Illustrator artboard is the only AOT overlay on
-  // this preview branch. Do not silently launch the older generic telemetry
-  // strip when a tester omits ?overlayPreview=1.
-  const pane=await api.requestWindow({width:1600,height:170});
-  const cleanup=await openSpindlkinEncounterOverlay(pane,window);
+  // Two AOT layouts: the vertical handheld (approved Nov 24, default) and the
+  // approved 1600×170 Illustrator bar, unchanged. Never the older generic strip.
+  const layout=overlayLayoutPreference(window);
+  const pane=layout==='bar'?await api.requestWindow({width:1600,height:170}):
+   await api.requestWindow({width:HANDHELD_WIDTH,height:HANDHELD_HEIGHT});
+  const cleanup=layout==='bar'?await openSpindlkinEncounterOverlay(pane,window):
+   await openSpindlkinHandheldOverlay(pane,window);
   pane.addEventListener('pagehide',cleanup,{once:true});
  }catch(e){status('Overlay could not open: '+String(e));}
 }
@@ -815,7 +818,21 @@ if(controls){
  };
  const note=document.createElement('small');
  note.textContent='Moving from Breakaway? Export your creature collection on the old site, then import it here. Existing creature XP and buddy are preserved.';
- controls.append(exportButton,importButton,importInput,note);
+ // Always-on-top overlay layout: vertical handheld or the approved bar.
+ const layoutButton=document.createElement('button');layoutButton.type='button';
+ layoutButton.id='pk-overlay-layout-toggle';
+ const showLayout=()=>{
+  const layout=overlayLayoutPreference(window);
+  layoutButton.dataset.layout=layout;
+  layoutButton.textContent='OVERLAY LAYOUT: '+(layout==='bar'?'BOTTOM BAR':'HANDHELD');
+ };
+ layoutButton.onclick=()=>{
+  saveOverlayLayout(window,overlayLayoutPreference(window)==='bar'?'handheld':'bar');
+  showLayout();
+  status('Overlay layout saved. Open 04 OVERLAY to use it.');
+ };
+ showLayout();
+ controls.append(layoutButton,exportButton,importButton,importInput,note);
 }
 renderProfile();
 const layoutPreview=new URLSearchParams(location.search).get('pedalkinPreview');

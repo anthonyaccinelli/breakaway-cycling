@@ -23,6 +23,8 @@ const fw=page=>page.locator('#pk-fullwidth');
 const data=(page,key)=>page.evaluate(k=>document.getElementById('pk-fullwidth')?.dataset[k]??'',key);
 
 test('Explore road never overlaps the elevation profile and ground objects stay above it',async({page})=>{
+ // Six positions x ten samples: ~20 s alone, slower when the whole suite runs in parallel.
+ test.setTimeout(60000);
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
