@@ -94,11 +94,18 @@ export type RoadFrame={
  cadenceRpm:number;
  speedMps:number;
  buddy:HTMLImageElement|null;
+ /** Mirror the following Buddy so it faces the direction of travel. */
+ buddyFlip?:boolean;
  verticalExaggeration:number;
  /** Highest drawn row of the elevation profile per screen column (profile
   * canvas coordinates); the road rests just above it and never overlaps. */
  profileTop:Int16Array|null;
  profileTopOffset:number;
+ /** No profile under the road: keep this many world rows of ground below
+  * its lowest point, and start the backdrop layers at this manifest row
+  * (smaller = scenery sits lower, more sky and mountains). */
+ groundRows?:number;
+ layerTop?:number;
 };
 
 export class SpindlkinRoadRenderer{
@@ -204,14 +211,14 @@ export class SpindlkinRoadRenderer{
  }
  private background(buf:Uint32Array,b:BiomeId,camPx:number,es:number){
   const a=this.biomeArt(b),L=this.manifest!.layers;
-  this.sky(buf,a.sky,LAYER_TOP);
+  this.sky(buf,a.sky,this.layerTop);
   for(let i=0;i<5&&a.clouds.length;i++){
    const span=W+120,x=((i*173+hash2(i,9,1)*300-camPx*.06-this.time*4)%span+span)%span-60;
    const y=12+Math.round(hash2(i,3,2)*Math.max(10,(150+es*.12)*.45));
    this.blit(buf,a.clouds[i%a.clouds.length],x,y);
   }
   for(const k of ['far','mid','near'] as const)
-   this.layer(buf,a[k],camPx*L[k].speed,LAYER_TOP-Math.round(es*(L[k].drift||0)),a.cycle[k]);
+   this.layer(buf,a[k],camPx*L[k].speed,this.layerTop-Math.round(es*(L[k].drift||0)),a.cycle[k]);
  }
  private pickEntry(list:Prop[],q:number):Prop|null{
   let acc=0;for(const p of list){acc+=p.weight;if(q<acc)return p;}return null;
@@ -263,6 +270,7 @@ export class SpindlkinRoadRenderer{
   }
   const route=f.route,total=Math.max(1,route.totalMeters),riderM=Math.max(0,Math.min(total,f.riderMeters));
   const buf=this.buf,ry=this.ry,rT=this.rT,VEX=f.verticalExaggeration;
+  this.layerTop=Number.isFinite(f.layerTop)?f.layerTop!:LAYER_TOP;
   const camPx=Math.floor(riderM/MPP)-RX,camM=camPx*MPP;
   const target=elevationAt(route,riderM);
   this.camElev=this.camElev===null||Math.abs(this.camElev-target)>80?target:this.camElev+(target-this.camElev)*Math.min(1,f.dt*3);
@@ -274,7 +282,8 @@ export class SpindlkinRoadRenderer{
    const P=f.profileTop;let off=1e9;
    for(let x=0;x<W;x++){
     const pt=P?Math.min(P[2*x]??32767,P[2*x+1]??32767):32767;
-    const limit=pt>=32767?H*S:(f.profileTopOffset+pt);
+    const floor=Number.isFinite(f.groundRows)?(H-f.groundRows!)*S:H*S;
+    const limit=pt>=32767?floor:(f.profileTopOffset+pt);
     off=Math.min(off,limit/S-(ry[x]+rT[x])-2);
    }
    if(!Number.isFinite(this.lift))this.lift=off;
@@ -379,10 +388,16 @@ export class SpindlkinRoadRenderer{
   // Buddy rides behind the rider; rider on top. Sprites at screen resolution.
   const sp=this.sprites,bx=RX-36;
   sp.clearRect(0,0,ROAD_SCREEN.width,ROAD_SCREEN.height);
+  this.lastBuddyFlipped=false;
   if(f.buddy&&f.buddy.complete&&f.buddy.naturalWidth){
    const bob=Math.round(Math.abs(Math.sin(this.time*7))*6),size=64,gy=(ry[bx]+7)*S;
    sp.fillStyle='rgba(0,0,0,.22)';sp.fillRect(bx*S-14,gy-2,28,4);
-   sp.drawImage(f.buddy,bx*S-size/2,gy-62-bob,size,size);
+   if(f.buddyFlip){
+    sp.save();sp.translate(bx*S,0);sp.scale(-1,1);
+    sp.drawImage(f.buddy,-size/2,gy-62-bob,size,size);
+    sp.restore();
+   }else sp.drawImage(f.buddy,bx*S-size/2,gy-62-bob,size,size);
+   this.lastBuddyFlipped=!!f.buddyFlip;
   }
   this.drawRider(['#2f9a5a','#1f6e40','#f4d17d']);
   const rgy=(ry[RX]+7)*S;
@@ -393,6 +408,8 @@ export class SpindlkinRoadRenderer{
  /** Foreground trees: rare, big and dark, sliding past faster than the road,
   * so the rider (and Buddy) briefly disappear behind them. */
  lastForegroundCount=0;
+ private layerTop=LAYER_TOP;
+ lastBuddyFlipped=false;
  lastRiderHidden=false;
  private drawForeground(route:RoadFrame['route'],camM:number,riderM:number,riderY:number){
   const fg=this.biomeArt(biomeAt(route,riderM)).foreground;

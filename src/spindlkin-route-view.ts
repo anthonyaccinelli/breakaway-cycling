@@ -107,3 +107,34 @@ export function profileWindow(totalMeters:number,riderMeters:number,climb:Climb|
 }
 /** Grade bucket used by every biome grade palette (6 colours). */
 export const gradeBucket=(grade:number)=>grade<0?0:grade<1?1:grade<4?2:grade<8?3:grade<12?4:5;
+
+/** Climb category from length × average grade (metres × %), the scoring
+ * cycling apps use: Cat 4 ≥ 8,000, Cat 3 ≥ 16,000, Cat 2 ≥ 32,000,
+ * Cat 1 ≥ 64,000, HC ≥ 80,000. Below 8,000 the climb is uncategorized. */
+export type ClimbCategory='HC'|'1'|'2'|'3'|'4';
+export function climbCategory(c:Climb):ClimbCategory|null{
+ const score=c.lengthMeters*Math.max(0,c.averageGrade);
+ return score>=80000?'HC':score>=64000?'1':score>=32000?'2':score>=16000?'3':score>=8000?'4':null;
+}
+export const climbCategoryLabel=(cat:ClimbCategory)=>cat==='HC'?'HC CLIMB':'CAT '+cat+' CLIMB';
+/** The categorized climb the full-route map should zoom into: the one being
+ * ridden, or the next one starting within the look-ahead. */
+export function categorizedClimbInFocus(climbs:readonly Climb[],riderMeters:number,lookahead=CLIMB_LOOKAHEAD_METERS):{climb:Climb;category:ClimbCategory;onClimb:boolean}|null{
+ for(const c of climbs){
+  const category=climbCategory(c);
+  if(!category)continue;
+  if(riderMeters>=c.startMeters-20&&riderMeters<=c.endMeters+60)return {climb:c,category,onClimb:true};
+ }
+ for(const c of climbs){
+  const category=climbCategory(c);
+  if(category&&c.startMeters>riderMeters&&c.startMeters-riderMeters<=lookahead)return {climb:c,category,onClimb:false};
+ }
+ return null;
+}
+/** Window for the zoomed map: the climb with padding, always including the rider. */
+export function climbMapWindow(c:Climb,riderMeters:number,totalMeters:number):{start:number;end:number}{
+ const pad=Math.max(150,c.lengthMeters*.15);
+ const start=Math.max(0,Math.min(riderMeters-100,c.startMeters-pad));
+ const end=Math.min(Math.max(totalMeters,c.endMeters),Math.max(riderMeters+100,c.endMeters+pad));
+ return {start,end:Math.max(end,start+400)};
+}

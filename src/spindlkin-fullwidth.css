@@ -12,7 +12,7 @@ body.pk-riding .pk-ride-host .pk-fw{
 }
 .pk-fw canvas{display:block;image-rendering:pixelated;background:transparent;border:0;border-radius:0;aspect-ratio:auto}
 .pk-fw-road,.pk-fw-sprites{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 720)}
-.pk-fw-profile{position:absolute;left:0;top:calc(var(--u) * 446);width:100%;height:calc(var(--u) * 274)}
+
 .pk-fw-seam{position:absolute;left:0;right:0;top:calc(var(--u) * 720);height:calc(var(--u) * 6);background:#fcf0d6;opacity:.9;z-index:4}
 
 /* Road-window overlays */

@@ -4,14 +4,17 @@
  * taming, captures, Buddy XP, eggs and saves; standalone still owns sensors,
  * physics, FTMS/ERG and the TCX recorder. This layer listens to the events the
  * game already publishes and draws:
- *  - Explore: a 1920x720 2D pixel road, a 5-mile auto climb-zoom elevation
- *    profile the road rests on, a full-route mini-map (top right), and six
- *    readouts + message bar + menu in the bottom third.
+ *  - Explore: a 1920x720 2D pixel road sitting low over grade-coloured ground,
+ *    a full-route map (top right) that zooms into categorized climbs, and six
+ *    readouts + message bar + menu in the bottom third. (The 5-mile profile
+ *    was removed on Nov 24.)
  *  - Encounter: a camera push into the biome's scene painting over the same
  *    1920x720 area, with only the encounter readouts in the bottom third.
  * The original Illustrator artboards stay loaded (unchanged) underneath.
  * `?layout=artboard` shows them instead, for comparison. */
 import './spindlkin-fullwidth.css';
+import {nextStep} from './spindlkin-frame';
+import type {CancelStep} from './spindlkin-frame';
 import {BIOME_BACKGROUNDS,BIOME_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId,BiomeTimeline} from './spindlkin-biome-journey';
@@ -20,7 +23,7 @@ import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
 import {SpindlkinRoadRenderer} from './spindlkin-road-renderer';
-import {ascentTo,biomeAt,climbInFocus,elevationAt,findClimbs,gradeBucket,profileWindow,METERS_PER_MILE} from './spindlkin-route-view';
+import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
 import {levelColorArtDataUri} from './pedalkin-pixel-art-loader';
 import type {SpokemonSpecies} from './pedalkin-creatures';
@@ -46,11 +49,11 @@ export type FullwidthHud={
 };
 
 const U=1920;            // design width; 1 u = screen width / 1920
-const PROFILE_TOP=446;   // profile canvas top inside the 1080 screen
-const PROFILE_H=274;
-const PROFILE_BASE=PROFILE_H-10;
-const PROFILE_SPAN=136;  // drawable height of the 5-mile profile
-const CWID=4,COLUMNS=U/CWID;
+// No 5-mile profile (removed Nov 24): the road sits low in the 720 window with
+// grade-coloured ground under it, and the scenery shifts down with it so more
+// mountains and sky show.
+const ROAD_GROUND_ROWS=64;  // world rows of ground under the road's lowest point
+const ROAD_LAYER_TOP=0;     // backdrop manifest row at the top of the window (was 80)
 const DEFAULT_MESSAGE='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
@@ -85,7 +88,6 @@ export function mountSpindlkinFullwidth(options:{
  <div class="pk-fw-screen" data-pk-fw-screen>
   <canvas class="pk-fw-road" width="960" height="360" aria-label="Pixel road following your route" role="img"></canvas>
   <canvas class="pk-fw-sprites" width="1920" height="720" aria-hidden="true"></canvas>
-  <canvas class="pk-fw-profile" width="1920" height="${PROFILE_H}" aria-label="Next five miles of elevation" role="img"></canvas>
   <div class="pk-fw-scene" aria-hidden="true">
    <img class="pk-fw-scene-bg" alt="">
    <div class="pk-fw-scene-shadow"></div>
@@ -155,7 +157,6 @@ export function mountSpindlkinFullwidth(options:{
  const q=<T extends Element>(s:string)=>root.querySelector<T>(s)!;
  const screen=q<HTMLElement>('[data-pk-fw-screen]');
  const roadCanvas=q<HTMLCanvasElement>('.pk-fw-road');
- const profileCanvas=q<HTMLCanvasElement>('.pk-fw-profile'),pg=profileCanvas.getContext('2d')!;
  const miniCanvas=q<HTMLCanvasElement>('.pk-fw-mini'),mg=miniCanvas.getContext('2d')!;
  const scene=q<HTMLElement>('.pk-fw-scene'),sceneBg=q<HTMLImageElement>('.pk-fw-scene-bg');
  const creature=q<HTMLImageElement>('.pk-fw-creature'),shadow=q<HTMLElement>('.pk-fw-scene-shadow');
@@ -183,13 +184,20 @@ export function mountSpindlkinFullwidth(options:{
  let shownRider=0,lastT=performance.now(),raf=0,vex=5;
  // Frame caps keep the main thread light on small machines: road 30 fps,
  // profile 15 fps, mini-map 4 fps (the rider moves a few pixels a second).
- let roadDue=0,profileDue=0,miniDue=0,roadDt=0,profileDt=0;
- let climbs:Climb[]=[],climbKey='';
- let w0:number|null=null,w1=0,vlo:number|null=null,vhi=0;
+ let roadDue=0,miniDue=0,roadDt=0,miniDt=0;
  let typedMessage='',typed=0;
- const profileTop=new Int16Array(U).fill(32767);
- let buddyArtKey='',buddyImage:HTMLImageElement|null=null;
- let sceneArt:SceneArt|null=null,zoomAnim=0,transitioning=false;
+ let buddyArtKey='',buddyImage:HTMLImageElement|null=null,buddyFlip=false;
+ // Spindlkin drawn facing left would walk backwards behind the rider. The
+ // artist lists the ones to mirror in creatures/follow-flip.json; only the
+ // following sprite is mirrored, never the original file. ?flipBuddy=all|none
+ // previews every Buddy either way.
+ const flipParam=new URLSearchParams(location.search).get('flipBuddy');
+ let followFlip=new Set<string>();
+ void fetch(imagePath('pedalkin/creatures/follow-flip.json'),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(Array.isArray(j?.flipWhenFollowing))followFlip=new Set(j.flipWhenFollowing.filter((x:unknown)=>typeof x==='string').map((x:string)=>x.trim().split(/\s/)[0]));
+ }).catch(()=>{});
+ const shouldFlip=(speciesId:string|null|undefined)=>flipParam==='all'?true:flipParam==='none'?false:!!speciesId&&followFlip.has(speciesId);
+ let sceneArt:SceneArt|null=null,zoomAnim:CancelStep=()=>{},transitioning=false;
  let bannerTimer=0;
 
  const routeOf=(f:FullwidthFrame):RouteShape=>({samples:f.samples,totalMeters:f.totalMeters,biomeTimeline:f.biomeTimeline,biomeId:f.biomeId});
@@ -259,108 +267,75 @@ export function mountSpindlkinFullwidth(options:{
   }
  }
 
- // ---- explore: 5-mile auto climb-zoom profile (+ per-column top for the road) ----
- function drawProfile(h:FullwidthHud,dt:number){
-  const f=h.frame,route=routeOf(f);
-  pg.clearRect(0,0,U,PROFILE_H);profileTop.fill(32767);
-  if(!Array.isArray(f.samples)||f.samples.length<2||!finite(f.totalMeters)||f.totalMeters<=0)return;
-  const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
-  if(key!==climbKey){climbs=findClimbs(route);climbKey=key;w0=null;vlo=null;}
-  const L=Math.max(1000,f.totalMeters-(f.endless?0:200)),rider=clamp(shownRider,0,L);
-  const focus=climbInFocus(climbs,rider);
-  const target=profileWindow(L,rider,focus.climb,true);
-  const k=1-Math.exp(-dt*2.2);
-  if(w0===null){w0=target.start;w1=target.end;}else{w0+=(target.start-w0)*k;w1+=(target.end-w1)*k;}
-  const a0=w0,a1=Math.max(a0+50,w1);
-  const e:number[]=[],gr:number[]=[],bi:BiomeId[]=[];let lo=1e9,hi=-1e9;
-  for(let i=0;i<COLUMNS;i++){const a=a0+(a1-a0)*i/COLUMNS,b=a0+(a1-a0)*(i+1)/COLUMNS,v=elevationAt(route,(a+b)/2);
-   e.push(v);gr.push((elevationAt(route,b)-elevationAt(route,a))/Math.max(1,b-a)*100);bi.push(biomeAt(route,(a+b)/2));lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const minSpan=target.zoomed?8:15,mid=(lo+hi)/2,tl=Math.min(lo,mid-minSpan/2),th=Math.max(hi,mid+minSpan/2);
-  if(vlo===null){vlo=tl;vhi=th;}else{vlo+=(tl-vlo)*k;vhi+=(th-vhi)*k;}
-  const base=PROFILE_BASE,top=base-PROFILE_SPAN,low=vlo,span=Math.max(1,vhi-vlo);
-  const Y=(v:number)=>base-Math.max(6,Math.round((v-low)/span*(base-top)/2)*2);
-  const X=(m:number)=>Math.round((m-a0)/(a1-a0)*U);
-  const mark=(x:number,w:number,y:number)=>{const s=Math.max(0,Math.floor(x)),t=Math.min(U,Math.ceil(x+w));for(let i=s;i<t;i++)if(y<profileTop[i])profileTop[i]=y;};
-  const ri=clamp(Math.floor((rider-a0)/(a1-a0)*COLUMNS),0,COLUMNS-1);
-  for(let i=0;i<COLUMNS;i++){
-   const x=i*CWID,y=Y(e[i]);
-   pg.globalAlpha=i<ri?.25:.5;
-   pg.fillStyle=BIOME_GRADE_PALETTES[bi[i]][gradeBucket(gr[i])];pg.fillRect(x,y,CWID,base-y);
-   pg.globalAlpha=.5;pg.fillStyle=CREAM;pg.fillRect(x,y-3,CWID,3);mark(x,CWID,y-3);
-   if(i>0){const yp=Y(e[i-1]);if(yp!==y){pg.fillRect(x,Math.min(y,yp)-3,3,Math.abs(y-yp)+3);mark(x,3,Math.min(y,yp)-3);}}
-   pg.fillStyle=BIOME_STRIP[bi[i]];pg.fillRect(x,base,CWID,8);pg.globalAlpha=1;
-  }
-  const plate=(t:string,x:number,y:number,dark:boolean,fill?:string)=>{
-   pg.font=FONT(20);const w=pg.measureText(t).width+18;x=clamp(x,4,U-w-4);
-   pg.fillStyle=fill||(dark?INK:CREAM);pg.fillRect(x,y,w,28);pg.strokeStyle=INK;pg.lineWidth=2;pg.strokeRect(x+1,y+1,w-2,26);
-   pg.fillStyle=dark?CREAM:INK;pg.textBaseline='top';pg.fillText(t,x+9,y+5);mark(x,w,y);return {x,w};
-  };
-  const zoomOn=target.zoomed;
-  pg.font=FONT(18);
-  const label=zoomOn?(focus.onClimb?'CLIMB ZOOM · ON CLIMB':'CLIMB ZOOM'):'NEXT 5 MI',lw=pg.measureText(label).width+16;
-  pg.fillStyle=zoomOn?'#a33a2c':INK;pg.fillRect(U-lw,base-26,lw,26);mark(U-lw,lw,base-26);
-  pg.fillStyle=CREAM;pg.textBaseline='top';pg.fillText(label,U-lw+8,base-22);
-  const rx=ri*CWID,ry0=Y(e[ri]);pg.font=FONT(20);
-  const tagT=(rider/METERS_PER_MILE).toFixed(2)+' mi',tagW=pg.measureText(tagT).width+18;
-  const tagX=clamp(rx+10,4,U-tagW-4),tagY=Math.min(base-34,ry0+10);
-  const endT=(a1/METERS_PER_MILE).toFixed(1)+' mi',endW=pg.measureText(endT).width+18;
-  if(!(U-endW-10<tagX+tagW+6&&base-64<tagY+32))plate(endT,U-endW-10,base-64,false);
-  const c=focus.climb;
-  if(c&&c.endMeters>=a0&&c.startMeters<=a1){
-   const colr=BIOME_GRADE_PALETTES[biomeAt(route,(c.startMeters+c.endMeters)/2)][gradeBucket(c.averageGrade)];
-   const ft=Math.round((elevationAt(route,c.endMeters)-elevationAt(route,c.startMeters))*3.28084);
-   const t=focus.onClimb?(rider>=c.endMeters-15?'CRESTING · '+Math.round(c.averageGrade)+'% CLIMB DONE':
-     'CLIMBING '+Math.round(c.averageGrade)+'% · '+Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' mi TO TOP'):
-    'CLIMB '+Math.round(c.averageGrade)+'% · '+(c.lengthMeters/METERS_PER_MILE).toFixed(1)+' mi · +'+ft+' ft IN '+((c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' mi';
-   pg.font=FONT(20);const pw=pg.measureText(t).width+18;
-   let px=clamp((X(c.startMeters)+X(c.endMeters))/2-pw/2,4,U-pw-4);
-   if(px<tagX+tagW+8&&px+pw>tagX-8&&Math.abs(base-36-tagY)<34)px=Math.min(U-pw-4,tagX+tagW+12);
-   plate(t,px,base-36,false,colr);
-  }
-  pg.fillStyle=CREAM;pg.fillRect(rx-1,ry0-16,5,16);pg.fillStyle=INK;pg.fillRect(rx,ry0-15,3,14);mark(rx-6,15,ry0-16);
-  pg.fillStyle=INK;pg.fillRect(rx-6,ry0-8,15,14);pg.fillStyle=CREAM;pg.fillRect(rx-3,ry0-5,9,8);
-  plate(tagT,tagX,tagY,true);
-  profileCanvas.dataset.windowStart=a0.toFixed(1);profileCanvas.dataset.windowEnd=a1.toFixed(1);
-  profileCanvas.dataset.zoom=zoomOn?(focus.onClimb?'on-climb':'climb'):'next-5-mi';
-  vex+=((focus.onClimb?6:5)-vex)*Math.min(1,dt*1.5);
- }
- // ---- full-route mini-map (top right, both scenes) ----
- // The route line and biome strip only change with the route: draw them once.
- const miniBase=document.createElement('canvas');miniBase.width=miniCanvas.width;miniBase.height=miniCanvas.height;
- let miniKey='',miniLo=0,miniSpan=1;
- function drawMini(f:FullwidthFrame){
+ // ---- full-route map (top right, both scenes) ----
+ // The whole route, until a categorized climb is ahead (1.5 mi) or underway:
+ // then it zooms into that climb and says how far and how steep.
+ let climbs:Climb[]=[],climbKey='';
+ let mapWin:{start:number;end:number}|null=null;
+ function drawMini(f:FullwidthFrame,dt:number){
   const iw=miniCanvas.width,ih=miniCanvas.height,x0=16,y0=44,w=iw-32,h=ih-70;
   const ok=Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&f.totalMeters>0;
+  mg.clearRect(0,0,iw,ih);
+  mg.fillStyle='rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
+  mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);
+  mg.font=FONT(18);mg.textBaseline='top';
+  if(!ok){mg.fillText('FULL ROUTE',16,13);miniCanvas.dataset.zoom='route';return;}
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
-  const key=ok?f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1]+'|'+(f.biomeTimeline?.stops.length||0)+'|'+f.biomeId:'none';
-  if(key!==miniKey){
-   miniKey=key;const bg=miniBase.getContext('2d')!;bg.clearRect(0,0,iw,ih);
-   bg.fillStyle='rgba(16,47,54,.9)';bg.fillRect(0,0,iw,ih);
-   bg.fillStyle=CREAM;bg.fillRect(0,0,iw,5);bg.fillRect(0,ih-5,iw,5);bg.fillRect(0,0,5,ih);bg.fillRect(iw-5,0,5,ih);
-   bg.font=FONT(18);bg.textBaseline='top';bg.fillText('FULL ROUTE',16,13);
-   if(ok){
-    let lo=1e9,hi=-1e9;const pts:number[]=[];
-    for(let i=0;i<w;i++){const v=elevationAt(route,L*(i+.5)/w);pts.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v);}
-    miniLo=lo;miniSpan=Math.max(30,hi-lo);
-    for(let i=0;i<w;i++){bg.fillStyle=BIOME_STRIP[biomeAt(route,L*(i+.5)/w)];bg.fillRect(x0+i,ih-19,1,5);}
-    bg.fillStyle='#ffffff';let yp:number|null=null;
-    for(let i=0;i<w;i++){const y=y0+h-Math.round((pts[i]-miniLo)/miniSpan*h);bg.fillRect(x0+i,y-1,1,3);
-     if(yp!==null&&Math.abs(y-yp)>1)bg.fillRect(x0+i,Math.min(y,yp),1,Math.abs(y-yp));yp=y;}
-   }
+  const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
+  if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
+  const rider=clamp(shownRider,0,L);
+  const focus=categorizedClimbInFocus(climbs,rider);
+  const target=focus?climbMapWindow(focus.climb,rider,L):{start:0,end:L};
+  // Ease the window so the zoom reads as a camera move, not a cut.
+  const k=mapWin?1-Math.exp(-dt*3):1;
+  mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
+  const a0=mapWin.start,a1=Math.max(a0+100,mapWin.end);
+  const zoomed=(a1-a0)<L*.95;
+  const M=(i:number)=>a0+(a1-a0)*(i+.5)/w;
+  let lo=1e9,hi=-1e9;const pts:number[]=[];
+  for(let i=0;i<w;i++){const v=elevationAt(route,M(i));pts.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  const span=Math.max(zoomed?20:30,hi-lo);
+  const FY=(v:number)=>y0+h-Math.round((v-lo)/span*h),FX=(m:number)=>x0+Math.round(clamp((m-a0)/(a1-a0),0,1)*(w-1));
+  // Climb fill, coloured by grade, under the line.
+  if(focus){
+   const c=focus.climb;
+   for(let i=0;i<w;i++){const m=M(i);if(m<c.startMeters||m>c.endMeters)continue;
+    const g=(elevationAt(route,m+15)-elevationAt(route,m-15))/30*100;
+    mg.fillStyle=BIOME_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(g)];
+    const y=FY(pts[i]);mg.fillRect(x0+i,y,1,y0+h-y+2);}
   }
-  mg.clearRect(0,0,iw,ih);mg.drawImage(miniBase,0,0);
-  if(!ok)return;
-  const FY=(v:number)=>y0+h-Math.round((v-miniLo)/miniSpan*h),FX=(m:number)=>x0+Math.round(clamp(m/L,0,1)*(w-1));
-  mg.font=FONT(18);mg.textBaseline='top';mg.fillStyle=CREAM;
-  const rt=(clamp(shownRider,0,L)/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' mi';
-  mg.fillText(rt,iw-16-mg.measureText(rt).width,13);
-  mg.fillStyle='rgba(252,240,214,.8)';if(w0!==null)for(const m of [w0,w1])mg.fillRect(FX(m)-1,y0-2,2,h+4);
-  const fx=FX(shownRider),fy=FY(elevationAt(route,shownRider));
+  for(let i=0;i<w;i++){mg.fillStyle=BIOME_STRIP[biomeAt(route,M(i))];mg.fillRect(x0+i,ih-19,1,5);}
+  mg.fillStyle='#ffffff';let yp:number|null=null;
+  for(let i=0;i<w;i++){const y=FY(pts[i]);mg.fillRect(x0+i,y-1,1,3);
+   if(yp!==null&&Math.abs(y-yp)>1)mg.fillRect(x0+i,Math.min(y,yp),1,Math.abs(y-yp));yp=y;}
+  mg.fillStyle=CREAM;
+  let left='FULL ROUTE',right=(rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' mi';
+  if(focus){
+   const c=focus.climb;
+   left=climbCategoryLabel(focus.category);
+   right=focus.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' mi TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' mi';
+   mg.fillStyle=focus.category==='HC'||focus.category==='1'?'#f2a08f':'#f6d58c';
+  }
+  mg.fillText(left,16,13);
+  mg.fillStyle=CREAM;mg.fillText(right,iw-16-mg.measureText(right).width,13);
+  if(focus){
+   const c=focus.climb,ft=Math.round((elevationAt(route,c.endMeters)-elevationAt(route,c.startMeters))*3.28084);
+   const t=(c.lengthMeters/METERS_PER_MILE).toFixed(1)+' mi · '+c.averageGrade.toFixed(1)+'% AVG · +'+ft+' ft';
+   mg.font=FONT(14);mg.fillStyle='rgba(16,47,54,.85)';const tw=mg.measureText(t).width+12;mg.fillRect(16,ih-25,tw,20);
+   mg.fillStyle=CREAM;mg.fillText(t,22,ih-22);
+  }
+  const fx=FX(rider),fy=FY(elevationAt(route,rider));
   mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffffff';mg.fillRect(fx-3,fy-3,7,7);
+  miniCanvas.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';
+  miniCanvas.dataset.category=focus?focus.category:'';
+  miniCanvas.dataset.windowStart=a0.toFixed(1);miniCanvas.dataset.windowEnd=a1.toFixed(1);
+  // The road's vertical exaggeration eases up a little on a climb.
+  vex+=((focus?.onClimb?6:5)-vex)*Math.min(1,dt*1.5);
  }
  // ---- buddy art riding along (level colours for standard Buddies) ----
  function syncBuddyArt(h:FullwidthHud){
   const b=h.buddy;
+  buddyFlip=shouldFlip(b?.speciesId);
   const want=b&&!b.egg&&b.artSrc?b.artSrc+'|'+(b.golden?'golden':'level-'+b.level):'';
   if(want===buddyArtKey)return;
   buddyArtKey=want;buddyImage=null;
@@ -382,13 +357,13 @@ export function mountSpindlkinFullwidth(options:{
  const placeBg=(p:Framing)=>{sceneBg.style.left=u(p.l);sceneBg.style.top=u(p.t);sceneBg.style.width=u(p.w);sceneBg.style.height=u(p.h);};
  const ease=(t:number)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
  function tween(a:Framing,b:Framing,ms:number,done:()=>void){
-  cancelAnimationFrame(zoomAnim);
+  zoomAnim();
   const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(reduce||ms<=0){placeBg(b);done();return;}
   const t0=performance.now();
   const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=ease(k);
    placeBg({l:a.l+(b.l-a.l)*e,t:a.t+(b.t-a.t)*e,w:a.w+(b.w-a.w)*e,h:a.h+(b.h-a.h)*e});
-   if(k<1)zoomAnim=requestAnimationFrame(step);else done();};
+   if(k<1)zoomAnim=nextStep(step);else done();};
   step();
  }
  function showBanner(text:string,ms:number){
@@ -530,24 +505,26 @@ export function mountSpindlkinFullwidth(options:{
    const v=finite(f.speedMph)&&f.running!==false?f.speedMph/2.236936:0;
    if(Math.abs(target-shownRider)>250)shownRider=target;
    else shownRider+=v*dt+(target-shownRider)*Math.min(1,dt*2);
-   roadDt+=dt;profileDt+=dt;
+   roadDt+=dt;
    if((current==='explore'||transitioning)&&now>=roadDue){
     // Stopped: only the clouds drift, so 10 fps is plenty.
     roadDue=now+1000/(v>.2||transitioning?30:10);
     road.setSeed(finite(f.routeSeed)?f.routeSeed:Math.round((f.totalMeters||0)+(f.samples?.[0]||0)));
-    if(now>=profileDue){profileDue=now+1000/15;drawProfile(h,profileDt);profileDt=0;}
     road.render({route:routeOf(f),riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,
-     speedMps:v,buddy:buddyImage,verticalExaggeration:vex,profileTop,profileTopOffset:PROFILE_TOP});
+     speedMps:v,buddy:buddyImage,buddyFlip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
+     groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP});
     roadDt=0;
     // Measured invariants (read by the browser tests): the road and the
     // ground objects never overlap what the profile draws.
     root.dataset.roadBottom=String(road.lastRoadBottom);
     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
     root.dataset.propCount=String(road.lastPropCount);
+    root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
     root.dataset.foregroundCount=String(road.lastForegroundCount);root.dataset.riderHidden=String(road.lastRiderHidden);
     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
    }
-   if(now>=miniDue){miniDue=now+250;drawMini(f);}
+   miniDt+=dt;
+   if(now>=miniDue){miniDue=now+250;drawMini(f,miniDt);miniDt=0;}
    typeMessage(dt);
   }
   raf=requestAnimationFrame(frameLoop);

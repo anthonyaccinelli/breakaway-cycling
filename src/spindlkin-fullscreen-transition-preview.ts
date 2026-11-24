@@ -5,6 +5,8 @@
  * Never touches route physics, save data, PiP, FTMS, or Illustrator SVGs.
  */
 import './spindlkin-fullscreen-transition-preview.css';
+import {nextStep} from './spindlkin-frame';
+import type {CancelStep} from './spindlkin-frame';
 
 export const FULLSCREEN_TRANSITION_EFFECTS=[
  'dissolve','pixel-snow','pixel-wave','pixel-spiral','pixel-bloom',
@@ -49,7 +51,7 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
  // Pixel Wave is the user-approved transition for the consolidated integration preview.
  let effect:FullscreenTransitionEffect=isEffect(starting)?starting:'pixel-wave';
  let running=false,swapped=false,destroyed=false;
- let raf=0;
+ let raf:CancelStep|null=null;
  let cells:{element:HTMLElement;threshold:number}[]=[];
 
  function rebuildTiles(next:FullscreenTransitionEffect){
@@ -139,10 +141,10 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
     // Smooth step with well-defined fully-covered endpoint.
     const eased=raw*raw*(3-2*raw);
     paintProgress(eased);
-    if(raw>=1){raf=0;resolve();}
-    else raf=requestAnimationFrame(tick);
+    if(raw>=1){raf=null;resolve();}
+    else raf=nextStep(tick);
    };
-   raf=requestAnimationFrame(tick);
+   raf=nextStep(tick);
   });
  }
 
@@ -199,7 +201,7 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
    }catch(error){
     console.error('Spindlkin transition preview could not swap scenes',error);
    }finally{
-    if(raf){cancelAnimationFrame(raf);raf=0;}
+    if(raf){raf();raf=null;}
     overlay.hidden=true;
     overlay.dataset.phase='idle';
     document.documentElement.classList.remove('pk-transition-crossfade');
@@ -219,7 +221,7 @@ export function createSpindlkinFullscreenTransitionPreview(options:{
   hasSwapped:()=>running&&swapped,
   destroy:()=>{
    destroyed=true;running=false;
-   if(raf)cancelAnimationFrame(raf);
+   if(raf)raf();
    document.documentElement.classList.remove('pk-transition-crossfade');
    overlay.remove();
   }

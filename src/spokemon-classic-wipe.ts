@@ -4,6 +4,8 @@
  * The Illustrator Explore and Encounter SVGs remain untouched.
  */
 import './spokemon-classic-wipe.css';
+import {nextStep} from './spindlkin-frame';
+import type {CancelStep} from './spindlkin-frame';
 
 export function createSpokemonClassicWipe(options:{
  stage:HTMLElement;
@@ -27,7 +29,7 @@ export function createSpokemonClassicWipe(options:{
  options.stage.append(overlay);
  let running=false;
  let swapped=false;
- let frame=0;
+ let frame:CancelStep|null=null;
  let start=0;
  let opening=false;
  let swapStarted=false;
@@ -41,8 +43,8 @@ export function createSpokemonClassicWipe(options:{
   }
  };
  const complete=()=>{
-  if(frame)cancelAnimationFrame(frame);
-  frame=0;running=false;swapped=false;opening=false;swapStarted=false;
+  frame?.();
+  frame=null;running=false;swapped=false;opening=false;swapStarted=false;
   overlay.hidden=true;
   coverage(0);
   options.onDone();
@@ -62,7 +64,7 @@ export function createSpokemonClassicWipe(options:{
    const progress=Math.min(1,(now-start)/duration);
    coverage(opening?1-progress:progress);
    if(progress<1){
-    frame=requestAnimationFrame(tick);
+    frame=nextStep(tick);
     return;
    }
    if(!opening){
@@ -76,17 +78,17 @@ export function createSpokemonClassicWipe(options:{
      if(!running)return;
      opening=true;
      start=performance.now();
-     frame=requestAnimationFrame(tick);
+     frame=nextStep(tick);
     });
    }else complete();
   };
-  frame=requestAnimationFrame(tick);
+  frame=nextStep(tick);
   return true;
  }
  return {
   transition,
   isRunning:()=>running,
   hasSwapped:()=>running&&swapped,
-  destroy:()=>{if(frame)cancelAnimationFrame(frame);overlay.remove();running=false;}
+  destroy:()=>{frame?.();overlay.remove();running=false;}
  };
 }

@@ -131,3 +131,22 @@ test('Live game drives the same open handheld window Explore to Encounter to Exp
  expect(await page.evaluate(()=>document.getElementById('pk-test-pip').contentDocument===window.__pkPiPDoc)).toBe(true);
  expect(errors).toEqual([]);
 });
+
+test('Hidden main tab: the overlay still returns to Explore after an encounter (no animation frames)',async({page})=>{
+ // A covered or background tab gets no animation frames. Transitions must
+ // still finish, or the game freezes and the overlay keeps the last creature.
+ await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;window.cancelAnimationFrame=()=>{};});
+ await page.goto('/?biomePreview=1&pedalkinPreview=explore&testInput=power');
+ await expect(page.locator('#spindlkin-biome-preview-controls')).toBeVisible({timeout:20000});
+ const pip=await openOverlay(page);
+ const hh=pip.locator('.pk-hh');
+ await expect(hh).toHaveAttribute('data-scene','explore',{timeout:15000});
+ const qa=page.locator('#spindlkin-biome-preview-controls');
+ await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
+ await expect(hh).toHaveAttribute('data-scene','encounter',{timeout:16000});
+ await qa.getByRole('button',{name:'EXPLORE',exact:true}).click();
+ await expect(hh).toHaveAttribute('data-scene','explore',{timeout:16000});
+ // The game keeps ticking: a second encounter can still start.
+ await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
+ await expect(hh).toHaveAttribute('data-scene','encounter',{timeout:16000});
+});

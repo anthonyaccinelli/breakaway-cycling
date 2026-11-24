@@ -58,3 +58,23 @@ test('ascent counts only climbing up to the rider',async()=>{
  assert.equal(Math.round(v.ascentTo(route,8600)),36);
  assert.equal(Math.round(v.ascentTo(route,20000)),72);
 });
+
+test('climb categories follow length x grade, and the map zooms only for categorized climbs',async()=>{
+ const rv=await routeView();
+ const c=(len,g,start=1000)=>({startMeters:start,endMeters:start+len,lengthMeters:len,averageGrade:g});
+ assert.equal(rv.climbCategory(c(300,3)),null);          // 900: uncategorized
+ assert.equal(rv.climbCategory(c(1600,6)),'4');          // 9,600
+ assert.equal(rv.climbCategory(c(3000,6)),'3');          // 18,000
+ assert.equal(rv.climbCategory(c(5000,7)),'2');          // 35,000
+ assert.equal(rv.climbCategory(c(9000,7.5)),'1');        // 67,500
+ assert.equal(rv.climbCategory(c(12000,7)),'HC');        // 84,000
+ assert.equal(rv.climbCategoryLabel('HC'),'HC CLIMB');
+ assert.equal(rv.climbCategoryLabel('3'),'CAT 3 CLIMB');
+ const climbs=[c(400,4,2000),c(1600,6,6000)];
+ assert.equal(rv.categorizedClimbInFocus(climbs,1500),null);            // small climb ahead: no zoom
+ assert.deepEqual(rv.categorizedClimbInFocus(climbs,5000)?.category,'4'); // Cat 4 within 1.5 mi
+ assert.equal(rv.categorizedClimbInFocus(climbs,6800)?.onClimb,true);
+ assert.equal(rv.categorizedClimbInFocus(climbs,9000),null);
+ const w=rv.climbMapWindow(climbs[1],5000,20000);
+ assert.ok(w.start<=5000-100&&w.end>=7600,'window covers rider and climb: '+JSON.stringify(w));
+});

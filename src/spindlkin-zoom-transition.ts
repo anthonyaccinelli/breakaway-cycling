@@ -5,6 +5,7 @@
  * Encounter -> Explore: swap underneath, then pull back out to the window.
  * Presentation only: no ride, trust or recording state is touched here. */
 import {encounterFraming,exploreFraming,EXPLORE_WINDOW} from './spindlkin-scenes';
+import {nextStep} from './spindlkin-frame';
 import type {SceneArt} from './spindlkin-scenes';
 
 type Rect={left:number;top:number;width:number;height:number};
@@ -62,9 +63,9 @@ export function createSpindlkinZoomTransition(options:{onDone:()=>void}){
    // Zooming in: dissolve over Explore's profile/labels instead of popping.
    if(fadeIn)overlay.style.opacity=String(Math.min(1,t/.18));
    overlay.dataset.progress=t.toFixed(3);
-   if(t<1)requestAnimationFrame(step);else resolve();
+   if(t<1)nextStep(step);else resolve();
   };
-  requestAnimationFrame(step);
+  nextStep(step);
  });
  // Stay "transitioning" until the encounter HUD has finished rising (0.32s),
  // so Trust/Patience never tick before the rider can see the gauge.

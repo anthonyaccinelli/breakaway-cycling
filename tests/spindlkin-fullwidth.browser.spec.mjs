@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 
-/** 20 km route sampled every 50 m: flat, then a 1.2 km 6% climb at 8 km, then a
- * steep descent, so the road both rises above and drops toward the profile. */
+/** 20 km route sampled every 50 m: flat, then a 1.6 km 6% climb at 8 km
+ * (1,600 m x 6% = 9,600: a Cat 4), then a steep descent. */
 const ROUTE=(()=>{const step=50,n=20000/step+1,samples=[];let e=100;
- for(let i=0;i<n;i++){const m=i*step;if(m>8000&&m<=9200)e+=step*.06;if(m>9600&&m<=10600)e-=step*.05;samples.push(Math.round(e*100)/100);}
+ for(let i=0;i<n;i++){const m=i*step;if(m>8000&&m<=9600)e+=step*.06;if(m>10000&&m<=11000)e-=step*.05;samples.push(Math.round(e*100)/100);}
  return {samples,totalMeters:20000};})();
 
 /** Feed the full-width layer a synthetic route and block the game's own
@@ -22,48 +22,74 @@ const setDistance=(page,m)=>page.evaluate(d=>{window.__fwDistance=d;},m);
 const fw=page=>page.locator('#pk-fullwidth');
 const data=(page,key)=>page.evaluate(k=>document.getElementById('pk-fullwidth')?.dataset[k]??'',key);
 
-test('Explore road never overlaps the elevation profile and ground objects stay above it',async({page})=>{
- // Six positions x ten samples: ~20 s alone, slower when the whole suite runs in parallel.
+test('No 5-mile profile: the road sits low with ground under it, staying inside the 720 window',async({page})=>{
  test.setTimeout(60000);
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect(page.locator('.pk-fw-profile')).toHaveCount(0);
  await driveSyntheticRoute(page);
- await expect.poll(()=>data(page,'roadProfileGap'),{timeout:15000}).not.toBe('');
+ await expect.poll(()=>data(page,'roadBottom'),{timeout:15000}).not.toBe('');
  let sawProps=false;
  // Flat, approaching the climb, on the climb, cresting, and on the descent.
- for(const meters of [500,6600,8400,9150,10100,10500]){
+ for(const meters of [500,6600,8400,9550,10400,10900]){
   await setDistance(page,meters);
-  await page.waitForTimeout(400);
-  for(let i=0;i<10;i++){
-   const gap=Number(await data(page,'roadProfileGap'));
-   expect(gap,'road underside vs profile at '+meters+' m').toBeGreaterThanOrEqual(0);
-   const overlap=await data(page,'propProfileOverlap');
-   if(overlap!=='')expect(Number(overlap),'ground object vs profile at '+meters+' m').toBeLessThanOrEqual(0);
+  // The road eases toward its resting height after a jump along the route.
+  await expect.poll(async()=>Number(await data(page,'roadBottom')),{timeout:8000,message:'road settles low at '+meters+' m'}).toBeGreaterThan(400);
+  for(let i=0;i<5;i++){
+   const bottom=Number(await data(page,'roadBottom'));
+   // 64 world rows (128 screen px) of ground always stay under the road.
+   expect(bottom,'road bottom at '+meters+' m').toBeLessThanOrEqual(720-128+2);
    if(Number(await data(page,'propCount'))>0)sawProps=true;
    await page.waitForTimeout(90);
   }
  }
- expect(sawProps,'ground objects are drawn on the grade bars').toBe(true);
+ expect(sawProps,'ground objects are drawn on the grade ground').toBe(true);
 });
 
-test('Auto climb zoom: 5 miles normally, tightens onto the next climb, then the climb you are on',async({page})=>{
+test('Full-route map zooms into a categorized climb ahead and while riding it, then zooms back out',async({page})=>{
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
- const profile=page.locator('.pk-fw-profile');
- const width=async()=>Number(await profile.getAttribute('data-window-end'))-Number(await profile.getAttribute('data-window-start'));
+ const map=page.locator('.pk-fw-mini');
+ const width=async()=>Number(await map.getAttribute('data-window-end'))-Number(await map.getAttribute('data-window-start'));
  await setDistance(page,1000);
- await expect(profile).toHaveAttribute('data-zoom','next-5-mi',{timeout:10000});
- await expect.poll(width,{timeout:8000}).toBeGreaterThan(5*1609.344-30);
- await setDistance(page,6600);   // climb starts in ~0.87 mi
- await expect(profile).toHaveAttribute('data-zoom','climb',{timeout:8000});
- await expect.poll(width,{timeout:8000}).toBeLessThan(3*1609.344);
- const start=Number(await profile.getAttribute('data-window-start'));
- expect(start,'rider stays in the zoomed window').toBeLessThanOrEqual(6600);
- await setDistance(page,8500);
- await expect(profile).toHaveAttribute('data-zoom','on-climb',{timeout:8000});
- await setDistance(page,14000);  // well past the climb
- await expect(profile).toHaveAttribute('data-zoom','next-5-mi',{timeout:8000});
+ await expect(map).toHaveAttribute('data-zoom','route',{timeout:10000});
+ await expect.poll(width,{timeout:8000}).toBeGreaterThan(19000);
+ await setDistance(page,6600);   // the Cat 4 starts in ~0.87 mi
+ await expect(map).toHaveAttribute('data-zoom','climb',{timeout:8000});
+ await expect(map).toHaveAttribute('data-category','4');
+ await expect.poll(width,{timeout:8000}).toBeLessThan(4000);
+ expect(Number(await map.getAttribute('data-window-start')),'rider stays in the zoomed map').toBeLessThanOrEqual(6600);
+ await setDistance(page,8800);
+ await expect(map).toHaveAttribute('data-zoom','on-climb',{timeout:8000});
+ await setDistance(page,15000);  // well past the climb
+ await expect(map).toHaveAttribute('data-zoom','route',{timeout:8000});
+ await expect.poll(width,{timeout:8000}).toBeGreaterThan(19000);
+});
+
+test('Following Buddy is mirrored only when listed (or ?flipBuddy=all), never the original art',async({page})=>{
+ const buddyHud=route=>{
+  window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true);
+  setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:'coast',message:'',status:'',statusState:'idle',metric:'power',friendship:'',xpRatio:0,
+   buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:1,egg:false,golden:true},
+   encounterInMeters:null,virtualShifting:false,gear:null,
+   frame:{...route,distanceMeters:2000,elapsedSeconds:60,gradePercent:0,biomeId:'coast',speedMph:0,running:false}}})),80);
+ };
+ await page.addInitScript(buddyHud,ROUTE);
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('false');
+ // The artist's list names seaswole: now it faces the direction of travel.
+ await page.route('**/pedalkin/creatures/follow-flip.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({flipWhenFollowing:['seaswole']})}));
+ await page.reload();
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('true');
+ await page.unroute('**/pedalkin/creatures/follow-flip.json');
+ await page.goto('/?pedalkinPreview=explore&flipBuddy=none');
+ await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('false');
+ await page.goto('/?pedalkinPreview=explore&flipBuddy=all');
+ await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('true');
 });
 
 test('Encounter zooms into the biome scene and fills the same 1920x720 window as the road',async({page})=>{
