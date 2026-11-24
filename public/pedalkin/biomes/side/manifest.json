@@ -55,11 +55,15 @@
    "back": [
     {
      "name": "pine",
-     "weight": 0.42,
+     "weight": 0.62,
      "files": [
       "props/pine-a.png",
       "props/pine-b.png",
       "props/pine-c.png"
+     ],
+     "cluster": [
+      0,
+      2
      ]
     },
     {
@@ -111,10 +115,14 @@
    "back": [
     {
      "name": "cpine",
-     "weight": 0.16,
+     "weight": 0.26,
      "files": [
       "props/cpine-a.png",
       "props/cpine-b.png"
+     ],
+     "cluster": [
+      0,
+      1
      ]
     },
     {
@@ -173,7 +181,7 @@
    "back": [
     {
      "name": "juniper",
-     "weight": 0.16,
+     "weight": 0.26,
      "files": [
       "props/juniper-a.png"
      ]
@@ -227,17 +235,25 @@
    "back": [
     {
      "name": "fir",
-     "weight": 0.3,
+     "weight": 0.45,
      "files": [
       "props/fir-a.png",
       "props/fir-b.png"
+     ],
+     "cluster": [
+      0,
+      2
      ]
     },
     {
      "name": "snowfir",
-     "weight": 0.08,
+     "weight": 0.12,
      "files": [
       "props/snowfir-a.png"
+     ],
+     "cluster": [
+      0,
+      1
      ]
     },
     {

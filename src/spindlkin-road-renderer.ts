@@ -19,14 +19,15 @@ const MILE=1609.344;
 const ROOT='pedalkin/biomes/side/';
 
 type Pix={w:number;h:number;d:Uint32Array;top?:number};
-type Prop={name:string;weight:number;v:Pix[]};
+/** cluster: [min,max] extra copies drawn beside the picked one, so trees grow in clumps. */
+type Prop={name:string;weight:number;v:Pix[];cluster?:[number,number]};
 type BiomeArt={sky:Pix|null;far:Pix|null;mid:Pix|null;near:Pix|null;fg:Pix|null;
  verge:Pix;road:Pix;soil:Pix;clouds:Pix[];back:Prop[];front:Prop[];cycle:Record<string,number[]>};
 type Manifest={
  layers:Record<'sky'|'far'|'mid'|'near'|'fg',{file:string;speed:number;drift?:number}>;
  textures:{verge:string;road:string;soil:string};
  common:{marker:string};
- biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>}>;
+ biomes:Record<string,{clouds:string[];back:{name:string;weight:number;files:string[];cluster?:[number,number]}[];front:{name:string;weight:number;files:string[]}[];cycle?:Record<string,string[]>}>;
 };
 /** Ground-level art scattered over the grade bars below the road (no trees). */
 const GROUND:Record<BiomeId,string[]>={forest:['rock','bush','flowers'],coast:['drift','beachgrass','flowers'],
@@ -135,7 +136,8 @@ export class SpindlkinRoadRenderer{
    for(const [biome,spec] of Object.entries(manifest.biomes)){
     const L=manifest.layers,T=manifest.textures;
     const layer=(k:keyof Manifest['layers'])=>loadPix(biome+'/'+L[k].file).catch(()=>null);
-    const props=(list:{name:string;weight:number;files:string[]}[])=>Promise.all(list.map(async p=>({name:p.name,weight:p.weight,
+    const props=(list:{name:string;weight:number;files:string[];cluster?:[number,number]}[])=>Promise.all(list.map(async p=>({name:p.name,weight:p.weight,
+     cluster:Array.isArray(p.cluster)&&p.cluster.length===2?[Math.max(0,p.cluster[0]|0),Math.max(0,p.cluster[1]|0)] as [number,number]:undefined,
      v:await Promise.all(p.files.map(f=>loadPix(biome+'/'+f)))})));
     const [sky,far,mid,near,fg,verge,road,soil,clouds,back,front]=await Promise.all([
      layer('sky'),layer('far'),layer('mid'),layer('near'),layer('fg'),
@@ -191,8 +193,11 @@ export class SpindlkinRoadRenderer{
   for(const k of ['far','mid','near'] as const)
    this.layer(buf,a[k],camPx*L[k].speed,LAYER_TOP-Math.round(es*(L[k].drift||0)),a.cycle[k]);
  }
+ private pickEntry(list:Prop[],q:number):Prop|null{
+  let acc=0;for(const p of list){acc+=p.weight;if(q<acc)return p;}return null;
+ }
  private pickProp(list:Prop[],q:number,near:number):Pix|null{
-  let acc=0;for(const p of list){acc+=p.weight;if(q<acc)return p.v[Math.floor(near*p.v.length)]||null;}return null;
+  const p=this.pickEntry(list,q);return p?p.v[Math.floor(near*p.v.length)]||null:null;
  }
  private drawRider(jersey:[string,string,string]){
   const rg=this.riderCanvas.getContext('2d')!;
@@ -288,8 +293,19 @@ export class SpindlkinRoadRenderer{
   for(let k=Math.floor(camM/5)-8;k<=Math.floor((camM+W*MPP)/5)+2;k++){
    const m=k*5+hash2(k,1,this.seed)*3;if(m<0)continue;
    const x=Math.round(m/MPP)-camPx,xc=Math.max(0,Math.min(W-1,x));
-   const sp=k>0&&this.marker&&Math.floor((k*5)/(MILE/2))!==Math.floor((k*5+5)/(MILE/2))?this.marker:
-    this.pickProp(this.biomeArt(colB(x)).back,hash2(k,2,this.seed+11),hash2(k,3,this.seed+13));
+   const isMarker=k>0&&this.marker&&Math.floor((k*5)/(MILE/2))!==Math.floor((k*5+5)/(MILE/2));
+   const entry=isMarker?null:this.pickEntry(this.biomeArt(colB(x)).back,hash2(k,2,this.seed+11));
+   // A clump: extra copies a few pixels either side, drawn first (behind) and a pixel higher.
+   if(entry?.cluster){
+    const [lo,hi]=entry.cluster,extra=lo+Math.floor(hash2(k,4,this.seed+17)*(hi-lo+1));
+    for(let e=0;e<extra;e++){
+     const v=entry.v[Math.floor(hash2(k,5+e,this.seed+19)*entry.v.length)];if(!v)continue;
+     const dx=Math.round((e%2?1:-1)*(3+hash2(k,7+e,this.seed+23)*Math.max(3,v.w*.45)));
+     const ex=Math.max(0,Math.min(W-1,x+dx));
+     this.blit(buf,v,x+dx-Math.round(v.w/2),ry[ex]-3-v.h);
+    }
+   }
+   const sp=isMarker?this.marker:entry?entry.v[Math.floor(hash2(k,3,this.seed+13)*entry.v.length)]||null:null;
    if(sp)this.blit(buf,sp,x-Math.round(sp.w/2),ry[xc]-2-sp.h);
   }
   // Road texture with grade-coloured shoulders, grade bars below it.
