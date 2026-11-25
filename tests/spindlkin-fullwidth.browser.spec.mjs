@@ -188,6 +188,8 @@ test('TAMED card over the scene offers Keep / Stow and sends the same choice as 
  });
  const card=page.locator('.pk-fw-tamed');
  await expect(card).toBeVisible();
+ // The top-left route map steps aside so it never sits under the card.
+ await expect.poll(()=>page.locator('.pk-fw-hud-r').evaluate(el=>getComputedStyle(el).opacity)).toBe('0');
  await expect(card).toContainText('MAKE DEAR YOUR BUDDY?');
  await expect(card).toContainText('FERNIE KEEPS LEVELING');
  // Retry if a test-ride encounter restart re-hides the card mid-click.
@@ -289,7 +291,7 @@ test('The play metric is always on screen even when the rider did not pick it',a
  await expect(page.locator('[data-fw-slot="3"]')).toHaveClass(/\bon\b/);
 });
 
-test('Grade box sits above the route map at the bottom right of the road window, with a yellow position line',async({page})=>{
+test('Grade box sits above the route map in the top-left corner, clear of the rider, with a yellow position line',async({page})=>{
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
@@ -301,11 +303,12 @@ test('Grade box sits above the route map at the bottom right of the road window,
   const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {l:(b.left-sc.left)/u,r:(b.right-sc.left)/u,t:(b.top-sc.top)/u,b:(b.bottom-sc.top)/u};};
   return {grade:r('.pk-fw-grade'),map:r('.pk-fw-mini')};
  });
- expect(Math.abs(m.grade.r-m.map.r)).toBeLessThan(2);      // both right-aligned
- expect(1920-m.map.r).toBeLessThan(30);                     // on the right edge
+ expect(Math.abs(m.grade.l-m.map.l)).toBeLessThan(2);      // both left-aligned
+ expect(m.map.l).toBeLessThan(30);                          // on the left edge
+ expect(m.grade.t).toBeLessThan(30);                        // at the top
  expect(m.grade.b).toBeLessThanOrEqual(m.map.t);            // grade box above the map
- expect(m.map.b).toBeLessThanOrEqual(720);                  // inside the road window
- expect(m.map.b).toBeGreaterThan(660);                      // at its bottom
+ expect(m.map.b).toBeLessThan(400);                         // in the upper half of the road window
+ expect(m.map.r).toBeLessThan(1920*.26-40);                 // ends left of the rider's column
  // Yellow line through the graph at the rider.
  const x=Number(await map.getAttribute('data-rider-x'));
  const px=await map.evaluate((c,x)=>Array.from(c.getContext('2d').getImageData(x,Math.round(c.height/2),1,1).data).slice(0,3),x);

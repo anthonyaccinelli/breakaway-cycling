@@ -16,10 +16,13 @@ body.pk-riding .pk-ride-host .pk-fw{
 .pk-fw-seam{position:absolute;left:0;right:0;top:calc(var(--u) * 720);height:calc(var(--u) * 6);background:#fcf0d6;opacity:.9;z-index:4}
 
 /* Road-window overlays */
-/* Grade box over the route map, both on the right edge at the bottom of the
-   road window (moved from the top corners on Nov 25). */
-.pk-fw-hud-r{position:absolute;z-index:6;right:calc(var(--u) * 18);bottom:calc(var(--u) * 378);
- display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * 12);pointer-events:none}
+/* Grade box over the route map in the top-left corner (Nov 25). The rider
+   rides at ~26% from the left, so the road ahead runs right of it: up into
+   the top right on climbs, down into the bottom right on descents and across
+   the bottom on the flat. Only the top left never covers the rider or the
+   road ahead; on a descent it can cover a little road already ridden. */
+.pk-fw-hud-r{position:absolute;z-index:6;left:calc(var(--u) * 18);top:calc(var(--u) * 18);
+ display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 12);pointer-events:none}
 .pk-fw-grade{box-sizing:border-box;min-width:calc(var(--u) * 260);
  display:grid;grid-template-columns:calc(var(--u) * 14) auto;grid-template-rows:auto auto;column-gap:calc(var(--u) * 12);
  padding:calc(var(--u) * 9) calc(var(--u) * 22) calc(var(--u) * 10) 0;background:#fcf0d6;border:calc(var(--u) * 5) solid #102f36}
@@ -188,3 +191,9 @@ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:has(deta
 .pk-fw-picker-row button:hover{background:#9eca96}
 .pk-fw-picker-x{position:absolute;right:calc(var(--u) * 14);top:calc(var(--u) * 10);font:inherit;font-size:calc(var(--u) * 30);
  background:none;border:0;color:#fcf0d6;cursor:pointer}
+/* Encounters hide the grade box, so the route map moves up into the corner,
+   clear of the TAMED card. */
+.pk-fw[data-scene="encounter"] .pk-fw-hud-r .pk-fw-grade{display:none}
+/* The map steps aside for the few seconds the TAMED card (Keep / Stow) is up. */
+.pk-fw-hud-r{transition:opacity .25s}
+.pk-fw[data-outcome="captured"] .pk-fw-hud-r{opacity:0}
