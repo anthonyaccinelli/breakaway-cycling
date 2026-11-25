@@ -10,6 +10,9 @@ test('collected illustrated species retain their exact approved pixel art in Ped
  });
  await page.goto('/');
  await page.evaluate(()=>document.getElementById('stepRide').click());
+ // Journal / Buddy / Stats / Save & Close live in the PAUSED box (Esc) since Nov 25.
+ await page.mouse.move(5,5);await page.keyboard.press('Escape');
+ await expect(page.locator('.pk-fw-pause')).toBeVisible();
  await expect(page.locator('.pk-hitspot.pk-journal')).toBeVisible();
  await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-journal').click());
  await expect(page.locator('.pk-pedaldex')).toBeVisible();

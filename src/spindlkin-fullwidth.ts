@@ -97,9 +97,15 @@ export function mountSpindlkinFullwidth(options:{
    <img class="pk-fw-creature" alt="">
   </div>
   <div class="pk-fw-logo">SPINDLKIN</div>
-  <div class="pk-fw-hud-r">
-   <div class="pk-fw-grade" role="status"><i></i><span class="pk-fw-grade-k">GRADE</span><span class="pk-fw-grade-v">—%</span></div>
-   <canvas class="pk-fw-mini" width="420" height="196" aria-label="Full route map" role="img"></canvas>
+  <div class="pk-fw-pause" hidden role="dialog" aria-label="Paused">
+   <div class="pk-fw-pause-title">PAUSED</div>
+   <div class="pk-fw-menu" role="group" aria-label="Menu">
+    <div class="pk-fw-slot" data-fw-menu="journal"><span>JOURNAL</span></div>
+    <div class="pk-fw-slot" data-fw-menu="buddy"><span>BUDDY</span></div>
+    <div class="pk-fw-slot" data-fw-menu="stats"><span>STATS</span></div>
+    <div class="pk-fw-slot pk-fw-save" data-fw-menu="save"><span>SAVE &amp; CLOSE</span></div>
+   </div>
+   <div class="pk-fw-pause-hint">PRESS ESC TO KEEP RIDING</div>
   </div>
   <div class="pk-fw-banner" role="status" aria-live="polite"></div>
   <div class="pk-fw-tamed" hidden role="dialog" aria-label="Tamed">
@@ -120,7 +126,11 @@ export function mountSpindlkinFullwidth(options:{
   <div class="pk-fw-seam"></div>
   <div class="pk-fw-band pk-fw-explore-band" data-pk-fw-band="explore">
    <div class="pk-fw-tiles" data-fw-readouts>
-${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot="${i}" aria-label="Change this readout"><div class="k"></div><div class="v">—</div></button>`).join('\n')}
+${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot="${i}" aria-label="Change this readout"><div class="k"></div><div class="v">—</div></button>`).join('\n')}
+   </div>
+   <div class="pk-fw-side">
+    <div class="pk-fw-grade" role="status"><i></i><span class="pk-fw-grade-v" aria-label="Grade">—%</span><b class="pk-fw-grade-sep" aria-hidden="true"></b><span class="pk-fw-grade-asc">+0<em>FT</em></span></div>
+    <canvas class="pk-fw-mini" width="560" height="210" aria-label="Full route map" role="img"></canvas>
    </div>
    <div class="pk-fw-picker" role="dialog" aria-label="Choose a readout" hidden>
     <div class="pk-fw-picker-k">SHOW HERE:</div>
@@ -131,12 +141,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     <div class="pk-fw-msgbar">
      <div class="pk-fw-bud" data-rarity="none"><div class="pk-fw-bud-line"><b class="pk-fw-bud-name">NO BUDDY YET</b><i class="pk-fw-bud-rarity"></i></div><small class="pk-fw-bud-xp-text"></small><div class="pk-fw-xp"><span></span></div></div>
      <div class="pk-fw-msg"><span class="pk-fw-msg-text"></span></div>
-    </div>
-    <div class="pk-fw-menu" role="group" aria-label="Menu">
-     <div class="pk-fw-slot" data-fw-menu="journal"><span>JOURNAL</span></div>
-     <div class="pk-fw-slot" data-fw-menu="buddy"><span>BUDDY</span></div>
-     <div class="pk-fw-slot" data-fw-menu="stats"><span>STATS</span></div>
-     <div class="pk-fw-slot pk-fw-save" data-fw-menu="save"><span>SAVE &amp; CLOSE</span></div>
     </div>
    </div>
   </div>
@@ -529,6 +533,44 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  }
  const kick=()=>{if(!raf&&visible()){lastT=performance.now();raf=requestAnimationFrame(frameLoop);}};
 
+ // ---- pause menu (Nov 25) ----
+ // Journal / Buddy / Stats / Save & Close no longer take a row under the
+ // readouts. They appear in a PAUSED box once the rider has stopped moving
+ // for 30 seconds, or on Esc. Stopped means not moving at all, not just no
+ // pedaling: coasting downhill still moves the rider. Esc closes the box;
+ // moving again closes a box the stop opened.
+ // ?pauseAfterSeconds= shortens the wait for tests and no-device previews.
+ const PAUSE_AFTER_MS=((v)=>Number.isFinite(v)&&v>0?v*1000:30*1000)(Number(new URLSearchParams(location.search).get('pauseAfterSeconds')));
+ const pause=q<HTMLElement>('.pk-fw-pause');
+ let stoppedSince=0,pauseBy:'idle'|'key'|null=null,lastMeters=NaN;
+ const moving=(f:FullwidthFrame)=>{
+  const d=finite(f.distanceMeters)?f.distanceMeters:NaN;
+  const advanced=finite(d)&&finite(lastMeters)&&d-lastMeters>.05;
+  lastMeters=d;
+  return f.running!==false&&((f.speedMph||0)>.2||advanced);
+ };
+ function setPause(by:'idle'|'key'|null){
+  if(by&&current!=='explore')by=null;
+  pauseBy=by;
+  pause.hidden=!by;
+  root.dataset.paused=by||'';
+  q<HTMLElement>('.pk-fw-pause-hint').textContent=by==='idle'?'RIDE OR PRESS ESC TO KEEP GOING':'PRESS ESC TO KEEP RIDING';
+ }
+ function updatePause(h:FullwidthHud){
+  const now=performance.now();
+  if(moving(h.frame)){stoppedSince=0;if(pauseBy==='idle')setPause(null);return;}
+  if(!stoppedSince)stoppedSince=now;
+  if(!pauseBy&&now-stoppedSince>=PAUSE_AFTER_MS)setPause('idle');
+ }
+ // Capture phase, so an open Journal, Buddy menu, finish card or popup gets
+ // its own Esc first and the PAUSED box does not pop up behind it.
+ window.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.defaultPrevented||!visible()||current!=='explore')return;
+  if(document.querySelector('.pk-pedaldex,.pk-finish-overlay,.pk-popup:not([hidden])')||
+   document.body.dataset.spindlkinBuddyMenu==='open'||!picker.hidden)return;
+  setPause(pauseBy?null:'key');
+ },true);
+
  // ---- data in ----
  const onHud=(event:Event)=>{
   const detail=(event as CustomEvent<FullwidthHud>).detail;
@@ -540,6 +582,18 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const gb=q<HTMLElement>('.pk-fw-grade');
   gb.querySelector('.pk-fw-grade-v')!.textContent=finite(g)?((g>=0?'+':'')+(Math.abs(g)<.05?0:g).toFixed(1)+'%'):'—%';
   (gb.querySelector('i') as HTMLElement).style.background=finite(g)?ROAD_GRADE_PALETTES[detail.biome][gradeBucket(g)]:CREAM;
+  // Ascent so far rides in the grade box (Nov 25), after a divider.
+  const f=detail.frame;
+  const asc='+'+Math.round(ascentTo(routeOf(f),f.distanceMeters||0)*3.28084).toLocaleString('en-US')+'<em>FT</em>';
+  const ascEl=gb.querySelector<HTMLElement>('.pk-fw-grade-asc')!;
+  if(ascEl.innerHTML!==asc){
+   ascEl.innerHTML=asc;
+   // A big climbing day (+12,000 FT) shrinks to fit instead of clipping.
+   ascEl.style.fontSize='';
+   const over=gb.scrollWidth-gb.clientWidth;
+   if(over>0){const px=parseFloat(getComputedStyle(ascEl).fontSize);ascEl.style.fontSize=Math.max(px*.6,px*(ascEl.offsetWidth-over)/ascEl.offsetWidth)+'px';}
+  }
+  updatePause(detail);
   paintExploreReadouts(detail);
   buddySprite.sync(detail.buddy);
   kick();
@@ -563,6 +617,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   if(!changed){paintEncounter();return;}
   const previous=current;current=next;
   if(next==='encounter'){
+   setPause(null);
    speciesShown=species;snapshot=null;encounterFrame=null;lastOutcome=null;
    const known=getCurrentEncounterOverlayState();
    if(known?.scene==='encounter'&&(!species||known.speciesId===species.id))snapshot=known;

@@ -16,24 +16,21 @@ body.pk-riding .pk-ride-host .pk-fw{
 .pk-fw-seam{position:absolute;left:0;right:0;top:calc(var(--u) * 720);height:calc(var(--u) * 6);background:#fcf0d6;opacity:.9;z-index:4}
 
 /* Road-window overlays */
-/* Grade box over the route map in the top-left corner (Nov 25). The rider
-   rides at ~26% from the left, so the road ahead runs right of it: up into
-   the top right on climbs, down into the bottom right on descents and across
-   the bottom on the flat. Only the top left never covers the rider or the
-   road ahead; on a descent it can cover a little road already ridden. */
-.pk-fw-hud-r{position:absolute;z-index:6;left:calc(var(--u) * 18);top:calc(var(--u) * 18);
- display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 12);pointer-events:none}
-.pk-fw-grade{box-sizing:border-box;min-width:calc(var(--u) * 260);
- display:grid;grid-template-columns:calc(var(--u) * 14) auto;grid-template-rows:auto auto;column-gap:calc(var(--u) * 12);
- padding:calc(var(--u) * 9) calc(var(--u) * 22) calc(var(--u) * 10) 0;background:#fcf0d6;border:calc(var(--u) * 5) solid #102f36}
-.pk-fw-grade i{grid-row:1 / 3;background:#9eca96}
-.pk-fw-grade-k{font-size:calc(var(--u) * 30);font-weight:900}
-.pk-fw-grade-v{font-size:calc(var(--u) * 64);font-weight:900;line-height:1;white-space:nowrap}
+/* Grade box (with ascent) over the route map, in a column at the right of the
+   readout band that spans both rows (owner chose layout option 2, Nov 25). */
+.pk-fw-side{grid-column:2;grid-row:1 / 3;display:flex;flex-direction:column;gap:calc(var(--u) * 10);min-width:0;min-height:0}
+.pk-fw-grade{flex:0 0 calc(var(--u) * 96);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u) * 12);
+ padding:0 calc(var(--u) * 14) 0 0;background:#fcf0d6;border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10);overflow:hidden}
+.pk-fw-grade i{align-self:stretch;flex:0 0 calc(var(--u) * 14);background:#9eca96}
+.pk-fw-grade-sep{align-self:stretch;flex:0 0 calc(var(--u) * 5);margin:calc(var(--u) * 14) auto;background:#102f36;border-radius:calc(var(--u) * 3)}
+.pk-fw-grade-asc{font-size:calc(var(--u) * 60);font-weight:900;line-height:1;white-space:nowrap}
+.pk-fw-grade-asc em{font-style:normal;font-size:calc(var(--u) * 30);margin-left:calc(var(--u) * 4)}
+.pk-fw-grade-v{font-size:calc(var(--u) * 68);font-weight:900;line-height:1;white-space:nowrap}
 .pk-fw-logo{position:absolute;z-index:5;left:50%;top:calc(var(--u) * 18);transform:translateX(-50%);
  background:#fcf0d6;border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 40);
  padding:calc(var(--u) * 14) calc(var(--u) * 31.4) 0 calc(var(--u) * 36.6);
  font-size:calc(var(--u) * 56);font-weight:900;letter-spacing:.04em;line-height:1.03}
-.pk-fw-mini{width:calc(var(--u) * 420);height:calc(var(--u) * 196)}
+.pk-fw-mini{flex:1 1 auto;width:100%;height:calc(var(--u) * 210);border-radius:calc(var(--u) * 10)}
 
 /* Bottom third */
 .pk-fw-band{position:absolute;left:0;right:0;top:calc(var(--u) * 726);bottom:0;z-index:5;
@@ -41,7 +38,10 @@ body.pk-riding .pk-ride-host .pk-fw{
  grid-template-rows:1fr calc(var(--u) * 108);gap:calc(var(--u) * 14);background:inherit;
  transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .pk-fw-screen{background:var(--pk-fw-biome,#102f36);transition:background-color 6s linear}
-.pk-fw-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u) * 14)}
+.pk-fw-explore-band{grid-template-columns:minmax(0,1fr) calc(var(--u) * 560);column-gap:calc(var(--u) * 14)}
+.pk-fw-explore-band>.pk-fw-tiles{grid-column:1;grid-row:1}
+.pk-fw-explore-band>.pk-fw-lower{grid-column:1;grid-row:2}
+.pk-fw-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u) * 14)}
 .pk-fw-tiles-5{grid-template-columns:repeat(5,minmax(0,1fr))}
 button.pk-fw-tile{font:inherit;color:inherit;text-align:left;margin:0;cursor:pointer;pointer-events:auto}
 .pk-fw-tile.picking{border-color:#e9a865}
@@ -55,7 +55,7 @@ button.pk-fw-tile{font:inherit;color:inherit;text-align:left;margin:0;cursor:poi
 .pk-fw-tile .k{font-size:calc(var(--u) * 42);font-weight:900;line-height:1;white-space:nowrap}
 .pk-fw-tile .v{font-size:calc(var(--u) * 66);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pk-fw-tile .v em{font-style:normal;font-size:calc(var(--u) * 30);margin-left:calc(var(--u) * 8)}
-.pk-fw-lower{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(var(--u) * 14)}
+.pk-fw-lower{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u) * 14)}
 .pk-fw-msgbar{display:flex;gap:calc(var(--u) * 14);min-width:0}
 .pk-fw-bud{position:relative;flex:0 0 calc(var(--u) * 430);box-sizing:border-box;background:#fcf0d6;
  padding:calc(var(--u) * 8) calc(var(--u) * 20) calc(var(--u) * 10) calc(var(--u) * 22);
@@ -79,10 +79,17 @@ button.pk-fw-tile{font:inherit;color:inherit;text-align:left;margin:0;cursor:poi
  padding:0 calc(var(--u) * 26);overflow:hidden}
 .pk-fw-msg-text{font-size:calc(var(--u) * 66);font-weight:900;line-height:1;white-space:nowrap;letter-spacing:.03em}
 .pk-fw-msg[data-alert="true"] .pk-fw-msg-text{color:#8a2b25}
-.pk-fw-menu{background:#fcf0d6;border-radius:calc(var(--u) * 10);display:flex;align-items:center;
- gap:calc(var(--u) * 8);padding:0 calc(var(--u) * 16);font-size:calc(var(--u) * 32);font-weight:900}
-.pk-fw-slot{position:relative;padding:calc(var(--u) * 14) calc(var(--u) * 16);white-space:nowrap;border-radius:calc(var(--u) * 6)}
-.pk-fw-save{color:#a33a2c}
+/* PAUSED box: the menu, shown after 5 minutes stopped or on Esc (Nov 25). */
+.pk-fw-pause{position:absolute;z-index:9;left:50%;top:calc(var(--u) * 360);transform:translate(-50%,-50%);pointer-events:auto;
+ background:#fcf0d6;border:calc(var(--u) * 8) solid #102f36;border-radius:calc(var(--u) * 14);padding:calc(var(--u) * 28) calc(var(--u) * 40);
+ display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 20)}
+.pk-fw-pause[hidden]{display:none}
+.pk-fw-pause-title{font-size:calc(var(--u) * 56);font-weight:900;letter-spacing:.06em;line-height:1}
+.pk-fw-pause-hint{font-size:calc(var(--u) * 26);font-weight:900}
+.pk-fw-menu{display:flex;align-items:center;gap:calc(var(--u) * 18);font-size:calc(var(--u) * 36);font-weight:900}
+.pk-fw-slot{position:relative;padding:calc(var(--u) * 18) calc(var(--u) * 26);white-space:nowrap;
+ border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10)}
+.pk-fw-save{color:#a33a2c;border-color:#a33a2c}
 /* The original hit targets keep their behaviour and sit over the new labels. */
 body.pk-riding .pk-ride-host .pk-fw .pk-fw-slot>button.pk-hitspot,
 body.pk-riding .pk-ride-host .pk-fw .pk-fw-bud>button.pk-hitspot{
@@ -179,21 +186,15 @@ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:has(deta
 }
 
 /* Readout picker: click a tile, pick what it shows (saved for the next ride). */
-.pk-fw-picker{position:absolute;left:calc(var(--u) * 24);right:calc(var(--u) * 24);top:calc(var(--u) * 18);height:calc(var(--u) * 196);z-index:3;
+.pk-fw-picker{position:absolute;left:calc(var(--u) * 24);right:calc(var(--u) * 598);top:calc(var(--u) * 18);height:calc(var(--u) * 196);z-index:3;
  box-sizing:border-box;background:#102f36;border:calc(var(--u) * 6) solid #fcf0d6;border-radius:calc(var(--u) * 10);
- padding:calc(var(--u) * 14) calc(var(--u) * 20);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 14);pointer-events:auto}
+ padding:calc(var(--u) * 10) calc(var(--u) * 18);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 8);pointer-events:auto}
 .pk-fw-picker[hidden]{display:none}
-.pk-fw-picker-k{color:#fcf0d6;font-size:calc(var(--u) * 30);font-weight:900}
-.pk-fw-picker-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(var(--u) * 12)}
+.pk-fw-picker-k{color:#fcf0d6;font-size:calc(var(--u) * 26);font-weight:900}
+.pk-fw-picker-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u) * 10)}
 .pk-fw-picker-row button{font:inherit;font-size:calc(var(--u) * 32);font-weight:900;color:#102f36;background:#fcf0d6;cursor:pointer;
- border:calc(var(--u) * 5) solid #fcf0d6;border-radius:calc(var(--u) * 8);padding:calc(var(--u) * 20) 0;white-space:nowrap}
+ border:calc(var(--u) * 5) solid #fcf0d6;border-radius:calc(var(--u) * 8);padding:calc(var(--u) * 6) 0;white-space:nowrap}
 .pk-fw-picker-row button.on{border-color:#e9a865;background:#f6d58c}
 .pk-fw-picker-row button:hover{background:#9eca96}
 .pk-fw-picker-x{position:absolute;right:calc(var(--u) * 14);top:calc(var(--u) * 10);font:inherit;font-size:calc(var(--u) * 30);
  background:none;border:0;color:#fcf0d6;cursor:pointer}
-/* Encounters hide the grade box, so the route map moves up into the corner,
-   clear of the TAMED card. */
-.pk-fw[data-scene="encounter"] .pk-fw-hud-r .pk-fw-grade{display:none}
-/* The map steps aside for the few seconds the TAMED card (Keep / Stow) is up. */
-.pk-fw-hud-r{transition:opacity .25s}
-.pk-fw[data-outcome="captured"] .pk-fw-hud-r{opacity:0}

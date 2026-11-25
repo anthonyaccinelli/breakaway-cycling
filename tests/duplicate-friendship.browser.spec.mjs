@@ -11,6 +11,9 @@ test('Pedaldex displays a single entry with capture count and Friendship XP for 
  await page.goto('/');
  await page.evaluate(()=>document.getElementById('stepRide').click());
  await expect(page.locator('object.pk-exact-artboard')).toHaveAttribute('data',/Explore\.svg/i);
+ // Journal / Buddy / Stats / Save & Close live in the PAUSED box (Esc) since Nov 25.
+ await page.mouse.move(5,5);await page.keyboard.press('Escape');
+ await expect(page.locator('.pk-fw-pause')).toBeVisible();
  await page.locator('[data-pk-action="journal"]').click();
  const dex=page.locator('.pk-pedaldex');
  await expect(dex).toBeVisible();
@@ -62,7 +65,8 @@ test('no-device Dear tame equips approved Buddy art, enables Buddy choices, and 
    ready:img?.getAttribute('href')?.startsWith('data:image/png;base64,')
   };
  }),{timeout:16000}).toEqual({src:'pedalkin/creatures/dear.png',ready:true});
- await page.locator('.pk-hitspot.pk-buddy').click();
+ // The Buddy hitspot sits in the PAUSED box (Nov 25); this checks what it opens.
+ await page.evaluate(()=>document.querySelector('.pk-hitspot.pk-buddy').click());
  await expect(page.locator('.pk-popup')).toBeVisible();
  await expect(page.locator('.pk-popup-body')).toContainText('TEST RIDE: Buddy changes are temporary and not saved.');
  await expect(page.locator('.pk-popup-body')).toContainText('ACTIVE: Dear');

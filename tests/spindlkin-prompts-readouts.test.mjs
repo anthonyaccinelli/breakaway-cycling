@@ -23,19 +23,22 @@ test('Explore prompts are short words that count down to the next encounter in r
  assert.equal(p.isAlertPrompt('RUSTLING...'),true);
  assert.equal(p.isAlertPrompt('CRUISING'),false);
 });
-test('Readouts: six distinct tiles, swaps instead of duplicates, saved under a new key, play metric always shown',async()=>{
+test('Readouts: five distinct tiles, swaps instead of duplicates, saved under a new key, play metric always shown',async()=>{
  const r=await moduleFor('spindlkin-readouts');
  assert.equal(r.READOUT_STORAGE,'spindlkin-explore-readouts-v1');
  assert.deepEqual(r.READOUT_TITLES,{time:'TIME',distance:'DISTANCE',ascent:'ASCENT',gear:'GEAR',heart:'HR',power:'POWER',cadence:'CADENCE',speed:'SPEED'});
- assert.deepEqual(r.normalizeReadouts(null),['time','distance','ascent','gear','heart','power']);
- assert.deepEqual(r.normalizeReadouts(['speed','speed','bogus']),['speed','time','distance','ascent','gear','heart']);
- assert.deepEqual(r.assignReadout(r.DEFAULT_READOUTS,2,'cadence'),['time','distance','cadence','gear','heart','power']);
- assert.deepEqual(r.assignReadout(r.DEFAULT_READOUTS,0,'power'),['power','distance','ascent','gear','heart','time']);
+ assert.deepEqual(r.normalizeReadouts(null),['time','distance','gear','heart','power']);
+ assert.deepEqual(r.normalizeReadouts(['speed','speed','bogus']),['speed','time','distance','gear','heart']);
+ // A choice saved with six tiles drops ASCENT (now in the grade box) first.
+ assert.deepEqual(r.normalizeReadouts(['time','distance','ascent','gear','heart','power']),['time','distance','gear','heart','power']);
+ assert.deepEqual(r.normalizeReadouts(['cadence','power','speed','gear','heart','distance']),['cadence','power','speed','gear','heart']);
+ assert.deepEqual(r.assignReadout(r.DEFAULT_READOUTS,2,'cadence'),['time','distance','cadence','heart','power']);
+ assert.deepEqual(r.assignReadout(r.DEFAULT_READOUTS,0,'power'),['power','distance','gear','heart','time']);
  const store=new Map();const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
- r.saveReadouts(storage,['cadence','power','speed','gear','heart','distance']);
- assert.deepEqual(r.loadReadouts(storage),['cadence','power','speed','gear','heart','distance']);
+ r.saveReadouts(storage,['cadence','power','speed','heart','distance']);
+ assert.deepEqual(r.loadReadouts(storage),['cadence','power','speed','heart','distance']);
  assert.deepEqual(r.loadReadouts({getItem:()=>'{not json'}),r.DEFAULT_READOUTS);
- assert.deepEqual(r.displayedReadouts(['time','distance','ascent','gear','heart','speed'],'power'),['time','distance','ascent','power','heart','speed']);
- assert.deepEqual(r.displayedReadouts(['time','distance','ascent','cadence','heart','speed'],'power'),['time','distance','ascent','cadence','heart','power']);
+ assert.deepEqual(r.displayedReadouts(['time','distance','gear','heart','speed'],'power'),['time','distance','power','heart','speed']);
+ assert.deepEqual(r.displayedReadouts(['time','distance','cadence','heart','speed'],'power'),['time','distance','cadence','heart','power']);
  assert.deepEqual(r.displayedReadouts(r.DEFAULT_READOUTS,'power'),r.DEFAULT_READOUTS);
 });

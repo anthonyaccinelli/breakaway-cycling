@@ -122,8 +122,9 @@ test('Encounter zooms into the biome scene and fills the same 1920x720 window as
  expect(Math.abs(m.crit.width-512*px)).toBeLessThanOrEqual(3);
  expect(Math.abs(m.crit.bottom-(m.screen.top+712*px))).toBeLessThanOrEqual(8*px+2);
  expect(Math.abs(m.crit.center-(m.screen.width/2+(1600-m.screen.width)/2))).toBeLessThanOrEqual(3);
- // The full-route mini-map stays up during encounters.
- await expect(page.locator('.pk-fw-mini')).toBeVisible();
+ // The route map lives in the Explore readout band (Nov 25), which gives way to the encounter readouts.
+ const mapTop=await page.evaluate(()=>{const sc=document.querySelector('.pk-fw-screen').getBoundingClientRect();return (document.querySelector('.pk-fw-mini').getBoundingClientRect().top-sc.top)/(sc.width/1920);});
+ expect(mapTop).toBeGreaterThanOrEqual(1080);   // slid off with the Explore band
 });
 
 test('Explore and Encounter readouts swap places in the bottom third',async({page})=>{
@@ -139,7 +140,7 @@ test('Explore and Encounter readouts swap places in the bottom third',async({pag
  await expect.poll(placement).toEqual({explore:726,encounter:expect.any(Number)});
  expect((await placement()).encounter).toBeGreaterThanOrEqual(1080);
  const exploreLabels=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- expect(exploreLabels).toEqual(['TIME','DISTANCE','ASCENT','GEAR','HR','POWER']);
+ expect(exploreLabels).toEqual(['TIME','DISTANCE','GEAR','HR','POWER']);
  await page.keyboard.press('e');
  await expect.poll(placement,{timeout:10000}).toEqual({explore:expect.any(Number),encounter:726});
  expect((await placement()).explore).toBeGreaterThanOrEqual(1080);
@@ -164,6 +165,7 @@ test('Buddy block shows the rarity name with a rarity-coloured border; menu stil
  await expect(page.locator('.pk-fw-bud-rarity')).toHaveText('RARE');
  await expect(bud).not.toContainText('RIDING IN');
  expect(await bud.evaluate(el=>getComputedStyle(el).borderTopColor)).toBe('rgb(229, 181, 42)');
+ await page.mouse.move(5,5);await page.keyboard.press('Escape');
  await page.locator('.pk-hitspot.pk-journal').click();
  await expect(page.locator('.pk-pedaldex')).toBeVisible();
 });
@@ -188,8 +190,6 @@ test('TAMED card over the scene offers Keep / Stow and sends the same choice as 
  });
  const card=page.locator('.pk-fw-tamed');
  await expect(card).toBeVisible();
- // The top-left route map steps aside so it never sits under the card.
- await expect.poll(()=>page.locator('.pk-fw-hud-r').evaluate(el=>getComputedStyle(el).opacity)).toBe('0');
  await expect(card).toContainText('MAKE DEAR YOUR BUDDY?');
  await expect(card).toContainText('FERNIE KEEPS LEVELING');
  // Retry if a test-ride encounter restart re-hides the card mid-click.
@@ -258,40 +258,40 @@ test('Readouts are swappable from the tile and the choice is saved for the next 
  await page.goto('/?pedalkinPreview=explore&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const labels=()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- await expect.poll(labels).toEqual(['TIME','DISTANCE','ASCENT','GEAR','HR','POWER']);
+ await expect.poll(labels).toEqual(['TIME','DISTANCE','GEAR','HR','POWER']);
  // Titles are big enough to read from 6 feet: at least 40 design units.
  const unit=await page.evaluate(()=>document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920);
  const k=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
  expect(k/unit).toBeGreaterThanOrEqual(40);
- // Swap ASCENT for SPEED, then put CADENCE where TIME is.
+ // Swap GEAR for SPEED, then put CADENCE where TIME is.
  await page.locator('[data-fw-slot="2"]').click();
  await expect(page.locator('.pk-fw-picker')).toBeVisible();
  await page.locator('[data-fw-pick="speed"]').click();
  await expect(page.locator('.pk-fw-picker')).toBeHidden();
  await page.locator('[data-fw-slot="0"]').click();
  await page.locator('[data-fw-pick="cadence"]').click();
- await expect.poll(labels).toEqual(['CADENCE','DISTANCE','SPEED','GEAR','HR','POWER']);
+ await expect.poll(labels).toEqual(['CADENCE','DISTANCE','SPEED','HR','POWER']);
  // Picking one already shown swaps the two tiles instead of doubling it.
- await page.locator('[data-fw-slot="5"]').click();
+ await page.locator('[data-fw-slot="4"]').click();
  await page.locator('[data-fw-pick="distance"]').click();
- await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','GEAR','HR','DISTANCE']);
+ await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','HR','DISTANCE']);
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('spindlkin-explore-readouts-v1'))))
-  .toEqual(['cadence','power','speed','gear','heart','distance']);
+  .toEqual(['cadence','power','speed','heart','distance']);
  await page.reload();
  await expect(fw(page)).toBeVisible({timeout:20000});
- await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','GEAR','HR','DISTANCE']);
+ await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','HR','DISTANCE']);
 });
 
 test('The play metric is always on screen even when the rider did not pick it',async({page})=>{
- await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('spindlkin-explore-readouts-v1',JSON.stringify(['time','distance','ascent','gear','heart','speed']));});
+ await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('spindlkin-explore-readouts-v1',JSON.stringify(['time','distance','gear','heart','speed']));});
  await page.goto('/?pedalkinPreview=explore&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);   // played by power
- await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','ASCENT','POWER','HR','SPEED']);
- await expect(page.locator('[data-fw-slot="3"]')).toHaveClass(/\bon\b/);
+ await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','POWER','HR','SPEED']);
+ await expect(page.locator('[data-fw-slot="2"]')).toHaveClass(/\bon\b/);
 });
 
-test('Grade box sits above the route map in the top-left corner, clear of the rider, with a yellow position line',async({page})=>{
+test('Grade box (grade | ascent) over the route map, in a column right of the readouts spanning both rows, with a yellow position line',async({page})=>{
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
@@ -300,19 +300,55 @@ test('Grade box sits above the route map in the top-left corner, clear of the ri
  await expect(map).toHaveAttribute('data-zoom','on-climb',{timeout:10000});
  const m=await page.evaluate(()=>{
   const sc=document.querySelector('.pk-fw-screen').getBoundingClientRect(),u=sc.width/1920;
-  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {l:(b.left-sc.left)/u,r:(b.right-sc.left)/u,t:(b.top-sc.top)/u,b:(b.bottom-sc.top)/u};};
-  return {grade:r('.pk-fw-grade'),map:r('.pk-fw-mini')};
+  const r=el=>{const b=(typeof el==='string'?document.querySelector(el):el).getBoundingClientRect();return {l:(b.left-sc.left)/u,r:(b.right-sc.left)/u,t:(b.top-sc.top)/u,b:(b.bottom-sc.top)/u};};
+  const tiles=[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].map(r);
+  return {grade:r('.pk-fw-grade'),map:r('.pk-fw-mini'),tiles,msg:r('.pk-fw-msg'),
+   label:document.querySelector('.pk-fw-grade').textContent,menuRow:!!document.querySelector('.pk-fw-explore-band .pk-fw-menu')};
  });
- expect(Math.abs(m.grade.l-m.map.l)).toBeLessThan(2);      // both left-aligned
- expect(m.map.l).toBeLessThan(30);                          // on the left edge
- expect(m.grade.t).toBeLessThan(30);                        // at the top
- expect(m.grade.b).toBeLessThanOrEqual(m.map.t);            // grade box above the map
- expect(m.map.b).toBeLessThan(400);                         // in the upper half of the road window
- expect(m.map.r).toBeLessThan(1920*.26-40);                 // ends left of the rider's column
- // Yellow line through the graph at the rider.
+ expect(m.tiles).toHaveLength(5);
+ expect(m.menuRow).toBe(false);                               // no menu row under the readouts
+ expect(m.grade.t).toBeGreaterThanOrEqual(726);               // in the readout band, not on the road
+ expect(m.grade.l).toBeGreaterThan(Math.max(...m.tiles.map(t=>t.r)));   // right of the readouts
+ expect(m.grade.l).toBeGreaterThan(m.msg.r);                  // and of the message row
+ expect(Math.abs(m.grade.l-m.map.l)).toBeLessThan(2);         // one column
+ expect(m.grade.b).toBeLessThanOrEqual(m.map.t);              // grade over the map
+ expect(Math.abs(m.grade.t-m.tiles[0].t)).toBeLessThan(2);    // spans from the readout row...
+ expect(Math.abs(m.map.b-m.msg.b)).toBeLessThan(2);           // ...down to the bottom of the message row
+ expect(1920-m.map.r).toBeLessThan(30);
+ // No GRADE label: the grade, a divider, then ascent so far.
+ expect(m.label).not.toContain('GRADE');
+ await expect(page.locator('.pk-fw-grade-sep')).toBeVisible();
+ await expect(page.locator('.pk-fw-grade-asc')).toHaveText(/^\+[\d,]+FT$/);
+ const fits=await page.locator('.pk-fw-grade').evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+ expect(fits).toBe(true);
  const x=Number(await map.getAttribute('data-rider-x'));
  const px=await map.evaluate((c,x)=>Array.from(c.getContext('2d').getImageData(x,Math.round(c.height/2),1,1).data).slice(0,3),x);
  expect(px).toEqual([255,210,31]);
+});
+
+test('Menu lives in a PAUSED box: Esc opens and closes it, and 30 s of not moving opens it',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore&pauseAfterSeconds=2');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ const pause=page.locator('.pk-fw-pause');
+ await page.mouse.move(5,5);
+ // Stopped (the no-device preview is not moving): it opens on its own.
+ await expect(pause).toBeVisible({timeout:10000});
+ await expect(fw(page)).toHaveAttribute('data-paused','idle');
+ await expect(pause).toContainText('RIDE OR PRESS ESC TO KEEP GOING');
+ for(const k of ['journal','buddy','stats','save'])await expect(page.locator('.pk-fw-pause .pk-hitspot.pk-'+k)).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(pause).toBeHidden();
+ await page.keyboard.press('Escape');
+ await expect(pause).toBeVisible();
+ await expect(fw(page)).toHaveAttribute('data-paused','key');
+ // Esc in the Journal closes the Journal only; the PAUSED box stays.
+ await page.locator('.pk-hitspot.pk-journal').click();
+ await expect(page.locator('.pk-pedaldex')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('.pk-pedaldex')).toHaveCount(0);
+ await expect(pause).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(pause).toBeHidden();
 });
 
 test('Prompts are one or two big words with no status box, and count down to the next encounter in riding time',async({page})=>{
@@ -357,5 +393,25 @@ test('Map title bar (owner chose option B): big dark type on a tinted bar, reada
  const bar=await map.evaluate(c=>Array.from(c.getContext('2d').getImageData(c.width-8,8,1,1).data).slice(0,3));
  expect(bar).toEqual([246,213,140]);
  const h=await map.evaluate(c=>c.getBoundingClientRect().height/(document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920));
- expect(Math.round(h)).toBe(196);
+ expect(Math.round(h)).toBe(210);
+});
+
+test('Coasting downhill (no pedaling, still moving) does not open the PAUSED box; stopping does',async({page})=>{
+ await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
+ await page.goto('/?pedalkinPreview=explore&pauseAfterSeconds=1');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await page.evaluate(route=>{
+  window.__d=10200;window.__v=22;
+  setInterval(()=>{window.__d+=window.__v*0.447*0.1;window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:'forest',message:'',status:'',statusState:'real',metric:'power',buddy:null,friendship:'',xpRatio:0,
+   encounterInSeconds:null,virtualShifting:false,gear:null,
+   frame:{...route,distanceMeters:window.__d,elapsedSeconds:600,gradePercent:-5,biomeId:'forest',speedMph:window.__v,running:true,powerWatts:0,cadenceRpm:0}}}));},100);
+ },ROUTE);
+ await page.waitForTimeout(2500);
+ await expect(page.locator('.pk-fw-pause')).toBeHidden();
+ await page.evaluate(()=>{window.__v=0;});
+ await expect(page.locator('.pk-fw-pause')).toBeVisible({timeout:5000});
+ // Rolling again closes a box the stop opened.
+ await page.evaluate(()=>{window.__v=15;});
+ await expect(page.locator('.pk-fw-pause')).toBeHidden({timeout:5000});
 });
