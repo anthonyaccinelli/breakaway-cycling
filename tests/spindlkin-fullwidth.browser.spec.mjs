@@ -339,14 +339,20 @@ test('Prompts are one or two big words with no status box, and count down to the
  expect(sizes.inside).toBe(true);
 });
 
-test('Map text options a, b and c render (owner to pick one)',async({page})=>{
- for(const v of ['a','b','c']){
-  await page.goto('/?pedalkinPreview=explore&mapText='+v);
-  await expect(fw(page)).toBeVisible({timeout:20000});
-  await expect(fw(page)).toHaveAttribute('data-map-text',v);
-  await driveSyntheticRoute(page);
-  await setDistance(page,8700);
-  await expect(page.locator('.pk-fw-mini')).toHaveAttribute('data-zoom','on-climb',{timeout:10000});
-  if(v==='c')await expect(page.locator('.pk-fw-grade-info')).toContainText('MI TO TOP');
- }
+test('Map title bar (owner chose option B): big dark type on a tinted bar, readable from 6 feet',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ const map=page.locator('.pk-fw-mini');
+ await setDistance(page,1000);
+ await expect(map).toHaveAttribute('data-zoom','route',{timeout:10000});
+ await expect(map).toHaveAttribute('data-title',/^0\.6 \/ 12\.3 MI$/);
+ await setDistance(page,8700);
+ await expect(map).toHaveAttribute('data-zoom','on-climb',{timeout:10000});
+ await expect(map).toHaveAttribute('data-title',/MI TO TOP$/);
+ // Tinted title bar at the top, dark ink in it.
+ const bar=await map.evaluate(c=>Array.from(c.getContext('2d').getImageData(c.width-8,8,1,1).data).slice(0,3));
+ expect(bar).toEqual([246,213,140]);
+ const h=await map.evaluate(c=>c.getBoundingClientRect().height/(document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920));
+ expect(Math.round(h)).toBe(196);
 });

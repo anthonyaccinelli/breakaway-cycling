@@ -99,7 +99,7 @@ export function mountSpindlkinFullwidth(options:{
   <div class="pk-fw-logo">SPINDLKIN</div>
   <div class="pk-fw-hud-r">
    <div class="pk-fw-grade" role="status"><i></i><span class="pk-fw-grade-k">GRADE</span><span class="pk-fw-grade-v">—%</span></div>
-   <canvas class="pk-fw-mini" width="420" height="132" aria-label="Full route map" role="img"></canvas>
+   <canvas class="pk-fw-mini" width="420" height="196" aria-label="Full route map" role="img"></canvas>
   </div>
   <div class="pk-fw-banner" role="status" aria-live="polite"></div>
   <div class="pk-fw-tamed" hidden role="dialog" aria-label="Tamed">
@@ -281,28 +281,19 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  // The whole route, until a categorized climb is ahead (1.5 mi) or underway:
  // then it zooms into that climb and says how far and how steep. A yellow
  // line marks where you are (Nov 25).
- // Readability options for the map's text (Nov 25, owner to choose):
- //  a: bigger type, fewer words (header only, two short items);
- //  b: taller card with a cream title bar in big dark type;
- //  c: no text on the map; the climb facts move into the grade box above it.
- const mapText=((v)=>v==='a'||v==='b'||v==='c'?v:'')(new URLSearchParams(location.search).get('mapText'));
- root.dataset.mapText=mapText||'current';
- if(mapText==='b'){miniCanvas.height=196;miniCanvas.style.height=u(196);}
- const gradeInfo=document.createElement('span');gradeInfo.className='pk-fw-grade-info';
- if(mapText==='c')q<HTMLElement>('.pk-fw-grade').append(gradeInfo);
+ // Readable from 6 feet (owner chose option B, Nov 25): a title bar across
+ // the top in big dark type (tinted on a categorized climb) over the graph.
  let climbs:Climb[]=[],climbKey='';
  let mapWin:{start:number;end:number}|null=null;
  function drawMini(f:FullwidthFrame,dt:number){
   const iw=miniCanvas.width,ih=miniCanvas.height;
-  const top=mapText==='a'?54:mapText==='b'?70:mapText==='c'?14:44;
-  const bottomPad=mapText==='c'||mapText==='b'||mapText==='a'?22:26;
-  const x0=16,y0=top,w=iw-32,h=ih-top-bottomPad-(mapText===''?0:0);
+  const x0=16,y0=70,w=iw-32,h=ih-y0-22;
   const ok=Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&f.totalMeters>0;
   mg.clearRect(0,0,iw,ih);
   mg.fillStyle='rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
   mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);
   mg.textBaseline='top';
-  if(!ok){mg.font=FONT(18);if(mapText!=='c')mg.fillText('FULL ROUTE',16,13);miniCanvas.dataset.zoom='route';return;}
+  if(!ok){mg.fillRect(0,0,iw,58);mg.fillStyle=INK;mg.font=FONT(36);mg.fillText('ROUTE',16,12);miniCanvas.dataset.zoom='route';return;}
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
   const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
   if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
@@ -335,42 +326,16 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const fx=FX(rider),fy=FY(elevationAt(route,rider));
   mg.fillStyle='#ffd21f';mg.fillRect(fx-2,y0-6,5,h+12);
   mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffd21f';mg.fillRect(fx-3,fy-3,7,7);
-  // Text.
+  // Title bar.
   const c=focus?.climb;
   const hot=focus&&(focus.category==='HC'||focus.category==='1');
-  const toGo=c?(focus!.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI'):'';
-  const ft=c?Math.round((elevationAt(route,c.endMeters)-elevationAt(route,c.startMeters))*3.28084):0;
-  const done=(rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' MI';
-  if(mapText==='a'){
-   mg.font=FONT(34);
-   mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;
-   mg.fillText(focus?climbCategoryLabel(focus.category):'ROUTE',16,14);
-   const r=focus?toGo.replace(' TO TOP',''):done;
-   mg.fillStyle=CREAM;mg.fillText(r,iw-16-mg.measureText(r).width,14);
-  }else if(mapText==='b'){
-   mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;mg.fillRect(0,0,iw,58);
-   mg.fillStyle=INK;mg.font=FONT(36);
-   const l=focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE';
-   mg.fillText(l,16,12);
-   const r=focus?toGo:done;
-   mg.font=FONT(30);mg.fillText(r,iw-16-mg.measureText(r).width,16);
-  }else if(mapText==='c'){
-   const info=focus?climbCategoryLabel(focus.category)+' · '+toGo:done;
-   if(gradeInfo.textContent!==info)gradeInfo.textContent=info;
-   gradeInfo.dataset.hot=String(!!hot);gradeInfo.dataset.climb=String(!!focus);
-  }else{
-   mg.font=FONT(18);
-   let left='FULL ROUTE',right=(rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' mi';
-   if(focus){left=climbCategoryLabel(focus.category);right=toGo.replace('MI','mi');mg.fillStyle=hot?'#f2a08f':'#f6d58c';}
-   else mg.fillStyle=CREAM;
-   mg.fillText(left,16,13);
-   mg.fillStyle=CREAM;mg.fillText(right,iw-16-mg.measureText(right).width,13);
-   if(c){
-    const t=(c.lengthMeters/METERS_PER_MILE).toFixed(1)+' mi · '+c.averageGrade.toFixed(1)+'% AVG · +'+ft+' ft';
-    mg.font=FONT(14);mg.fillStyle='rgba(16,47,54,.85)';const tw=mg.measureText(t).width+12;mg.fillRect(16,ih-25,tw,20);
-    mg.fillStyle=CREAM;mg.fillText(t,22,ih-22);
-   }
-  }
+  const right=c?(focus!.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI'):
+   (rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' MI';
+  mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;mg.fillRect(0,0,iw,58);
+  mg.fillStyle=INK;mg.font=FONT(36);
+  mg.fillText(focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE',16,12);
+  mg.font=FONT(30);mg.fillText(right,iw-16-mg.measureText(right).width,16);
+  miniCanvas.dataset.title=right;
   miniCanvas.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';
   miniCanvas.dataset.category=focus?focus.category:'';
   miniCanvas.dataset.windowStart=a0.toFixed(1);miniCanvas.dataset.windowEnd=a1.toFixed(1);
