@@ -520,6 +520,7 @@ export function mountSpindlkinFullwidth(options:{
     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
     root.dataset.propCount=String(road.lastPropCount);
     root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
+    root.dataset.riderPitch=road.lastRiderPitch.toFixed(1);root.dataset.buddyPitch=road.lastBuddyPitch.toFixed(1);
     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
    }
    miniDt+=dt;

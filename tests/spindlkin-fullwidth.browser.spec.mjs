@@ -236,3 +236,18 @@ test('Zoomed road (3x pixels) and no foreground trees in front of the rider',asy
  expect(size).toEqual({w:640,h:240});
  expect(await fw(page).evaluate(el=>'foregroundCount' in el.dataset||'riderHidden' in el.dataset)).toBe(false);
 });
+
+test('Rider and Buddy pitch with the road: level on the flat, nose up on the climb, down on the descent',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ const pitch=async()=>Number(await data(page,'riderPitch'));
+ await setDistance(page,3000);
+ await expect.poll(pitch,{timeout:10000}).toBeLessThan(1);
+ expect(Math.abs(await pitch())).toBeLessThan(1);
+ await setDistance(page,8800);   // the 6% climb
+ await expect.poll(pitch,{timeout:10000}).toBeGreaterThan(4);
+ await setDistance(page,10500);  // the 5% descent
+ await expect.poll(pitch,{timeout:10000}).toBeLessThan(-4);
+ expect(Math.abs(await pitch())).toBeLessThanOrEqual(29);
+});

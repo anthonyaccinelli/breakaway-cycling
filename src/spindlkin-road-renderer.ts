@@ -127,6 +127,11 @@ export class SpindlkinRoadRenderer{
  lastPropCount=0;
  lastPropOverlap=-Infinity;
  lastBuddyFlipped=false;
+ /** Degrees, positive = nose up (climbing). Eased toward the road's slope. */
+ lastRiderPitch=0;
+ lastBuddyPitch=0;
+ private riderAngle=0;
+ private buddyAngle=0;
  private layerTop=LAYER_TOP;
  constructor(target:HTMLCanvasElement,spriteLayer:HTMLCanvasElement){
   this.canvas=target;
@@ -371,23 +376,36 @@ export class SpindlkinRoadRenderer{
   }
   ctx.putImageData(this.image,0,0);
   // Buddy rides behind the rider; rider on top. Sprites at screen resolution.
+  // Both pitch with the road under them: the angle comes from the road rows
+  // under their front and back (the bike's wheels are 18 world px apart),
+  // eased so bumps don't jitter, and they rotate about where they touch.
   const sp=this.sprites,bx=RX-36;
+  const slopeAt=(x:number,half:number)=>{
+   const a=ry[Math.max(0,Math.min(W-1,x-half))],b=ry[Math.max(0,Math.min(W-1,x+half))];
+   return Math.max(-.5,Math.min(.5,Math.atan2(b-a,2*half)));
+  };
+  const ease=Math.min(1,f.dt*8);
+  this.riderAngle+=(slopeAt(RX,9)-this.riderAngle)*ease;
+  this.buddyAngle+=(slopeAt(bx,8)-this.buddyAngle)*ease;
+  this.lastRiderPitch=-this.riderAngle*180/Math.PI;
+  this.lastBuddyPitch=-this.buddyAngle*180/Math.PI;
   sp.clearRect(0,0,ROAD_SCREEN.width,ROAD_SCREEN.height);
   this.lastBuddyFlipped=false;
   if(f.buddy&&f.buddy.complete&&f.buddy.naturalWidth){
    const bob=Math.round(Math.abs(Math.sin(this.time*7))*6*K),size=64*K,gy=(ry[bx]+7)*S;
-   sp.fillStyle='rgba(0,0,0,.22)';sp.fillRect(bx*S-14*K,gy-2*K,28*K,4*K);
-   if(f.buddyFlip){
-    sp.save();sp.translate(bx*S,0);sp.scale(-1,1);
-    sp.drawImage(f.buddy,-size/2,gy-62*K-bob,size,size);
-    sp.restore();
-   }else sp.drawImage(f.buddy,bx*S-size/2,gy-62*K-bob,size,size);
+   sp.save();sp.translate(bx*S,gy);sp.rotate(this.buddyAngle);
+   sp.fillStyle='rgba(0,0,0,.22)';sp.fillRect(-14*K,-2*K,28*K,4*K);
+   if(f.buddyFlip)sp.scale(-1,1);
+   sp.drawImage(f.buddy,-size/2,-62*K-bob,size,size);
+   sp.restore();
    this.lastBuddyFlipped=!!f.buddyFlip;
   }
   this.drawRider(['#2f9a5a','#1f6e40','#f4d17d']);
   const rgy=(ry[RX]+7)*S;
-  sp.fillStyle='rgba(0,0,0,.25)';sp.fillRect(RX*S-22*K,rgy-2*K,44*K,4*K);
-  sp.drawImage(this.riderCanvas,RX*S-32*K,rgy-58*K,68*K,64*K);
+  sp.save();sp.translate(RX*S,rgy);sp.rotate(this.riderAngle);
+  sp.fillStyle='rgba(0,0,0,.25)';sp.fillRect(-22*K,-2*K,44*K,4*K);
+  sp.drawImage(this.riderCanvas,-32*K,-58*K,68*K,64*K);
+  sp.restore();
  }
 
 }
