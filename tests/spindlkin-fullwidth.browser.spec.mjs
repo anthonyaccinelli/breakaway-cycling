@@ -144,9 +144,24 @@ test('Explore and Encounter readouts swap places in the bottom third',async({pag
  await page.keyboard.press('e');
  await expect.poll(placement,{timeout:10000}).toEqual({explore:expect.any(Number),encounter:726});
  expect((await placement()).explore).toBeGreaterThanOrEqual(1080);
- const encounterLabels=await page.locator('.pk-fw-encounter-band .pk-fw-tile .k').allTextContents();
- expect(encounterLabels).toEqual(['WILD SPINDLKIN','POWER','RIDE AT','TAMING','PATIENCE']);
+ // Simplified encounter screen (owner approved Nov 25): only the creature,
+ // Taming, Patience and the tame gauge.
+ const encounterLabels=await page.locator('.pk-fw-encounter-band .k').allTextContents();
+ expect(encounterLabels).toEqual(['WILD SPINDLKIN','TAMING','PATIENCE']);
  await expect(page.locator('.pk-fw-gauge .pk-fw-track')).toBeVisible();
+ await expect(page.locator('.pk-fw-encounter-band')).not.toContainText('RIDE AT');
+ await expect(page.locator('.pk-fw-encounter-band')).not.toContainText('POWER');
+ // The target range is the label over the green zone, centred on it.
+ await expect(page.locator('.pk-fw-lab-in')).toHaveText(/^\d+–\d+ W$/,{timeout:10000});
+ const lab=await page.evaluate(()=>{const z=document.querySelector('.pk-fw-zone-in').getBoundingClientRect(),l=document.querySelector('.pk-fw-lab-in').getBoundingClientRect();
+  return Math.abs((z.left+z.right)/2-(l.left+l.right)/2);});
+ expect(lab).toBeLessThan(4);
+ // Rarity colours the creature card's border; the name is the biggest type in the band.
+ const card=page.locator('.pk-fw-ecard');
+ await expect(card).toHaveAttribute('data-rarity',/^(common|uncommon|rare|mystic)$/);
+ const big=await page.evaluate(()=>{const u=document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920;
+  return parseFloat(getComputedStyle(document.querySelector('.pk-fw-name')).fontSize)/u;});
+ expect(big).toBeGreaterThanOrEqual(72);
  await page.keyboard.press('x');
  await expect.poll(placement,{timeout:10000}).toEqual({explore:726,encounter:expect.any(Number)});
 });

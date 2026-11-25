@@ -145,18 +145,13 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
    </div>
   </div>
   <div class="pk-fw-band pk-fw-encounter-band" data-pk-fw-band="encounter">
-   <div class="pk-fw-tiles pk-fw-tiles-5">
-    <div class="pk-fw-tile" data-fw-etile="creature"><div class="k">WILD SPINDLKIN</div><div class="pk-fw-name"></div><div class="pk-fw-chips"><span class="pk-fw-chip-rarity"></span><span class="pk-fw-chip-temper"></span></div></div>
-    <div class="pk-fw-tile" data-fw-etile="metric"><div class="k">POWER</div><div class="v">—<em>W</em></div></div>
-    <div class="pk-fw-tile" data-fw-etile="target"><div class="k">RIDE AT</div><div class="v">—</div><div class="pk-fw-hint"></div></div>
-    <div class="pk-fw-tile" data-fw-etile="taming"><div class="k">TAMING</div><div class="v">0<em>%</em></div><div class="pk-fw-meter"><span class="pk-fw-meter-tame"></span></div></div>
-    <div class="pk-fw-tile" data-fw-etile="patience"><div class="k">PATIENCE</div><div class="v">90<em>S</em></div><div class="pk-fw-meter"><span class="pk-fw-meter-patience"></span></div></div>
-   </div>
+   <div class="pk-fw-ecard" data-fw-etile="creature" data-rarity=""><div class="k">WILD SPINDLKIN</div><div class="pk-fw-name"></div><div class="pk-fw-chips"><span class="pk-fw-chip-rarity"></span><span class="pk-fw-chip-temper"></span></div></div>
+   <div class="pk-fw-ebar" data-fw-etile="taming"><div class="pk-fw-ebar-row"><b class="k">TAMING</b><div class="v">0<em>%</em></div></div><div class="pk-fw-meter"><span class="pk-fw-meter-tame"></span></div></div>
+   <div class="pk-fw-ebar" data-fw-etile="patience"><div class="pk-fw-ebar-row"><b class="k">PATIENCE</b><div class="v">90<em>S</em></div></div><div class="pk-fw-meter"><span class="pk-fw-meter-patience"></span></div></div>
    <div class="pk-fw-gauge">
-    <b class="pk-fw-gauge-k">POWER</b>
+    <div class="pk-fw-gauge-labels"><em class="pk-fw-lab-low">BELOW</em><em class="pk-fw-lab-in">IN RANGE</em><em class="pk-fw-lab-high">ABOVE</em></div>
     <div class="pk-fw-track" role="meter" aria-label="Effort relative to taming target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
      <i class="pk-fw-zone-low"></i><i class="pk-fw-zone-in"></i><i class="pk-fw-zone-high"></i>
-     <em class="pk-fw-lab-low">BELOW</em><em class="pk-fw-lab-in">IN RANGE</em><em class="pk-fw-lab-high">ABOVE</em>
      <div class="pk-fw-mark"></div>
     </div>
    </div>
@@ -430,20 +425,19 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   q<HTMLElement>('.pk-fw-name').textContent=who.toUpperCase();
   const rarity=s?.rarity||null;
   const rChip=q<HTMLElement>('.pk-fw-chip-rarity');rChip.textContent=rarity?rarity.toUpperCase():'';rChip.dataset.rarity=rarity||'';rChip.hidden=!rarity;
+  q<HTMLElement>('.pk-fw-ecard').dataset.rarity=rarity||'';
   const temperament=(s?.temperament||speciesShown?.personality||'').toUpperCase();
   const tChip=q<HTMLElement>('.pk-fw-chip-temper');tChip.textContent=temperament;tChip.hidden=!temperament;
   const unit=s?.unit||'W';
-  const metricLabel=unit==='RPM'?'CADENCE':unit==='MPH'?'SPEED':unit==='BPM'?'HEART RATE':'POWER';
-  const metricTile=q<HTMLElement>('[data-fw-etile="metric"]');
-  metricTile.querySelector('.k')!.textContent=metricLabel;
-  metricTile.dataset.metric=unit==='RPM'?'cadence':unit==='MPH'?'speed':unit==='BPM'?'heart':'power';
-  q<HTMLElement>('.pk-fw-gauge-k').textContent=metricLabel;
+  // Simplified encounter screen (owner approved Nov 25): only the creature,
+  // Taming, Patience and the tame gauge. The target range is the label over
+  // the green zone; the marker shows where the rider's effort is.
   const reading=unit==='RPM'?f?.cadenceRpm:unit==='MPH'?f?.speedMph:unit==='BPM'?f?.heartRateBpm:f?.powerWatts;
   const measured=finite(reading)?reading:finite(s?.effort)?s!.effort:null;
-  metricTile.querySelector('.v')!.innerHTML=(measured===null?'—':unit==='MPH'?measured.toFixed(1):String(Math.round(measured)))+'<em>'+unit+'</em>';
   const low=finite(s?.targetMin)?s!.targetMin:0,high=finite(s?.targetMax)?s!.targetMax:0,hasTarget=high>low;
-  const targetTile=q<HTMLElement>('[data-fw-etile="target"]');
-  targetTile.querySelector('.v')!.innerHTML=hasTarget?Math.round(low)+'–'+Math.round(high)+'<em>'+unit+'</em>':'—';
+  const fmtT=(v:number)=>unit==='MPH'?v.toFixed(1):String(Math.round(v));
+  const inLabel=hasTarget?fmtT(low)+'–'+fmtT(high)+' '+unit:'IN RANGE';
+  const labIn=q<HTMLElement>('.pk-fw-lab-in');if(labIn.textContent!==inLabel)labIn.textContent=inLabel;
   // Same axis as the cinematic gauge: centred on the target, gliding targets
   // keep a fixed scale. The game's smoothed effort still owns the maths.
   const envLow=Math.min(low,finite(s?.envelopeMin)?s!.envelopeMin!:low),envHigh=Math.max(high,finite(s?.envelopeMax)?s!.envelopeMax!:high);
@@ -464,10 +458,6 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   q<HTMLElement>('.pk-fw-track').setAttribute('aria-valuenow',String(Math.round(P(effort))));
   const zone=!hasTarget||s?.outcome?'none':effort<low?'below':effort>high?'above':'in';
   root.dataset.zone=zone;
-  const gap=zone==='below'?low-effort:zone==='above'?effort-high:0;
-  const amount=unit==='MPH'?gap.toFixed(1):String(Math.max(1,Math.ceil(gap)));
-  q<HTMLElement>('.pk-fw-hint').textContent=zone==='below'?'PUSH ▲ +'+amount+' '+unit:zone==='above'?'EASE UP ▼ −'+amount+' '+unit:
-   zone==='in'?(s?.targetMotion==='rising'?'FOLLOW IT ▲':s?.targetMotion==='falling'?'FOLLOW IT ▼':'HOLD IT ✓'):'';
   const trust=clamp(finite(s?.trust)?s!.trust:0,0,100);
   q<HTMLElement>('[data-fw-etile="taming"] .v').innerHTML=Math.floor(trust)+'<em>%</em>';
   q<HTMLElement>('.pk-fw-meter-tame').style.width=trust+'%';
