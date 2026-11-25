@@ -1,8 +1,9 @@
-/** Optional alternate-color collectible. Defaults to a conservative 5% rate.
+/** Optional alternate-color collectible (gold). 1% of wild encounters and egg
+ * hatches (owner set Nov 25, 2026; was 5%).
  * A seeded RNG can be provided for deterministic tests. Never grant variants
  * while simulating; the caller owns persistence and real-vs-demo checks.
  */
-export const SPECIAL_COLOR_CHANCE=0.05;
+export const SPECIAL_COLOR_CHANCE=0.01;
 export const SPECIAL_COLOR='golden' as const;
 export function rollSpecialColor(random:()=>number=Math.random,chance=SPECIAL_COLOR_CHANCE):boolean{
  const value=random();

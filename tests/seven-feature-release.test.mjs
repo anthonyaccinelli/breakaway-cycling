@@ -16,8 +16,11 @@ test('Adaptive ride-length pacing spaces out longer routes',async()=>{
 });
 test('Special color variants are deterministic and accumulate only with successful award',async()=>{
  const c=await moduleFor('pedalkin-variants');
- assert.equal(c.rollSpecialColor(()=>.049),true);
- assert.equal(c.rollSpecialColor(()=>.05),false);
+ // 1% gold odds (owner set Nov 25, 2026; was 5%).
+ assert.equal(c.SPECIAL_COLOR_CHANCE,.01);
+ assert.equal(c.rollSpecialColor(()=>.0099),true);
+ assert.equal(c.rollSpecialColor(()=>.01),false);
+ assert.equal(c.rollSpecialColor(()=>.049),false);
  const entry={variantCount:1};
  c.awardSpecialColor(entry,false);assert.equal(entry.variantCount,1);
  c.awardSpecialColor(entry,true);assert.equal(entry.variantCount,2);
