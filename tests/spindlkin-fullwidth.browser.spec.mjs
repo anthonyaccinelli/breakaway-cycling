@@ -14,7 +14,7 @@ async function driveSyntheticRoute(page){
   window.__fwDistance=0;
   window.__fwTimer=setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
    scene:'explore',biome:'forest',message:'',status:'',statusState:'idle',metric:'power',buddy:null,friendship:'',xpRatio:0,
-   encounterInMeters:null,virtualShifting:false,gear:null,
+   encounterInSeconds:null,virtualShifting:false,gear:null,
    frame:{...route,distanceMeters:window.__fwDistance,elapsedSeconds:60,gradePercent:0,biomeId:'forest',speedMph:0,running:false}}})),80);
  },ROUTE);
 }
@@ -73,7 +73,7 @@ test('Following Buddy is mirrored only when listed (or ?flipBuddy=all), never th
   setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
    scene:'explore',biome:'coast',message:'',status:'',statusState:'idle',metric:'power',friendship:'',xpRatio:0,
    buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:1,egg:false,golden:true},
-   encounterInMeters:null,virtualShifting:false,gear:null,
+   encounterInSeconds:null,virtualShifting:false,gear:null,
    frame:{...route,distanceMeters:2000,elapsedSeconds:60,gradePercent:0,biomeId:'coast',speedMph:0,running:false}}})),80);
  };
  await page.addInitScript(buddyHud,ROUTE);
@@ -139,7 +139,7 @@ test('Explore and Encounter readouts swap places in the bottom third',async({pag
  await expect.poll(placement).toEqual({explore:726,encounter:expect.any(Number)});
  expect((await placement()).encounter).toBeGreaterThanOrEqual(1080);
  const exploreLabels=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- expect(exploreLabels).toEqual(['ELAPSED TIME','DISTANCE','ASCENT','VIRTUAL GEAR','HEART RATE','POWER']);
+ expect(exploreLabels).toEqual(['TIME','DISTANCE','ASCENT','GEAR','HR','POWER']);
  await page.keyboard.press('e');
  await expect.poll(placement,{timeout:10000}).toEqual({explore:expect.any(Number),encounter:726});
  expect((await placement()).explore).toBeGreaterThanOrEqual(1080);
@@ -250,4 +250,103 @@ test('Rider and Buddy pitch with the road: level on the flat, nose up on the cli
  await setDistance(page,10500);  // the 5% descent
  await expect.poll(pitch,{timeout:10000}).toBeLessThan(-4);
  expect(Math.abs(await pitch())).toBeLessThanOrEqual(29);
+});
+
+test('Readouts are swappable from the tile and the choice is saved for the next ride',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ const labels=()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
+ await expect.poll(labels).toEqual(['TIME','DISTANCE','ASCENT','GEAR','HR','POWER']);
+ // Titles are big enough to read from 6 feet: at least 40 design units.
+ const unit=await page.evaluate(()=>document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920);
+ const k=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+ expect(k/unit).toBeGreaterThanOrEqual(40);
+ // Swap ASCENT for SPEED, then put CADENCE where TIME is.
+ await page.locator('[data-fw-slot="2"]').click();
+ await expect(page.locator('.pk-fw-picker')).toBeVisible();
+ await page.locator('[data-fw-pick="speed"]').click();
+ await expect(page.locator('.pk-fw-picker')).toBeHidden();
+ await page.locator('[data-fw-slot="0"]').click();
+ await page.locator('[data-fw-pick="cadence"]').click();
+ await expect.poll(labels).toEqual(['CADENCE','DISTANCE','SPEED','GEAR','HR','POWER']);
+ // Picking one already shown swaps the two tiles instead of doubling it.
+ await page.locator('[data-fw-slot="5"]').click();
+ await page.locator('[data-fw-pick="distance"]').click();
+ await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','GEAR','HR','DISTANCE']);
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('spindlkin-explore-readouts-v1'))))
+  .toEqual(['cadence','power','speed','gear','heart','distance']);
+ await page.reload();
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','GEAR','HR','DISTANCE']);
+});
+
+test('The play metric is always on screen even when the rider did not pick it',async({page})=>{
+ await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('spindlkin-explore-readouts-v1',JSON.stringify(['time','distance','ascent','gear','heart','speed']));});
+ await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);   // played by power
+ await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','ASCENT','POWER','HR','SPEED']);
+ await expect(page.locator('[data-fw-slot="3"]')).toHaveClass(/\bon\b/);
+});
+
+test('Grade box sits above the route map at the bottom right of the road window, with a yellow position line',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ await setDistance(page,8700);
+ const map=page.locator('.pk-fw-mini');
+ await expect(map).toHaveAttribute('data-zoom','on-climb',{timeout:10000});
+ const m=await page.evaluate(()=>{
+  const sc=document.querySelector('.pk-fw-screen').getBoundingClientRect(),u=sc.width/1920;
+  const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {l:(b.left-sc.left)/u,r:(b.right-sc.left)/u,t:(b.top-sc.top)/u,b:(b.bottom-sc.top)/u};};
+  return {grade:r('.pk-fw-grade'),map:r('.pk-fw-mini')};
+ });
+ expect(Math.abs(m.grade.r-m.map.r)).toBeLessThan(2);      // both right-aligned
+ expect(1920-m.map.r).toBeLessThan(30);                     // on the right edge
+ expect(m.grade.b).toBeLessThanOrEqual(m.map.t);            // grade box above the map
+ expect(m.map.b).toBeLessThanOrEqual(720);                  // inside the road window
+ expect(m.map.b).toBeGreaterThan(660);                      // at its bottom
+ // Yellow line through the graph at the rider.
+ const x=Number(await map.getAttribute('data-rider-x'));
+ const px=await map.evaluate((c,x)=>Array.from(c.getContext('2d').getImageData(x,Math.round(c.height/2),1,1).data).slice(0,3),x);
+ expect(px).toEqual([255,210,31]);
+});
+
+test('Prompts are one or two big words with no status box, and count down to the next encounter in riding time',async({page})=>{
+ // Block the game's own HUD from page start (a late blocker loses to the app's listener).
+ await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect(page.locator('.pk-fw-status')).toHaveCount(0);
+ await page.evaluate(route=>{
+  window.__left=200;
+  window.__route=route;
+  setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:'forest',message:'Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.',status:'',statusState:'real',
+   metric:'power',buddy:null,friendship:'',xpRatio:0,encounterInSeconds:window.__left,virtualShifting:false,gear:null,
+   frame:{...window.__route,distanceMeters:100,elapsedSeconds:60,gradePercent:0,biomeId:'forest',speedMph:0,running:false}}})),80);
+ },ROUTE);
+ const text=page.locator('.pk-fw-msg-text');
+ await expect(text).toHaveText('CRUISING');
+ for(const [left,want] of [[50,'RUSTLING...'],[20,'MOVEMENT!'],[5,'INCOMING!']]){
+  await page.evaluate(l=>{window.__left=l;},left);
+  await expect(text).toHaveText(want);
+ }
+ const sizes=await text.evaluate(el=>{const sc=document.querySelector('.pk-fw-screen').getBoundingClientRect();
+  const box=el.parentElement.getBoundingClientRect(),t=el.getBoundingClientRect();
+  return {font:parseFloat(getComputedStyle(el).fontSize)/(sc.width/1920),inside:t.right<=box.right+1&&t.left>=box.left-1};});
+ expect(sizes.font).toBeGreaterThanOrEqual(60);
+ expect(sizes.inside).toBe(true);
+});
+
+test('Map text options a, b and c render (owner to pick one)',async({page})=>{
+ for(const v of ['a','b','c']){
+  await page.goto('/?pedalkinPreview=explore&mapText='+v);
+  await expect(fw(page)).toBeVisible({timeout:20000});
+  await expect(fw(page)).toHaveAttribute('data-map-text',v);
+  await driveSyntheticRoute(page);
+  await setDistance(page,8700);
+  await expect(page.locator('.pk-fw-mini')).toHaveAttribute('data-zoom','on-climb',{timeout:10000});
+  if(v==='c')await expect(page.locator('.pk-fw-grade-info')).toContainText('MI TO TOP');
+ }
 });

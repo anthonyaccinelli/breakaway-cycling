@@ -17,6 +17,19 @@ export function nextEncounterDistance(progressMeters:number,rng:()=>number=Math.
  return progressMeters+MIN_ENCOUNTER_SPACING_METERS+
   Math.min(1,Math.max(0,rng()))*RANDOM_ENCOUNTER_SPACING_METERS;
 }
+/** Nov 25, 2026 play test: an hour of slow climbing (5 mi) brought only two
+ * encounters, so natural encounters now follow time ridden in Explore, not
+ * distance, at 1.5x the old pace. The old distance pacing worked out to about
+ * one encounter every 7.5 minutes at a typical ~17 mph; 1.5x that is one every
+ * 5 minutes on average (4 to 6 minutes, jittered), however fast you ride. */
+export const ENCOUNTER_FREQUENCY_MULTIPLIER=1.5;
+export const BASE_ENCOUNTER_SPACING_SECONDS=450;
+export const ENCOUNTER_SPACING_SECONDS=BASE_ENCOUNTER_SPACING_SECONDS/ENCOUNTER_FREQUENCY_MULTIPLIER;
+export const FIRST_ENCOUNTER_SECONDS=75;
+export function nextTimedEncounterSecond(exploreSeconds:number,rng:()=>number=Math.random):number{
+ const jitter=0.8+Math.min(1,Math.max(0,rng()))*0.4;
+ return Math.max(0,exploreSeconds)+ENCOUNTER_SPACING_SECONDS*jitter;
+}
 export function adjustTrustGain(normalGain:number):number{
  return Math.max(0,normalGain)*TRUST_GAIN_MULTIPLIER;
 }

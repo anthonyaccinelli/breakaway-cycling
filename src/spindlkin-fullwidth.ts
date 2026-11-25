@@ -25,7 +25,10 @@ import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
 import {SpindlkinRoadRenderer} from './spindlkin-road-renderer';
 import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
-import {levelColorArtDataUri} from './pedalkin-pixel-art-loader';
+import {createBuddySprite} from './spindlkin-buddy-sprite';
+import {DEFAULT_GAME_MESSAGE,isAlertPrompt,shortPrompt} from './spindlkin-prompts';
+import {READOUT_KEYS,READOUT_TITLES,assignReadout,displayedReadouts,loadReadouts,saveReadouts} from './spindlkin-readouts';
+import type {ReadoutKey} from './spindlkin-readouts';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 
 export type FullwidthFrame={
@@ -44,7 +47,8 @@ export type FullwidthHud={
  metric:'power'|'cadence'|'speed'|'heart-rate'|'none';
  buddy:{name:string;speciesId:string|null;rarity:'common'|'uncommon'|'rare'|'mystic'|null;artSrc:string|null;level:number;egg:boolean;golden:boolean}|null;
  friendship:string;xpRatio:number;
- encounterInMeters:number|null;
+ /** Explore riding time left before the next natural encounter (Nov 25). */
+ encounterInSeconds:number|null;
  virtualShifting:boolean;gear:number|null;
 };
 
@@ -54,7 +58,6 @@ const U=1920;            // design width; 1 u = screen width / 1920
 // mountains and sky show.
 const ROAD_GROUND_ROWS=44;  // world rows (3 px each) of ground under the road's lowest point
 const ROAD_LAYER_TOP=70;    // backdrop manifest row at the top of the window (zoomed in 50% on Nov 24)
-const DEFAULT_MESSAGE='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
 const INK='#102f36',CREAM='#fcf0d6';
@@ -93,9 +96,11 @@ export function mountSpindlkinFullwidth(options:{
    <div class="pk-fw-scene-shadow"></div>
    <img class="pk-fw-creature" alt="">
   </div>
-  <div class="pk-fw-grade" role="status"><i></i><span class="pk-fw-grade-k">GRADE</span><span class="pk-fw-grade-v">—%</span></div>
   <div class="pk-fw-logo">SPINDLKIN</div>
-  <canvas class="pk-fw-mini" width="420" height="132" aria-label="Full route map" role="img"></canvas>
+  <div class="pk-fw-hud-r">
+   <div class="pk-fw-grade" role="status"><i></i><span class="pk-fw-grade-k">GRADE</span><span class="pk-fw-grade-v">—%</span></div>
+   <canvas class="pk-fw-mini" width="420" height="132" aria-label="Full route map" role="img"></canvas>
+  </div>
   <div class="pk-fw-banner" role="status" aria-live="polite"></div>
   <div class="pk-fw-tamed" hidden role="dialog" aria-label="Tamed">
    <div class="pk-fw-tamed-title">TAMED!</div>
@@ -114,18 +119,18 @@ export function mountSpindlkinFullwidth(options:{
   <div class="pk-fw-overlays" data-pk-fw-overlays></div>
   <div class="pk-fw-seam"></div>
   <div class="pk-fw-band pk-fw-explore-band" data-pk-fw-band="explore">
-   <div class="pk-fw-tiles">
-    <div class="pk-fw-tile" data-fw-tile="time"><div class="k">ELAPSED TIME</div><div class="v">0:00:00</div></div>
-    <div class="pk-fw-tile" data-fw-tile="distance"><div class="k">DISTANCE</div><div class="v">0.00<em>MI</em></div></div>
-    <div class="pk-fw-tile" data-fw-tile="ascent"><div class="k">ASCENT</div><div class="v">0<em>FT</em></div></div>
-    <div class="pk-fw-tile" data-fw-tile="gear"><div class="k">VIRTUAL GEAR</div><div class="v">—</div></div>
-    <div class="pk-fw-tile" data-fw-tile="heart"><div class="k">HEART RATE</div><div class="v">—<em>BPM</em></div></div>
-    <div class="pk-fw-tile" data-fw-tile="power"><div class="k">POWER</div><div class="v">—<em>W</em></div></div>
+   <div class="pk-fw-tiles" data-fw-readouts>
+${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot="${i}" aria-label="Change this readout"><div class="k"></div><div class="v">—</div></button>`).join('\n')}
+   </div>
+   <div class="pk-fw-picker" role="dialog" aria-label="Choose a readout" hidden>
+    <div class="pk-fw-picker-k">SHOW HERE:</div>
+    <div class="pk-fw-picker-row">${READOUT_KEYS.map(k=>`<button type="button" data-fw-pick="${k}">${READOUT_TITLES[k]}</button>`).join('')}</div>
+    <button type="button" class="pk-fw-picker-x" aria-label="Close">✕</button>
    </div>
    <div class="pk-fw-lower">
     <div class="pk-fw-msgbar">
      <div class="pk-fw-bud" data-rarity="none"><div class="pk-fw-bud-line"><b class="pk-fw-bud-name">NO BUDDY YET</b><i class="pk-fw-bud-rarity"></i></div><small class="pk-fw-bud-xp-text"></small><div class="pk-fw-xp"><span></span></div></div>
-     <div class="pk-fw-msg"><span class="pk-fw-msg-text"></span><span class="pk-fw-status"></span></div>
+     <div class="pk-fw-msg"><span class="pk-fw-msg-text"></span></div>
     </div>
     <div class="pk-fw-menu" role="group" aria-label="Menu">
      <div class="pk-fw-slot" data-fw-menu="journal"><span>JOURNAL</span></div>
@@ -186,47 +191,62 @@ export function mountSpindlkinFullwidth(options:{
  // profile 15 fps, mini-map 4 fps (the rider moves a few pixels a second).
  let roadDue=0,miniDue=0,roadDt=0,miniDt=0;
  let typedMessage='',typed=0;
- let buddyArtKey='',buddyImage:HTMLImageElement|null=null,buddyFlip=false;
- // Spindlkin drawn facing left would walk backwards behind the rider. The
- // artist lists the ones to mirror in creatures/follow-flip.json; only the
- // following sprite is mirrored, never the original file. ?flipBuddy=all|none
- // previews every Buddy either way.
- const flipParam=new URLSearchParams(location.search).get('flipBuddy');
- let followFlip=new Set<string>();
- void fetch(imagePath('pedalkin/creatures/follow-flip.json'),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
-  if(Array.isArray(j?.flipWhenFollowing))followFlip=new Set(j.flipWhenFollowing.filter((x:unknown)=>typeof x==='string').map((x:string)=>x.trim().split(/\s/)[0]));
- }).catch(()=>{});
- const shouldFlip=(speciesId:string|null|undefined)=>flipParam==='all'?true:flipParam==='none'?false:!!speciesId&&followFlip.has(speciesId);
+ // Buddy riding along: level colours, mirrored per creatures/follow-flip.json.
+ const buddySprite=createBuddySprite();
  let sceneArt:SceneArt|null=null,zoomAnim:CancelStep=()=>{},transitioning=false;
  let bannerTimer=0;
 
  const routeOf=(f:FullwidthFrame):RouteShape=>({samples:f.samples,totalMeters:f.totalMeters,biomeTimeline:f.biomeTimeline,biomeId:f.biomeId});
  const visible=()=>active()&&!root.hidden;
 
- // ---- explore: readouts ----
- const setTile=(key:string,label:string|null,value:string,unit='')=>{
-  const tile=q<HTMLElement>('[data-fw-tile="'+key+'"]');
-  if(label!==null)tile.querySelector('.k')!.textContent=label;
-  const v=tile.querySelector('.v')!,html=unit?value+'<em>'+unit+'</em>':value;
-  if(v.innerHTML!==html)v.innerHTML=html;
- };
- function paintExploreReadouts(h:FullwidthHud){
+ // ---- explore: readouts (swappable, saved ride to ride; Nov 25) ----
+ let readouts:ReadoutKey[]=(()=>{try{return loadReadouts(window.localStorage);}catch{return loadReadouts(null);}})();
+ let pickerSlot=-1;
+ const picker=q<HTMLElement>('.pk-fw-picker');
+ const slotTiles=Array.from(root.querySelectorAll('[data-fw-slot]')) as HTMLElement[];
+ const closePicker=()=>{pickerSlot=-1;picker.hidden=true;slotTiles.forEach(t=>t.classList.remove('picking'));};
+ slotTiles.forEach((tile,slot)=>tile.addEventListener('click',()=>{
+  if(pickerSlot===slot){closePicker();return;}
+  pickerSlot=slot;picker.hidden=false;
+  slotTiles.forEach((t,i)=>t.classList.toggle('picking',i===slot));
+  picker.querySelectorAll<HTMLElement>('[data-fw-pick]').forEach(b=>b.classList.toggle('on',b.dataset.fwPick===tile.dataset.fwTile));
+ }));
+ picker.querySelectorAll<HTMLButtonElement>('[data-fw-pick]').forEach(button=>button.addEventListener('click',()=>{
+  if(pickerSlot<0)return;
+  readouts=assignReadout(readouts,pickerSlot,button.dataset.fwPick as ReadoutKey);
+  try{saveReadouts(window.localStorage,readouts);}catch{}
+  closePicker();
+  if(hud)paintExploreReadouts(hud);
+ }));
+ q<HTMLElement>('.pk-fw-picker-x').addEventListener('click',closePicker);
+ root.dataset.readouts=readouts.join(',');
+ function readoutValue(key:ReadoutKey,h:FullwidthHud):{value:string;unit:string}{
   const f=h.frame;
-  setTile('time',null,fmtClock(f.elapsedSeconds||0));
-  setTile('distance',null,((f.distanceMeters||0)/METERS_PER_MILE).toFixed(2),'MI');
-  setTile('ascent',null,Math.round(ascentTo(routeOf(f),f.distanceMeters||0)*3.28084).toLocaleString('en-US'),'FT');
-  // Virtual gear replaces cadence. If the ride is played by cadence or
-  // speed, that metric takes this slot so the play metric is always shown.
-  if(h.metric==='cadence')setTile('gear','CADENCE',finite(f.cadenceRpm)?String(Math.round(f.cadenceRpm)):'—','RPM');
-  else if(h.metric==='speed')setTile('gear','SPEED',finite(f.speedMph)?f.speedMph.toFixed(1):'—','MPH');
-  else setTile('gear','VIRTUAL GEAR',h.virtualShifting&&finite(h.gear)&&h.gear>=1&&h.gear<=24?String(Math.round(h.gear)).padStart(2,'0')+' / 24':'—');
-  setTile('heart',null,finite(f.heartRateBpm)?String(Math.round(f.heartRateBpm)):'—','BPM');
-  setTile('power',null,finite(f.powerWatts)?String(Math.round(f.powerWatts)):'—','W');
-  const on=h.metric==='power'?'power':h.metric==='heart-rate'?'heart':h.metric==='cadence'||h.metric==='speed'?'gear':'';
-  root.querySelectorAll<HTMLElement>('[data-fw-tile]').forEach(tile=>{
-   const key=tile.dataset.fwTile||'';
-   tile.classList.toggle('on',key===on);
-   tile.dataset.metric=key===on?(h.metric==='heart-rate'?'heart':h.metric):'';
+  switch(key){
+   case 'time':return {value:fmtClock(f.elapsedSeconds||0),unit:''};
+   case 'distance':return {value:((f.distanceMeters||0)/METERS_PER_MILE).toFixed(2),unit:'MI'};
+   case 'ascent':return {value:Math.round(ascentTo(routeOf(f),f.distanceMeters||0)*3.28084).toLocaleString('en-US'),unit:'FT'};
+   case 'gear':return {value:h.virtualShifting&&finite(h.gear)&&h.gear>=1&&h.gear<=24?String(Math.round(h.gear)).padStart(2,'0')+' / 24':'—',unit:''};
+   case 'heart':return {value:finite(f.heartRateBpm)?String(Math.round(f.heartRateBpm)):'—',unit:'BPM'};
+   case 'power':return {value:finite(f.powerWatts)?String(Math.round(f.powerWatts)):'—',unit:'W'};
+   case 'cadence':return {value:finite(f.cadenceRpm)?String(Math.round(f.cadenceRpm)):'—',unit:'RPM'};
+   case 'speed':return {value:finite(f.speedMph)?f.speedMph.toFixed(1):'—',unit:'MPH'};
+  }
+ }
+ function paintExploreReadouts(h:FullwidthHud){
+  const play:ReadoutKey|null=h.metric==='power'?'power':h.metric==='heart-rate'?'heart':h.metric==='cadence'?'cadence':h.metric==='speed'?'speed':null;
+  const shown=displayedReadouts(readouts,play);
+  root.dataset.readouts=shown.join(',');
+  slotTiles.forEach((tile,i)=>{
+   const key=shown[i];
+   tile.dataset.fwTile=key;
+   const k=tile.querySelector<HTMLElement>('.k')!;
+   if(k.textContent!==READOUT_TITLES[key])k.textContent=READOUT_TITLES[key];
+   const {value,unit}=readoutValue(key,h);
+   const v=tile.querySelector('.v')!,html=unit?value+'<em>'+unit+'</em>':value;
+   if(v.innerHTML!==html)v.innerHTML=html;
+   tile.classList.toggle('on',key===play);
+   tile.dataset.metric=key===play?key:'';
   });
   // Buddy block: name, rarity (border colour follows rarity), friendship XP.
   const bud=q<HTMLElement>('.pk-fw-bud');
@@ -237,21 +257,11 @@ export function mountSpindlkinFullwidth(options:{
   bud.dataset.rarity=b?.egg?'egg':b?.rarity||'none';
   q<HTMLElement>('.pk-fw-bud-xp-text').textContent=b?h.friendship:'TAME A SPINDLKIN TO RIDE TOGETHER';
   q<HTMLElement>('.pk-fw-xp>span').style.width=(b?clamp(h.xpRatio,0,1)*100:0)+'%';
-  // Message: the game's own line; its idle default becomes approach prompts
-  // counting down to the already pre-rolled next encounter (timing unchanged).
-  let want=h.message||'';
-  if(want===DEFAULT_MESSAGE){
-   const left=h.encounterInMeters;
-   want=finite(left)&&left<=100?'A creature runs across the path in front of you!':
-    finite(left)&&left<=300?'You see something in the distance...':
-    finite(left)&&left<=600?'You hear rustling nearby...':
-    'Cruising through '+titleCase(BIOME_LABEL[h.biome])+'. Stay steady to attract nearby Spindlkin.';
-  }
+  // Message: the game's line, shortened to one or two big words that read
+  // from 6 feet away; the idle line counts down to the next encounter.
+  const want=shortPrompt(h.message||DEFAULT_GAME_MESSAGE,h.encounterInSeconds);
   if(want!==typedMessage){typedMessage=want;typed=0;}
-  const status=q<HTMLElement>('.pk-fw-status');
-  status.textContent=h.status;status.dataset.state=h.statusState;
-  const msg=q<HTMLElement>('.pk-fw-msg');
-  msg.dataset.alert=String(/rustling|distance|runs across/i.test(want));
+  q<HTMLElement>('.pk-fw-msg').dataset.alert=String(isAlertPrompt(want));
  }
  function typeMessage(dt:number){
   const text=q<HTMLElement>('.pk-fw-msg-text');
@@ -267,19 +277,32 @@ export function mountSpindlkinFullwidth(options:{
   }
  }
 
- // ---- full-route map (top right, both scenes) ----
+ // ---- full-route map (bottom right under the grade box, both scenes) ----
  // The whole route, until a categorized climb is ahead (1.5 mi) or underway:
- // then it zooms into that climb and says how far and how steep.
+ // then it zooms into that climb and says how far and how steep. A yellow
+ // line marks where you are (Nov 25).
+ // Readability options for the map's text (Nov 25, owner to choose):
+ //  a: bigger type, fewer words (header only, two short items);
+ //  b: taller card with a cream title bar in big dark type;
+ //  c: no text on the map; the climb facts move into the grade box above it.
+ const mapText=((v)=>v==='a'||v==='b'||v==='c'?v:'')(new URLSearchParams(location.search).get('mapText'));
+ root.dataset.mapText=mapText||'current';
+ if(mapText==='b'){miniCanvas.height=196;miniCanvas.style.height=u(196);}
+ const gradeInfo=document.createElement('span');gradeInfo.className='pk-fw-grade-info';
+ if(mapText==='c')q<HTMLElement>('.pk-fw-grade').append(gradeInfo);
  let climbs:Climb[]=[],climbKey='';
  let mapWin:{start:number;end:number}|null=null;
  function drawMini(f:FullwidthFrame,dt:number){
-  const iw=miniCanvas.width,ih=miniCanvas.height,x0=16,y0=44,w=iw-32,h=ih-70;
+  const iw=miniCanvas.width,ih=miniCanvas.height;
+  const top=mapText==='a'?54:mapText==='b'?70:mapText==='c'?14:44;
+  const bottomPad=mapText==='c'||mapText==='b'||mapText==='a'?22:26;
+  const x0=16,y0=top,w=iw-32,h=ih-top-bottomPad-(mapText===''?0:0);
   const ok=Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&f.totalMeters>0;
   mg.clearRect(0,0,iw,ih);
   mg.fillStyle='rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
   mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);
-  mg.font=FONT(18);mg.textBaseline='top';
-  if(!ok){mg.fillText('FULL ROUTE',16,13);miniCanvas.dataset.zoom='route';return;}
+  mg.textBaseline='top';
+  if(!ok){mg.font=FONT(18);if(mapText!=='c')mg.fillText('FULL ROUTE',16,13);miniCanvas.dataset.zoom='route';return;}
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
   const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
   if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
@@ -308,43 +331,53 @@ export function mountSpindlkinFullwidth(options:{
   mg.fillStyle='#ffffff';let yp:number|null=null;
   for(let i=0;i<w;i++){const y=FY(pts[i]);mg.fillRect(x0+i,y-1,1,3);
    if(yp!==null&&Math.abs(y-yp)>1)mg.fillRect(x0+i,Math.min(y,yp),1,Math.abs(y-yp));yp=y;}
-  mg.fillStyle=CREAM;
-  let left='FULL ROUTE',right=(rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' mi';
-  if(focus){
-   const c=focus.climb;
-   left=climbCategoryLabel(focus.category);
-   right=focus.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' mi TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' mi';
-   mg.fillStyle=focus.category==='HC'||focus.category==='1'?'#f2a08f':'#f6d58c';
-  }
-  mg.fillText(left,16,13);
-  mg.fillStyle=CREAM;mg.fillText(right,iw-16-mg.measureText(right).width,13);
-  if(focus){
-   const c=focus.climb,ft=Math.round((elevationAt(route,c.endMeters)-elevationAt(route,c.startMeters))*3.28084);
-   const t=(c.lengthMeters/METERS_PER_MILE).toFixed(1)+' mi · '+c.averageGrade.toFixed(1)+'% AVG · +'+ft+' ft';
-   mg.font=FONT(14);mg.fillStyle='rgba(16,47,54,.85)';const tw=mg.measureText(t).width+12;mg.fillRect(16,ih-25,tw,20);
-   mg.fillStyle=CREAM;mg.fillText(t,22,ih-22);
-  }
+  // Where you are: a yellow line through the whole graph, then the marker.
   const fx=FX(rider),fy=FY(elevationAt(route,rider));
-  mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffffff';mg.fillRect(fx-3,fy-3,7,7);
+  mg.fillStyle='#ffd21f';mg.fillRect(fx-2,y0-6,5,h+12);
+  mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffd21f';mg.fillRect(fx-3,fy-3,7,7);
+  // Text.
+  const c=focus?.climb;
+  const hot=focus&&(focus.category==='HC'||focus.category==='1');
+  const toGo=c?(focus!.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI'):'';
+  const ft=c?Math.round((elevationAt(route,c.endMeters)-elevationAt(route,c.startMeters))*3.28084):0;
+  const done=(rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' MI';
+  if(mapText==='a'){
+   mg.font=FONT(34);
+   mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;
+   mg.fillText(focus?climbCategoryLabel(focus.category):'ROUTE',16,14);
+   const r=focus?toGo.replace(' TO TOP',''):done;
+   mg.fillStyle=CREAM;mg.fillText(r,iw-16-mg.measureText(r).width,14);
+  }else if(mapText==='b'){
+   mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;mg.fillRect(0,0,iw,58);
+   mg.fillStyle=INK;mg.font=FONT(36);
+   const l=focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE';
+   mg.fillText(l,16,12);
+   const r=focus?toGo:done;
+   mg.font=FONT(30);mg.fillText(r,iw-16-mg.measureText(r).width,16);
+  }else if(mapText==='c'){
+   const info=focus?climbCategoryLabel(focus.category)+' · '+toGo:done;
+   if(gradeInfo.textContent!==info)gradeInfo.textContent=info;
+   gradeInfo.dataset.hot=String(!!hot);gradeInfo.dataset.climb=String(!!focus);
+  }else{
+   mg.font=FONT(18);
+   let left='FULL ROUTE',right=(rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' mi';
+   if(focus){left=climbCategoryLabel(focus.category);right=toGo.replace('MI','mi');mg.fillStyle=hot?'#f2a08f':'#f6d58c';}
+   else mg.fillStyle=CREAM;
+   mg.fillText(left,16,13);
+   mg.fillStyle=CREAM;mg.fillText(right,iw-16-mg.measureText(right).width,13);
+   if(c){
+    const t=(c.lengthMeters/METERS_PER_MILE).toFixed(1)+' mi · '+c.averageGrade.toFixed(1)+'% AVG · +'+ft+' ft';
+    mg.font=FONT(14);mg.fillStyle='rgba(16,47,54,.85)';const tw=mg.measureText(t).width+12;mg.fillRect(16,ih-25,tw,20);
+    mg.fillStyle=CREAM;mg.fillText(t,22,ih-22);
+   }
+  }
   miniCanvas.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';
   miniCanvas.dataset.category=focus?focus.category:'';
   miniCanvas.dataset.windowStart=a0.toFixed(1);miniCanvas.dataset.windowEnd=a1.toFixed(1);
+  miniCanvas.dataset.riderX=String(fx);
   // The road's vertical exaggeration eases up a little on a climb.
   vex+=((focus?.onClimb?6:5)-vex)*Math.min(1,dt*1.5);
  }
- // ---- buddy art riding along (level colours for standard Buddies) ----
- function syncBuddyArt(h:FullwidthHud){
-  const b=h.buddy;
-  buddyFlip=shouldFlip(b?.speciesId);
-  const want=b&&!b.egg&&b.artSrc?b.artSrc+'|'+(b.golden?'golden':'level-'+b.level):'';
-  if(want===buddyArtKey)return;
-  buddyArtKey=want;buddyImage=null;
-  if(!want||!b?.artSrc)return;
-  const img=new Image();img.decoding='async';
-  const source=b.golden||!b.speciesId?Promise.resolve(imagePath(b.artSrc)):levelColorArtDataUri(b.artSrc,b.speciesId,b.level).catch(()=>imagePath(b.artSrc!));
-  void source.then(src=>{if(buddyArtKey===want){img.src=src;buddyImage=img;}});
- }
-
  // ---- encounter: zoom into the biome painting ----
  const sceneBiome=():BiomeId=>{
   const s=snapshot?.biomeId;if(isBiomeId(s))return s;
@@ -511,7 +544,7 @@ export function mountSpindlkinFullwidth(options:{
     roadDue=now+1000/(v>.2||transitioning?30:10);
     road.setSeed(finite(f.routeSeed)?f.routeSeed:Math.round((f.totalMeters||0)+(f.samples?.[0]||0)));
     road.render({route:routeOf(f),riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,
-     speedMps:v,buddy:buddyImage,buddyFlip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
+     speedMps:v,buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
      groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP});
     roadDt=0;
     // Measured invariants (read by the browser tests): the road and the
@@ -543,7 +576,7 @@ export function mountSpindlkinFullwidth(options:{
   gb.querySelector('.pk-fw-grade-v')!.textContent=finite(g)?((g>=0?'+':'')+(Math.abs(g)<.05?0:g).toFixed(1)+'%'):'—%';
   (gb.querySelector('i') as HTMLElement).style.background=finite(g)?ROAD_GRADE_PALETTES[detail.biome][gradeBucket(g)]:CREAM;
   paintExploreReadouts(detail);
-  syncBuddyArt(detail);
+  buddySprite.sync(detail.buddy);
   kick();
  };
  const onState=(event:Event)=>{

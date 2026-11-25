@@ -59,6 +59,12 @@ test('Handheld is the default always-on-top overlay: vertical window with power,
  expect(Math.abs(end-start-5*1609.344)).toBeLessThan(2);
  expect(start).toBeLessThan(3000);
  await expect(pip.locator('.pk-hh-profile-label.r')).toHaveText('CLIMB IN 0.6 MI');
+ // Nov 25: the screen shows the live Explore road (rider + Buddy), not a
+ // still picture of the Buddy.
+ await expect(hh).toHaveAttribute('data-road','live',{timeout:15000});
+ await expect(pip.locator('.pk-hh-road')).toBeVisible();
+ await expect(pip.locator('.pk-hh-art')).toBeHidden();
+ await expect.poll(async()=>Math.abs(Number(await hh.getAttribute('data-road-rider'))-3000)).toBeLessThan(5);
  expect(errors).toEqual([]);
 });
 
@@ -128,6 +134,9 @@ test('Live game drives the same open handheld window Explore to Encounter to Exp
  await expect(pip.locator('.pk-hh-art')).toBeVisible();
  await qa.getByRole('button',{name:'EXPLORE',exact:true}).click();
  await expect(hh).toHaveAttribute('data-scene','explore',{timeout:16000});
+ // Back in Explore the road returns; the encounter creature does not linger.
+ await expect(pip.locator('.pk-hh-road')).toBeVisible({timeout:16000});
+ await expect(pip.locator('.pk-hh-art')).toBeHidden();
  expect(await page.evaluate(()=>document.getElementById('pk-test-pip').contentDocument===window.__pkPiPDoc)).toBe(true);
  expect(errors).toEqual([]);
 });

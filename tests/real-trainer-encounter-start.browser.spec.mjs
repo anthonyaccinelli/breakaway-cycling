@@ -53,7 +53,7 @@ test('pairing trainer while direct-Encounter preview is visible returns to Explo
  expect(errors).toEqual([]);
 });
 
-test('real riding enters a controllable natural Encounter only after warmup distance',async({page})=>{
+test('real riding enters a controllable natural Encounter only after warmup riding time',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await shieldNativeFrames(page);
  await page.goto(preview);
@@ -65,11 +65,11 @@ test('real riding enters a controllable natural Encounter only after warmup dist
  await send(page,frames.riding);
  await page.waitForTimeout(700);
  await expect(art).toHaveAttribute('data',/Explore.svg$/);
- // At 320 m, neither a real trainer nor QA may bypass first-encounter pacing.
+ // After 40 s of riding, neither a real trainer nor QA may bypass first-encounter pacing.
  await send(page,{...frames.riding,distanceMeters:320,elapsedSeconds:40});
  await page.waitForTimeout(650);
  await expect(art).toHaveAttribute('data',/Explore.svg$/);
- // 700 m exceeds the 583.3m FIRST_ENCOUNTER_METERS threshold.
+ // 85 s of riding passes the 75 s FIRST_ENCOUNTER_SECONDS threshold (encounters follow time, Nov 25).
  await send(page,{...frames.riding,distanceMeters:700,elapsedSeconds:85});
  await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:15000});
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:15000});
@@ -156,7 +156,8 @@ test('paired trainer with incompatible input cannot start a blind battle',async(
   detail:{connected:true}
  })));
  await send(page,{...frames.riding,cadenceRpm:undefined,cadenceAvailable:false,powerAvailable:true});
- await send(page,{...frames.riding,cadenceRpm:undefined,cadenceAvailable:false,powerAvailable:true,distanceMeters:1400});
+ // Well past the first-encounter riding time, but the chosen input is missing.
+ await send(page,{...frames.riding,cadenceRpm:undefined,cadenceAvailable:false,powerAvailable:true,distanceMeters:1400,elapsedSeconds:100});
  await page.waitForTimeout(950);
  await expect(art).toHaveAttribute('data',/Explore.svg$/);
  // Real rider selects a supported input; the next natural trigger is valid.
@@ -164,7 +165,7 @@ test('paired trainer with incompatible input cannot start a blind battle',async(
   localStorage.setItem('spokemon-input-choice-v1','power');
   window.dispatchEvent(new Event('spokemon:input-choice'));
  });
- await send(page,{...frames.riding,distanceMeters:1600});
+ await send(page,{...frames.riding,distanceMeters:1600,elapsedSeconds:200});
  await expect(art).toHaveAttribute('data',/Encounter.svg$/,{timeout:15000});
  await expect(page.locator('#pk-cine-bars')).toHaveAttribute('data-ready','true');
  expect(errors).toEqual([]);

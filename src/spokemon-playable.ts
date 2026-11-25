@@ -17,7 +17,7 @@ import {terrainViewport} from './pedalkin-terrain-viewport';
 import {EffortWindow} from './pedalkin-effort-window';
 import {loadHeartRateZone,evaluateHeartRateTemperament} from './pedalkin-heart-rate-mode';
 import {updateTameGauge,removeTameGauge} from './pedalkin-tame-gauge';
-import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_METERS,nextEncounterDistance,nextAdaptiveEncounterDistance,adjustTrustGain,isEncounterGradeSafe} from './encounter-balance';
+import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_SECONDS,nextTimedEncounterSecond,adjustTrustGain,isEncounterGradeSafe} from './encounter-balance';
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import {paintAuthoredBuddyXp,paintBuddyTitle} from './spindlkin-buddy-hud';
@@ -200,7 +200,10 @@ export function mountSpokemonPlayable(options:{
  const directEncounterPreview=new URLSearchParams(location.search).get('pedalkinPreview')==='encounter';
  let species:SpokemonSpecies=findSpindlkin(previewSpeciesId)
   ||(directEncounterPreview?nextPreviewSpokemon(0,activeBiomeForPreview(undefined)):PINE_FOREST_SPOKEMON[0]);
+ // encounterCooldown is the Explore riding time (seconds) at which the next
+ // natural encounter appears; exploreSeconds counts that time (Nov 25).
  let trust=0,patience=ENCOUNTER_PATIENCE_SECONDS,encounterCooldown=0,resolveAt=0;
+ let exploreSeconds=0,lastRideClock=0;
  let specialColorEncounter=false;
  let temperamentAttempt=initialTemperamentAttempt();
  let temperamentFeedback:TemperamentFeedback|null=null;
@@ -401,9 +404,9 @@ export function mountSpokemonPlayable(options:{
  function paintRustleMeter(svg:SVGSVGElement,show:boolean):void{
   let group=svg.querySelector<SVGGElement>('#pk-rustle');
   if(!show){group?.remove();return;}
-  if(encounterCooldown!==rustleSeenCooldown){rustleSeenCooldown=encounterCooldown;rustleBase=Math.min(progressDistance,encounterCooldown);}
+  if(encounterCooldown!==rustleSeenCooldown){rustleSeenCooldown=encounterCooldown;rustleBase=Math.min(exploreSeconds,encounterCooldown);}
   const span=Math.max(1,encounterCooldown-rustleBase);
-  const ratio=clamp((progressDistance-rustleBase)/span,0,1);
+  const ratio=clamp((exploreSeconds-rustleBase)/span,0,1);
   const lit=Math.min(5,Math.floor(ratio*5+1e-9));
   const label=lit>=4?"SOMETHING'S CLOSE!":lit>=2?'RUSTLING NEARBY…':'KEEP RIDING…';
   if(!group){
@@ -743,7 +746,7 @@ export function mountSpokemonPlayable(options:{
       shown?{name:shown.name,speciesId:shown.id,rarity:normalizedRarity(shown.rarity),artSrc:shown.artSrc||null,
        level:buddyLevel,egg:false,golden:getBuddyVariantForSession()==='golden'}:null,
      friendship,xpRatio,
-     encounterInMeters:scene==='explore'&&Number.isFinite(encounterCooldown-progressDistance)?Math.max(0,encounterCooldown-progressDistance):null,
+     encounterInSeconds:scene==='explore'&&Number.isFinite(encounterCooldown-exploreSeconds)?Math.max(0,encounterCooldown-exploreSeconds):null,
      virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
      gear:Number.isFinite(f.gear)&&f.gear!>=1?f.gear:Number(document.getElementById('gear')?.textContent)||null
     }}));
@@ -1147,7 +1150,7 @@ export function mountSpokemonPlayable(options:{
   message=purified&&creature
    ?'PURIFIED! '+creature.name.toUpperCase()+' · '+creature.purifiedTitle+' · FOREVER PROTECTED.'
    :'THE CORRUPTION FADES. '+(creature?.name||'THE CREATURE')+' IS NORMAL AGAIN.';
-  encounterCooldown=nextAdaptiveEncounterDistance(progressDistance,frame().totalMeters,Boolean(frame().endless));
+  encounterCooldown=nextTimedEncounterSecond(exploreSeconds);
   if(getScene()==='encounter')switchScene('explore');
   paint();
  }
@@ -1257,7 +1260,7 @@ export function mountSpokemonPlayable(options:{
   temperamentFeedback=null;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   switchScene('explore');
-  encounterCooldown=nextAdaptiveEncounterDistance(progressDistance,frame().totalMeters,Boolean(frame().endless));
+  encounterCooldown=nextTimedEncounterSecond(exploreSeconds);
   paint();
  }
  function resolve(success:boolean){
@@ -1391,8 +1394,7 @@ export function mountSpokemonPlayable(options:{
    encounterPowerTarget=null;temperamentFeedback=null;
    temperamentAttempt=initialTemperamentAttempt();
    effortWindow.reset();filteredEffort=0;recentPower.reset();
-   encounterCooldown=Math.max(encounterCooldown,
-    Math.max(0,lastReal?.distanceMeters||0)+FIRST_ENCOUNTER_METERS);
+   encounterCooldown=Math.max(encounterCooldown,exploreSeconds+FIRST_ENCOUNTER_SECONDS);
    message='Trainer connected. Explore before your first real encounter.';
    // The rider normally pairs on 02 Devices while Ride is hidden. Clear
    // the Encounter preview now instead of flashing it when Ride opens.
@@ -1422,8 +1424,7 @@ export function mountSpokemonPlayable(options:{
    if(!realTelemetrySeen){
     realTelemetrySeen=true;
     onHardwareConnection(true); // Defensive fallback if pairing event was missed.
-    encounterCooldown=Math.max(encounterCooldown,
-     Math.max(0,f.distanceMeters)+FIRST_ENCOUNTER_METERS);
+    encounterCooldown=Math.max(encounterCooldown,exploreSeconds+FIRST_ENCOUNTER_SECONDS);
    }else{simulator=false;simulationRunning=false;}
   }
   if(active()){
@@ -1477,6 +1478,15 @@ export function mountSpokemonPlayable(options:{
    powerWatts:f.powerWatts,speedMph:f.speedMph};
   const moving=isQualifyingActivity(activity);
   const encounterGradeSafe=isEncounterGradeSafe(f.gradePercent);
+  // Encounters follow time ridden in Explore (Nov 25), read from the ride's
+  // own clock so a throttled background tab still counts every second. Time
+  // in an encounter, paused, stopped or in the Buddy menu does not count.
+  const rideClock=Number.isFinite(f.elapsedSeconds)?Math.max(0,f.elapsedSeconds):0;
+  if(rideClock<lastRideClock)lastRideClock=rideClock;
+  const rideDelta=rideClock-lastRideClock;lastRideClock=rideClock;
+  if(getScene()==='explore'&&!descentPausedEncounter&&!corruption.pendingId&&moving&&
+   document.body.dataset.spindlkinBuddyMenu!=='open'&&
+   (simulator||(ready()&&f.running&&mode!=='none')))exploreSeconds+=rideDelta;
   if(!encounterGradeSafe&&getScene()==='encounter'&&!visualPreviewEncounter&&!corruption.pendingId){
    if(!descentPausedEncounter){
     descentPausedEncounter=true;descentPausedAt=now;
@@ -1663,7 +1673,7 @@ export function mountSpokemonPlayable(options:{
   }
   if(getScene()==='explore'&&!corruption.pendingId&&!descentPausedEncounter&&encounterGradeSafe&&moving&&
    (simulator||(ready()&&f.running&&mode!=='none'))&&
-   progressDistance>=encounterCooldown)encounter();
+   exploreSeconds>=encounterCooldown)encounter();
   if(getScene()==='encounter'&&!corruption.pendingId&&!descentPausedEncounter){
    if(outcome){
     if(now>=resolveAt)returnExplore();
@@ -1703,8 +1713,8 @@ export function mountSpokemonPlayable(options:{
    paint();savedAt=now;
   }
  },250);
- encounterCooldown=FIRST_ENCOUNTER_METERS; // First natural appearance after roughly 350 m.
- const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;lastKnownGradePercent=0;descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;corruption.startRide();};
+ encounterCooldown=FIRST_ENCOUNTER_SECONDS; // First natural appearance after 75 s of riding.
+ const resetRideCaptures=()=>{rideCaptures.clear();harmony=freshHarmony();broadcastHarmony();recentPower.reset();encounterPowerTarget=null;lastKnownGradePercent=0;descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;corruption.startRide();exploreSeconds=0;lastRideClock=0;encounterCooldown=FIRST_ENCOUNTER_SECONDS;};
  window.addEventListener('pedalkin:ride-start',resetRideCaptures);
  const checkpointCorruption=()=>corruption.checkpoint();
  const checkpointOnHide=()=>{if(document.hidden)corruption.checkpoint();};
@@ -1724,7 +1734,8 @@ export function mountSpokemonPlayable(options:{
   pendingEgg=null;eggAnnouncement=null;eggPedalSeconds=0;eggStillSeconds=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   effortWindow.reset();filteredEffort=0;
-  encounterCooldown=FIRST_ENCOUNTER_METERS;
+  exploreSeconds=0;lastRideClock=0;
+  encounterCooldown=FIRST_ENCOUNTER_SECONDS;
   eggDiscoveryAt=EGG_DROP_FIRST_METERS;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   if(active())paint();

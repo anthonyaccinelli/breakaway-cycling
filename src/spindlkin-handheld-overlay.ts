@@ -1,8 +1,9 @@
 /** Handheld always-on-top overlay (approved Nov 24 mockup).
  *
  * A vertical 300x470 "handheld" for watching something else while riding,
- * e.g. a football game: a screen on top (biome scene + Buddy or the wild
- * creature), a 5-mile elevation profile or the tame gauge under it, and
+ * e.g. a football game: a screen on top (the live Explore road with the rider
+ * and Buddy, drawn by its own road renderer; or the encounter scene with the
+ * wild creature), a 5-mile elevation profile or the tame gauge under it, and
  * readouts below. Presentation only: it listens to the same events as the
  * approved 1600x170 bar overlay and never changes telemetry, game decisions,
  * saves or ride history. The bar overlay stays available unchanged.
@@ -12,6 +13,9 @@ import {ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId} from './spindlkin-biome-journey';
 import {findSpindlkin} from './pedalkin-creatures';
+import {SpindlkinRoadRenderer} from './spindlkin-road-renderer';
+import {createBuddySprite} from './spindlkin-buddy-sprite';
+import type {BiomeTimeline} from './spindlkin-biome-journey';
 import {climbInFocus,elevationAt,findClimbs,gradeAt,gradeBucket,profileWindow,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
@@ -40,7 +44,8 @@ export function saveOverlayLayout(source:Window,layout:OverlayLayout):void{
 type Rarity='common'|'uncommon'|'rare'|'mystic';
 type HudBuddy={name:string;speciesId:string|null;rarity:Rarity|null;artSrc:string|null;level:number;egg:boolean;golden:boolean}|null;
 type HudFrame=RouteShape&{distanceMeters?:number;elapsedSeconds?:number;gradePercent?:number;powerWatts?:number;
- cadenceRpm?:number;heartRateBpm?:number|null;speedMph?:number;gear?:number|null;biomeId?:BiomeId;powerAvailable?:boolean};
+ cadenceRpm?:number;heartRateBpm?:number|null;speedMph?:number;gear?:number|null;biomeId?:BiomeId;powerAvailable?:boolean;
+ biomeTimeline?:BiomeTimeline;routeSeed?:number;running?:boolean;endless?:boolean};
 type Hud={scene?:string;frame?:HudFrame;biome?:BiomeId;buddy?:HudBuddy;gear?:number|null;virtualShifting?:boolean;metric?:string};
 
 export const RARITY_COLORS:Record<Rarity,string>={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'};
@@ -68,6 +73,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#17363c}
 .pk-hh-bezel{background:#2c3b40;border-radius:10px 10px 30px 10px;padding:9px 9px 12px;display:flex;flex-direction:column;gap:7px}
 .pk-hh-screen{position:relative;height:150px;border-radius:4px;overflow:hidden;background:#3b6b4a center bottom/cover no-repeat;
  image-rendering:pixelated;border:3px solid #8e9298;box-sizing:border-box}
+.pk-hh-road,.pk-hh-sprites{position:absolute;top:0;left:-32px;width:384px;height:144px;image-rendering:pixelated;display:block}
+.pk-hh-road[hidden],.pk-hh-sprites[hidden]{display:none}
+.pk-hh[data-scene="explore"][data-road="live"] .pk-hh-screen{background-image:none!important}
+.pk-hh[data-scene="explore"] .pk-hh-chip{bottom:auto;top:5px}
 .pk-hh-banner{position:absolute;top:0;left:0;right:0;background:rgba(16,47,54,.88);color:#fcf0d6;font-size:12px;text-align:center;
  padding:5px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-hh-banner[hidden],.pk-hh-art[hidden],.pk-hh-chip[hidden],.pk-hh-rarity[hidden]{display:none}
@@ -89,7 +98,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#17363c}
 .pk-hh-brand{text-align:center;font-size:13px;letter-spacing:3px;color:#2c3b40}
 .pk-hh-tiles{flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
 .pk-hh-tile{background:#fff8e8;border:3px solid #102f36;border-radius:8px;padding:6px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
-.pk-hh-k{font-size:10px;color:#4a5a5e;display:flex;justify-content:space-between}
+.pk-hh-k{font-size:13px;color:#4a5a5e;display:flex;justify-content:space-between}
 .pk-hh-v{font-size:30px;line-height:1;white-space:nowrap}
 .pk-hh-v small{font-size:12px}
 .pk-hh-v.time{font-size:22px}
@@ -107,6 +116,8 @@ const TEMPLATE=`
 <div class="pk-hh-stage"><div class="pk-hh" data-scene="explore" role="region" aria-label="Spindlkin handheld overlay">
  <div class="pk-hh-bezel">
   <div class="pk-hh-screen">
+   <canvas class="pk-hh-road" width="640" height="240" aria-label="Explore road" role="img" hidden></canvas>
+   <canvas class="pk-hh-sprites" width="1920" height="720" aria-hidden="true" hidden></canvas>
    <div class="pk-hh-banner" hidden></div>
    <img class="pk-hh-art" alt="" hidden>
    <div class="pk-hh-chip" hidden></div>
@@ -183,6 +194,41 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
  fit();
  pane.addEventListener('resize',fit);
 
+ // Live Explore road: its own renderer, drawn on the overlay window's own
+ // animation frames so it keeps moving while the main tab sits behind the
+ // game you're watching. It mirrors the rider position the game publishes.
+ const roadCanvas=q<HTMLCanvasElement>('.pk-hh-road'),spriteCanvas=q<HTMLCanvasElement>('.pk-hh-sprites');
+ const road=new SpindlkinRoadRenderer(roadCanvas,spriteCanvas);
+ void road.load();
+ const buddySprite=createBuddySprite();
+ let roadRaf=0,roadLast=0,roadDue=0,roadDt=0,shownRider=NaN,closed=false;
+ const roadLoop=(now:number)=>{
+  roadRaf=0;
+  if(closed)return;
+  const f=hud.frame;
+  const dt=Math.min(.1,Math.max(0,(now-(roadLast||now))/1000));roadLast=now;
+  if(root.dataset.scene==='explore'&&f&&Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&road.isReady()){
+   const target=finite(f.distanceMeters)?f.distanceMeters:0;
+   const v=finite(f.speedMph)&&f.running!==false?f.speedMph/2.236936:0;
+   if(!finite(shownRider)||Math.abs(target-shownRider)>250)shownRider=target;
+   else shownRider+=v*dt+(target-shownRider)*Math.min(1,dt*2);
+   roadDt+=dt;
+   if(now>=roadDue){
+    roadDue=now+1000/(v>.2?24:8);
+    road.setSeed(finite(f.routeSeed)?f.routeSeed:Math.round((f.totalMeters||0)+(f.samples[0]||0)));
+    road.render({route:{samples:f.samples,totalMeters:f.totalMeters,biomeTimeline:f.biomeTimeline,biomeId:f.biomeId},
+     riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,
+     buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:5,profileTop:null,profileTopOffset:0,
+     groundRows:44,layerTop:70});
+    roadDt=0;
+    root.dataset.road='live';roadCanvas.hidden=false;spriteCanvas.hidden=false;
+    root.dataset.roadRider=String(Math.round(shownRider));
+   }
+  }
+  roadRaf=pane.requestAnimationFrame(roadLoop);
+ };
+ const kickRoad=()=>{if(!roadRaf&&!closed)roadRaf=pane.requestAnimationFrame(roadLoop);};
+
  let state:OverlayEncounterState|null=getCurrentEncounterOverlayState();
  let ride:OverlayRideFrame={};
  let hud:Hud={};
@@ -246,7 +292,7 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
    ctx.fillRect(Math.floor(i*colW),Math.round(y),Math.ceil(colW)-1,base-Math.round(y));
   }
   const rx=(rider-win.start)/span*w;
-  ctx.fillStyle='#fcf0d6';ctx.fillRect(Math.round(rx)-1,0,2,h);
+  ctx.fillStyle='#ffd21f';ctx.fillRect(Math.round(rx)-1,0,3,h);
   const focus=climbInFocus(climbs,rider);
   climbLabel.textContent=!focus.climb?'':focus.onClimb?'CLIMB '+focus.climb.averageGrade.toFixed(1)+'%':
    'CLIMB IN '+((focus.climb.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI';
@@ -263,7 +309,13 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
   const f=hud.frame;
   const b=hud.buddy||null;
   const sp=b?.speciesId?findSpindlkin(b.speciesId):null;
-  setScreen(biome,b&&!b.egg?(b.artSrc||sp?.artSrc||null):null,b?b.name+', your Buddy':'',b&&!b.egg?b.rarity:null);
+  buddySprite.sync(b);
+  const live=root.dataset.road==='live';
+  // The road draws the Buddy following the rider; the still picture is only
+  // a fallback until the road art has loaded.
+  setScreen(biome,!live&&b&&!b.egg?(b.artSrc||sp?.artSrc||null):null,b?b.name+', your Buddy':'',b&&!b.egg?b.rarity:null);
+  roadCanvas.hidden=!live;spriteCanvas.hidden=!live;
+  kickRoad();
   banner.hidden=true;
   chip.hidden=false;
   chip.textContent=b?b.egg?b.name.toUpperCase()+' (EGG)':b.name.toUpperCase()+' LV '+b.level:BIOME_LABEL[biome].toUpperCase();
@@ -283,6 +335,7 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
 
  const paintEncounter=(s:OverlayEncounterState)=>{
   root.dataset.scene='encounter';
+  roadCanvas.hidden=true;spriteCanvas.hidden=true;
   const biome=isBiomeId(s.biomeId)?s.biomeId:currentBiome();
   const species=findSpindlkin(s.speciesId);
   const rarity=(s.rarity||null) as Rarity|null;
@@ -354,6 +407,7 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
  state=getCurrentEncounterOverlayState();
  repaint();
  return ()=>{
+  closed=true;if(roadRaf)pane.cancelAnimationFrame(roadRaf);roadRaf=0;
   pane.removeEventListener('resize',fit);
   doc.body.removeEventListener('click',onChoice);
   source.removeEventListener('spindlkin:overlay-encounter-state',onState);
