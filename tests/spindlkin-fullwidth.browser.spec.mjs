@@ -307,6 +307,8 @@ test('The play metric is always on screen even when the rider did not pick it',a
 });
 
 test('Grade box (grade | ascent) over the route map, in a column right of the readouts spanning both rows, with a yellow position line',async({page})=>{
+ // Block the game's own HUD from page start so only the synthetic route draws.
+ await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
@@ -429,4 +431,33 @@ test('Coasting downhill (no pedaling, still moving) does not open the PAUSED box
  // Rolling again closes a box the stop opened.
  await page.evaluate(()=>{window.__v=15;});
  await expect(page.locator('.pk-fw-pause')).toBeHidden({timeout:5000});
+});
+
+test('Biome change: the frame colour fades in step with the pixel dissolve, never jumps (forest to desert)',async({page})=>{
+ await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ const route={...ROUTE,biomeTimeline:{version:1,mode:'journey',startBiome:'forest',stops:[{startMeters:0,biome:'forest'},{startMeters:3000,biome:'desert'}]}};
+ await page.evaluate(route=>{window.__d=2700;
+  setInterval(()=>{const b=window.__d<3000?'forest':'desert';window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:b,message:'',status:'',statusState:'real',metric:'power',buddy:null,friendship:'',xpRatio:0,
+   encounterInSeconds:null,virtualShifting:false,gear:null,
+   frame:{...route,distanceMeters:window.__d,elapsedSeconds:600,gradePercent:0,biomeId:b,speedMph:0,running:false}}}));},60);
+ },route);
+ const tint=()=>page.evaluate(()=>document.getElementById('pk-fullwidth').dataset.frameTint||'');
+ await expect.poll(tint,{timeout:10000}).toBe('#102f36');
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ const seen=[];
+ for(let d=2700;d<=3300;d+=10){
+  await page.evaluate(x=>{window.__d=x;},d);
+  await page.waitForTimeout(140);
+  seen.push(await tint());
+ }
+ expect(seen.at(-1)).toBe('#dd8f34');
+ const distinct=[...new Set(seen)];
+ expect(distinct.length).toBeGreaterThan(10);                 // a gradual fade, not a switch
+ let worst=0;for(let i=1;i<seen.length;i++){const a=rgb(seen[i-1]),b=rgb(seen[i]);worst=Math.max(worst,...a.map((v,k)=>Math.abs(v-b[k])));}
+ expect(worst).toBeLessThan(40);                              // 10 m steps: no single-frame jump
+ // The page behind the screen (16:10 bars) uses the same colour.
+ expect(await fw(page).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(221, 143, 52)');
 });

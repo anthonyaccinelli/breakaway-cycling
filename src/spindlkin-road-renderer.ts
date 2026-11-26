@@ -127,6 +127,10 @@ export class SpindlkinRoadRenderer{
  lastPropCount=0;
  lastPropOverlap=-Infinity;
  lastBuddyFlipped=false;
+ /** The backdrop's biome dissolve on the last frame: `t` of the way from
+  * `from` to `to` (t=0 all `from`). Screens tint their frame with the same
+  * mix so the colour around the road fades in step with the pixels. */
+ lastBackdrop:{from:BiomeId;to:BiomeId;t:number}={from:'forest',to:'forest',t:0};
  /** Degrees, positive = nose up (climbing). Eased toward the road's slope. */
  lastRiderPitch=0;
  lastBuddyPitch=0;
@@ -297,6 +301,7 @@ export class SpindlkinRoadRenderer{
   const boundary=(lo:number,hi:number,after:BiomeId)=>{for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(biomeAt(route,mid)===after)hi=mid;else lo=mid;}return hi;};
   if(ahead!==here){b=ahead;t=.5-(boundary(center,center+BLEND/2,ahead)-center)/BLEND;}
   else if(behind!==here){a=behind;b=here;t=.5+(center-boundary(center-BLEND/2,center,here))/BLEND;}
+  this.lastBackdrop=b&&b!==a?{from:a,to:b,t:Math.max(0,Math.min(1,t))}:{from:a,to:a,t:0};
   this.background(buf,a,camPx,es);
   if(b&&b!==a){this.background(this.alt,b,camPx,es);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(bay(x,y)<t)buf[y*W+x]=this.alt[y*W+x];}
   // Per-column biome, dithered over 80 m at a boundary.

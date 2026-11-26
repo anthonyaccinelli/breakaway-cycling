@@ -37,7 +37,8 @@ body.pk-riding .pk-ride-host .pk-fw{
  padding:calc(var(--u) * 18) calc(var(--u) * 24) calc(var(--u) * 20);display:grid;
  grid-template-rows:1fr calc(var(--u) * 108);gap:calc(var(--u) * 14);background:inherit;
  transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.pk-fw-screen{background:var(--pk-fw-biome,#102f36);transition:background-color 6s linear}
+/* No CSS fade: the colour follows the road's biome dissolve frame by frame. */
+.pk-fw-screen{background:var(--pk-fw-biome,#102f36)}
 .pk-fw-explore-band{grid-template-columns:minmax(0,1fr) calc(var(--u) * 560);column-gap:calc(var(--u) * 14)}
 .pk-fw-explore-band>.pk-fw-tiles{grid-column:1;grid-row:1}
 .pk-fw-explore-band>.pk-fw-lower{grid-column:1;grid-row:2}

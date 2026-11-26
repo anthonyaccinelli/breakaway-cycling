@@ -67,6 +67,12 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const u=(v:number)=>'calc(var(--u) * '+v.toFixed(2)+')';
 const imagePath=(s:string)=>new URL(s.startsWith('/')?s.slice(1):s,document.baseURI).pathname;
 const fmtClock=(s:number)=>{s=Math.max(0,Math.floor(s));return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+/** Linear mix of two #rrggbb colours. */
+export function mixHex(a:string,b:string,t:number):string{
+ const p=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ const x=p(a),y=p(b),k=Math.max(0,Math.min(1,t));
+ return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,'0')).join('');
+}
 const titleCase=(s:string)=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 
 /** Fullwidth is the default presentation unless an artboard comparison is requested. */
@@ -195,6 +201,15 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  let sceneArt:SceneArt|null=null,zoomAnim:CancelStep=()=>{},transitioning=false;
  let bannerTimer=0;
 
+ let frameTintSet=false,frameTint='';
+ function setFrameTint(color:string){
+  frameTintSet=true;
+  if(color===frameTint)return;
+  frameTint=color;
+  screen.style.setProperty('--pk-fw-biome',color);
+  root.style.backgroundColor=color;
+  root.dataset.frameTint=color;
+ }
  const routeOf=(f:FullwidthFrame):RouteShape=>({samples:f.samples,totalMeters:f.totalMeters,biomeTimeline:f.biomeTimeline,biomeId:f.biomeId});
  const visible=()=>active()&&!root.hidden;
 
@@ -512,6 +527,10 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
     root.dataset.propCount=String(road.lastPropCount);
     root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
+    // The frame around the road takes the same biome mix as the road's pixel
+    // dissolve, so it fades in step instead of jumping at the boundary.
+    const bd=road.lastBackdrop;
+    setFrameTint(mixHex(BIOME_BACKGROUNDS[bd.from]||INK,BIOME_BACKGROUNDS[bd.to]||INK,bd.t));
     root.dataset.riderPitch=road.lastRiderPitch.toFixed(1);root.dataset.buddyPitch=road.lastBuddyPitch.toFixed(1);
     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
    }
@@ -566,8 +585,9 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   const detail=(event as CustomEvent<FullwidthHud>).detail;
   if(!detail||!detail.frame)return;
   hud=detail;
-  screen.style.setProperty('--pk-fw-biome',BIOME_BACKGROUNDS[detail.biome]||INK);
-  root.style.backgroundColor=BIOME_BACKGROUNDS[detail.biome]||INK;
+  // Before the road has drawn, start from the game's biome colour. After
+  // that the frame colour follows the road's own dissolve (see frameLoop).
+  if(!frameTintSet)setFrameTint(BIOME_BACKGROUNDS[detail.biome]||INK);
   const g=detail.frame.gradePercent;
   const gb=q<HTMLElement>('.pk-fw-grade');
   gb.querySelector('.pk-fw-grade-v')!.textContent=finite(g)?((g>=0?'+':'')+(Math.abs(g)<.05?0:g).toFixed(1)+'%'):'—%';
