@@ -976,3 +976,313 @@
 #cq-preview .cq-hud .cq-story-result {
   color: #ffe777;
 }
+
+/* ---- Damage numbers over the active enemy ---- */
+#cq-preview .cq-hud-pops {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+#cq-preview .cq-hud-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: calc(78px * var(--pop-size, 1));
+  line-height: 1;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  text-align: center;
+  -webkit-text-stroke: 3px #06112f;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 14px rgb(0 0 0 / 0.55);
+  animation: cq-pop-rise 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+#cq-preview .cq-hud-pop small {
+  display: block;
+  font-size: 0.42em;
+  letter-spacing: 3px;
+  -webkit-text-stroke: 2px #06112f;
+}
+#cq-preview .cq-pop-crit {
+  color: hsl(var(--pop-hue) 100% 58%);
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 22px hsl(var(--pop-hue) 100% 50% / 0.8);
+  animation-name: cq-pop-crit;
+}
+#cq-preview .cq-pop-mega {
+  animation-name: cq-pop-mega;
+}
+#cq-preview .cq-pop-dive {
+  color: #c79bff;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 16px #8a4dff;
+}
+#cq-preview .cq-pop-heal {
+  color: #58f07a;
+  animation-name: cq-pop-heal;
+}
+#cq-preview .cq-pop-shield {
+  color: #b8c2d6;
+}
+@keyframes cq-pop-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.5);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--pop-x) * 0.2), -70%) scale(1.15);
+  }
+  25% {
+    transform: translate(calc(-50% + var(--pop-x) * 0.4), -110%) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x)), -215%) scale(0.9);
+  }
+}
+@keyframes cq-pop-crit {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.3) rotate(-8deg);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--pop-x) * 0.2), -80%) scale(1.45) rotate(4deg);
+  }
+  22% {
+    transform: translate(calc(-50% + var(--pop-x) * 0.4), -120%) scale(1) rotate(0);
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x)), -225%) scale(0.95);
+  }
+}
+@keyframes cq-pop-mega {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.2) rotate(-12deg);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(-50%, -80%) scale(1.7) rotate(6deg);
+  }
+  12% {
+    transform: translate(calc(-50% - 10px), -90%) scale(1.5) rotate(-4deg);
+  }
+  16% {
+    transform: translate(calc(-50% + 10px), -100%) scale(1.4) rotate(3deg);
+  }
+  26% {
+    transform: translate(calc(-50% + var(--pop-x) * 0.4), -130%) scale(1.1) rotate(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x)), -235%) scale(1);
+  }
+}
+@keyframes cq-pop-heal {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x) * 0.3), -220%) scale(0.9);
+  }
+}
+
+/* ---- Several enemies: the one you are fighting is front and center; the others wait
+   smaller, dimmed and slightly behind it, off to the sides (2nd left, 3rd right). The
+   game always lists the active enemy first. ---- */
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) {
+  display: block;
+  position: relative;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-enemy {
+  position: absolute;
+  transition:
+    left 0.35s ease,
+    width 0.35s ease,
+    height 0.35s ease,
+    top 0.35s ease,
+    opacity 0.35s ease;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-active {
+  left: 25%;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  z-index: 3;
+  box-shadow:
+    inset 0 0 0 3px #0a1640,
+    0 0 0 3px #ffe77755,
+    0 18px 30px rgb(0 0 0 / 0.55);
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting {
+  top: 4%;
+  width: 32%;
+  height: 76%;
+  z-index: 1;
+  opacity: 0.62;
+  filter: saturate(0.6) brightness(0.8);
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting:nth-child(2) {
+  left: 2%;
+  /* Its right edge tucks behind the front card: keep its name and HP in the part you see. */
+  padding-right: 140px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(3)) > .cq-hud-waiting:nth-child(3) {
+  left: 66%;
+  padding-left: 140px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting .cq-hud-enemyname {
+  font-size: 26px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting .cq-hud-enemybar {
+  height: 36px;
+}
+
+/* ---- Battles: no TIME box; the enemies take the whole row, front and center, and big. ---- */
+#cq-preview .cq-hud .cq-hud-foot {
+  grid-template-columns: minmax(0, 1fr);
+}
+#cq-preview .cq-hud .cq-hud-foot .cq-hud-timetile {
+  display: none;
+}
+#cq-preview .cq-hud .cq-hud-foot .cq-hud-enemies {
+  grid-column: 1 / -1;
+}
+/* A single enemy: a wide card centered in the row. */
+#cq-preview .cq-hud .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) {
+  display: flex;
+  justify-content: center;
+}
+#cq-preview .cq-hud .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) > .cq-hud-enemy {
+  flex: 0 1 56%;
+}
+/* Several: front card 50% wide in the middle, the others behind at either side. */
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting {
+  width: 30%;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting:nth-child(2) {
+  left: 5%;
+  padding-right: 200px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(3)) > .cq-hud-waiting:nth-child(3) {
+  left: 65%;
+  padding-left: 200px;
+}
+/* The front enemy's sprite at up to 3×, its name and HP bar bigger. */
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active .cq-hud-enemyart img {
+  /* Up to 4×; a 64 px creature fills the art area, the tallest (128 px) never overflows it. */
+  height: min(calc(var(--art-h) * 4px), calc(var(--art-h) / 64 * 100%), 100%);
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active .cq-hud-enemyname {
+  font-size: 48px;
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active .cq-hud-enemybar {
+  width: min(100%, 420px);
+  height: 56px;
+}
+/* Bigger damage numbers. */
+#cq-preview .cq-hud-pop {
+  font-size: calc(100px * var(--pop-size, 1));
+}
+/* More room for the enemies in battle: shorter POWER / HEART RATE tiles and prompt band. */
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-heroes {
+  height: 176px;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-heroes .cq-hud-tile {
+  overflow: hidden;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 116px;
+}
+
+/* ---- Boss fights (chapter and summit bosses): POWER left, HEART RATE right, and the boss
+   card between them from just under the header down to the prompt band, so a tall boss
+   sprite has room to loom. ---- */
+#cq-preview .cq-hud.cq-hud-boss[data-mode='cockpit'] .cq-hud-cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr);
+  grid-template-rows: 72px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'head head head'
+    'power foe hr'
+    'prompt prompt prompt'
+    'bars bars bars';
+  gap: 16px;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-head {
+  grid-area: head;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes {
+  display: contents;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes > .cq-hud-tile:first-child {
+  grid-area: power;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes > .cq-hud-tile:last-child {
+  grid-area: hr;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-foot {
+  grid-area: foe;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-prompt {
+  grid-area: prompt;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-event {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-bars-cockpit {
+  grid-area: bars;
+}
+/* Side tiles: label on top, the number centered in the tall tile. */
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes > .cq-hud-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-tilehead {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 40px;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-tilehead > span {
+  white-space: normal;
+  line-height: 1.1;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-tilebody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#cq-preview .cq-hud.cq-hud-boss[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 128px;
+  white-space: nowrap;
+}
+/* The boss card fills its column, top to bottom. */
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) > .cq-hud-enemy {
+  flex: 1 1 100%;
+}

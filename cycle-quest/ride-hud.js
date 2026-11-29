@@ -275,8 +275,47 @@ export function mountRideHud(
     if (changed('exhausted', exhausted))
       el.querySelectorAll('.cq-hud-stamina').forEach(n => n.classList.toggle('cq-exhausted', exhausted));
     if (changed('event', !!model.blocks.event)) el.classList.toggle('cq-hud-has-event', !!model.blocks.event);
+    // Boss fights: POWER and HEART RATE move beside a full-height boss card.
+    if (changed('boss', !!model.boss)) el.classList.toggle('cq-hud-boss', !!model.boss);
     const toast = !!model.text.toast;
     if (changed('toast', toast)) el.querySelector('.cq-hud-toast').classList.toggle('cq-show', toast);
   }
-  return { update, element: el };
+  // ---- Damage numbers -------------------------------------------------------------
+  // Big outlined numbers burst from the active enemy, rise and fan out, then fade
+  // (Diablo / Borderlands style). kind: hit | crit | dive | heal; crit is the crit bonus
+  // (0.3 = +30%), which grows the number and shifts it from yellow to orange to red.
+  const pops = doc.createElement('div');
+  pops.className = 'cq-hud-pops';
+  stage.append(pops);
+  let popCount = 0;
+  function pop({ amount, kind = 'hit', crit = 0, tag = '' }) {
+    if (el.dataset.mode !== 'cockpit' || el.hidden) return;
+    const card = el.querySelector('.cq-hud-enemy.cq-hud-active');
+    if (!card) return;
+    const art = card.querySelector('.cq-hud-enemyart img') || card;
+    const scale = stage.getBoundingClientRect().width / stage.offsetWidth || 1;
+    const s = stage.getBoundingClientRect(),
+      r = art.getBoundingClientRect();
+    const n = popCount++;
+    const side = n % 2 ? 1 : -1;
+    const span = doc.createElement('span');
+    span.className = 'cq-hud-pop cq-pop-' + kind + (kind === 'crit' && crit >= 0.5 ? ' cq-pop-mega' : '');
+    // Size: normal hits 1×, crits grow with the bonus up to 1.7×.
+    const size = kind === 'crit' ? 1.15 + Math.min(0.55, crit) : kind === 'hit' ? 1 : 0.85;
+    span.style.setProperty('--pop-size', size.toFixed(2));
+    // Colour for crits: +0% yellow (50°) → +50% orange (25°) → +100% red (0°).
+    span.style.setProperty('--pop-hue', Math.max(0, 50 - crit * 50).toFixed(0));
+    span.style.setProperty('--pop-x', side * (18 + ((n * 37) % 70)) + 'px');
+    span.style.left = ((r.left + r.width / 2 - s.left) / scale).toFixed(0) + 'px';
+    span.style.top = ((r.top + r.height * (art === card ? 0.22 : 0.5) - s.top) / scale).toFixed(0) + 'px';
+    span.innerHTML =
+      (tag ? '<small>' + tag + '</small>' : '') +
+      (kind === 'heal' ? '+' : '') +
+      Math.round(amount).toLocaleString('en-US');
+    pops.append(span);
+    win.setTimeout(() => span.remove(), 1400);
+    if (pops.childElementCount > 14) pops.firstElementChild.remove();
+  }
+
+  return { update, pop, element: el };
 }

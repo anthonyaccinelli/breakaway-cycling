@@ -1098,6 +1098,8 @@ function step(dt) {
       );
     const damage = riderDamage + dive / dt;
     const before = s.battle.kind === 'summit' ? bossPhase(s.battle) : null;
+    const hpBefore = s.battle.hp,
+      shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
     const out =
       s.battle.kind === 'enemy'
         ? advanceBattle(s.battle, s.hp, damage, dt)
@@ -1123,6 +1125,7 @@ function step(dt) {
             });
     s.battle = out.battle;
     s.hp = out.hp;
+    damagePops(hpBefore, out.battle.hp, landed, dt, effortShare(power, riderFTP(s)), shielded, !!out.outcome);
     const healed = out.outcome ? 0 : spindleAutoDrink(s, s.hp, maxHP());
     if (healed > 0) {
       s.hp += healed;
@@ -1276,6 +1279,38 @@ function syncBossGrade() {
   if (grade === sentBossGrade) return;
   sentBossGrade = grade;
   parentSend({ type: 'boss-grade', grade });
+}
+// Damage numbers: rider damage is gathered into a hit about every 0.6 s; Spindle's dives and
+// boss heals show on their own.
+const POP_EVERY = 0.6,
+  HEAL_EVERY = 1.5;
+let popDamage = 0,
+  popHeal = 0,
+  popTime = 0,
+  healTime = 0;
+function damagePops(before, after, dive, dt, effort, shielded, ended) {
+  const dealt = Math.max(0, before - after);
+  if (dive > 0.5) hud.pop({ amount: dive, kind: 'dive', tag: 'SPINDLE' });
+  popDamage += Math.max(0, dealt - dive);
+  popHeal += Math.max(0, after - before);
+  popTime += dt;
+  healTime += dt;
+  if (popTime >= POP_EVERY || ended) {
+    const crit = critBonus(effort);
+    if (popDamage >= 1) {
+      if (shielded && effort > 1.1) hud.pop({ amount: popDamage, kind: 'shield', tag: 'SHIELDED' });
+      else if (crit > 0.005)
+        hud.pop({ amount: popDamage, kind: 'crit', crit, tag: crit >= 0.5 ? 'CRIT!' : '' });
+      else hud.pop({ amount: popDamage });
+    }
+    popDamage = 0;
+    popTime = 0;
+  }
+  if (healTime >= HEAL_EVERY) {
+    if (popHeal >= 1) hud.pop({ amount: popHeal, kind: 'heal', tag: 'HEALS' });
+    popHeal = 0;
+    healTime = 0;
+  }
 }
 function fleeSummit() {
   music.endBattle('flee');
@@ -2430,7 +2465,8 @@ function renderHud(session, L, remaining) {
     },
     classes: {},
     blocks: {},
-    exhausted
+    exhausted,
+    boss: !!s.battle && s.battle.kind !== 'enemy'
   };
   if (!encounter) {
     // Road view: the story box shows a scene, or the latest quiet/downhill line or find.
