@@ -2425,3 +2425,24 @@ body {
   margin-top: 6px;
   align-self: center;
 }
+
+/* Story scene in the compact overlay. */
+#cq-preview .cq-mini-story {
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+}
+#cq-preview .cq-mini-story strong {
+  color: #ffe777;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 400;
+}
+#cq-preview .cq-mini-story > span {
+  font-size: 18px;
+  line-height: 1.15;
+}
+#cq-preview .cq-mini-story .cq-mini-choices {
+  display: flex;
+  gap: 8px;
+}

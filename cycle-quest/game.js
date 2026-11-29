@@ -1593,7 +1593,10 @@ function draw() {
       h = h || 110;
     }
     if (!w || !h) return;
-    if (el.classList.contains('cq-smallprofile') && (warmupSeconds > 0 || levelUp || s.battle || s.reward))
+    if (
+      el.classList.contains('cq-smallprofile') &&
+      (warmupSeconds > 0 || levelUp || s.battle || s.reward || storyScene)
+    )
       el._cqProfileKey = null;
     if (el.classList.contains('cq-smallprofile') && warmupSeconds > 0) {
       el.setAttribute('role', 'group');
@@ -1609,6 +1612,38 @@ function draw() {
       el.setAttribute('aria-label', 'Level up celebration');
       el.innerHTML = levelUpMarkup(levelUp, { hp: maxHP, attack: atk }, true);
       return;
+    }
+    // A story scene: title and its two short lines, plus its choices, in place of the profile.
+    if (el.classList.contains('cq-smallprofile') && storyScene && !s.battle && !s.reward) {
+      const scene = sceneById(storyScene.id);
+      if (scene) {
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-label', 'Story: ' + scene.title);
+        patchMarkup(
+          el,
+          '<div class="cq-mini-battle cq-mini-story"><strong>' +
+            safeText(scene.title) +
+            '</strong><span>' +
+            safeText(storyScene.result || scene.overlay.join(' ')) +
+            '</span>' +
+            (scene.choices && !storyScene.result
+              ? '<span class="cq-mini-choices">' +
+                scene.choices
+                  .map(
+                    c =>
+                      '<button type="button" data-story-choice="' +
+                      safeText(c.id) +
+                      '">' +
+                      safeText(c.label) +
+                      '</button>'
+                  )
+                  .join('') +
+                '</span>'
+              : '') +
+            '</div>'
+        );
+        return;
+      }
     }
     if (el.classList.contains('cq-smallprofile') && (s.battle || s.reward)) {
       el.setAttribute('role', 'group');
@@ -2562,6 +2597,8 @@ async function openFloating() {
     host.addEventListener('click', e => {
       const b = e.target.closest('[data-reward]');
       if (b) choose(b.dataset.reward);
+      const c = e.target.closest('[data-story-choice]');
+      if (c) pickStory(c.dataset.storyChoice);
     });
     doc.addEventListener('keydown', rewardKey);
     floatingMarkup = '';
