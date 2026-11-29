@@ -1613,6 +1613,23 @@ function draw() {
       el.innerHTML = levelUpMarkup(levelUp, { hp: maxHP, attack: atk }, true);
       return;
     }
+    // A quiet-stretch or downhill line (or a roadside find): centered in the overlay, with the
+    // current grade kept in its corner.
+    const overlayLine = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
+    if (el.classList.contains('cq-smallprofile') && overlayLine && !storyScene && !s.battle && !s.reward) {
+      el._cqProfileKey = null;
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-label', overlayLine);
+      patchMarkup(
+        el,
+        '<div class="cq-mini-battle cq-mini-line"><span>' +
+          safeText(overlayLine) +
+          '</span></div><div class="cq-overlay-grade" aria-label="Current route grade">' +
+          currentGrade() +
+          '</div>'
+      );
+      return;
+    }
     // A story scene: title and its two short lines, plus its choices, in place of the profile.
     if (el.classList.contains('cq-smallprofile') && storyScene && !s.battle && !s.reward) {
       const scene = sceneById(storyScene.id);
@@ -1857,9 +1874,7 @@ function renderRideReadouts(session, L, remaining) {
         ? safeText(s.battle.name) + ' \xB7 ' + fmt(s.battle.hp) + ' HP'
         : s.reward
           ? '+' + (s.pendingReward?.xp || 0) + ' XP EARNED \xB7 CHOOSE A REWARD'
-          : performance.now() < roadsideNoticeUntil
-            ? safeText(roadsideNotice)
-            : ' +1 XP / SEC PEDALING') +
+          : ' +1 XP / SEC PEDALING') +
       '</span><span>' +
       live.speed.toFixed(1) +
       ' MPH \xB7 ATTACK ' +

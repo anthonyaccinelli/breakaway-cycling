@@ -2426,11 +2426,25 @@ body {
   align-self: center;
 }
 
-/* Story scene in the compact overlay. */
-#cq-preview .cq-mini-story {
+/* Story scene, and quiet-stretch / downhill lines, in the compact overlay: centered both ways. */
+#cq-preview .cq-mini-story,
+#cq-preview .cq-mini-line {
+  height: 100%;
+  box-sizing: border-box;
+  /* The panel sits 4px below the overlay's middle (its header is taller than its footer);
+     8px of bottom padding centers the card on the whole overlay instead. */
+  padding-bottom: 8px;
   justify-content: center;
+  align-items: center;
+  text-align: center;
   gap: 4px;
   overflow: hidden;
+}
+#cq-preview .cq-mini-line > span {
+  font-size: 22px;
+  line-height: 1.2;
+  /* Clear of the grade box in the corner. */
+  padding: 0 170px;
 }
 #cq-preview .cq-mini-story strong {
   color: #ffe777;
@@ -2444,5 +2458,6 @@ body {
 }
 #cq-preview .cq-mini-story .cq-mini-choices {
   display: flex;
+  justify-content: center;
   gap: 8px;
 }
