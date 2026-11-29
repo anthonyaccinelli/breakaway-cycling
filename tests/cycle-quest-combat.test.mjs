@@ -64,15 +64,19 @@ test('a fight between equal levels takes the same time in every chapter', () => 
   });
   for (const t of times) close(t, times[0], 0.05);
 });
-test('chapter levels are fixed per chapter and rise one level every 25 miles', () => {
-  assert.deepEqual(chapterLevels(1, 0), { min: 1, max: 3, boss: 6 });
-  assert.deepEqual(chapterLevels(1, 99), { min: 4, max: 6, boss: 6 });
-  assert.deepEqual(chapterLevels(1, null), { min: 1, max: 6, boss: 6 });
+test('chapter levels are fixed per chapter and rise one level each quarter of the chapter', () => {
+  // Chapter 1 is 30 miles: enemies rise 1 level across it, boss at the top of the band.
+  assert.deepEqual(chapterLevels(1, 0), { min: 1, max: 3, boss: 4 });
+  assert.deepEqual(chapterLevels(1, 29.9), { min: 2, max: 4, boss: 4 });
+  assert.deepEqual(chapterLevels(1, null), { min: 1, max: 4, boss: 4 });
+  // Chapter 10 is 60 miles: 3 levels across it.
+  assert.equal(chapterLevels(10, 59).min - chapterLevels(10, 0).min, 3);
   for (let c = 2; c <= 10; c++) {
     assert(chapterBaseLevel(c) > chapterBaseLevel(c - 1));
     assert.equal(chapterLevels(c, 0).min, chapterBaseLevel(c));
   }
-  assert.equal(chapterBaseLevel(10), 1 + Math.round(BALANCE.chapterLevelStep * 9));
+  // Chapter 10 starts after 390 Adventure miles.
+  assert.equal(chapterBaseLevel(10), 1 + Math.round(BALANCE.levelsPerMile * 390));
 });
 test('rosters: 8 of its own per chapter (new or returning); 4 carry over from the last chapter for 12', () => {
   assert.equal(CHAPTERS.length, 10);
@@ -274,7 +278,7 @@ test('scaled Freeroam puts enemies at the rider level minus 0 to 2, never below 
   assert.equal(BALANCE.scaledLevelsBelow, 2);
   for (let i = 0; i < 20; i++) assert(scaledEncounterLevel(1, () => i / 20) === 1);
   assert.equal(makeBattle('summit', { chapter: 1, level: 30 }).level, 30, 'scaled summit boss');
-  assert.equal(makeBattle('summit', { chapter: 1 }).level, 6, 'chapter summit boss');
+  assert.equal(makeBattle('summit', { chapter: 1 }).level, 4, 'chapter summit boss (top of the 30-mile Chapter 1 band)');
 });
 
 test('saves accept the scaled Freeroam setting (0) and chapters 1–10', async () => {

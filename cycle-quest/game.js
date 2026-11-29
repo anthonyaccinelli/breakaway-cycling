@@ -43,7 +43,9 @@ import {
   routeSummits,
   METERS_PER_MILE
 } from '/api/cycle-quest?asset=routes.js';
-import { CHAPTER_COUNT, chapterInfo, chapterRoute } from '/api/cycle-quest?asset=chapters.js';
+import { CHAPTER_COUNT, chapterInfo, chapterRoute, chapterMiles } from '/api/cycle-quest?asset=chapters.js';
+// This chapter's length in miles (30 in Chapter 1, growing to 60 in Chapter 10).
+const chapterLength = () => chapterMiles(Math.min(s.chapter, CHAPTER_COUNT));
 import {
   riderFTP,
   suggestedFTP,
@@ -154,6 +156,7 @@ let persistedSave = null,
   externalSaveChanged = false,
   invalidStoredSave = false;
 const fresh = () => ({
+  chapterLengthsV2: true,
   workouts: [],
   version: 1,
   xp: 0,
@@ -177,6 +180,7 @@ function displayedPower() {
 }
 let summitChoices = new Map(),
   summitSeen = new Set();
+let battlePausedOnDescent = false;
 let live = {
     connected: false,
     running: false,
@@ -458,6 +462,15 @@ function load() {
       'Your saved character could not be loaded. It has been preserved. Export your save before making changes.';
   }
   if (!invalidStoredSave) loadHistory();
+  // Chapters used to be 100 miles each. Keep the rider's share of the chapter (40 of 100
+  // miles becomes 12 of 30) and rebuild the chapter route at its new length.
+  if (!invalidStoredSave && !s.chapterLengthsV2) {
+    if (s.chapter <= CHAPTER_COUNT) {
+      s.miles = Math.round((Math.min(100, s.miles || 0) / 100) * chapterLength() * 10) / 10;
+      if (s.route?.storyChapter) s.route = null;
+    }
+    s.chapterLengthsV2 = true;
+  }
   s.hp = Math.min(maxHP(), s.hp);
   if (s.chapter > 10) s.mode = 'training';
   warmupSeconds = 0;
@@ -560,14 +573,14 @@ function loadStoryRoute() {
   const previous = s.route?.storyChapter === s.chapter ? s.routeMiles || 0 : s.miles;
   s.mode = 'adventure';
   s.route = route;
-  s.routeMiles = Math.min(100, Math.max(0, previous));
+  s.routeMiles = Math.min(chapterLength(), Math.max(0, previous));
   s.pendingSummit = null;
   s.summitDoneEnd = null;
   summitChoices.clear();
   summitSeen.clear();
   lastLiveDistance = s.routeMiles * METERS_PER_MILE;
   parentSend({ type: 'route', route: s.route, restoreMiles: s.routeMiles });
-  message = route.name + ' · ' + s.routeMiles.toFixed(1) + ' / 100 miles.';
+  message = route.name + ' · ' + s.routeMiles.toFixed(1) + ' / ' + chapterLength() + ' miles.';
   save();
   render();
   return true;
@@ -826,7 +839,7 @@ function encounter(kind, forcedCount = null) {
   if (kind === 'boss') {
     if (s.mode !== 'adventure' || s.chapter > 10) return;
     s.bossWarmupReady = false;
-    s.miles = 100;
+    s.miles = chapterLength();
     // The chapter boss meets the rider at their level (weaker after each loss).
     s.battle = {
       ...makeBattle('boss', {
@@ -981,7 +994,15 @@ function step(dt) {
     s.bossWarmupReady = false;
     encounter('boss');
   }
-  if (s.battle) {
+  // Like Spindlkin: a random battle already underway pauses on a descent of -3% or steeper
+  // (riders are coasting and can't fight) and resumes when the road levels out. Nothing is lost.
+  const descentPause = s.battle?.kind === 'enemy' && !encounterAllowedOnGrade(live.grade);
+  if (descentPause !== battlePausedOnDescent) {
+    battlePausedOnDescent = descentPause;
+    if (descentPause) message = 'BATTLE PAUSED: STEEP DOWNHILL. IT RESUMES WHEN THE GRADE IS ABOVE -3%.';
+    else if (s.battle) message = 'DOWNHILL CLEARED. THE BATTLE RESUMES.';
+  }
+  if (s.battle && !descentPause) {
     const damage = riderDamagePerSecond(atk(), power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
     const before = s.battle.kind === 'enemy' ? null : bossPhase(s.battle);
     const out =
@@ -1516,7 +1537,7 @@ function renderRideReadouts(session, L, remaining) {
   );
   setText(
     $('.cq-overlayhead>span:nth-child(2)'),
-    'CHAPTER ' + s.chapter + ' \xB7 ' + s.miles.toFixed(1) + ' / 100 MI'
+    'CHAPTER ' + s.chapter + ' \xB7 ' + s.miles.toFixed(1) + ' / ' + chapterLength() + ' MI'
   );
   setText(
     $('.cq-elapsed'),
@@ -1641,7 +1662,7 @@ function eventMarkup() {
       '<h3>BOSS WARMUP</h3><p>Pedal to warm up \xB7 ' +
       clock(Math.ceil(warmupSeconds)) +
       ' remaining</p><div class="cq-eventactions"><button data-warmup="0">Skip warmup</button></div>';
-  } else if (s.miles >= 100 && s.mode === 'adventure' && s.chapter <= 10) {
+  } else if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10) {
     html =
       '<h3>' +
       safeText(bossStats().name) +
@@ -1721,7 +1742,7 @@ function render() {
     s.reward ||
     !!levelUp ||
     warmupSeconds > 0 ||
-    (s.miles >= 100 && s.mode === 'adventure' && s.chapter <= 10);
+    (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10);
   $('.cq-route').classList.toggle('cq-combat', inBattle);
   $('.cq-event').hidden = !inBattle;
   const session = sessionMetrics(s, live);
@@ -1750,7 +1771,7 @@ function render() {
     'chapter-name',
     s.chapter + ' · ' + (chapterInfo(Math.min(s.chapter, 10))?.title || 'ALL CHAPTERS CLEARED')
   );
-  setStat('chapter-distance', s.miles.toFixed(1) + ' / 100 MI');
+  setStat('chapter-distance', s.miles.toFixed(1) + ' / ' + chapterLength() + ' MI');
   setStat('next-boss', s.boss?.name || makeBattle('boss', { chapter: Math.min(s.chapter, 10) }).name);
   setStat('ftp', riderFTP(s) + ' W' + (s.rider ? '' : ' · SET UP'));
   setStat('wkg', s.rider?.weightKg ? (riderFTP(s) / s.rider.weightKg).toFixed(1) + ' W/KG' : '— W/KG');
@@ -1764,25 +1785,29 @@ function render() {
       (chapterInfo(Math.min(s.chapter, 10))?.title || 'ALL CHAPTERS CLEARED')
   );
   $('.cq-game').dataset.chapter = String(Math.min(s.chapter, CHAPTER_COUNT));
-  setHTML($('.cq-mileage'), s.miles.toFixed(1) + ' <span>/ 100 MI</span>');
+  setHTML($('.cq-mileage'), s.miles.toFixed(1) + ' <span>/ ' + chapterLength() + ' MI</span>');
   $('.cq-chaptermeter i').style.width = s.miles + '%';
   setText(
     $('.cq-chapterhint'),
     s.mode === 'training'
       ? 'Freeroam: chapter progress paused.'
-      : (100 - s.miles).toFixed(1) + ' miles to the chapter boss.'
+      : (chapterLength() - s.miles).toFixed(1) + ' miles to the chapter boss.'
   );
   setText($('.cq-bossname>b'), s.boss?.name || makeBattle('boss', { chapter: Math.min(s.chapter, 10) }).name);
   setText(
     $('.cq-bossname>span'),
-    s.mode === 'training' ? 'Adventure only' : s.miles >= 100 ? 'Ready to challenge' : 'Not yet reached'
+    s.mode === 'training'
+      ? 'Adventure only'
+      : s.miles >= chapterLength()
+        ? 'Ready to challenge'
+        : 'Not yet reached'
   );
   $('.cq-bossname').hidden = s.mode === 'training' || s.chapter > 10;
   setText(
     $('.cq-modehint'),
     s.mode === 'training'
       ? 'FREEROAM · Earn XP and coins without chapter progression.'
-      : 'ADVENTURE · Complete the 100-mile chapter route.'
+      : 'ADVENTURE · Complete the chapter route.'
   );
   all('[data-mode]').forEach(b => b.classList.toggle('cq-active', b.dataset.mode === s.mode));
   setText($('#pedal'), running ? 'Pause pedaling' : 'Begin Adventure');
@@ -1994,7 +2019,7 @@ function renderHud(session, L, remaining) {
     exhausted = isExhausted(s.stamina),
     adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
     hr = Number(live.heartRate) > 0 ? safeText(live.heartRate) : '\u2014',
-    bossWaiting = s.miles >= 100 && s.mode === 'adventure' && s.chapter <= 10,
+    bossWaiting = s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10,
     encounter = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || bossWaiting;
   const text = {
     power: unit(watts, 'W'),
@@ -2012,10 +2037,13 @@ function renderHud(session, L, remaining) {
         ? 'ENEMIES SCALED TO YOUR LEVEL'
         : 'CHAPTER ' + freeroamChapter() + ' ENEMIES',
     miles: adventure
-      ? s.miles.toFixed(1) + '<em> / 100 MI</em>'
+      ? s.miles.toFixed(1) + '<em> / ' + chapterLength() + ' MI</em>'
       : (s.routeMiles || 0).toFixed(1) + '<em> MI RIDDEN</em>',
     grade: currentGrade(),
-    'boss-in': adventure && s.miles < 100 ? 'BOSS IN ' + (100 - s.miles).toFixed(1) + ' MI' : '',
+    'boss-in':
+      adventure && s.miles < chapterLength()
+        ? 'BOSS IN ' + (chapterLength() - s.miles).toFixed(1) + ' MI'
+        : '',
     'cq-hud-hp-value': fmt(s.hp) + '<em> / ' + fmt(hpMax) + '</em>',
     'cq-hud-hp-label': 'HP',
     'cq-hud-stamina-value': stamina + '<em> %</em>',
@@ -2056,7 +2084,9 @@ function renderHud(session, L, remaining) {
     },
     aria: {
       xp: compactNumber(remaining) + ' XP to level ' + (L + 1),
-      progress: adventure ? 'Chapter progress ' + s.miles.toFixed(1) + ' of 100 miles' : 'Freeroam',
+      progress: adventure
+        ? 'Chapter progress ' + s.miles.toFixed(1) + ' of ' + chapterLength() + ' miles'
+        : 'Freeroam',
       'cq-hud-hp': 'Health ' + fmt(s.hp) + ' of ' + fmt(hpMax),
       'cq-hud-stamina': 'Stamina ' + stamina + ' percent' + (exhausted ? ', exhausted' : '')
     },
@@ -2673,7 +2703,7 @@ function claimWorkout(workout, chapterCredit) {
   if (externalSaveChanged || localStorage.getItem(key) !== persistedSave)
     throw Error('This character changed in another tab. Reload before claiming a workout.');
   const before = level(),
-    { state: next, result } = creditWorkout(s, workout, chapterCredit),
+    { state: next, result } = creditWorkout(s, workout, chapterCredit, Date.now(), chapterLength()),
     after = level(next.xp);
   if (after > before) next.hp = maxHP(after);
   if (next.xp > MAX_XP)
@@ -2871,17 +2901,17 @@ window.addEventListener('message', e => {
     // toward the chapter: chapter miles always match the ride's real miles.
     if (running) {
       s.rideMiles += delta / METERS_PER_MILE;
-      if (s.mode === 'adventure') s.miles = Math.min(100, s.miles + delta / METERS_PER_MILE);
+      if (s.mode === 'adventure') s.miles = Math.min(chapterLength(), s.miles + delta / METERS_PER_MILE);
       if (
         s.mode === 'adventure' &&
         s.route?.storyChapter === s.chapter &&
         m.distanceM >= s.route.distance - 0.01
       )
-        s.miles = 100;
+        s.miles = chapterLength();
       s.routeMiles = m.distanceM / METERS_PER_MILE;
     }
     if (!s.battle && !s.reward && !levelUp && running) {
-      if (s.miles >= 100 && s.mode === 'adventure' && s.chapter <= 10) {
+      if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10) {
         // Chapter boss reached: wait for the rider to pick a warmup or fight now.
       } else if (power > 0 && m.cadence > 0 && warmupSeconds <= 0) {
         if (!s.battle) {
@@ -2914,8 +2944,8 @@ window.addEventListener('message', e => {
     if (m.routeComplete) {
       running = false;
       if (s.mode === 'adventure' && s.chapter <= 10) {
-        s.miles = 100;
-        s.routeMiles = 100;
+        s.miles = chapterLength();
+        s.routeMiles = chapterLength();
         bossStats();
       }
       finishQuestSummary();

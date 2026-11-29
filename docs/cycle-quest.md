@@ -5,9 +5,11 @@ through the beta-password endpoint `api/cycle-quest.js`. Code lives in `cycle-qu
 
 ## Core loop
 
-Ride ten fixed 100-mile chapters (Adventure) or any route (Freeroam). Pedaling earns
+Ride ten fixed chapters that grow from 30 to 60 miles, 450 in all (Adventure) or any route (Freeroam). Pedaling earns
 1 XP per second. Every 2.5–4 minutes of riding (the first within 60–90 s of a ride, `BALANCE.encounterGap` and `firstEncounter`) a random encounter of 1–3 enemies starts; summit
-bosses wait at the top of climbs; a chapter boss waits at mile 100.
+bosses wait at the top of climbs; a chapter boss waits at the end of the chapter
+(`chapters.js` → `CHAPTER_MILES`). Enemy levels follow the Adventure miles ridden before
+the chapter (`BALANCE.levelsPerMile`) and rise across each chapter's four quarters.
 Random encounters are "ride until they die". Summit and chapter bosses fight in phases (below).
 
 During a battle, reward choice, level-up or boss warmup the route **keeps going**: the rider
@@ -18,14 +20,20 @@ flat finish straight (`questParked` in `src/main.ts`) for the chapter boss or a 
 going at the finish; the ride does not end until that fight is over, and the odometer
 (`rideOdometer`) keeps counting. A summit passed during a fight waits until the fight ends,
 then starts. Random encounters wait while the road descends more steeply than −3%
-(`BALANCE.steepestEncounterDescent`); summit and chapter bosses keep their places.
+(`BALANCE.steepestEncounterDescent`), and a random battle already underway pauses there
+(no damage either way) and resumes when the grade comes back above −3%, as in Spindlkin.
+Summit and chapter bosses keep their places.
+
+Cycle Quest never uses ERG or a fixed power target: while it is open the trainer always
+follows the route grade in SIM (`controlMode()` in `src/main.ts`). Other ride modes keep the
+rider's own trainer setting.
 
 ## Routes and summit bosses
 
 Generated routes are smoothed (`routes.js` → `generateRoute`, about a 1.2 km rolling average)
 and rescaled to the same total ascent, so grades change gradually instead of jumping.
 `routeSummits` places summit bosses at the top of climbs (`routeClimbs`: at least 1 km at 3%+,
-dips under 250 m allowed): about one per 25 miles (one per 8 miles on short routes, at most
+dips under 250 m allowed): about one per 12 miles (one per 8 miles on short routes, at most
 5), spaced out, never in the first or last mile. Flat routes fall back to their gentlest
 real climbs. Each summit fights once per route (`summitsDone` in the save).
 

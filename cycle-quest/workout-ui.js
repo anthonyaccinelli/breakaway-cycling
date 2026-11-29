@@ -1,4 +1,5 @@
 import { fromFIT, fromTCX, fingerprint, reviewWorkout, LB_PER_KG } from '/api/cycle-quest?asset=workouts.js';
+import { chapterMiles } from '/api/cycle-quest?asset=chapters.js';
 const safe = s =>
   String(s).replace(
     /[&<>"']/g,
@@ -44,7 +45,14 @@ export function initWorkoutUI({ root, getState, apply, canOpen }) {
       if (w.kind === 'outdoor')
         w.movingSeconds = Math.floor(Number($('workout-moving').value) * 60 + 0.000001);
       else w.volumeLb = Number($('workout-volume').value);
-      const r = reviewWorkout(w, getState().workouts, getState().miles, $('workout-chapter').checked);
+      const r = reviewWorkout(
+        w,
+        getState().workouts,
+        getState().miles,
+        $('workout-chapter').checked,
+        Date.now(),
+        chapterMiles(Math.min(getState().chapter || 1, 10))
+      );
       $('workout-rewards').textContent =
         '+' +
         number(r.xp) +

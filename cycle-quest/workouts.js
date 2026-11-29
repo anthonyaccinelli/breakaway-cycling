@@ -174,7 +174,14 @@ export function duplicateOf(w, ledger = []) {
     return Math.abs(w.start - e.start) <= 120000 || (shorter > 0 && overlap / shorter >= 0.8);
   });
 }
-export function reviewWorkout(w, ledger = [], chapterMiles = 0, chapterCredit = true, now = Date.now()) {
+export function reviewWorkout(
+  w,
+  ledger = [],
+  chapterMiles = 0,
+  chapterCredit = true,
+  now = Date.now(),
+  chapterLength = 100
+) {
   if (
     !finite(w.start) ||
     !finite(w.end) ||
@@ -201,7 +208,9 @@ export function reviewWorkout(w, ledger = [], chapterMiles = 0, chapterCredit = 
     if (!finite(w.distanceM) || w.distanceM < 0 || w.distanceM > 10000000)
       throw Error('Invalid activity distance.');
     xp = rawXP = Math.floor(w.movingSeconds);
-    miles = chapterCredit ? Math.min(Math.max(0, 100 - chapterMiles), w.distanceM / METERS_PER_MILE) : 0;
+    miles = chapterCredit
+      ? Math.min(Math.max(0, chapterLength - chapterMiles), w.distanceM / METERS_PER_MILE)
+      : 0;
   } else if (w.kind === 'strength') {
     if (!finite(w.volumeLb) || w.volumeLb <= 0 || w.volumeLb > 10000000)
       throw Error('Enter a total volume greater than zero and at most 10,000,000 lb.');
@@ -209,11 +218,11 @@ export function reviewWorkout(w, ledger = [], chapterMiles = 0, chapterCredit = 
     rawXP = Math.floor(w.volumeLb / 10 + 1e-8);
     xp = Math.min(rawXP, Math.max(0, STRENGTH_DAILY_CAP - capUsed));
   } else throw Error('Unsupported workout type.');
-  return { xp, rawXP, miles, capUsed, capped: xp < rawXP, bossReady: chapterMiles + miles >= 100 };
+  return { xp, rawXP, miles, capUsed, capped: xp < rawXP, bossReady: chapterMiles + miles >= chapterLength };
 }
-export function creditWorkout(state, workout, chapterCredit = true, now = Date.now()) {
+export function creditWorkout(state, workout, chapterCredit = true, now = Date.now(), chapterLength = 100) {
   const ledger = state.workouts || [],
-    result = reviewWorkout(workout, ledger, state.miles, chapterCredit, now);
+    result = reviewWorkout(workout, ledger, state.miles, chapterCredit, now, chapterLength);
   if (ledger.length >= 5000)
     throw Error('Workout history is full. Export your save before adding more workouts.');
   const entry = {
@@ -228,7 +237,7 @@ export function creditWorkout(state, workout, chapterCredit = true, now = Date.n
     state: {
       ...state,
       xp: state.xp + result.xp,
-      miles: Math.min(100, state.miles + result.miles),
+      miles: Math.min(chapterLength, state.miles + result.miles),
       workouts: [...ledger, entry]
     }
   };

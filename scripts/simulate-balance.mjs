@@ -9,7 +9,7 @@ import { loadQuestModule } from '../tests/quest-loader.mjs';
 const progression = await loadQuestModule('progression.js');
 const combat = await loadQuestModule('combat.js');
 const rewards = await loadQuestModule('rewards.js');
-const { CHAPTER_COUNT } = await loadQuestModule('chapters.js');
+const { CHAPTER_COUNT, chapterMiles } = await loadQuestModule('chapters.js');
 const stamina = await loadQuestModule('stamina.js');
 
 export const RIDERS = {
@@ -100,7 +100,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT } = {}) {
       lowHP = 0;
     const startLevel = level(),
       startCoins = s.coins;
-    while (miles < 100) {
+    while (miles < chapterMiles(chapter)) {
       seconds++;
       miles += rider.mph / 3600;
       award(1);

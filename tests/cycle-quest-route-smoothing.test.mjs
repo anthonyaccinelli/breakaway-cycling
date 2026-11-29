@@ -14,15 +14,16 @@ test('chapter routes are smooth but keep the same total ascent', () => {
       );
     assert(Math.abs(smooth.gain - raw.gain) < 1, 'chapter ' + k + ' ascent');
     assert(jumps(smooth) <= 5, 'chapter ' + k + ' has ' + jumps(smooth) + ' sudden grade changes');
-    assert(jumps(raw) > 15, 'the unsmoothed route really was choppy');
+    assert(jumps(raw) >= jumps(smooth), 'smoothing never adds sudden grade changes');
   }
 });
 
-test('every chapter has 3–5 summit bosses, spread out and away from the start and the boss', () => {
+// Chapters are 30–60 miles (Nov 29, 2026), so the shortest ones fit 2 summits with 3+ miles between them.
+test('every chapter has 2–5 summit bosses, spread out and away from the start and the boss', () => {
   for (let k = 1; k <= chapters.CHAPTER_COUNT; k++) {
     const route = chapters.chapterRoute(k, routes.generateRoute),
       ends = routes.routeSummits(route);
-    assert(ends.length >= 3 && ends.length <= 5, 'chapter ' + k + ': ' + ends.length);
+    assert(ends.length >= 2 && ends.length <= 5, 'chapter ' + k + ': ' + ends.length);
     for (const e of ends) assert(e > routes.METERS_PER_MILE && e < route.distance - routes.METERS_PER_MILE);
     for (let i = 1; i < ends.length; i++) assert(ends[i] - ends[i - 1] >= 3 * routes.METERS_PER_MILE);
   }

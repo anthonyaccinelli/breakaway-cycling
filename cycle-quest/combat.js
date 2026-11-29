@@ -2,7 +2,13 @@
 // Random encounters are "ride until they die"; summit and chapter bosses fight in phases
 // (see BOSS_FIGHT). Riding above FTP lands critical hits. Every tuning number lives in BALANCE (see scripts/simulate-balance.mjs).
 import { MONSTERS } from '/api/cycle-quest?asset=monsters.js';
-import { CHAPTER_COUNT, chapterInfo, chapterRoster } from '/api/cycle-quest?asset=chapters.js';
+import {
+  CHAPTER_COUNT,
+  chapterInfo,
+  chapterRoster,
+  chapterMiles,
+  milesBeforeChapter
+} from '/api/cycle-quest?asset=chapters.js';
 
 export { MONSTERS };
 export const COMBAT_VERSION = 3;
@@ -17,8 +23,10 @@ export const BALANCE = Object.freeze({
   enemyHPGrowth: 1.08,
   enemyAttackBase: 0.4,
   enemyAttackGrowth: 1.06,
-  // Fixed difficulty per chapter: enemy levels climb 4.5 per chapter and 1 per 25 miles.
-  chapterLevelStep: 4.5,
+  // Fixed difficulty per chapter: a chapter's base enemy level follows the Adventure miles
+  // ridden before it (about 1 level per 22 miles, the pace riders level up at ~17 mph), and
+  // enemies climb 1 more level each quarter of the chapter.
+  levelsPerMile: 0.045,
   levelSpread: 2,
   boss: { hp: 22, attack: 0.26, xp: 3 },
   // Chapter bosses meet the rider at the rider's level (never below the chapter's own boss
@@ -83,17 +91,21 @@ export function riderDamagePerSecond(attack, watts, ftp) {
 // ---- Chapter difficulty -----------------------------------------------------------
 
 export function chapterBaseLevel(chapter) {
-  return 1 + Math.round(BALANCE.chapterLevelStep * (clampChapter(chapter) - 1));
+  return 1 + Math.round(BALANCE.levelsPerMile * milesBeforeChapter(clampChapter(chapter)));
 }
 
 // Content levels only. Rider level, FTP and watts are never inputs.
 // Pass miles = null for Freeroam, which uses the chapter's whole range.
 export function chapterLevels(chapter = 1, miles = 0) {
-  const base = chapterBaseLevel(chapter);
-  const top = base + 3 + BALANCE.levelSpread;
+  const k = clampChapter(chapter);
+  const base = chapterBaseLevel(k);
+  // Levels a typical rider gains across this chapter (1 in the 30-mile Chapter 1, 3 by Chapter 10).
+  const rise = Math.max(1, Math.round(BALANCE.levelsPerMile * chapterMiles(k)));
+  const top = base + rise + BALANCE.levelSpread;
   if (miles === null) return { min: base, max: top, boss: top };
-  const quarter = clamp(Math.floor((Number(miles) || 0) / 25), 0, 3);
-  return { min: base + quarter, max: base + quarter + BALANCE.levelSpread, boss: top };
+  const quarter = clamp(Math.floor(((Number(miles) || 0) / chapterMiles(k)) * 4), 0, 3);
+  const min = base + Math.round((rise * quarter) / 3);
+  return { min, max: min + BALANCE.levelSpread, boss: top };
 }
 
 // The chapter boss's level for this rider: the rider's level, lowered after each loss,

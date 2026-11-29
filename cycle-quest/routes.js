@@ -198,7 +198,7 @@ export function routeClimbs(route, { minLength = 1000, minGrade = 3 } = {}) {
 export function routeSummits(route) {
   const miles = (route?.distance || 0) / METERS_PER_MILE;
   if (!(miles > 0)) return [];
-  const count = Math.max(1, Math.min(5, Math.round(miles >= 25 ? miles / 25 : miles / 8)));
+  const count = Math.max(1, Math.min(5, Math.round(miles >= 25 ? miles / 12 : miles / 8)));
   // Prefer real climbs; on flat routes fall back to the longest gentle rises.
   let climbs = routeClimbs(route, { minLength: 800, minGrade: 1.5 }).filter(c => c.gain >= 25);
   if (climbs.length < count)

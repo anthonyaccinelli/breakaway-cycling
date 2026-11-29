@@ -1,4 +1,4 @@
-// The ten Adventure chapters: fixed 100-mile routes, enemy rosters and chapter bosses.
+// The ten Adventure chapters: fixed routes that grow from 30 to 60 miles, enemy rosters and chapter bosses.
 // Rosters: each chapter has 8 monsters of its own (D&D SRD 5.1): newly introduced ones, plus
 // any `returning` from an earlier chapter (Wolf, introduced in Chapter 1, returns in
 // Chapter 3). From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Picked at random within
@@ -7,11 +7,23 @@
 
 export const CHAPTER_COUNT = 10;
 
+// Chapter lengths in miles: short early chapters give quick wins, later ones a long haul.
+// 450 miles in all. Chapter miles always equal real miles ridden.
+export const CHAPTER_MILES = Object.freeze([30, 33, 37, 40, 43, 47, 50, 53, 57, 60]);
+const clampChapterNumber = chapter => Math.min(CHAPTER_COUNT, Math.max(1, Math.floor(chapter) || 1));
+export function chapterMiles(chapter) {
+  return CHAPTER_MILES[clampChapterNumber(chapter) - 1];
+}
+// Miles ridden in Adventure before this chapter starts (0 for Chapter 1).
+export function milesBeforeChapter(chapter) {
+  return CHAPTER_MILES.slice(0, clampChapterNumber(chapter) - 1).reduce((a, b) => a + b, 0);
+}
+
 export const CHAPTERS = Object.freeze([
   {
     chapter: 1,
     title: 'COASTAL BEGINNINGS',
-    route: { seed: 829101001, miles: 100, gainFeet: 5000, terrain: 'rolling' },
+    route: { seed: 829101001, miles: 30, gainFeet: 1500, terrain: 'rolling' },
     newMonsters: ['hawk', 'scorpion', 'jackal', 'raven', 'bat', 'cat', 'wolf', 'goat'],
     carriedOver: [],
     boss: 'bandit'
@@ -19,7 +31,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 2,
     title: 'CASCADE CROSSING',
-    route: { seed: 829101002, miles: 100, gainFeet: 7500, terrain: 'mountain' },
+    route: { seed: 829101002, miles: 33, gainFeet: 2500, terrain: 'mountain' },
     newMonsters: [
       'mastiff',
       'giant-crab',
@@ -36,7 +48,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 3,
     title: 'HIGH DESERT',
-    route: { seed: 829101003, miles: 100, gainFeet: 3300, terrain: 'rolling' },
+    route: { seed: 829101003, miles: 37, gainFeet: 1200, terrain: 'rolling' },
     newMonsters: [
       'swarm-of-ravens',
       'violet-fungus',
@@ -53,7 +65,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 4,
     title: 'DESERT DESCENT',
-    route: { seed: 829101004, miles: 100, gainFeet: 2200, terrain: 'rolling' },
+    route: { seed: 829101004, miles: 40, gainFeet: 900, terrain: 'rolling' },
     newMonsters: [
       'swarm-of-wasps',
       'satyr',
@@ -70,7 +82,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 5,
     title: 'SNAKE RIVER LOWLANDS',
-    route: { seed: 829101005, miles: 100, gainFeet: 1800, terrain: 'flat' },
+    route: { seed: 829101005, miles: 43, gainFeet: 750, terrain: 'flat' },
     newMonsters: [
       'hippogriff',
       'harpy',
@@ -87,7 +99,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 6,
     title: 'IDAHO FOOTHILLS',
-    route: { seed: 829101006, miles: 100, gainFeet: 4200, terrain: 'rolling' },
+    route: { seed: 829101006, miles: 47, gainFeet: 1950, terrain: 'rolling' },
     newMonsters: [
       'ogre-zombie',
       'swarm-of-poisonous-snakes',
@@ -104,7 +116,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 7,
     title: 'EASTERN HIGHLANDS',
-    route: { seed: 829101007, miles: 100, gainFeet: 2800, terrain: 'rolling' },
+    route: { seed: 829101007, miles: 50, gainFeet: 1400, terrain: 'rolling' },
     newMonsters: [
       'knight',
       'killer-whale',
@@ -121,7 +133,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 8,
     title: 'ROCKY MOUNTAIN APPROACH',
-    route: { seed: 829101008, miles: 100, gainFeet: 4200, terrain: 'mountain' },
+    route: { seed: 829101008, miles: 53, gainFeet: 2250, terrain: 'mountain' },
     newMonsters: [
       'hill-giant',
       'unicorn',
@@ -137,8 +149,8 @@ export const CHAPTERS = Object.freeze([
   },
   {
     chapter: 9,
-    title: 'YELLOWSTONE ASCENT',
-    route: { seed: 829101009, miles: 100, gainFeet: 5500, terrain: 'mountain' },
+    title: 'DRAGONMIRE ASCENT',
+    route: { seed: 829101009, miles: 57, gainFeet: 3150, terrain: 'mountain' },
     newMonsters: [
       'tyrannosaurus-rex',
       'hezrou',
@@ -155,7 +167,7 @@ export const CHAPTERS = Object.freeze([
   {
     chapter: 10,
     title: 'THE FINAL DESCENT',
-    route: { seed: 829101010, miles: 100, gainFeet: 3900, terrain: 'mountain' },
+    route: { seed: 829101010, miles: 60, gainFeet: 2350, terrain: 'mountain' },
     newMonsters: [
       'rakshasa',
       'purple-worm',
