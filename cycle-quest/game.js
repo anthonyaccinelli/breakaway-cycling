@@ -52,6 +52,8 @@ import {
   spindleAutoDrink,
   drinkPotion
 } from '/api/cycle-quest?asset=companion.js';
+import { migrateToSlots, mirrorActive, takeNewRider } from '/api/cycle-quest?asset=save-slots.js';
+import { mountTitleScreen } from '/api/cycle-quest?asset=title-ui.js';
 // This chapter's length in miles (30 in Chapter 1, growing to 60 in Chapter 10).
 const chapterLength = () => chapterMiles(Math.min(s.chapter, CHAPTER_COUNT));
 import {
@@ -495,6 +497,7 @@ function load() {
       if (s.route?.storyChapter) s.route = null;
     }
     s.chapterLengthsV2 = true;
+    migratedChapterLengths = true;
   }
   s.hp = Math.min(maxHP(), s.hp);
   if (s.chapter > 10) s.mode = 'training';
@@ -545,6 +548,8 @@ function loadHistory() {
     /* unreadable history: keep whatever the character carried */
   }
 }
+let lastSlotMirror = -Infinity;
+let migratedChapterLengths = false;
 function save({ force = false } = {}) {
   if (externalSaveChanged) return;
   try {
@@ -560,6 +565,11 @@ function save({ force = false } = {}) {
     if (text !== persistedSave) {
       localStorage.setItem(key, text);
       persistedSave = text;
+    }
+    // The active save slot mirrors the live character (at most every 30 s, always when forced).
+    if (force || performance.now() - lastSlotMirror > 30000) {
+      mirrorActive(localStorage);
+      lastSlotMirror = performance.now();
     }
     saveHistory(force);
     $('#save-state').textContent = 'Saved on this device' + (cloud?.statusSuffix() || '');
@@ -1812,6 +1822,7 @@ function render() {
   $('.cq-hpfill').style.width = Math.max(0, (s.hp / hp) * 100) + '%';
   $('.cq-xpmeter i').style.width = ((s.xp - threshold(L)) / cost(L)) * 100 + '%';
   setText($('.cq-player .cq-windowtitle .cq-gold'), 'LV ' + L);
+  setText($('.cq-characterhead h2'), s.hero?.name || 'RIDER');
   setStat('attack', fmt(atk()));
   const companion = spindleFor(s);
   setStat('companion', companion.joined ? 'SPINDLE · DIVES + FINDS' : 'NOT MET YET (CH 2, MI 12)');
@@ -2661,8 +2672,50 @@ window.addEventListener('storage', e => {
   }
 });
 new ResizeObserver(draw).observe(root);
+// Save slots: the existing character becomes Slot 1 the first time; a New Game starts empty.
+try {
+  migrateToSlots(localStorage);
+} catch {}
 load();
-if (!invalidStoredSave && !s.rider) riderProfile.open();
+if (migratedChapterLengths) save({ force: true });
+const chosenRider = invalidStoredSave ? null : takeNewRider(localStorage);
+if (chosenRider) {
+  s.hero = chosenRider;
+  save({ force: true });
+}
+const title = mountTitleScreen({
+  root,
+  storage: localStorage,
+  summarize: c => ({
+    name: c.hero?.name || 'RIDER',
+    look: c.hero?.look || 'male',
+    level: level(c.xp || 0),
+    chapter: c.chapter || 1,
+    chapterTitle: chapterInfo(Math.min(c.chapter || 1, CHAPTER_COUNT))?.title || '',
+    miles: Number(c.miles) || 0,
+    chapterMiles: chapterMiles(Math.min(c.chapter || 1, CHAPTER_COUNT)),
+    spindle: !!c.spindle?.joined
+  }),
+  isRiding: () => running || !!s.battle || !!(live.activityStartTime && !live.routeComplete),
+  skip: false,
+  onClose: () => openRiderProfileIfNeeded()
+});
+function openRiderProfileIfNeeded() {
+  if (!invalidStoredSave && !s.rider) riderProfile.open();
+}
+if (!title.isOpen()) openRiderProfileIfNeeded();
+const titleButton = document.createElement('button');
+titleButton.textContent = 'Title screen';
+characterMenu().append(titleButton);
+titleButton.onclick = () => {
+  if (running || s.battle) {
+    message = 'Pause your ride before going to the title screen.';
+    render();
+    return;
+  }
+  save({ force: true });
+  title.open();
+};
 // Cloud save: replaces this device's character with one loaded by save code.
 function adoptCloudCharacter(saveText, historyText) {
   if (s.battle || s.reward || (live.activityStartTime && !live.routeComplete)) {

@@ -2217,3 +2217,433 @@ body {
     animation: none;
   }
 }
+
+/* Title screen and save slots (title-ui.js). Same navy windows and gold as the rest of the game. */
+#cq-preview .cq-title {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #060b20;
+  overflow-y: auto;
+  padding: 24px;
+}
+#cq-preview .cq-title[hidden] {
+  display: none;
+}
+#cq-preview .cq-title-panel {
+  width: min(1100px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+#cq-preview .cq-title-brand {
+  font-size: clamp(48px, 8vw, 96px);
+  color: #ffe777;
+  letter-spacing: 4px;
+  line-height: 1;
+}
+#cq-preview .cq-title-sub,
+#cq-preview .cq-title-hint {
+  color: #b5c4ef;
+  font-size: 22px;
+  margin: 0;
+}
+#cq-preview .cq-title-heading {
+  font-size: clamp(36px, 5vw, 56px);
+  color: #ffe777;
+}
+#cq-preview .cq-title-text {
+  font-size: 24px;
+  margin: 0;
+  max-width: 760px;
+}
+#cq-preview .cq-title-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(520px, 100%);
+  margin-top: 18px;
+}
+#cq-preview .cq-title button {
+  font: inherit;
+  font-size: 30px;
+  color: #f6f7ff;
+  background: linear-gradient(135deg, #243c91 0%, #152b74 38%, #0d1955 100%);
+  border: 2px solid #a7b2d1;
+  border-radius: 7px;
+  padding: 12px 20px;
+  cursor: pointer;
+  min-height: 56px;
+}
+#cq-preview .cq-title button:hover:not([disabled]),
+#cq-preview .cq-title button:focus-visible {
+  border-color: #ffe777;
+  color: #ffe777;
+}
+#cq-preview .cq-title button[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+#cq-preview .cq-title-big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 40px !important;
+}
+#cq-preview .cq-title-big small {
+  font-size: 20px;
+  color: #b5c4ef;
+}
+#cq-preview .cq-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+#cq-preview .cq-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  background: linear-gradient(135deg, #243c91 0%, #152b74 38%, #0d1955 100%);
+  border: 2px solid #a7b2d1;
+  border-radius: 7px;
+  padding: 14px;
+  font-size: 20px;
+}
+#cq-preview .cq-slot p {
+  margin: 0;
+}
+#cq-preview .cq-slot-active {
+  border-color: #ffe777;
+}
+#cq-preview .cq-slot-empty {
+  background: transparent;
+  border-style: dashed;
+}
+#cq-preview .cq-slot-head {
+  display: flex;
+  justify-content: space-between;
+  color: #ffe777;
+  font-size: 24px;
+}
+#cq-preview .cq-slot-name {
+  font-size: 30px;
+}
+#cq-preview .cq-slot-name b {
+  color: #ffe777;
+  font-weight: 400;
+}
+#cq-preview .cq-slot-emptytext {
+  font-size: 32px;
+  text-align: center;
+  padding: 40px 0;
+  color: #b5c4ef;
+}
+#cq-preview .cq-slot-note {
+  color: #b5c4ef;
+  font-size: 18px;
+}
+#cq-preview .cq-slot-bar {
+  height: 12px;
+  background: #1a2550;
+}
+#cq-preview .cq-slot-bar i {
+  display: block;
+  height: 100%;
+  background: #ffe777;
+}
+#cq-preview .cq-slot button {
+  margin-top: auto;
+  font-size: 24px;
+}
+#cq-preview .cq-title-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#cq-preview .cq-title-back {
+  font-size: 22px !important;
+}
+#cq-preview .cq-title-danger {
+  border-color: #cf716e !important;
+}
+#cq-preview .cq-title-go {
+  border-color: #ffe777 !important;
+  color: #ffe777 !important;
+}
+#cq-preview .cq-title-error {
+  color: #ff9b9b;
+  font-size: 22px;
+  margin: 0;
+}
+#cq-preview .cq-title-label {
+  font-size: 22px;
+  color: #b5c4ef;
+}
+#cq-preview #cq-rider-name {
+  font: inherit;
+  font-size: 30px;
+  text-align: center;
+  width: min(420px, 100%);
+  background: #060b20;
+  color: #f6f7ff;
+  border: 2px solid #a7b2d1;
+  border-radius: 7px;
+  padding: 8px;
+}
+#cq-preview .cq-rider-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 260px;
+}
+#cq-preview .cq-rider-pick[aria-pressed='true'] {
+  border-color: #ffe777;
+  border-width: 4px;
+}
+#cq-preview .cq-rider-pick small {
+  font-size: 18px;
+  color: #b5c4ef;
+}
+#cq-preview .cq-rider-sprite {
+  width: 4px;
+  height: 4px;
+  margin: 0 76px 64px 0;
+}
+@media (max-width: 760px) {
+  #cq-preview .cq-slots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Pixel riders for the rider picker (placeholder art, 20×16 at 4×). No helmet. */
+#cq-preview .cq-rider-male {
+  box-shadow:
+    40px 0px 0 #3a2416,
+    44px 0px 0 #3a2416,
+    48px 0px 0 #3a2416,
+    36px 4px 0 #3a2416,
+    40px 4px 0 #3a2416,
+    44px 4px 0 #3a2416,
+    48px 4px 0 #3a2416,
+    52px 4px 0 #3a2416,
+    36px 8px 0 #3a2416,
+    40px 8px 0 #3a2416,
+    44px 8px 0 #e8b08a,
+    48px 8px 0 #e8b08a,
+    52px 8px 0 #111111,
+    28px 12px 0 #ffd447,
+    32px 12px 0 #ffd447,
+    36px 12px 0 #ffd447,
+    40px 12px 0 #ffd447,
+    44px 12px 0 #ffd447,
+    48px 12px 0 #ffd447,
+    56px 12px 0 #e8b08a,
+    24px 16px 0 #ffd447,
+    28px 16px 0 #ffd447,
+    32px 16px 0 #ffd447,
+    36px 16px 0 #ffd447,
+    40px 16px 0 #ffd447,
+    44px 16px 0 #ffd447,
+    48px 16px 0 #ffd447,
+    60px 16px 0 #e8b08a,
+    20px 20px 0 #ffd447,
+    24px 20px 0 #ffd447,
+    28px 20px 0 #ffd447,
+    32px 20px 0 #ffd447,
+    36px 20px 0 #ffd447,
+    40px 20px 0 #ffd447,
+    64px 20px 0 #e8b08a,
+    20px 24px 0 #22306b,
+    24px 24px 0 #22306b,
+    28px 24px 0 #22306b,
+    32px 24px 0 #22306b,
+    64px 24px 0 #e8b08a,
+    68px 24px 0 #3fb6e0,
+    24px 28px 0 #22306b,
+    28px 28px 0 #22306b,
+    32px 28px 0 #22306b,
+    36px 28px 0 #e8b08a,
+    60px 28px 0 #3fb6e0,
+    64px 28px 0 #3fb6e0,
+    28px 32px 0 #22306b,
+    36px 32px 0 #e8b08a,
+    40px 32px 0 #e8b08a,
+    56px 32px 0 #3fb6e0,
+    12px 36px 0 #f2f0ea,
+    16px 36px 0 #f2f0ea,
+    20px 36px 0 #f2f0ea,
+    32px 36px 0 #3fb6e0,
+    36px 36px 0 #3fb6e0,
+    40px 36px 0 #3fb6e0,
+    44px 36px 0 #3fb6e0,
+    48px 36px 0 #3fb6e0,
+    52px 36px 0 #3fb6e0,
+    56px 36px 0 #f2f0ea,
+    60px 36px 0 #f2f0ea,
+    64px 36px 0 #f2f0ea,
+    8px 40px 0 #f2f0ea,
+    24px 40px 0 #f2f0ea,
+    28px 40px 0 #3fb6e0,
+    40px 40px 0 #e8b08a,
+    48px 40px 0 #3fb6e0,
+    52px 40px 0 #f2f0ea,
+    68px 40px 0 #f2f0ea,
+    4px 44px 0 #f2f0ea,
+    16px 44px 0 #111111,
+    28px 44px 0 #f2f0ea,
+    32px 44px 0 #3fb6e0,
+    40px 44px 0 #e8b08a,
+    48px 44px 0 #f2f0ea,
+    60px 44px 0 #111111,
+    72px 44px 0 #f2f0ea,
+    4px 48px 0 #f2f0ea,
+    12px 48px 0 #111111,
+    16px 48px 0 #111111,
+    20px 48px 0 #111111,
+    28px 48px 0 #f2f0ea,
+    36px 48px 0 #3fb6e0,
+    40px 48px 0 #3fb6e0,
+    44px 48px 0 #3fb6e0,
+    48px 48px 0 #f2f0ea,
+    56px 48px 0 #111111,
+    60px 48px 0 #111111,
+    64px 48px 0 #111111,
+    72px 48px 0 #f2f0ea,
+    4px 52px 0 #f2f0ea,
+    16px 52px 0 #111111,
+    28px 52px 0 #f2f0ea,
+    48px 52px 0 #f2f0ea,
+    60px 52px 0 #111111,
+    72px 52px 0 #f2f0ea,
+    8px 56px 0 #f2f0ea,
+    24px 56px 0 #f2f0ea,
+    52px 56px 0 #f2f0ea,
+    68px 56px 0 #f2f0ea,
+    12px 60px 0 #f2f0ea,
+    16px 60px 0 #f2f0ea,
+    20px 60px 0 #f2f0ea,
+    56px 60px 0 #f2f0ea,
+    60px 60px 0 #f2f0ea,
+    64px 60px 0 #f2f0ea;
+}
+#cq-preview .cq-rider-female {
+  box-shadow:
+    40px 0px 0 #8a3b1e,
+    44px 0px 0 #8a3b1e,
+    48px 0px 0 #8a3b1e,
+    32px 4px 0 #8a3b1e,
+    36px 4px 0 #8a3b1e,
+    40px 4px 0 #8a3b1e,
+    44px 4px 0 #8a3b1e,
+    48px 4px 0 #8a3b1e,
+    52px 4px 0 #8a3b1e,
+    24px 8px 0 #8a3b1e,
+    28px 8px 0 #8a3b1e,
+    32px 8px 0 #8a3b1e,
+    40px 8px 0 #e8b08a,
+    44px 8px 0 #e8b08a,
+    48px 8px 0 #e8b08a,
+    52px 8px 0 #111111,
+    28px 12px 0 #ffd447,
+    32px 12px 0 #ffd447,
+    36px 12px 0 #ffd447,
+    40px 12px 0 #ffd447,
+    44px 12px 0 #ffd447,
+    48px 12px 0 #ffd447,
+    56px 12px 0 #e8b08a,
+    24px 16px 0 #ffd447,
+    28px 16px 0 #ffd447,
+    32px 16px 0 #ffd447,
+    36px 16px 0 #ffd447,
+    40px 16px 0 #ffd447,
+    44px 16px 0 #ffd447,
+    48px 16px 0 #ffd447,
+    60px 16px 0 #e8b08a,
+    20px 20px 0 #ffd447,
+    24px 20px 0 #ffd447,
+    28px 20px 0 #ffd447,
+    32px 20px 0 #ffd447,
+    36px 20px 0 #ffd447,
+    40px 20px 0 #ffd447,
+    64px 20px 0 #e8b08a,
+    20px 24px 0 #22306b,
+    24px 24px 0 #22306b,
+    28px 24px 0 #22306b,
+    32px 24px 0 #22306b,
+    64px 24px 0 #e8b08a,
+    68px 24px 0 #3fb6e0,
+    24px 28px 0 #22306b,
+    28px 28px 0 #22306b,
+    32px 28px 0 #22306b,
+    36px 28px 0 #e8b08a,
+    60px 28px 0 #3fb6e0,
+    64px 28px 0 #3fb6e0,
+    28px 32px 0 #22306b,
+    36px 32px 0 #e8b08a,
+    40px 32px 0 #e8b08a,
+    56px 32px 0 #3fb6e0,
+    12px 36px 0 #f2f0ea,
+    16px 36px 0 #f2f0ea,
+    20px 36px 0 #f2f0ea,
+    32px 36px 0 #3fb6e0,
+    36px 36px 0 #3fb6e0,
+    40px 36px 0 #3fb6e0,
+    44px 36px 0 #3fb6e0,
+    48px 36px 0 #3fb6e0,
+    52px 36px 0 #3fb6e0,
+    56px 36px 0 #f2f0ea,
+    60px 36px 0 #f2f0ea,
+    64px 36px 0 #f2f0ea,
+    8px 40px 0 #f2f0ea,
+    24px 40px 0 #f2f0ea,
+    28px 40px 0 #3fb6e0,
+    40px 40px 0 #e8b08a,
+    48px 40px 0 #3fb6e0,
+    52px 40px 0 #f2f0ea,
+    68px 40px 0 #f2f0ea,
+    4px 44px 0 #f2f0ea,
+    16px 44px 0 #111111,
+    28px 44px 0 #f2f0ea,
+    32px 44px 0 #3fb6e0,
+    40px 44px 0 #e8b08a,
+    48px 44px 0 #f2f0ea,
+    60px 44px 0 #111111,
+    72px 44px 0 #f2f0ea,
+    4px 48px 0 #f2f0ea,
+    12px 48px 0 #111111,
+    16px 48px 0 #111111,
+    20px 48px 0 #111111,
+    28px 48px 0 #f2f0ea,
+    36px 48px 0 #3fb6e0,
+    40px 48px 0 #3fb6e0,
+    44px 48px 0 #3fb6e0,
+    48px 48px 0 #f2f0ea,
+    56px 48px 0 #111111,
+    60px 48px 0 #111111,
+    64px 48px 0 #111111,
+    72px 48px 0 #f2f0ea,
+    4px 52px 0 #f2f0ea,
+    16px 52px 0 #111111,
+    28px 52px 0 #f2f0ea,
+    48px 52px 0 #f2f0ea,
+    60px 52px 0 #111111,
+    72px 52px 0 #f2f0ea,
+    8px 56px 0 #f2f0ea,
+    24px 56px 0 #f2f0ea,
+    52px 56px 0 #f2f0ea,
+    68px 56px 0 #f2f0ea,
+    12px 60px 0 #f2f0ea,
+    16px 60px 0 #f2f0ea,
+    20px 60px 0 #f2f0ea,
+    56px 60px 0 #f2f0ea,
+    60px 60px 0 #f2f0ea,
+    64px 60px 0 #f2f0ea;
+}

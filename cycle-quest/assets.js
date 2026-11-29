@@ -10,6 +10,8 @@ export const QUEST_ASSETS = Object.freeze({
     [
       'bike-parts',
       'companion',
+      'save-slots',
+      'title-ui',
       'music',
       'chapters',
       'rider-profile',
