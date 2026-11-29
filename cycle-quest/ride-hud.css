@@ -903,10 +903,11 @@
 #cq-preview .cq-hud-story {
   position: absolute;
   left: 50%;
-  top: 10px;
+  bottom: 8px;
   transform: translateX(-50%);
   width: min(92%, 1500px);
-  max-height: calc(100% - 20px);
+  /* Stays under the grade and BOSS IN readouts at the top of the profile. */
+  max-height: calc(100% - 104px);
   overflow: hidden;
   z-index: 3;
 }
@@ -915,7 +916,7 @@
 }
 #cq-preview .cq-hud-story .cq-story {
   box-sizing: border-box;
-  padding: 10px 24px 12px;
+  padding: 6px 24px 8px;
   background: #07132fee;
   border: 4px solid #ffe777;
   border-radius: 10px;
@@ -924,15 +925,15 @@
   line-height: 1.2;
 }
 #cq-preview .cq-hud-story .cq-story h3 {
-  margin: 0 0 4px;
-  font-size: 46px;
+  margin: 0 0 2px;
+  font-size: 40px;
   font-weight: 400;
   color: #ffe777;
 }
 #cq-preview .cq-hud .cq-hud-story .cq-story p {
-  margin: 4px 0;
-  font-size: 38px;
-  line-height: 1.2;
+  margin: 2px 0;
+  font-size: 32px;
+  line-height: 1.15;
 }
 #cq-preview .cq-hud-story .cq-story-kicker {
   display: none;
@@ -944,7 +945,7 @@
 }
 #cq-preview .cq-hud-story .cq-story-choices,
 #cq-preview .cq-hud-event .cq-story-choices {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 #cq-preview .cq-hud-story .cq-story-choices {
   display: flex;
@@ -952,14 +953,18 @@
   gap: 16px;
 }
 #cq-preview .cq-hud-story .cq-story-choices button {
-  font-size: 34px !important;
-  min-height: 60px;
-  padding: 6px 24px !important;
+  font-size: 30px !important;
+  min-height: 48px;
+  padding: 2px 20px !important;
+}
+/* The profile's view label makes room for the story box. */
+#cq-preview .cq-hud-road-profile:has(.cq-hud-story:not(:empty)) .cq-hud-view {
+  display: none;
 }
 #cq-preview .cq-hud-story .cq-story-close {
   position: absolute;
   right: 10px;
-  top: 8px;
+  top: 6px;
   margin: 0;
 }
 #cq-preview .cq-hud .cq-story-close {
