@@ -265,6 +265,29 @@ asks first and is backed up) and the adventure starts. Load swaps a slot into th
 during a ride. Ride history is shared by every slot. The first run turns the existing
 character into Slot 1. The title screen can be reopened from the Character menu.
 
+## Story and dialogue
+
+The story text lives in `story-text.js` (generated from the story outline; edit freely) and its
+pacing in `story.js` (`STORY_TIMING`). Story plays only in Adventure; nothing in it pauses the
+trainer or the ride.
+
+* **Scenes** play when the rider reaches them: the chapter opening at mile 0 and scenes at
+  25%, 50% and 75% of the chapter, plus a few fixed-mile beats (Chapter 1's early road, and
+  Spindle joining at Chapter 2, mile 12). The boss scene plays at the chapter end, before the
+  warmup choice; the after-boss scene (and, after Chapter 10, the ending) once the victory
+  reward is chosen. A scene stays up for at least 25 s or reading time (3 words a second),
+  or until KEEP RIDING; random encounters wait while it is open. Some scenes offer two
+  choices: they only change the words that follow and are saved in `story.choices`.
+* **Quiet-stretch lines** appear every 150–240 s of pedaling while exploring, from four bands
+  that follow the chapter's quarters. Once Spindle has joined, every third line is his.
+* **Downhill lines** play every 40 s while the grade is -3% or steeper, where no battles start.
+* Lines cycle through their whole list before repeating. Saves from before the story system
+  skip the scenes behind them and start with the next one.
+* Shown in the ride display's story box over the road profile (title, two short lines,
+  choices) and in full on the classic screen's event panel.
+* Chapter bosses go by their story names (`bossName` in `chapters.js`): SIR CALLUM, not
+  ANIMATED ARMOR.
+
 ## Spindle the raven
 
 The one companion (`companion.js`). Joins at Chapter 2, mile 12. About every 8–12 minutes of

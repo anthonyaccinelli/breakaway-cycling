@@ -88,6 +88,17 @@ import {
   bossGrade,
   chapterBossView
 } from '/api/cycle-quest?asset=boss-mechanics.js';
+import {
+  advanceStoryLines,
+  chapterScene,
+  chooseInScene,
+  dueScene,
+  sceneById,
+  sceneSeconds,
+  skipPastScenes,
+  storyFor,
+  STORY_TIMING
+} from '/api/cycle-quest?asset=story.js';
 import { monsterArt } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
@@ -952,6 +963,10 @@ function finish(win) {
     s.pendingReward = rewards;
     if (b.kind === 'boss') {
       recordBoss(true);
+      // The after-boss scene (and, after Chapter 10, the ending) play once the reward is chosen.
+      s.pendingReward.afterScenes = ['after', 'end']
+        .map(at => chapterScene(Math.min(s.chapter, CHAPTER_COUNT), at)?.id)
+        .filter(Boolean);
       s.chapter++;
       s.miles = 0;
       s.boss = null;
@@ -1006,6 +1021,7 @@ function finish(win) {
 function choose(type) {
   if (externalSaveChanged || !s.reward || !s.pendingReward || !['heal', 'coins'].includes(type)) return;
   const rewards = s.pendingReward;
+  queueStory(rewards.afterScenes);
   if (type === 'heal') {
     const n = Math.min(Math.round((maxHP() * rewards.healPercent) / 100), maxHP() - s.hp);
     s.hp += n;
@@ -1049,7 +1065,8 @@ function step(dt) {
   const spindle = spindleFor(s);
   if (!spindle.joined && spindleShouldJoin(s.chapter, s.mode === 'adventure' ? s.miles : 0)) {
     spindle.joined = true;
-    notice('A raven lands on your handlebars. Spindle has joined you!', 10000);
+    // Spindle's own scene (Chapter 2, mile 12) tells the story; this is the fallback line.
+    if (!sceneById('2-spindle')) notice('A raven lands on your handlebars. Spindle has joined you!', 10000);
     save();
   }
   if (!s.battle && power > 0 && live.cadence > 0) {
@@ -1059,6 +1076,7 @@ function step(dt) {
       save();
     }
   }
+  storyTick(dt);
   // Like Spindlkin: a random battle already underway pauses on a descent of -3% or steeper
   // (riders are coasting and can't fight) and resumes when the road levels out. Nothing is lost.
   const descentPause = s.battle?.kind === 'enemy' && !encounterAllowedOnGrade(live.grade);
@@ -1116,6 +1134,102 @@ function step(dt) {
     if (out.outcome === 'flee') fleeSummit();
     else if (out.outcome) finish(out.outcome === 'win');
   }
+}
+// ---- Story: scenes, quiet-stretch lines and downhill lines (story.js) -----------------
+// A scene stays on screen while the rider keeps riding; random encounters wait for it.
+let storyScene = null; // { id, until, result, resultUntil }
+function openScene(scene) {
+  if (!scene) return;
+  const st = storyFor(s);
+  st.seen[scene.id] = true;
+  storyScene = { id: scene.id, until: s.rideSeconds + sceneSeconds(scene), result: '', resultUntil: 0 };
+  message = scene.title + ': ' + scene.overlay.join(' ');
+  save();
+}
+function queueStory(ids = []) {
+  const st = storyFor(s);
+  st.queue = [...(st.queue || []), ...ids.filter(id => sceneById(id) && !st.seen[id])];
+}
+function pickStory(choiceId) {
+  const scene = storyScene && sceneById(storyScene.id);
+  if (!scene || storyScene.result) return;
+  const result = chooseInScene(storyFor(s), scene, choiceId);
+  if (!result) return;
+  storyScene.result = result;
+  storyScene.resultUntil = s.rideSeconds + STORY_TIMING.resultSeconds;
+  message = result;
+  save();
+  render();
+}
+function closeScene() {
+  storyScene = null;
+  render();
+}
+function storyTick(dt) {
+  if (storyScene) {
+    const end = storyScene.result ? storyScene.resultUntil : storyScene.until;
+    if (s.battle || s.rideSeconds >= end) storyScene = null;
+    return;
+  }
+  if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT + 1) return;
+  const st = storyFor(s);
+  if (s.reward || levelUp) return;
+  // Queued scenes (after a boss, the ending) come first, then road scenes, then the boss's.
+  if (st.queue?.length && !s.battle) return openScene(sceneById(st.queue.shift()));
+  if (s.chapter > CHAPTER_COUNT || s.battle) return;
+  const length = chapterLength();
+  const due =
+    dueScene(st, s.chapter, s.miles, length) ||
+    (s.miles >= length && !st.seen[chapterScene(s.chapter, 'boss')?.id]
+      ? chapterScene(s.chapter, 'boss')
+      : null);
+  if (due) return openScene(due);
+  if (s.miles >= length || warmupSeconds > 0) return;
+  const line = advanceStoryLines(st, {
+    chapter: s.chapter,
+    miles: s.miles,
+    chapterLength: length,
+    grade: live.grade,
+    dt,
+    pedaling: power > 0 && live.cadence > 0,
+    spindle: !!s.spindle?.joined
+  });
+  if (line?.text) notice(line.text, STORY_TIMING.lineSeconds * 1000);
+}
+// The dialogue box: full text on the game screen, a shorter card on the ride display.
+function storyMarkup(compact = false) {
+  const scene = storyScene && sceneById(storyScene.id);
+  if (!scene) return '';
+  const body = storyScene.result
+    ? '<p class="cq-story-result">' + safeText(storyScene.result) + '</p>'
+    : '<div class="cq-story-body">' +
+      (compact ? scene.overlay : scene.text).map(line => '<p>' + safeText(line) + '</p>').join('') +
+      '</div>' +
+      (scene.choices
+        ? '<div class="cq-eventactions cq-story-choices">' +
+          scene.choices
+            .map(
+              c =>
+                '<button type="button" data-story-choice="' +
+                safeText(c.id) +
+                '">' +
+                safeText(c.label) +
+                '</button>'
+            )
+            .join('') +
+          '</div>'
+        : '');
+  return (
+    '<div class="cq-story' +
+    (compact ? ' cq-story-compact' : '') +
+    '"><small class="cq-story-kicker">CHAPTER ' +
+    scene.chapter +
+    ' \xB7 STORY</small><h3>' +
+    safeText(scene.title) +
+    '</h3>' +
+    body +
+    '<button type="button" class="cq-story-close" data-story-close aria-label="Close the story">KEEP RIDING</button></div>'
+  );
 }
 // ---- Chapter bosses: each has its own win mechanic (boss-mechanics.js) ------------
 const BOSS_INTROS = {
@@ -1738,7 +1852,7 @@ function battleLevelLabel(b) {
     high = Math.max(...levels);
   return 'LV ' + low + (high !== low ? '–' + high : '');
 }
-function eventMarkup() {
+function eventMarkup(compact = false) {
   let html = '';
   if (levelUp) {
     html = levelUpMarkup(levelUp, { hp: maxHP, attack: atk });
@@ -1812,6 +1926,8 @@ function eventMarkup() {
       '<h3>BOSS WARMUP</h3><p>Pedal to warm up \xB7 ' +
       clock(Math.ceil(warmupSeconds)) +
       ' remaining</p><div class="cq-eventactions"><button data-warmup="0">Skip warmup</button></div>';
+  } else if (storyScene) {
+    html = storyMarkup(compact);
   } else if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10) {
     html =
       '<h3>' +
@@ -1894,8 +2010,9 @@ function render() {
     !!levelUp ||
     warmupSeconds > 0 ||
     (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10);
-  $('.cq-route').classList.toggle('cq-combat', inBattle);
-  $('.cq-event').hidden = !inBattle;
+  // A story scene uses the same panel as an encounter on the classic screen.
+  $('.cq-route').classList.toggle('cq-combat', inBattle || !!storyScene);
+  $('.cq-event').hidden = !inBattle && !storyScene;
   const session = sessionMetrics(s, live);
   let L = level(),
     hp = maxHP(),
@@ -2265,6 +2382,14 @@ function renderHud(session, L, remaining) {
     blocks: {},
     exhausted
   };
+  if (!encounter) {
+    // Road view: the story box shows a scene, or the latest quiet/downhill line or find.
+    const line = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
+    model.blocks.story =
+      storyMarkup(true) ||
+      (line ? '<div class="cq-story cq-story-line"><p>' + safeText(line) + '</p></div>' : '');
+    text.toast = '';
+  }
   if (encounter) {
     const b = s.battle;
     if (b) {
@@ -2306,7 +2431,7 @@ function renderHud(session, L, remaining) {
         : !levelUp && bossWaiting && !warmupSeconds
           ? bossStats().name + ' AWAITS'
           : '';
-      model.blocks.event = eventMarkup();
+      model.blocks.event = eventMarkup(true);
     }
   }
   hud.update(model);
@@ -2690,6 +2815,8 @@ root.addEventListener('click', e => {
     }
   }
   if (b.dataset.reward) choose(b.dataset.reward);
+  if (b.dataset.storyChoice) pickStory(b.dataset.storyChoice);
+  if (b.dataset.storyClose !== undefined) closeScene();
 });
 $('#pedal').onclick = () => parentSend({ type: 'toggle' });
 $('#quest-connect').onclick = () => parentSend({ type: 'connect' });
@@ -2781,6 +2908,11 @@ try {
 } catch {}
 load();
 if (migratedChapterLengths) save({ force: true });
+// Saves from before the story system start at the next scene, not the chapter's first one.
+if (!s.story) {
+  storyFor(s);
+  if (s.mode === 'adventure' && s.chapter <= 10) skipPastScenes(s.story, s.chapter, s.miles, chapterLength());
+}
 const title = mountTitleScreen({
   root,
   storage: localStorage,
@@ -3118,7 +3250,7 @@ window.addEventListener('message', e => {
       } else if (power > 0 && m.cadence > 0 && warmupSeconds <= 0) {
         if (!s.battle) {
           s.nextEncounter = Math.max(0, s.nextEncounter - dt);
-          if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade)) encounter('enemy');
+          if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');
           else if (delta > 0) {
             const find = exploreRoadside(s, delta / METERS_PER_MILE);
             if (find) {

@@ -170,6 +170,7 @@ test('chapter bosses are the chapter roster boss, fixed in level, and tougher th
     // Each boss's HP is scaled for its win mechanic (boss-mechanics.js).
     close(boss.hp / same.hp, BALANCE.boss.hp * BOSS_RULES.hp[c.chapter], 0.001);
     assert.equal(boss.mech.chapter, c.chapter);
+    assert.equal(boss.name, c.bossName, 'bosses go by their story names');
     assert.equal(boss.reward, Math.round(enemyXP(boss.level) * BALANCE.boss.xp));
   }
 });
@@ -267,7 +268,11 @@ test('random encounters wait on descents steeper than -3% and resume when the ro
   assert(encounterAllowedOnGrade(undefined), 'unknown grade never blocks encounters');
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
-  assert(game.includes("if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade)) encounter('enemy');"));
+  assert(
+    game.includes(
+      "if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');"
+    )
+  );
 });
 
 test('scaled Freeroam puts enemies at the rider level minus 0 to 2, never below 1', async () => {

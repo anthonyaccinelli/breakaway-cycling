@@ -20,6 +20,8 @@ function fixture(state = {}) {
   const c = {
     encounterDelay: () => 200,
     CHAPTER_COUNT: 10,
+    queueStory() {},
+    chapterScene: (chapter, at) => ({ id: chapter + '-' + at }),
     bikeFor,
     multiplier,
     storyRoute,

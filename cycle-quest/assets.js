@@ -11,6 +11,8 @@ export const QUEST_ASSETS = Object.freeze({
       'bike-parts',
       'companion',
       'boss-mechanics',
+      'story',
+      'story-text',
       'save-slots',
       'title-ui',
       'music',

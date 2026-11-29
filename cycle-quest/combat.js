@@ -212,7 +212,8 @@ export function makeBattle(kind, { chapter = 1, level, monsterId, records, rando
     combatVersion: COMBAT_VERSION,
     kind,
     monsterId: monster.id,
-    name: monster.name.toUpperCase(),
+    // Chapter bosses are characters in the story: SIR CALLUM, not ANIMATED ARMOR.
+    name: (kind === 'boss' && chapterInfo(clampChapter(chapter))?.bossName) || monster.name.toUpperCase(),
     level: L,
     hp,
     max: hp,

@@ -26,7 +26,8 @@ export const CHAPTERS = Object.freeze([
     route: { seed: 829101001, miles: 30, gainFeet: 1500, terrain: 'rolling' },
     newMonsters: ['hawk', 'scorpion', 'jackal', 'raven', 'bat', 'cat', 'wolf', 'goat'],
     carriedOver: [],
-    boss: 'bandit'
+    boss: 'bandit',
+    bossName: 'ROOK THE BANDIT'
   },
   {
     chapter: 2,
@@ -43,7 +44,8 @@ export const CHAPTERS = Object.freeze([
       'giant-frog'
     ],
     carriedOver: ['cat', 'wolf', 'hawk', 'scorpion'],
-    boss: 'draft-horse'
+    boss: 'draft-horse',
+    bossName: 'IRONHOOF'
   },
   {
     chapter: 3,
@@ -60,7 +62,8 @@ export const CHAPTERS = Object.freeze([
     ],
     returning: ['wolf'],
     carriedOver: ['mastiff', 'giant-crab', 'giant-badger', 'giant-frog'],
-    boss: 'crocodile'
+    boss: 'crocodile',
+    bossName: 'OLD MOTHER'
   },
   {
     chapter: 4,
@@ -77,7 +80,8 @@ export const CHAPTERS = Object.freeze([
       'brown-bear'
     ],
     carriedOver: ['giant-sea-horse', 'wolf', 'zombie', 'swarm-of-ravens'],
-    boss: 'animated-armor'
+    boss: 'animated-armor',
+    bossName: 'SIR CALLUM'
   },
   {
     chapter: 5,
@@ -94,7 +98,8 @@ export const CHAPTERS = Object.freeze([
       'giant-boar'
     ],
     carriedOver: ['swarm-of-wasps', 'ice-mephit', 'satyr', 'worg'],
-    boss: 'bandit-captain'
+    boss: 'bandit-captain',
+    bossName: 'CAPTAIN ROOK'
   },
   {
     chapter: 6,
@@ -111,7 +116,8 @@ export const CHAPTERS = Object.freeze([
       'sea-hag'
     ],
     carriedOver: ['hippogriff', 'giant-boar', 'swarm-of-quippers', 'ghast'],
-    boss: 'bearded-devil'
+    boss: 'bearded-devil',
+    bossName: 'GORRATH'
   },
   {
     chapter: 7,
@@ -128,7 +134,8 @@ export const CHAPTERS = Object.freeze([
       'giant-shark'
     ],
     carriedOver: ['green-dragon-wyrmling', 'ogre-zombie', 'swarm-of-poisonous-snakes', 'sea-hag'],
-    boss: 'barbed-devil'
+    boss: 'barbed-devil',
+    bossName: 'SKARR'
   },
   {
     chapter: 8,
@@ -145,7 +152,8 @@ export const CHAPTERS = Object.freeze([
       'assassin'
     ],
     carriedOver: ['giant-shark', 'elephant', 'knight', 'phase-spider'],
-    boss: 'stone-giant'
+    boss: 'stone-giant',
+    bossName: 'BRANNOC'
   },
   {
     chapter: 9,
@@ -162,7 +170,8 @@ export const CHAPTERS = Object.freeze([
       'adult-brass-dragon'
     ],
     carriedOver: ['wraith', 'unicorn', 'mage', 'hill-giant'],
-    boss: 'nalfeshnee'
+    boss: 'nalfeshnee',
+    bossName: 'MURROW-OF-DREAMS'
   },
   {
     chapter: 10,
@@ -179,7 +188,8 @@ export const CHAPTERS = Object.freeze([
       'ancient-copper-dragon'
     ],
     carriedOver: ['adult-brass-dragon', 'hezrou', 'bone-devil', 'gynosphinx'],
-    boss: 'ancient-blue-dragon'
+    boss: 'ancient-blue-dragon',
+    bossName: 'VHARROK'
   }
 ]);
 

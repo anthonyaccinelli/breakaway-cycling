@@ -2388,3 +2388,40 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Story scenes in the game screen's event panel: the text scrolls, the buttons stay put. */
+#cq-preview .cq-event .cq-story {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  text-align: left;
+}
+#cq-preview .cq-event .cq-story-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+#cq-preview .cq-event .cq-story-choices,
+#cq-preview .cq-event .cq-story-close {
+  flex: none;
+}
+#cq-preview .cq-story h3 {
+  margin: 2px 0 8px;
+}
+#cq-preview .cq-story p {
+  margin: 0 0 8px;
+  line-height: 1.35;
+}
+#cq-preview .cq-story-kicker {
+  display: block;
+  color: #c9d5f5;
+  letter-spacing: 2px;
+}
+#cq-preview .cq-story-result {
+  color: #ffe777;
+}
+#cq-preview .cq-story-close {
+  margin-top: 6px;
+  align-self: center;
+}

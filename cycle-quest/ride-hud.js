@@ -55,7 +55,9 @@ const MARKUP =
   `<span class="cq-hud-toast" role="status" data-h="toast"></span>` +
   // Before the ride starts: START RIDE, or simply start pedaling.
   `<div class="cq-hud-start" hidden><button type="button" data-hud-start data-h="start-label"></button>` +
-  `<span data-h="start-hint"></span></div></section>` +
+  `<span data-h="start-hint"></span></div>` +
+  // Story box over the road profile: scenes, quiet-stretch and downhill lines.
+  `<div class="cq-hud-story" data-h-block="story"></div></section>` +
   `<section class="cq-hud-bars cq-hud-bars-row">` +
   bar('cq-hud-hp', 'HP') +
   bar('cq-hud-stamina', 'STAMINA') +
