@@ -1149,15 +1149,40 @@ function openScene(scene) {
   message = scene.title + ': ' + scene.overlay.join(' ');
   save();
 }
+// A scene with choices the rider has not answered yet (− / + and the Click pick them).
+function storyChoiceOpen() {
+  const scene = storyScene && sceneById(storyScene.id);
+  return !!(scene?.choices && !storyScene.result);
+}
+// − picks the first choice, + the second.
+function pickStoryByButton(plus) {
+  const scene = storyScene && sceneById(storyScene.id);
+  if (!scene?.choices || storyScene.result) return false;
+  pickStory(scene.choices[plus ? 1 : 0].id);
+  return true;
+}
+// No choice before the scene ends (or KEEP RIDING): the first choice is taken, so every
+// rider's story has a defined path. Its result line still shows.
+function takeDefaultChoice() {
+  const scene = storyScene && sceneById(storyScene.id);
+  if (!scene?.choices || storyScene.result) return false;
+  pickStory(scene.choices[0].id, true);
+  return true;
+}
+// A story choice's button text, with the key or Click button that picks it.
+function choiceLabel(c, i) {
+  return '<b class="cq-key">' + (i ? '+' : '\u2212') + '</b> ' + safeText(c.label);
+}
 function queueStory(ids = []) {
   const st = storyFor(s);
   st.queue = [...(st.queue || []), ...ids.filter(id => sceneById(id) && !st.seen[id])];
 }
-function pickStory(choiceId) {
+function pickStory(choiceId, automatic = false) {
   const scene = storyScene && sceneById(storyScene.id);
   if (!scene || storyScene.result) return;
   const result = chooseInScene(storyFor(s), scene, choiceId);
   if (!result) return;
+  if (automatic) storyFor(s).autoChoices = { ...storyFor(s).autoChoices, [scene.id]: true };
   storyScene.result = result;
   storyScene.resultUntil = s.rideSeconds + STORY_TIMING.resultSeconds;
   message = result;
@@ -1165,13 +1190,18 @@ function pickStory(choiceId) {
   render();
 }
 function closeScene() {
+  if (takeDefaultChoice()) return;
   storyScene = null;
   render();
 }
 function storyTick(dt) {
   if (storyScene) {
     const end = storyScene.result ? storyScene.resultUntil : storyScene.until;
-    if (s.battle || s.rideSeconds >= end) storyScene = null;
+    if (s.battle || s.rideSeconds >= end) {
+      // Time is up with no answer: take the first choice and show its result first.
+      if (takeDefaultChoice() && !s.battle) return;
+      storyScene = null;
+    }
     return;
   }
   if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT + 1) return;
@@ -1212,11 +1242,11 @@ function storyMarkup(compact = false) {
         ? '<div class="cq-eventactions cq-story-choices">' +
           scene.choices
             .map(
-              c =>
+              (c, i) =>
                 '<button type="button" data-story-choice="' +
                 safeText(c.id) +
                 '">' +
-                safeText(c.label) +
+                choiceLabel(c, i) +
                 '</button>'
             )
             .join('') +
@@ -1723,11 +1753,11 @@ function draw() {
               ? '<span class="cq-mini-choices">' +
                 scene.choices
                   .map(
-                    c =>
+                    (c, i) =>
                       '<button type="button" data-story-choice="' +
                       safeText(c.id) +
                       '">' +
-                      safeText(c.label) +
+                      choiceLabel(c, i) +
                       '</button>'
                   )
                   .join('') +
@@ -2090,11 +2120,13 @@ function render() {
   if (lastHold !== holding) {
     lastHold = holding;
     clickArmed = false;
-    parentSend({ type: 'hold', hold: holding, reward: s.reward });
+    parentSend({ type: 'hold', hold: holding, reward: !!s.reward || storyChoiceOpen() });
   }
-  if (lastRewardState !== s.reward) {
-    lastRewardState = s.reward;
-    parentSend({ type: 'reward-state', reward: s.reward });
+  // While a reward or story choice is open the Click's −/+ pick it instead of shifting.
+  const choosing = !!s.reward || storyChoiceOpen();
+  if (lastRewardState !== choosing) {
+    lastRewardState = choosing;
+    parentSend({ type: 'reward-state', reward: choosing });
   }
   setText(
     $('#live-status'),
@@ -3455,6 +3487,10 @@ window.addEventListener('message', e => {
     if (s.reward && clickArmed) {
       clickArmed = false;
       choose(m.plus ? 'coins' : 'heal');
+    } else if (storyChoiceOpen() && clickArmed) {
+      clickArmed = false;
+      pickStoryByButton(!!m.plus);
+      render();
     }
   }
 });
@@ -3463,6 +3499,9 @@ function rewardKey(e) {
   if (s.reward && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     choose(e.key === '-' ? 'heal' : 'coins');
+  } else if (storyChoiceOpen() && ['-', '+', '='].includes(e.key)) {
+    e.preventDefault();
+    pickStoryByButton(e.key !== '-');
   }
 }
 function rewardLabel() {

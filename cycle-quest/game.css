@@ -2515,3 +2515,12 @@ body {
 .cq-ov-pop.cq-pop-shield {
   color: #b8c2d6;
 }
+
+/* The key (or Click button) that picks a story choice. */
+#cq-preview .cq-key {
+  display: inline-block;
+  min-width: 1.1em;
+  margin-right: 2px;
+  color: #ffe777;
+  text-align: center;
+}
