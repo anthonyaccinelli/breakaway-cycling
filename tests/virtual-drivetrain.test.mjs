@@ -11,7 +11,7 @@ const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 const writer=main.slice(main.indexOf('async function setVirtualGearResistance('),main.indexOf('// True constant-wattage ERG'));
 function writerHarness(mode='sim'){
  let clock=1000;const sent=[];
- const c={performance:{now:()=>clock},drivetrainMode:'virtual',connected:true,controlGranted:true,running:true,realTelemetry:true,trainerMode:mode,virtualPowerBusy:false,virtualPowerLastTime:-Infinity,cadenceReceivedAt:1000,cadence:90,gear:1,questParked:()=>false,lastTarget:-1,distance:0,at:()=>({grade:4}),num:id=>id==='difficulty'?100:.004,weightKg:id=>(id==='weight'?205:22)*.45359237,virtualGearTarget,command:async bytes=>{sent.push(bytes);return true;}};
+ const c={performance:{now:()=>clock},drivetrainMode:'virtual',connected:true,controlGranted:true,running:true,realTelemetry:true,trainerMode:mode,virtualPowerBusy:false,virtualPowerLastTime:-Infinity,cadenceReceivedAt:1000,cadence:90,gear:1,questParked:()=>false,questParkedGrade:()=>0,lastTarget:-1,distance:0,at:()=>({grade:4}),num:id=>id==='difficulty'?100:.004,weightKg:id=>(id==='weight'?205:22)*.45359237,virtualGearTarget,command:async bytes=>{sent.push(bytes);return true;}};
  vm.createContext(c);vm.runInContext(transpile(writer),c);return {c,sent,clock:n=>clock=n};
 }
 test('exact Zwift ratios; gear 1 at 4% is roughly 100–115W at 80–90rpm for 205lb rider + 22lb bike',()=>{

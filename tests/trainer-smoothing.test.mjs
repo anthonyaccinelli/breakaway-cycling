@@ -63,5 +63,6 @@ test('SIM load follows the route during battles and is flat only when parked at 
  vm.createContext(c);vm.runInContext(transpile(parkFns+'\n'+requested),c);
  assert.equal(c.simRequestedGrade(),7,'mid-route battles ride the real grade');
  c.distance=1000;assert.equal(c.simRequestedGrade(),0,'parked at the finish');
+ vm.runInContext('questBossGrade=6',c);assert.equal(c.simRequestedGrade(),6,'a chapter boss can raise the parked grade');vm.runInContext('questBossGrade=0',c);
  c.cycleQuestHold=false;assert.equal(c.simRequestedGrade(),7,'Freeroam finish without a fight: no parking');
 });

@@ -78,21 +78,50 @@ that scales to fit the window, so nothing reflows or clips.
 
 ## Boss fights
 
-Bosses fight in minutes-long phases (`BOSS_FIGHT` in `combat.js`), so riders ease in and
-out of efforts instead of snapping between 400 W and 140 W. Trainer resistance never changes.
+### Summit bosses
+
+Summit bosses fight in minutes-long phases (`BOSS_FIGHT` in `combat.js`), so riders ease in
+and out of efforts instead of snapping between 400 W and 140 W. Trainer resistance never
+changes.
 
 | Phase | Length | What the rider does | What happens |
 |---|---|---|---|
 | Attack | 2.5 min | Ride however you like | Normal damage both ways |
 | Wind-up | last 15 s of attack | Ease down | Countdown and sound cue |
-| Brace | 60 s (chapter boss 75/60/45 s) | Hold at or under 75% FTP | Rider deals no damage; the boss's steady attack stops and one big hit (120 s of its attack) lands at the end. A full brace blocks 75% of it and heals 5% max HP. The first 5 s are grace for trainer lag. |
+| Brace | 60 s | Hold at or under 75% FTP | Rider deals no damage; the boss's steady attack stops and one big hit (120 s of its attack) lands at the end. A full brace blocks 75% of it and heals 5% max HP. The first 5 s are grace for trainer lag. |
 | Counter | 40 s | Push | Double damage if at least half the brace was held; boss attacks at half strength |
-| Enrage | chapter boss after 3 braces | Finish it | No more braces; boss attacks at 1.5× |
 
-A summit boss repeats attack/brace/counter. Stopping pedaling for 15 s still rides away,
-except during a brace (coasting through a brace never flees). A chapter boss's big hit grows
-25% each round. At a matched level, a summit fight lasts about 5–9 minutes and a chapter
-boss about 11–19 minutes. Riders who ignore braces usually lose the chapter boss.
+A summit boss repeats attack/brace/counter. Stopping pedaling for 15 s rides away, except
+during a brace. A summit fight lasts about 5–9 minutes at a matched level.
+
+### Chapter bosses
+
+Each chapter boss has its own win mechanic (`boss-mechanics.js`, tuning in `BOSS_RULES`).
+Damage still comes from watts as a share of FTP with crits above 100% FTP; each boss changes
+when it lands, what it costs, or what the boss does back. The battle screen always says what
+to do next, with a countdown and a sound cue. Every chapter boss enrages after 20 minutes
+(its attack grows 1.6×), so fights end.
+
+| Ch | Boss | Mechanic |
+|---|---|---|
+| 1 | Rook the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly. |
+| 2 | Ironhoof | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack. |
+| 3 | Old Mother | **The warm water.** She heals 0.025% of her max HP every second, twice as fast while you are stopped (under 20% FTP). |
+| 4 | Sir Callum | **Steady blows.** Watts above 110% FTP are shielded (damage is capped at 110%) and Spindle's dives bounce off. 10 s at 150%+ cracks the shield for 20 s with no cap. |
+| 5 | Captain Rook | **The crew.** Bandit waves, 1 min on / 1 min off; his attack is 1.3× during a wave. Hold 115% FTP for 2 s within the first 5 s of a wave, or he heals 4%. |
+| 6 | Gorrath | **Walls of fire.** 90 s flat, then a 6% wall for 45/60/30 s (the trainer climbs). Damage only on the walls, with crits only above 120% FTP; his attack halves on the flat. |
+| 7 | Skarr | **Fireballs.** Damage scales with cadence (none at 70 rpm, full at 100+). Each fireball is called 5 s ahead: 2.5 s under 50% FTP ducks it, otherwise 45 s of his attack. With no cadence data for 10 s, damage falls back to power only. |
+| 8 | Brannoc | **Carry the boulder.** A 7% climb the whole fight. Crits and dives are halved; every 5 min of unbroken pedaling adds +12% damage (up to +48%). Stopping for 5 s resets it. |
+| 9 | Murrow-of-Dreams | **Your worst dream.** Fights with the mechanic of the boss you lost to most (then the one you beat with least HP left), from `bossRecords` in the save. No record: Sir Callum's shield. |
+| 10 | Vharrok | **The storm.** Rising (above 66% HP): a 5% climb, full damage at 85%+ FTP, 40% below. Lightning (66–33%): strikes called 5 s ahead, duck under 50% FTP. Exhausted (under 33%): every minute a 15 s window where 150%+ FTP deals triple damage. In any phase, two 3 s surges over 120% FTP within 60 s stagger him: double damage for 20 s (60 s cooldown). |
+
+Trainer grade: the chapter boss is fought parked at the chapter end, normally flat. Gorrath's
+walls, Brannoc's climb and Vharrok's Rising phase send `boss-grade` to the main app, which
+applies it (times the trainer difficulty setting) only while parked.
+
+Boss HP and attack per chapter (`BOSS_RULES.hp`, `BOSS_RULES.attack`) are tuned so a rider who
+follows the mechanic usually wins first try in about 9–18 minutes, and a rider who ignores it
+needs several tries (`npm run simulate:quest`, and `-- --ignore-boss-mechanics` to compare).
 
 ## Stamina
 
@@ -122,9 +151,8 @@ best 20 minutes is higher than the current FTP. Until set, the game uses 200 W.
 * Chapter bosses are meant to be hard. They meet the rider at the rider's level, never below
   the chapter's own boss level (`chapterBossLevel`), so only gear and effort decide the fight.
   Each loss lowers that boss 2 levels (`BALANCE.bossRetryLevels`, counted in `bossLosses`),
-  down to the chapter's own level, so nobody is stuck. In the simulator a steady casual rider
-  usually needs a second try, a typical rider wins with about 3–12% HP left, a strong rider
-  with 10–30%, and a rider who surges hard between braces with about half.
+  down to the chapter's own level, so nobody is stuck. In the simulator, riders who follow
+  each boss's mechanic usually win first try; riders who ignore it need 2–6 tries.
 * Freeroam, "Scaled to me" (the default): enemies come in at the rider's level minus 0–2
   (`BALANCE.scaledLevelsBelow`), drawn from the highest chapter reached; summit bosses use
   the rider's level. XP and coins grow with enemy level, so rewards keep pace. XP and levels

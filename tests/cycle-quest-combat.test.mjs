@@ -22,6 +22,7 @@ const {
 } = combat;
 const { CHAPTERS, chapterRoster } = await loadQuestModule('chapters.js');
 const { readCharacter } = await loadQuestModule('save-state.js');
+const { BOSS_RULES } = await loadQuestModule('boss-mechanics.js');
 const species = id => MONSTERS.find(m => m.id === id);
 const close = (a, b, eps = 1e-9) => assert(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
@@ -166,7 +167,9 @@ test('chapter bosses are the chapter roster boss, fixed in level, and tougher th
       same = makeBattle('enemy', { monsterId: c.boss, level: boss.level });
     assert.equal(boss.monsterId, c.boss);
     assert.equal(boss.level, chapterLevels(c.chapter).boss);
-    close(boss.hp / same.hp, BALANCE.boss.hp, 0.001);
+    // Each boss's HP is scaled for its win mechanic (boss-mechanics.js).
+    close(boss.hp / same.hp, BALANCE.boss.hp * BOSS_RULES.hp[c.chapter], 0.001);
+    assert.equal(boss.mech.chapter, c.chapter);
     assert.equal(boss.reward, Math.round(enemyXP(boss.level) * BALANCE.boss.xp));
   }
 });
@@ -278,7 +281,11 @@ test('scaled Freeroam puts enemies at the rider level minus 0 to 2, never below 
   assert.equal(BALANCE.scaledLevelsBelow, 2);
   for (let i = 0; i < 20; i++) assert(scaledEncounterLevel(1, () => i / 20) === 1);
   assert.equal(makeBattle('summit', { chapter: 1, level: 30 }).level, 30, 'scaled summit boss');
-  assert.equal(makeBattle('summit', { chapter: 1 }).level, 4, 'chapter summit boss (top of the 30-mile Chapter 1 band)');
+  assert.equal(
+    makeBattle('summit', { chapter: 1 }).level,
+    4,
+    'chapter summit boss (top of the 30-mile Chapter 1 band)'
+  );
 });
 
 test('saves accept the scaled Freeroam setting (0) and chapters 1–10', async () => {

@@ -11,6 +11,7 @@ const combat = await loadQuestModule('combat.js');
 const rewards = await loadQuestModule('rewards.js');
 const { CHAPTER_COUNT, chapterMiles } = await loadQuestModule('chapters.js');
 const stamina = await loadQuestModule('stamina.js');
+const mechanics = await loadQuestModule('boss-mechanics.js');
 
 export const RIDERS = {
   casual: { label: 'Casual (62% FTP, 14 mph)', effort: 0.62, mph: 14 },
@@ -27,7 +28,7 @@ export const RIDERS = {
 };
 const FTP = 250; // any value works: damage depends only on effort
 
-export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT } = {}) {
+export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss = true } = {}) {
   let rng = seed;
   const random = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
   const s = {
@@ -49,10 +50,17 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT } = {}) {
   function fight(battle) {
     let seconds = 0;
     for (;;) {
-      // Boss fights: ease off to 60% FTP for each brace and push 20% harder in the counter.
-      const phase = battle.kind === 'enemy' ? null : combat.bossPhase(battle).phase;
+      // Summit bosses: ease off to 60% FTP for each brace and push 20% harder in the counter.
+      // Chapter bosses: follow the boss's mechanic (or ignore it with followBoss: false).
+      const phase = battle.kind === 'summit' ? combat.bossPhase(battle).phase : null;
       const base = rider.battleEffort ? rider.battleEffort(seconds) : rider.effort;
-      const w = watts(phase === 'brace' ? Math.min(base, 0.6) : phase === 'counter' ? base * 1.2 : base);
+      const advice =
+        battle.kind === 'boss' && followBoss
+          ? mechanics.chapterBossAdvice(battle, base)
+          : { effort: base, cadence: 85 };
+      const w = watts(
+        phase === 'brace' ? Math.min(base, 0.6) : phase === 'counter' ? base * 1.2 : advice.effort
+      );
       s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1);
       if (stamina.isExhausted(s.stamina)) exhaustedSeconds++;
       const damage =
@@ -61,12 +69,20 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT } = {}) {
       const out =
         battle.kind === 'enemy'
           ? combat.advanceBattle(battle, s.hp, damage, 1)
-          : combat.advanceBossBattle(battle, s.hp, damage, 1, {
-              watts: w,
-              cadence: 85,
-              effort: w / FTP,
-              maxHP: maxHP()
-            });
+          : battle.kind === 'boss'
+            ? mechanics.advanceChapterBoss(
+                battle,
+                s.hp,
+                { damage, dive: 0, effort: w / FTP, watts: w, cadence: advice.cadence },
+                1,
+                battle.mech?.chapter
+              )
+            : combat.advanceBossBattle(battle, s.hp, damage, 1, {
+                watts: w,
+                cadence: 85,
+                effort: w / FTP,
+                maxHP: maxHP()
+              });
       battle = out.battle;
       s.hp = out.hp;
       award(1);
@@ -151,7 +167,9 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT } = {}) {
       const hpLeft = Math.round((100 * s.hp) / maxHP());
       settle(result, boss);
       lastBossLevel = bossLevel + (result.won ? '' : ' (lost)');
-      bossLog.push(bossLevel + (result.won ? ' W ' + hpLeft + '%' : ' L'));
+      bossLog.push(
+        bossLevel + (result.won ? ' W ' + hpLeft + '%' : ' L') + ' ' + Math.round(result.seconds / 60) + 'm'
+      );
       beaten = result.won;
       if (!beaten) {
         seconds += 3600;
@@ -179,8 +197,10 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT } = {}) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   let failed = false;
+  const ignore = process.argv.includes('--ignore-boss-mechanics');
+  if (ignore) console.log('Riders IGNORE each chapter boss mechanic (steady effort).');
   for (const [id, rider] of Object.entries(RIDERS)) {
-    const rows = simulate(rider);
+    const rows = simulate(rider, { followBoss: !ignore });
     console.log('\n' + rider.label);
     console.table(rows);
     if (rows.length < CHAPTER_COUNT || rows.some(r => r.bossTries === 'FAILED')) {

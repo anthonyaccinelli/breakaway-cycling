@@ -19,6 +19,7 @@ function fn(name) {
 function fixture(state = {}) {
   const c = {
     encounterDelay: () => 200,
+    CHAPTER_COUNT: 10,
     bikeFor,
     multiplier,
     storyRoute,
@@ -45,7 +46,18 @@ function fixture(state = {}) {
   Object.assign(c, progression);
   vm.createContext(c);
   vm.runInContext(
-    ['level', 'cost', 'threshold', 'maxHP', 'atk', 'award', 'restoreRewardState', 'finish', 'choose']
+    [
+      'level',
+      'cost',
+      'threshold',
+      'maxHP',
+      'atk',
+      'award',
+      'restoreRewardState',
+      'recordBoss',
+      'finish',
+      'choose'
+    ]
       .map(fn)
       .join('\n'),
     c

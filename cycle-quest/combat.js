@@ -9,6 +9,7 @@ import {
   chapterMiles,
   milesBeforeChapter
 } from '/api/cycle-quest?asset=chapters.js';
+import { withBossMechanic } from '/api/cycle-quest?asset=boss-mechanics.js';
 
 export { MONSTERS };
 export const COMBAT_VERSION = 3;
@@ -181,7 +182,7 @@ export const SUMMIT_BOSSES = Object.freeze([
 // ---- Battles ---------------------------------------------------------------------
 
 // Single definition of HP, attack, XP and coins for every species/level pair.
-export function makeBattle(kind, { chapter = 1, level, monsterId, random = Math.random } = {}) {
+export function makeBattle(kind, { chapter = 1, level, monsterId, records, random = Math.random } = {}) {
   if (!['enemy', 'boss', 'summit'].includes(kind)) throw Error('Unknown battle kind');
   const levels = chapterLevels(chapter, null);
   let monster, L, scale;
@@ -207,7 +208,7 @@ export function makeBattle(kind, { chapter = 1, level, monsterId, random = Math.
   const dps = cents(
     BALANCE.enemyAttackBase * attackFactor * BALANCE.enemyAttackGrowth ** (L - 1) * scale.attack
   );
-  return {
+  const battle = {
     combatVersion: COMBAT_VERSION,
     kind,
     monsterId: monster.id,
@@ -219,6 +220,8 @@ export function makeBattle(kind, { chapter = 1, level, monsterId, random = Math.
     reward: Math.round(enemyXP(L) * scale.xp),
     coins: enemyCoins(L)
   };
+  // Chapter bosses each fight with their own win mechanic (boss-mechanics.js).
+  return kind === 'boss' ? withBossMechanic(battle, clampChapter(chapter), { records }) : battle;
 }
 
 export function enemyGroup(battles) {

@@ -82,6 +82,12 @@ import {
   bossPhase,
   BOSS_FIGHT
 } from '/api/cycle-quest?asset=combat.js';
+import {
+  advanceChapterBoss,
+  bossFactors,
+  bossGrade,
+  chapterBossView
+} from '/api/cycle-quest?asset=boss-mechanics.js';
 import { monsterArt } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
@@ -879,7 +885,8 @@ function encounter(kind, forcedCount = null) {
     s.battle = {
       ...makeBattle('boss', {
         chapter: s.chapter,
-        level: chapterBossLevel(s.chapter, level(), s.bossLosses || 0)
+        level: chapterBossLevel(s.chapter, level(), s.bossLosses || 0),
+        records: s.bossRecords
       })
     };
   } else if (kind === 'enemy') {
@@ -905,7 +912,12 @@ function encounter(kind, forcedCount = null) {
       'summit',
       freeroamScaled() ? { chapter: contentChapter, level: level() } : { chapter: contentChapter }
     );
-  message = kind === 'summit' ? 'SUMMIT BOSS! Resistance held for battle.' : 'An enemy stands in your way.';
+  message =
+    kind === 'summit'
+      ? 'SUMMIT BOSS! Resistance held for battle.'
+      : kind === 'boss'
+        ? bossIntro(s.battle)
+        : 'An enemy stands in your way.';
   save();
   render();
 }
@@ -939,6 +951,7 @@ function finish(win) {
     s.reward = true;
     s.pendingReward = rewards;
     if (b.kind === 'boss') {
+      recordBoss(true);
       s.chapter++;
       s.miles = 0;
       s.boss = null;
@@ -970,7 +983,10 @@ function finish(win) {
     const lostCoins = Math.floor(((s.coins || 0) * HEALING.lossCoinPercent) / 100);
     s.coins = (s.coins || 0) - lostCoins;
     s.hp = Math.max(1, Math.round((maxHP() * HEALING.lossHPPercent) / 100));
-    if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
+    if (b.kind === 'boss') {
+      s.bossLosses = (s.bossLosses || 0) + 1;
+      recordBoss(false);
+    }
     message =
       'Battle lost. No XP' +
       (lostCoins ? ', ' + fmt(lostCoins) + ' coins dropped' : '') +
@@ -1055,18 +1071,38 @@ function step(dt) {
     const riderDamage = riderDamagePerSecond(atk(), power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
     // Spindle dives about every 10 s for one second of the rider's damage, delivered in this step.
     const dive = power > 0 ? spindleDive(s, dt, riderDamage) : 0;
-    if (dive > 0) notice('Spindle dives! +' + fmt(Math.round(dive)), 2500);
+    const chapterBoss = s.battle.kind === 'boss';
+    const landed = chapterBoss ? dive * bossDiveShare(s.battle) : dive;
+    if (dive > 0)
+      notice(
+        landed > 0 ? 'Spindle dives! +' + fmt(Math.round(landed)) : 'Spindle\u2019s dive glances off!',
+        2500
+      );
     const damage = riderDamage + dive / dt;
-    const before = s.battle.kind === 'enemy' ? null : bossPhase(s.battle);
+    const before = s.battle.kind === 'summit' ? bossPhase(s.battle) : null;
     const out =
       s.battle.kind === 'enemy'
         ? advanceBattle(s.battle, s.hp, damage, dt)
-        : advanceBossBattle(s.battle, s.hp, damage, dt, {
-            watts: power,
-            cadence: live.cadence,
-            effort: effortShare(power, riderFTP(s)),
-            maxHP: maxHP()
-          });
+        : chapterBoss
+          ? advanceChapterBoss(
+              s.battle,
+              s.hp,
+              {
+                damage: riderDamage,
+                dive,
+                effort: effortShare(power, riderFTP(s)),
+                watts: power,
+                cadence: live.cadence
+              },
+              dt,
+              Math.min(s.chapter, CHAPTER_COUNT)
+            )
+          : advanceBossBattle(s.battle, s.hp, damage, dt, {
+              watts: power,
+              cadence: live.cadence,
+              effort: effortShare(power, riderFTP(s)),
+              maxHP: maxHP()
+            });
     s.battle = out.battle;
     s.hp = out.hp;
     const healed = out.outcome ? 0 : spindleAutoDrink(s, s.hp, maxHP());
@@ -1075,10 +1111,57 @@ function step(dt) {
       notice('You drink a healing potion · +' + fmt(healed) + ' HP · ' + spindle.potions + ' left', 4000);
     }
     if (before && !out.outcome) announceBossPhase(before, out);
+    if (chapterBoss) announceChapterBoss(out.events);
     if (s.session && out.killed) s.session.monsters += out.killed;
     if (out.outcome === 'flee') fleeSummit();
     else if (out.outcome) finish(out.outcome === 'win');
   }
+}
+// ---- Chapter bosses: each has its own win mechanic (boss-mechanics.js) ------------
+const BOSS_INTROS = {
+  1: 'Rook snatches at the vial! Stay on his wheel: you only hit him when the gap is closed.',
+  2: 'Ironhoof lowers his head. Hold tempo, and sprint over 150% FTP when he charges.',
+  3: 'Old Mother slides into the warm water. Out-ride her healing, and never stop.',
+  4: 'Sir Callum raises his shield. Stay under 110% FTP, or hold 150% for 10 s to crack it.',
+  5: 'Captain Rook whistles up his crew. Surge over 115% FTP the moment each wave comes.',
+  6: 'Gorrath raises walls of fire. You only hurt him on the climbs.',
+  7: 'Skarr hurls fire. Spin 100+ rpm to burn him, and ease off to duck.',
+  8: 'Brannoc blocks the pass. Carry the boulder: keep pedaling, and it gets easier.',
+  9: 'Murrow-of-Dreams smiles. He has read your worst fight, and wants to ride it again.',
+  10: 'Vharrok rises from the caldera. Climb, duck the lightning, then sprint for the finish.'
+};
+function bossIntro(b) {
+  return BOSS_INTROS[b?.mech?.chapter] || 'The chapter boss stands in your way.';
+}
+const liveEffort = () => effortShare(displayedPower(), riderFTP(s));
+const chapterBossNow = b =>
+  bossFactors(b, { effort: liveEffort(), cadence: live.cadence, watts: displayedPower() });
+function bossDiveShare(b) {
+  return bossFactors(b, { effort: effortShare(power, riderFTP(s)), cadence: live.cadence, watts: power })
+    .dive;
+}
+function announceChapterBoss(events = []) {
+  for (const e of events) {
+    cue(e.cue);
+    message = e.text;
+  }
+}
+// Murrow-of-Dreams (Chapter 9) copies the earlier boss you struggled with most.
+function recordBoss(won) {
+  const ch = Math.min(s.chapter, CHAPTER_COUNT);
+  s.bossRecords ||= {};
+  const r = (s.bossRecords[ch] ||= { losses: 0, hpLeft: 0 });
+  if (won) r.hpLeft = Math.round((100 * s.hp) / maxHP());
+  else r.losses++;
+}
+// Gorrath's walls, Brannoc's climb and Vharrok's rising phase set the trainer grade while
+// the rider is parked at the chapter end for the fight.
+let sentBossGrade = 0;
+function syncBossGrade() {
+  const grade = s.battle?.kind === 'boss' ? bossGrade(s.battle) : 0;
+  if (grade === sentBossGrade) return;
+  sentBossGrade = grade;
+  parentSend({ type: 'boss-grade', grade });
 }
 function fleeSummit() {
   music.endBattle('flee');
@@ -1169,6 +1252,12 @@ function announceBossPhase(before, out) {
 // Full-screen prompt under the boss name: what to do now, and for how long.
 function bossPrompt(b) {
   if (b.kind === 'enemy') return '';
+  if (b.kind === 'boss') {
+    const v = chapterBossView(b, riderFTP(s));
+    return (
+      '<div class="cq-boss-prompt cq-phase-' + v.tone + '">' + v.big + '<small>' + v.small + '</small></div>'
+    );
+  }
   const p = bossPhase(b);
   let big, small;
   if (p.phase === 'brace') {
@@ -1201,14 +1290,22 @@ function bossPrompt(b) {
     '</small></div>'
   );
 }
+// The colour class for a boss's current phase.
+function phaseTone(b) {
+  if (b.kind === 'boss') return chapterBossView(b, riderFTP(s)).tone;
+  const p = bossPhase(b);
+  return p.windup ? 'windup' : p.phase;
+}
 // Rider damage and boss attack as the current phase changes them.
 function phaseDamageFactor(b) {
   if (b.kind === 'enemy') return 1;
+  if (b.kind === 'boss') return chapterBossNow(b).damage;
   const p = bossPhase(b);
   return p.phase === 'brace' ? 0 : p.counterLanded ? BOSS_FIGHT.counterMultiplier : 1;
 }
 function phaseAttack(b) {
   if (b.kind === 'enemy') return b.dps;
+  if (b.kind === 'boss') return b.dps * chapterBossNow(b).attack;
   const phase = bossPhase(b).phase;
   const factor =
     phase === 'brace'
@@ -1267,6 +1364,7 @@ function compactBattleTitle(b) {
 }
 // In the compact overlay the boss phase lives in the heading, so the card keeps its height.
 function compactPhaseLabel(b) {
+  if (b.kind === 'boss') return chapterBossView(b, riderFTP(s)).label;
   const p = bossPhase(b);
   if (b.kind === 'summit' && p.phase !== 'brace' && b.stopped)
     return 'ESCAPE IN ' + Math.ceil(BALANCE.summitEscapeSeconds - b.stopped) + 's';
@@ -1429,9 +1527,7 @@ function draw() {
             '"><div class="cq-battleheading"><span>' +
             compactBattleTitle(b) +
             '</span><span' +
-            (b.kind === 'enemy'
-              ? ''
-              : ' class="cq-phase-' + (bossPhase(b).windup ? 'windup' : bossPhase(b).phase) + '"') +
+            (b.kind === 'enemy' ? '' : ' class="cq-phase-' + phaseTone(b) + '"') +
             '>' +
             (b.kind === 'enemy' ? 'UNTIL 1 HP' : compactPhaseLabel(b)) +
             '</span></div>' +
@@ -1652,11 +1748,7 @@ function eventMarkup() {
       '<div class="cq-battleheading"><span>' +
       { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind] +
       '</span><span>' +
-      (b.kind === 'boss'
-        ? bossPhase(b).phase === 'enrage'
-          ? 'FINAL ROUND'
-          : 'ROUND ' + Math.min(BOSS_FIGHT.boss.rounds, (b.round || 0) + 1) + ' OF ' + BOSS_FIGHT.boss.rounds
-        : 'NO TIME LIMIT') +
+      (b.kind === 'boss' ? chapterBossView(b, riderFTP(s)).skill.toUpperCase() : 'NO TIME LIMIT') +
       '</span></div>' +
       (Array.isArray(b.enemies) && b.enemies.length > 1 ? '' : '<h3>' + safeText(b.name) + '</h3>') +
       bossPrompt(b) +
@@ -1751,6 +1843,7 @@ function render() {
     levelUp: !!levelUp,
     paused: !running
   });
+  syncBossGrade();
   const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0;
   if (lastHold !== holding) {
     lastHold = holding;
@@ -2018,6 +2111,21 @@ function hudPrompt(b) {
       countdown: '',
       state: critBonus(effort) > 0 ? 'crit' : ''
     };
+  if (b.kind === 'boss') {
+    const v = chapterBossView(b, riderFTP(s));
+    return {
+      big: v.big,
+      small: damage + ' DMG / SEC \xB7 ' + v.small,
+      countdown: '',
+      state: {
+        attack: critBonus(effort) > 0 ? 'crit' : '',
+        windup: 'windup',
+        brace: 'brace',
+        counter: 'counter',
+        enrage: 'enrage'
+      }[v.tone]
+    };
+  }
   const p = bossPhase(b);
   let out;
   if (p.phase === 'brace')
@@ -2168,22 +2276,18 @@ function renderHud(session, L, remaining) {
           : b.name +
             ' \xB7 LV ' +
             (b.level || 1) +
-            (b.kind === 'boss'
-              ? bossPhase(b).phase === 'enrage'
-                ? ' \xB7 FINAL ROUND'
-                : ' \xB7 ROUND ' +
-                  Math.min(BOSS_FIGHT.boss.rounds, (b.round || 0) + 1) +
-                  ' OF ' +
-                  BOSS_FIGHT.boss.rounds
-              : '');
+            (b.kind === 'boss' ? ' \xB7 ' + chapterBossView(b, riderFTP(s)).skill.toUpperCase() : '');
       const prompt = hudPrompt(b);
       text['prompt-big'] = prompt.big;
       text['prompt-small'] = running ? prompt.small : 'PAUSED \xB7 START PEDALING TO RESUME';
       text.countdown = prompt.countdown;
       model.classes.prompt = prompt.state;
       model.blocks.enemies = hudEnemyCards(b);
-      const p = b.kind === 'enemy' ? null : bossPhase(b);
-      if (p?.phase === 'brace') {
+      const p = b.kind === 'summit' ? bossPhase(b) : null;
+      if (b.kind === 'boss') {
+        const v = chapterBossView(b, ftp);
+        text.target = (v.grade ? 'GRADE ' + v.grade + '% \xB7 ' : '') + 'GEAR ' + safeText(live.gear);
+      } else if (p?.phase === 'brace') {
         const ok = effortShare(watts, ftp) <= BOSS_FIGHT.braceEffort;
         text.target = 'UNDER ' + braceWatts() + ' W \xB7 GEAR ' + safeText(live.gear);
         text.effort = p.grace ? 'EASE DOWN' : ok ? 'BRACED \u2713' : 'EASE OFF';
