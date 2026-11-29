@@ -213,6 +213,7 @@ export function mountRideHud(
     }, IRIS_MS);
   }
 
+  const fitted = new WeakMap();
   function update(model) {
     lastModel = model;
     if (changed('visible', !!model)) {
@@ -233,6 +234,20 @@ export function mountRideHud(
       if (!changed('t:' + key + ':' + (node.closest('.cq-hud-road') ? 'r' : 'c'), value)) continue;
       if (node.hasAttribute('data-h-html')) node.innerHTML = value;
       else node.textContent = value;
+    }
+    // Readout numbers shrink to fit their box instead of clipping (a 3-hour ride time,
+    // a five-digit ascent). Measured only when the text's length changes, and only while
+    // the box is on screen; a hidden box is measured when it next shows.
+    for (const node of el.querySelectorAll('.cq-hud-stat strong, .cq-hud-timetile strong, .cq-hud-sub')) {
+      const length = node.textContent.length;
+      if (fitted.get(node) === length || !node.clientWidth) continue;
+      node.style.fontSize = '';
+      const room = node.clientWidth,
+        need = node.scrollWidth;
+      if (need > room)
+        node.style.fontSize =
+          Math.floor(parseFloat(win.getComputedStyle(node).fontSize) * (room / need) * 0.98) + 'px';
+      fitted.set(node, length);
     }
     for (const node of el.querySelectorAll('[data-h-fill]')) {
       const key = node.dataset.hFill,
