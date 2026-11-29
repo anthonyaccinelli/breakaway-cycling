@@ -1288,9 +1288,50 @@ let popDamage = 0,
   popHeal = 0,
   popTime = 0,
   healTime = 0;
+// One damage number to the ride display and to the overlay (in-page and floating window).
+function showDamage(opts) {
+  hud.pop(opts);
+  overlayPop(opts);
+}
+let overlayPopCount = 0;
+function overlayPop({ amount, kind = 'hit', crit = 0, tag = '' }) {
+  const docs = [];
+  if (view === 'overlay') docs.push(document);
+  if (floating && !floating.closed) docs.push(floating.document);
+  const n = overlayPopCount++;
+  for (const doc of docs) {
+    const card = doc.querySelector(
+      '.cq-overlay .cq-mini-battle .cq-rat-card, #cq-preview .cq-mini-battle .cq-rat-card'
+    );
+    if (!card) continue;
+    let layer = doc.querySelector('.cq-ov-pops');
+    if (!layer) {
+      layer = doc.createElement('div');
+      layer.className = 'cq-ov-pops';
+      doc.body.append(layer);
+    }
+    const r = card.getBoundingClientRect();
+    const span = doc.createElement('span');
+    span.className = 'cq-ov-pop cq-pop-' + kind + (kind === 'crit' && crit >= 0.5 ? ' cq-pop-mega' : '');
+    // Smaller range than the ride display: the overlay is only 170 px tall.
+    span.style.setProperty(
+      '--pop-size',
+      (kind === 'crit' ? 1.1 + Math.min(0.3, crit * 0.5) : kind === 'hit' ? 1 : 0.85).toFixed(2)
+    );
+    span.style.setProperty('--pop-hue', Math.max(0, 50 - crit * 50).toFixed(0));
+    span.style.setProperty('--pop-x', (n % 2 ? 1 : -1) * (14 + ((n * 37) % 50)) + 'px');
+    span.style.left = (r.left + r.width / 2).toFixed(0) + 'px';
+    span.style.top = (r.top + r.height * 0.45).toFixed(0) + 'px';
+    span.innerHTML =
+      (tag ? '<small>' + tag + '</small>' : '') + (kind === 'heal' ? '+' : '') + fmt(Math.round(amount));
+    layer.append(span);
+    (doc.defaultView || window).setTimeout(() => span.remove(), 1400);
+    if (layer.childElementCount > 12) layer.firstElementChild.remove();
+  }
+}
 function damagePops(before, after, dive, dt, effort, shielded, ended) {
   const dealt = Math.max(0, before - after);
-  if (dive > 0.5) hud.pop({ amount: dive, kind: 'dive', tag: 'SPINDLE' });
+  if (dive > 0.5) showDamage({ amount: dive, kind: 'dive', tag: 'SPINDLE' });
   popDamage += Math.max(0, dealt - dive);
   popHeal += Math.max(0, after - before);
   popTime += dt;
@@ -1298,16 +1339,16 @@ function damagePops(before, after, dive, dt, effort, shielded, ended) {
   if (popTime >= POP_EVERY || ended) {
     const crit = critBonus(effort);
     if (popDamage >= 1) {
-      if (shielded && effort > 1.1) hud.pop({ amount: popDamage, kind: 'shield', tag: 'SHIELDED' });
+      if (shielded && effort > 1.1) showDamage({ amount: popDamage, kind: 'shield', tag: 'SHIELDED' });
       else if (crit > 0.005)
-        hud.pop({ amount: popDamage, kind: 'crit', crit, tag: crit >= 0.5 ? 'CRIT!' : '' });
-      else hud.pop({ amount: popDamage });
+        showDamage({ amount: popDamage, kind: 'crit', crit, tag: crit >= 0.5 ? 'CRIT!' : '' });
+      else showDamage({ amount: popDamage });
     }
     popDamage = 0;
     popTime = 0;
   }
   if (healTime >= HEAL_EVERY) {
-    if (popHeal >= 1) hud.pop({ amount: popHeal, kind: 'heal', tag: 'HEALS' });
+    if (popHeal >= 1) showDamage({ amount: popHeal, kind: 'heal', tag: 'HEALS' });
     popHeal = 0;
     healTime = 0;
   }

@@ -2461,3 +2461,57 @@ body {
   justify-content: center;
   gap: 8px;
 }
+
+/* Damage numbers over the overlay's active enemy card (in-page and floating window).
+   A layer of its own, outside the overlay markup that is re-synced every update.
+   Colours and animations are the ride display's (ride-hud.css), sized for a 170 px strip. */
+.cq-ov-pops {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 50;
+}
+.cq-ov-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: 'VT323', monospace;
+  font-size: calc(42px * var(--pop-size, 1));
+  line-height: 1;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  text-align: center;
+  -webkit-text-stroke: 2px #06112f;
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 #06112f,
+    0 0 8px rgb(0 0 0 / 0.55);
+  animation: cq-pop-rise 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.cq-ov-pop small {
+  display: block;
+  font-size: 0.45em;
+  letter-spacing: 2px;
+  -webkit-text-stroke: 1px #06112f;
+}
+.cq-ov-pop.cq-pop-crit {
+  color: hsl(var(--pop-hue) 100% 58%);
+  text-shadow:
+    0 3px 0 #06112f,
+    0 0 12px hsl(var(--pop-hue) 100% 50% / 0.8);
+  animation-name: cq-pop-crit;
+}
+.cq-ov-pop.cq-pop-mega {
+  animation-name: cq-pop-crit;
+}
+.cq-ov-pop.cq-pop-dive {
+  color: #c79bff;
+}
+.cq-ov-pop.cq-pop-heal {
+  color: #58f07a;
+  animation-name: cq-pop-heal;
+}
+.cq-ov-pop.cq-pop-shield {
+  color: #b8c2d6;
+}
