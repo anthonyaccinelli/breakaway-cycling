@@ -52,7 +52,7 @@ import {
   spindleAutoDrink,
   drinkPotion
 } from '/api/cycle-quest?asset=companion.js';
-import { migrateToSlots, mirrorActive, takeNewRider } from '/api/cycle-quest?asset=save-slots.js';
+import { migrateToSlots, mirrorActive } from '/api/cycle-quest?asset=save-slots.js';
 import { mountTitleScreen } from '/api/cycle-quest?asset=title-ui.js';
 // This chapter's length in miles (30 in Chapter 1, growing to 60 in Chapter 10).
 const chapterLength = () => chapterMiles(Math.min(s.chapter, CHAPTER_COUNT));
@@ -1822,7 +1822,6 @@ function render() {
   $('.cq-hpfill').style.width = Math.max(0, (s.hp / hp) * 100) + '%';
   $('.cq-xpmeter i').style.width = ((s.xp - threshold(L)) / cost(L)) * 100 + '%';
   setText($('.cq-player .cq-windowtitle .cq-gold'), 'LV ' + L);
-  setText($('.cq-characterhead h2'), s.hero?.name || 'RIDER');
   setStat('attack', fmt(atk()));
   const companion = spindleFor(s);
   setStat('companion', companion.joined ? 'SPINDLE · DIVES + FINDS' : 'NOT MET YET (CH 2, MI 12)');
@@ -2678,17 +2677,10 @@ try {
 } catch {}
 load();
 if (migratedChapterLengths) save({ force: true });
-const chosenRider = invalidStoredSave ? null : takeNewRider(localStorage);
-if (chosenRider) {
-  s.hero = chosenRider;
-  save({ force: true });
-}
 const title = mountTitleScreen({
   root,
   storage: localStorage,
   summarize: c => ({
-    name: c.hero?.name || 'RIDER',
-    look: c.hero?.look || 'male',
     level: level(c.xp || 0),
     chapter: c.chapter || 1,
     chapterTitle: chapterInfo(Math.min(c.chapter || 1, CHAPTER_COUNT))?.title || '',

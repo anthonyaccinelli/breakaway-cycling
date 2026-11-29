@@ -35,12 +35,10 @@ test('the existing character becomes Slot 1 on first run, with a backup', () => 
 test('a new game in an empty slot starts fresh; the old game stays in its slot', () => {
   const st = memory({ [slots.CHARACTER_KEY]: char('ASHA'), [slots.CLOUD_KEY]: '{"code":"a"}' });
   slots.migrateToSlots(st);
-  slots.newGame(st, 2, { rider: { name: 'Anthony', look: 'male' } });
+  slots.newGame(st, 2);
   assert.equal(st.getItem(slots.CHARACTER_KEY), null);
   assert.equal(st.getItem(slots.CLOUD_KEY), null, 'each slot has its own cloud code');
   assert.equal(slots.activeSlot(st), 2);
-  assert.deepEqual(slots.takeNewRider(st), { name: 'Anthony', look: 'male' });
-  assert.equal(slots.takeNewRider(st), null, 'used once');
   assert.equal(JSON.parse(st.getItem(slots.slotKey(1))).character, char('ASHA'));
 });
 
@@ -73,17 +71,10 @@ test('loading swaps the live save and cloud code; empty slots cannot load; rides
   assert.throws(() => slots.newGame(st, 3, { riding: true }), /Finish or pause your ride/);
 });
 
-test('rider names are cleaned up and looks are male or female', () => {
-  const st = memory({
-    [slots.NEW_RIDER_KEY]: JSON.stringify({ name: '  <b>Asha</b> the Bold!!  ', look: 'x' })
-  });
-  assert.deepEqual(slots.takeNewRider(st), { name: 'bAshab the Bol', look: 'male' });
-});
-
 test('the game uses the slots, the title screen, and keeps the demo away from real saves', () => {
   const game = fs.readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
   const demo = fs.readFileSync(new URL('../scripts/build-quest-demo.mjs', import.meta.url), 'utf8');
   assert.match(game, /migrateToSlots\(localStorage\);\n\} catch \{\}\nload\(\);/);
   assert.match(game, /mountTitleScreen\(\{/);
-  assert(demo.includes("['  skip: false,','  skip: true,']"));
+  assert(demo.includes("['  skip: false,', '  skip: true,']"));
 });

@@ -7,7 +7,6 @@
 export const CHARACTER_KEY = 'cycle-quest-character-v1';
 export const CLOUD_KEY = 'cycle-quest-cloud-v1';
 export const ACTIVE_KEY = 'cycle-quest-active-slot-v1';
-export const NEW_RIDER_KEY = 'cycle-quest-new-rider-v1';
 export const SLOT_IDS = Object.freeze([1, 2, 3]);
 export const slotKey = id => 'cycle-quest-slot-' + id + '-v1';
 const backupKey = id => 'cycle-quest-slot-' + id + '-backup-v1';
@@ -97,7 +96,6 @@ export function newGame(
   storage.removeItem(slotKey(id));
   storage.removeItem(CHARACTER_KEY);
   storage.removeItem(CLOUD_KEY);
-  if (rider) storage.setItem(NEW_RIDER_KEY, JSON.stringify(rider));
   storage.setItem(ACTIVE_KEY, String(id));
 }
 
@@ -111,21 +109,4 @@ export function loadGame(storage, id, { riding = false, now = Date.now() } = {})
   if (slot.cloud) storage.setItem(CLOUD_KEY, slot.cloud);
   else storage.removeItem(CLOUD_KEY);
   storage.setItem(ACTIVE_KEY, String(id));
-}
-
-// The rider chosen on the New Game screen, applied once to the fresh character.
-export function takeNewRider(storage) {
-  const text = storage.getItem(NEW_RIDER_KEY);
-  storage.removeItem(NEW_RIDER_KEY);
-  try {
-    const rider = JSON.parse(text || 'null');
-    if (!rider || typeof rider !== 'object') return null;
-    const name = String(rider.name || '')
-      .replace(/[^\p{L}\p{N} '’-]/gu, '')
-      .trim()
-      .slice(0, 14);
-    return { name: name || 'RIDER', look: rider.look === 'female' ? 'female' : 'male' };
-  } catch {
-    return null;
-  }
 }

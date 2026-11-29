@@ -227,14 +227,13 @@ Note: the demo serves the full game code without the beta password.
 * `npm run format:quest` / `npm run lint:quest`: Prettier for Cycle Quest code.
 * `npm test`: all tests (Cycle Quest tests are `tests/cycle-quest*.test.mjs`).
 
-## Title screen, save slots and rider
+## Title screen and save slots
 
 Cycle Quest opens on a title screen (`title-ui.js`): CONTINUE (the last game, shown only when
 one exists), NEW GAME and LOAD GAME, over three save slots (`save-slots.js`), like Spindlkin's.
 The game keeps playing from its usual keys (`cycle-quest-character-v1` and the cloud config);
 the active slot mirrors them every 30 s and on page close. New Game picks a slot (a full slot
-asks first and is backed up), then a rider: a name and a male or female look, stored as
-`hero` in the save. Load swaps a slot into the live keys and reloads once. Slots can't change
+asks first and is backed up) and the adventure starts. Load swaps a slot into the live keys and reloads once. Slots can't change
 during a ride. Ride history is shared by every slot. The first run turns the existing
 character into Slot 1. The title screen can be reopened from the Character menu.
 
