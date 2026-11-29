@@ -44,6 +44,14 @@ import {
   METERS_PER_MILE
 } from '/api/cycle-quest?asset=routes.js';
 import { CHAPTER_COUNT, chapterInfo, chapterRoute, chapterMiles } from '/api/cycle-quest?asset=chapters.js';
+import {
+  spindleFor,
+  spindleShouldJoin,
+  advanceSpindleFind,
+  spindleDive,
+  spindleAutoDrink,
+  drinkPotion
+} from '/api/cycle-quest?asset=companion.js';
 // This chapter's length in miles (30 in Chapter 1, growing to 60 in Chapter 10).
 const chapterLength = () => chapterMiles(Math.min(s.chapter, CHAPTER_COUNT));
 import {
@@ -246,6 +254,17 @@ summaryDialog.addEventListener('close', () => {
 function characterMenu() {
   return document.querySelector('#save-tools > div');
 }
+// Healing potions from Spindle can be drunk from the character screen between rides.
+$('#cq-drink-potion')?.addEventListener('click', () => {
+  if (running || s.battle) return;
+  const healed = drinkPotion(s, s.hp, maxHP());
+  if (healed > 0) {
+    s.hp += healed;
+    notice('You drink a healing potion · +' + fmt(healed) + ' HP', 4000);
+    save();
+    render();
+  }
+});
 const galleryButton = document.createElement('button');
 galleryButton.textContent = 'Ride highlights';
 characterMenu().append(galleryButton);
@@ -408,6 +427,12 @@ async function finishQuestSummary(retry = false) {
 }
 
 let powerWindow = createPowerWindow();
+// A short toast in the ride HUD and overlay (roadside finds, Spindle).
+function notice(text, ms = 8000) {
+  roadsideNotice = text;
+  roadsideNoticeUntil = performance.now() + ms;
+  message = text;
+}
 let roadsideNotice = '',
   roadsideNoticeUntil = 0;
 let floating = null,
@@ -994,6 +1019,20 @@ function step(dt) {
     s.bossWarmupReady = false;
     encounter('boss');
   }
+  // Spindle the raven joins at Chapter 2, mile 12, then brings finds between battles.
+  const spindle = spindleFor(s);
+  if (!spindle.joined && spindleShouldJoin(s.chapter, s.mode === 'adventure' ? s.miles : 0)) {
+    spindle.joined = true;
+    notice('A raven lands on your handlebars. Spindle has joined you!', 10000);
+    save();
+  }
+  if (!s.battle && power > 0 && live.cadence > 0) {
+    const find = advanceSpindleFind(s, dt, Math.min(s.chapter, CHAPTER_COUNT));
+    if (find) {
+      notice(find.text);
+      save();
+    }
+  }
   // Like Spindlkin: a random battle already underway pauses on a descent of -3% or steeper
   // (riders are coasting and can't fight) and resumes when the road levels out. Nothing is lost.
   const descentPause = s.battle?.kind === 'enemy' && !encounterAllowedOnGrade(live.grade);
@@ -1003,7 +1042,11 @@ function step(dt) {
     else if (s.battle) message = 'DOWNHILL CLEARED. THE BATTLE RESUMES.';
   }
   if (s.battle && !descentPause) {
-    const damage = riderDamagePerSecond(atk(), power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
+    const riderDamage = riderDamagePerSecond(atk(), power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
+    // Spindle dives about every 10 s for one second of the rider's damage, delivered in this step.
+    const dive = power > 0 ? spindleDive(s, dt, riderDamage) : 0;
+    if (dive > 0) notice('Spindle dives! +' + fmt(Math.round(dive)), 2500);
+    const damage = riderDamage + dive / dt;
     const before = s.battle.kind === 'enemy' ? null : bossPhase(s.battle);
     const out =
       s.battle.kind === 'enemy'
@@ -1016,6 +1059,11 @@ function step(dt) {
           });
     s.battle = out.battle;
     s.hp = out.hp;
+    const healed = out.outcome ? 0 : spindleAutoDrink(s, s.hp, maxHP());
+    if (healed > 0) {
+      s.hp += healed;
+      notice('You drink a healing potion · +' + fmt(healed) + ' HP · ' + spindle.potions + ' left', 4000);
+    }
     if (before && !out.outcome) announceBossPhase(before, out);
     if (s.session && out.killed) s.session.monsters += out.killed;
     if (out.outcome === 'flee') fleeSummit();
@@ -1765,6 +1813,11 @@ function render() {
   $('.cq-xpmeter i').style.width = ((s.xp - threshold(L)) / cost(L)) * 100 + '%';
   setText($('.cq-player .cq-windowtitle .cq-gold'), 'LV ' + L);
   setStat('attack', fmt(atk()));
+  const companion = spindleFor(s);
+  setStat('companion', companion.joined ? 'SPINDLE · DIVES + FINDS' : 'NOT MET YET (CH 2, MI 12)');
+  setStat('potions', companion.potions + ' / 3');
+  const drink = $('#cq-drink-potion');
+  if (drink) drink.disabled = running || !!s.battle || companion.potions <= 0 || s.hp >= maxHP();
   setText($('.cq-characterhead .cq-gold'), L);
   setStat('to-next-label', 'To Level ' + (L + 1));
   setStat(

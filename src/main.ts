@@ -63,7 +63,7 @@ function questParked(){
 function setCycleQuestHold(hold:boolean){
  cycleQuestHold=hold;
  // Reapply the trainer load at once in case the rider is parked at the route end.
- if(typeof running!=='undefined'&&running&&connected&&controlGranted&&realTelemetry&&controlMode()!=='target'){
+ if(typeof running!=='undefined'&&running&&connected&&controlGranted&&realTelemetry&&trainerMode!=='target'){
   void updateSimResistance(performance.now(),true);
  }
 }
@@ -87,9 +87,6 @@ function updateCscStatus(){
   ?'Speed '+(cscHasSpeed?'✓':'—')+' · Cadence '+(cscHasCadence?'✓':'—')
   :'Not connected · pair speed and cadence sensor(s)';
 }
-/** Cycle Quest never uses ERG or fixed-target modes: the rider always controls their own power,
- * and the trainer follows the route grade (SIM). Other ride modes keep the rider's chosen mode. */
-function controlMode():'sim'|'erg'|'target'{return document.body.dataset.rideExperience==='cyclequest'?'sim':trainerMode;}
 let drivetrainMode:'traditional'|'virtual'='traditional';let realTelemetry=false;let trainerMode:'sim'|'erg'|'target'='sim';let lastTarget=0;let targetErgWatts=180;let lastFixedErgCommand=0;let controlResponseWaiter:((v:DataView)=>void)|null=null;let controlQueue=Promise.resolve();let points:Point[]=[];let distance=0;let speed=0;let power=0;let cadence=0;let cadenceReceivedAt=-Infinity;let gear=6;let running=false;let last=0;let device:BLEDevice;let control:any;let connected=false;let controlGranted=false;let pending=false;let trainerGrade=NaN;
 // Procedural routes: deterministic, streaming terrain; never allocate the entire endless route.
 type Terrain = 'flat'|'rolling'|'mountain'|'punchy';
@@ -541,7 +538,7 @@ function confirmManualFinish(){
  overlay.querySelector<HTMLButtonElement>('#manualConfirmFinish')!.onclick=()=>{overlay.remove();finishRide();};
  overlay.querySelector<HTMLButtonElement>('#manualKeepRiding')!.focus();
 }
-function beginRide(){rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(controlMode()==='target')void setFixedErgPower(true);else if(controlMode()==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
+function beginRide(){rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
 function pauseRide(){if(!running)return;rideAwaitingPedaling=(breakawayScreen==='ride'||rideExperience==='cyclequest')&&!rideEnd;running=false;lastActiveTick=0;pedalSince=0;$('start').textContent='Resume ride';if(connected&&controlGranted)void command([0x08,0x02]);}
 function finishRide(){
  closeStationaryPrompt();stationarySince=0;
@@ -1079,8 +1076,8 @@ function simRequestedGrade():number{
 }
 function resetSimController(){simAppliedGrade=NaN;simLastTime=0;trainerGrade=NaN;virtualPowerLastTime=-Infinity;lastTarget=-1;}
 async function updateSimResistance(now:number,immediate=false){
- if(drivetrainMode==='virtual'&&controlMode()==='sim'){await setVirtualGearResistance(immediate);return;}
- if(controlMode()!=='sim'||!running||!connected||!controlGranted||!realTelemetry||simBusy)return;
+ if(drivetrainMode==='virtual'&&trainerMode==='sim'){await setVirtualGearResistance(immediate);return;}
+ if(trainerMode!=='sim'||!running||!connected||!controlGranted||!realTelemetry||simBusy)return;
  if(!immediate&&simLastTime&&now-simLastTime<SIM_COMMAND_INTERVAL_MS)return;
  const target=simRequestedGrade();
  const elapsed=simLastTime?Math.min(2,Math.max(0,(now-simLastTime)/1000)):0;
@@ -1096,7 +1093,7 @@ async function updateSimResistance(now:number,immediate=false){
 // updated power targets. Both route modes share this path for virtual shifting.
 // Holding an encounter freezes terrain, never watts/cadence or the selected gear.
 async function setVirtualGearResistance(immediate=false){
- if(drivetrainMode!=='virtual'||!connected||!controlGranted||!running||!realTelemetry||controlMode()==='target'||virtualPowerBusy)return;
+ if(drivetrainMode!=='virtual'||!connected||!controlGranted||!running||!realTelemetry||trainerMode==='target'||virtualPowerBusy)return;
  const now=performance.now();
  if(!immediate&&now-virtualPowerLastTime<250)return;
  const rpm=now-cadenceReceivedAt<=3000?cadence:0;
@@ -1111,7 +1108,7 @@ async function setVirtualGearResistance(immediate=false){
 // True constant-wattage ERG: direct FTMS Set Target Power (0x05).
 // Route elevation and virtual gears have no effect on the requested power.
 async function setFixedErgPower(force=false){
- if(!connected||!controlGranted||!running||!realTelemetry||controlMode()!=='target')return;
+ if(!connected||!controlGranted||!running||!realTelemetry||trainerMode!=='target')return;
  const now=performance.now();
  if(!force&&now-lastFixedErgCommand<1500)return;
  const watts=Math.round(Math.max(30,Math.min(1000,targetErgWatts)));
@@ -1147,7 +1144,7 @@ function parseBikeData(v:DataView){
  if(rideAwaitingPedaling&&!running&&!rideEnd&&!document.getElementById('stationaryRidePrompt')&&(breakawayScreen==='ride'||(rideExperience==='cyclequest'&&document.body.dataset.breakawayScreen==='quest'))&&points.length&&connected&&controlGranted&&(cadence>=20||power>=15)){if(!pedalSince)pedalSince=Date.now();if(Date.now()-pedalSince>=3000){pedalSince=0;beginRide();}}else if(!running)pedalSince=0;
  update();
 }
-function shift(delta:number){if(drivetrainMode!=='virtual')return;gear=Math.max(1,Math.min(24,gear+delta));update();if(controlMode()==='erg')void setVirtualGearResistance(true);else if(controlMode()==='sim'&&running)void updateSimResistance(performance.now(),true);}
+function shift(delta:number){if(drivetrainMode!=='virtual')return;gear=Math.max(1,Math.min(24,gear+delta));update();if(trainerMode==='erg')void setVirtualGearResistance(true);else if(trainerMode==='sim'&&running)void updateSimResistance(performance.now(),true);}
 let lastChartUpdate=0;let lastGearUpdate=0;
 function advanceRide(now:number){
  const dt=Math.max(0,Math.min(3,(now-last)/1000||0));last=now;
@@ -1208,9 +1205,9 @@ function advanceRide(now:number){
    // A Cycle Quest fight still going at the finish ends before the ride does.
    if(!waitForSummit&&!(rideExperience==='cyclequest'&&(questStoryChapter>0||cycleQuestHold))){finishRide();status('Route complete');}
   }
-  if(!cscOnly&&controlMode()==='sim')void updateSimResistance(now);
-  if(!cscOnly&&controlMode()==='erg'&&now-lastGearUpdate>250){lastGearUpdate=now;void setVirtualGearResistance();}
-  if(!cscOnly&&controlMode()==='target'&&now-lastGearUpdate>1500){lastGearUpdate=now;void setFixedErgPower();}
+  if(!cscOnly&&trainerMode==='sim')void updateSimResistance(now);
+  if(!cscOnly&&trainerMode==='erg'&&now-lastGearUpdate>250){lastGearUpdate=now;void setVirtualGearResistance();}
+  if(!cscOnly&&trainerMode==='target'&&now-lastGearUpdate>1500){lastGearUpdate=now;void setFixedErgPower();}
   recordRideSample();
   update();
  }
@@ -1404,14 +1401,14 @@ function applyDrivetrainMode(){
  ($('drivetrainHelp') as HTMLElement).textContent=virtual
   ?'Virtual gears use gear ratio, cadence, rider weight and slope to calculate pedal resistance. Live cadence is required. Keep the chain in one gear. Zwift Click, keyboard and on-screen shifting are supported.'
   :'Use your physical cassette and chainrings. In SIM mode, Breakaway sends the route gradient directly to the trainer without virtual gear adjustments. ERG target mode ignores elevation.';
- if(!virtual&&controlMode()==='erg'){
+ if(!virtual&&trainerMode==='erg'){
   trainerMode='sim';($('trainerMode') as HTMLSelectElement).value='sim';
   ($('fixedErgSettings') as HTMLElement).hidden=true;
  }
  const experimental=($('trainerMode') as HTMLSelectElement).querySelector('option[value="erg"]') as HTMLOptionElement|null;
  if(experimental)experimental.disabled=!virtual;
  resetSimController();lastTarget=0;update();
- if(connected&&controlGranted&&running&&controlMode()==='sim')void updateSimResistance(performance.now(),true);
+ if(connected&&controlGranted&&running&&trainerMode==='sim')void updateSimResistance(performance.now(),true);
 }
 $('drivetrainMode').addEventListener('change',()=>{
  drivetrainMode=($('drivetrainMode') as HTMLSelectElement).value as 'traditional'|'virtual';
@@ -1419,11 +1416,13 @@ $('drivetrainMode').addEventListener('change',()=>{
 });
 trainerMode=($('trainerMode') as HTMLSelectElement).value as 'sim'|'erg'|'target';
 targetErgWatts=Number(($('fixedErgWatts') as HTMLInputElement).value)||180;
-($('fixedErgSettings') as HTMLElement).hidden=controlMode()!=='target';
+($('fixedErgSettings') as HTMLElement).hidden=trainerMode!=='target';
 function saveRideSettings(){
  try{
   const values:Record<string,string>={};
   for(const id of savedSettingIds)values[id]=(document.getElementById(id) as HTMLInputElement|HTMLSelectElement).value;
+  // While Cycle Quest holds the trainer in SIM, keep the rider's own choice for other modes.
+  if(questSavedTrainerMode)values.trainerMode=questSavedTrainerMode;
   localStorage.setItem(RIDE_SETTINGS_KEY,JSON.stringify(values));
  }catch{}
 }
@@ -1432,11 +1431,29 @@ for(const id of savedSettingIds){
  el?.addEventListener('change',saveRideSettings);
 }
 
-$('trainerMode').addEventListener('change',async()=>{
- trainerMode=($('trainerMode') as HTMLSelectElement).value as 'sim'|'erg'|'target';
- ($('fixedErgSettings') as HTMLElement).hidden=controlMode()!=='target';
+// Cycle Quest never uses ERG or a fixed power target: the rider always controls their own power
+// and the trainer follows the route grade (SIM). The rider's own choice comes back on leaving.
+let questSavedTrainerMode:'sim'|'erg'|'target'|null=null;
+function syncQuestTrainerMode(){
+ const select=$('trainerMode') as HTMLSelectElement;
+ const quest=document.body.dataset.rideExperience==='cyclequest';
+ let next:'sim'|'erg'|'target'|null=null;
+ if(quest&&questSavedTrainerMode===null){questSavedTrainerMode=trainerMode;if(trainerMode!=='sim')next='sim';}
+ else if(!quest&&questSavedTrainerMode!==null){if(questSavedTrainerMode!=='sim')next=questSavedTrainerMode;questSavedTrainerMode=null;}
+ if(!next)return;
+ trainerMode=next;select.value=next;
+ ($('fixedErgSettings') as HTMLElement).hidden=trainerMode!=='target';
  resetSimController();lastTarget=0;
- if(connected&&controlGranted&&running){if(controlMode()==='sim')void updateSimResistance(performance.now(),true);else if(controlMode()==='erg')await setVirtualGearResistance();else await setFixedErgPower(true);}
+ if(connected&&controlGranted&&running&&trainerMode==='sim')void updateSimResistance(performance.now(),true);
+}
+$('trainerMode').addEventListener('change',async()=>{
+ if(document.body.dataset.rideExperience==='cyclequest'&&($('trainerMode') as HTMLSelectElement).value!=='sim'){
+  ($('trainerMode') as HTMLSelectElement).value='sim';status('Cycle Quest always rides in SIM: you control your own power.');return;
+ }
+ trainerMode=($('trainerMode') as HTMLSelectElement).value as 'sim'|'erg'|'target';
+ ($('fixedErgSettings') as HTMLElement).hidden=trainerMode!=='target';
+ resetSimController();lastTarget=0;
+ if(connected&&controlGranted&&running){if(trainerMode==='sim')void updateSimResistance(performance.now(),true);else if(trainerMode==='erg')await setVirtualGearResistance();else await setFixedErgPower(true);}
 });
 $('fixedErgWatts').addEventListener('change',()=>{
  const input=$('fixedErgWatts') as HTMLInputElement;
@@ -1444,7 +1461,7 @@ $('fixedErgWatts').addEventListener('change',()=>{
  if(!Number.isFinite(requested)||requested<30||requested>1000){input.value=String(targetErgWatts);status('Enter an ERG target between 30 and 1000 watts');return;}
  targetErgWatts=Math.round(requested);input.value=String(targetErgWatts);
  lastTarget=0;
- if(controlMode()==='target')void setFixedErgPower(true);
+ if(trainerMode==='target')void setFixedErgPower(true);
 });
 $('applyErgWatts').addEventListener('click',()=>{
  ($('fixedErgWatts') as HTMLInputElement).dispatchEvent(new Event('change'));
@@ -2173,7 +2190,7 @@ function publishDesktopOverlay(){
  const snapshot={
   coach:typeof coachRuntime==='undefined'?null:coachRuntime?.snapshot(),
   rideExperience:document.body.dataset.rideExperience||'classic',
-  running, connected, trainerMode:controlMode(), gear,
+  running, connected, trainerMode, gear,
   power:threeSecondWatts()?.toFixed(0)??null,
   cadence:realTelemetry?Math.round(cadence):null,
   heartRate:($('heartRate').textContent||'').trim(),
@@ -3125,7 +3142,7 @@ function chooseRideExperience(mode:RideExperience,recordHistory=true){
  modeLanding.hidden=true;
  modeHomeButton.hidden=false;
  survivalStudio.hidden=mode!=='survival';
- document.body.dataset.rideExperience=mode;
+ document.body.dataset.rideExperience=mode;syncQuestTrainerMode();
  // The studio preview clones the live chart SVG. Repaint its grade strips after
  // switching modes; otherwise it retains the previous mode's cached colors.
  if(points.length)svg();
@@ -3154,7 +3171,7 @@ function openModeLanding(){
 }
 modeLanding.querySelector('#modeDevices')!.addEventListener('click',()=>{
  document.body.dataset.deviceShortcut='true';
- rideExperience='classic';document.body.dataset.rideExperience='classic';
+ rideExperience='classic';document.body.dataset.rideExperience='classic';syncQuestTrainerMode();
  modeLanding.hidden=true;modeHomeButton.hidden=false;showBreakawayScreen('setup');
 });
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
@@ -3288,7 +3305,7 @@ async function enterCycleQuest(){
  try{const response=await fetch('/api/cycle-quest?asset=status',{credentials:'same-origin',cache:'no-store'});if(response.ok){launchCycleQuest();return;}}catch{}
  questGate.showModal();questPassword.focus();
 }
-function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';survivalStudio.hidden=true;cycleQuestHold=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
+function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';syncQuestTrainerMode();survivalStudio.hidden=true;cycleQuestHold=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
 const questGate=document.createElement('dialog');questGate.className='quest-access-dialog';questGate.id='questAccessGate';questGate.innerHTML='<form id="questAccessForm"><span>PRIVATE BETA</span><h2>CYCLE QUEST</h2><p>Enter the beta password to begin.</p><label for="questPassword">Password</label><input id="questPassword" type="password" autocomplete="off" required maxlength="200"><p id="questAccessError" role="alert"></p><div><button type="submit">UNLOCK CYCLE QUEST</button><button type="button" id="questAccessCancel">CANCEL</button></div></form>';document.body.append(questGate);
 const questPassword=questGate.querySelector<HTMLInputElement>('#questPassword')!;
 questGate.querySelector('#questAccessCancel')!.addEventListener('click',()=>{questIntroMusic.stop();questGate.close();});

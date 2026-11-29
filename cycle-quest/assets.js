@@ -9,6 +9,7 @@ export const QUEST_ASSETS = Object.freeze({
   ...Object.fromEntries(
     [
       'bike-parts',
+      'companion',
       'music',
       'chapters',
       'rider-profile',
