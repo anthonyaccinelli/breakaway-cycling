@@ -570,7 +570,8 @@ export const STORY_SCENES = Object.freeze([
       {
         id: 'break-the-seal',
         label: 'BREAK THE SEAL',
-        result: "Your thumb stops on the wax. You promised her, in a way. You'll wait."
+        result:
+          'The wax cracks. The last page is short. You read it twice, then ride on in silence, knowing what waits at the tower.'
       },
       {
         id: 'wait-as-she-asked',
@@ -689,7 +690,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE BOILING LAND',
     overlay: ['Steam rises from every crack in the earth.', 'The ground is too hot to touch.'],
     text: [
-      'You ride onto the Yellowstone plateau. Steam pours from vents on both sides of the road, and the mud bubbles in shades of orange and green.',
+      'You ride onto the Dragonmire plateau. Steam pours from vents on both sides of the road, and the mud bubbles in shades of orange and green.',
       'Every few minutes the ground shudders. Each shudder is stronger than the last.'
     ]
   },
