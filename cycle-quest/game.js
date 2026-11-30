@@ -101,6 +101,17 @@ import {
 } from '/api/cycle-quest?asset=story.js';
 import { monsterArt, monsterSize, monsterFlies } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
+import {
+  RoadRenderer,
+  ROAD_GRADE_PALETTES,
+  ROAD_RIDER,
+  chapterBiome,
+  roadAssetUrl,
+  findClimbs,
+  categorizedClimbInFocus,
+  climbMapWindow,
+  climbCategoryLabel
+} from '/api/cycle-quest?asset=road-view.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
 import { initWorkoutUI } from '/api/cycle-quest?asset=workout-ui.js';
 import { createCloudSave } from '/api/cycle-quest?asset=cloud-save.js';
@@ -817,25 +828,32 @@ shopDialog.addEventListener('click', e => {
     renderShop();
   }
 });
-// Ride display profile window: 10 miles by default; tapping the profile cycles 10 → 5 → whole
-// route. Remembered on this device.
-const HUD_PROFILE_STEPS = [10, 5, 0];
-let hudProfileMiles = 10;
-try {
-  const saved = localStorage.getItem('cycle-quest-hud-profile-miles');
-  if (saved !== null && HUD_PROFILE_STEPS.includes(Number(saved))) hudProfileMiles = Number(saved);
-} catch {
-  /* storage blocked: keep 10 miles */
+// The ride display's route box always shows the whole route (the road above it shows what is
+// just ahead); it zooms in on categorized climbs like every ride profile (renderProfile).
+const hudProfileMiles = 0;
+// The road and the route profiles share Spindlkin's road geometry: the route resampled every
+// 10 m in the chapter's setting, and its climbs. Cached per route and setting.
+function roadBiome() {
+  const chapter =
+    s.mode === 'adventure'
+      ? s.chapter
+      : Number(s.freeroamChapter) >= 1
+        ? Math.floor(s.freeroamChapter)
+        : s.chapter || 1;
+  return chapterBiome(Math.min(10, Math.max(1, chapter || 1)));
 }
-function cycleHudProfile() {
-  hudProfileMiles =
-    HUD_PROFILE_STEPS[(HUD_PROFILE_STEPS.indexOf(hudProfileMiles) + 1) % HUD_PROFILE_STEPS.length];
-  try {
-    localStorage.setItem('cycle-quest-hud-profile-miles', String(hudProfileMiles));
-  } catch {
-    /* storage blocked */
+let roadCache = { key: '', shape: null, climbs: [] };
+function roadRoute() {
+  if (!s.route?.points?.length || !(s.route.distance > 0)) return null;
+  const biome = roadBiome(),
+    key = [s.route.name, s.route.distance, s.route.points.length, s.route.windowStart || 0, biome].join('|');
+  if (roadCache.key !== key) {
+    const n = Math.max(2, Math.ceil(s.route.distance / 10) + 1),
+      samples = Array.from({ length: n }, (_, i) => sample(s.route, (i / (n - 1)) * s.route.distance));
+    const shape = { samples, totalMeters: s.route.distance, biomeId: biome };
+    roadCache = { key, shape, climbs: findClimbs(shape) };
   }
-  render();
+  return roadCache;
 }
 // Summit bosses for fixed routes: computed from the route itself, cached per route.
 let summitCache = { key: null, ends: [] };
@@ -1816,22 +1834,28 @@ function draw() {
     el.setAttribute('role', 'img');
     el.setAttribute(
       'aria-label',
-      'Elevation profile: downhill, 0–3%, 3–6%, 6–9%, 9%+ grades in five blue tones; yellow rider line'
+      'Elevation profile coloured by grade (downhill, 0–1%, 1–4%, 4–8%, 8–12%, 12%+); yellow rider line'
     );
     const hudWindow =
       el.classList.contains('cq-hudprofile') && hudProfileMiles ? hudProfileMiles * METERS_PER_MILE : 0;
     const offset = s.route?.windowStart || 0,
       current = (s.routeMiles || 0) * METERS_PER_MILE,
-      climb =
-        !hudWindow && running && !document.getElementById('route-dialog')?.open
-          ? (Array.isArray(live.climbs) ? live.climbs : []).find(
-              c =>
-                current >= c.start &&
-                current < c.end &&
-                c.start >= offset &&
-                c.end <= offset + s.route.distance
-            )
-          : null;
+      rr = roadRoute();
+    // Spindlkin's climb zoom: a categorized climb being ridden, or the next one within 1.5
+    // miles, framed with padding and always including the rider.
+    const focus =
+      !hudWindow && running && rr && !document.getElementById('route-dialog')?.open
+        ? categorizedClimbInFocus(rr.climbs, current - offset)
+        : null;
+    const climb = focus
+      ? {
+          start: offset + focus.climb.startMeters,
+          end: offset + focus.climb.endMeters,
+          category: climbCategoryLabel(focus.category),
+          onClimb: focus.onClimb,
+          view: climbMapWindow(focus.climb, current - offset, s.route.distance)
+        }
+      : null;
     let displayed = s.route,
       progress = (current - offset) / s.route.distance,
       windowFrom = offset;
@@ -1853,17 +1877,16 @@ function draw() {
       progress = (rel - from) / hudWindow;
       windowFrom = offset + from;
     } else if (climb) {
-      const start = climb.start - offset,
-        end = climb.end - offset,
+      const { start, end } = climb.view,
         pts = [
           { d: 0, e: sample(s.route, start) },
           ...s.route.points.filter(p => p.d > start && p.d < end).map(p => ({ d: p.d - start, e: p.e })),
           { d: end - start, e: sample(s.route, end) }
         ];
       displayed = { ...s.route, distance: end - start, points: pts };
-      progress = (current - climb.start) / (climb.end - climb.start);
+      progress = (current - offset - start) / (end - start);
+      windowFrom = offset + start;
     }
-    if (climb) windowFrom = climb.start;
     const inspectable = !el.classList.contains('cq-smallprofile') && !hudWindow,
       profileStart = windowFrom;
     el.dataset.profileStart = String(profileStart);
@@ -1897,13 +1920,22 @@ function draw() {
       Math.round(windowFrom),
       displayed.summits.join(','),
       profileInspect === null ? '' : Math.round(profileInspect),
-      climb ? climb.start + ':' + ((climb.end - current) / METERS_PER_MILE).toFixed(2) + ':' + eta : '',
+      climb
+        ? climb.start +
+          ':' +
+          climb.onClimb +
+          ':' +
+          ((climb.end - current) / METERS_PER_MILE).toFixed(2) +
+          ':' +
+          eta
+        : '',
+      roadBiome(),
       el.classList.contains('cq-smallprofile') ? currentGrade() : ''
     ].join('|');
     if (el._cqProfileKey === profileKey) return;
     el._cqProfileKey = profileKey;
     el.innerHTML =
-      elevationSVG(displayed, sample, w, h, progress) +
+      elevationSVG(displayed, sample, w, h, progress, true, ROAD_GRADE_PALETTES[roadBiome()]) +
       (inspectable && profileInspect !== null
         ? '<div style="position:absolute;bottom:4px;left:6px;z-index:3;background:#102052;color:#fff;padding:4px 7px;font-size:16px">PREVIEW ' +
           (profileInspect / METERS_PER_MILE).toFixed(2) +
@@ -1918,10 +1950,12 @@ function draw() {
       (climb
         ? '<div class="cq-climb-hud">' +
           safeText(climb.category) +
-          ' · ' +
-          ((climb.end - current) / METERS_PER_MILE).toFixed(2) +
-          ' MI LEFT · ETA ' +
-          (eta === null ? '—' : eta + ' MIN') +
+          (climb.onClimb
+            ? ' · ' +
+              Math.max(0, (climb.end - current) / METERS_PER_MILE).toFixed(2) +
+              ' MI LEFT · ETA ' +
+              (eta === null ? '—' : eta + ' MIN')
+            : ' IN ' + ((climb.start - current) / METERS_PER_MILE).toFixed(1) + ' MI') +
           '</div>'
         : '') +
       (el.classList.contains('cq-smallprofile')
@@ -2268,9 +2302,66 @@ const hud = mountRideHud(root, {
   onStart: () => parentSend({ type: live.connected ? 'start' : 'toggle' }),
   onOverlay: () => openFloating(),
   // SAVE & QUIT ends the ride and opens the ride summary (same as the classic button).
-  onQuit: () => parentSend({ type: 'finish' }),
-  onProfile: () => cycleHudProfile()
+  onQuit: () => parentSend({ type: 'finish' })
 });
+// ---- The road (Spindlkin's side-view pixel road) -------------------------------------
+// Drawn at up to 30 fps while the ride display shows the road. One world pixel is a whole
+// number of screen pixels; the canvas is cropped to the box, with the road about 78% of
+// the way down. The rider glides along at the current speed between telemetry updates.
+const roadHost = hud.element.querySelector('.cq-hud-roadart'),
+  roadWorld = roadHost.querySelector('.cq-hud-roadworld'),
+  roadSprites = roadHost.querySelector('.cq-hud-roadsprites'),
+  road = new RoadRenderer(roadWorld, roadSprites, roadAssetUrl);
+let roadShown = null,
+  roadLast = 0,
+  roadDue = 0,
+  roadFit = '',
+  roadRiderFraction = 0.27;
+function fitRoad() {
+  const rect = roadHost.getBoundingClientRect();
+  if (!rect.width || !roadHost.offsetWidth) return;
+  const k = rect.width / roadHost.offsetWidth,
+    scale = Math.max(1, Math.ceil(rect.width / 640), Math.ceil(rect.height / 240));
+  const top = Math.min(0, Math.max(rect.height - 240 * scale, Math.round(rect.height * 0.78) - 172 * scale));
+  const key = [rect.width, rect.height, scale].join('|');
+  if (key === roadFit) return;
+  roadFit = key;
+  for (const c of [roadWorld, roadSprites]) {
+    c.style.width = (640 * scale) / k + 'px';
+    c.style.height = (240 * scale) / k + 'px';
+    c.style.top = top / k + 'px';
+  }
+  roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
+}
+function roadFrame(t) {
+  requestAnimationFrame(roadFrame);
+  const el = hud.element;
+  if (el.hidden || el.dataset.mode !== 'road' || document.hidden || !s.route) {
+    roadLast = t;
+    return;
+  }
+  if (t < roadDue) return;
+  roadDue = t + 33;
+  const dt = Math.min(0.25, Math.max(0, (t - (roadLast || t)) / 1000));
+  roadLast = t;
+  const rr = roadRoute();
+  if (!rr) return;
+  road.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
+  const actual = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - (s.route.windowStart || 0)),
+    speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
+  if (roadShown === null || Math.abs(actual - roadShown) > 200) roadShown = actual;
+  else roadShown += speed * dt + (actual - roadShown) * Math.min(1, dt * 0.8);
+  fitRoad();
+  road.render({
+    route: rr.shape,
+    riderMeters: roadShown,
+    dt,
+    cadenceRpm: running ? Number(live.cadence) || 0 : 0,
+    speedMps: speed,
+    verticalExaggeration: 5
+  });
+}
+requestAnimationFrame(roadFrame);
 // Fight clock for the cockpit's TIME tile.
 let fightClock = { battle: null, start: 0 };
 function fightSeconds() {
@@ -2282,12 +2373,7 @@ function fightSeconds() {
 }
 // Where the rider line sits across the ride display's profile (0–1), for the iris wipe.
 function hudRiderFraction() {
-  if (!s.route) return 0.2;
-  const rel = (s.routeMiles || 0) * METERS_PER_MILE - (s.route.windowStart || 0),
-    span = hudProfileMiles ? hudProfileMiles * METERS_PER_MILE : 0;
-  if (!span || span >= s.route.distance) return rel / s.route.distance;
-  const from = Math.max(0, Math.min(s.route.distance - span, rel - 2 * METERS_PER_MILE));
-  return (rel - from) / span;
+  return roadRiderFraction;
 }
 // Pedaling alone also starts the ride: whenever the ride page is open with a connected
 // trainer and no ride running, ask the app to start the ride as soon as the rider pedals.
@@ -2567,8 +2653,7 @@ function renderHud(session, L, remaining) {
     coins: fmt(s.coins || 0),
     level: (adventure ? 'CH ' + s.chapter : 'FREEROAM') + ' \xB7 LV ' + L,
     'xp-left': fmt(remaining) + ' XP TO GO',
-    'profile-view':
-      (hudProfileMiles ? 'NEXT ' + hudProfileMiles + ' MI' : 'WHOLE ROUTE') + ' \xB7 TAP TO CHANGE',
+    'route-label': 'ROUTE',
     toast: performance.now() < roadsideNoticeUntil ? roadsideNotice : '',
     'chapter-title': adventure
       ? chapterInfo(s.chapter)?.title || ''

@@ -1573,3 +1573,59 @@
     color: #ff6a1e;
   }
 }
+
+/* ---- Road view: Spindlkin's side-view pixel road in the road box, and the whole route's
+   elevation in the lower right (in place of CADENCE and SPEED). ---- */
+#cq-preview .cq-hud-roadart {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #07132f;
+}
+#cq-preview .cq-hud-roadart canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-hud-routebox {
+  grid-column: span 2;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: #07132f;
+  border: 3px solid #e6ecff;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+#cq-preview .cq-hud-routebox .cq-hudprofile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+}
+#cq-preview .cq-hud-routelabel {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  z-index: 2;
+  padding: 0 6px;
+  font-size: 26px;
+  line-height: 1.1;
+  color: #ffe777;
+  background: #07132fcc;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-routebox .cq-climb-hud {
+  top: 4px;
+  right: 6px;
+  z-index: 2;
+  padding: 2px 8px;
+  font-size: 26px;
+  color: #ffe777;
+  background: #07132fdd;
+  border: 2px solid #ffe777;
+}
+#cq-preview .cq-hud-routebox:has(.cq-climb-hud) .cq-hud-routelabel {
+  display: none;
+}

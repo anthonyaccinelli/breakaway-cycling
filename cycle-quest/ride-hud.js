@@ -1,8 +1,9 @@
 // Ride HUD: the full-screen view on the ride page, sized to read from about 6 feet on a 13"
 // laptop. Two layouts designed at 1440×900, scaled to the window and stretched to fill it:
 //   ROAD     (exploring)  power and heart rate in the top corners (gear and coins under them),
-//                         level, XP, chapter and buttons in the middle, the next 10 miles of
-//                         road, HP and stamina bars, and five ride stats along the bottom.
+//                         level, XP, chapter and buttons in the middle, the side-view pixel
+//                         road with the rider, HP and stamina bars, then time, distance and
+//                         ascent with the whole route's elevation in the lower right.
 //   COCKPIT  (encounters) power (with gear) and heart rate, then the enemies and time, then the
 //                         damage band (or boss phase), then HP and stamina. Rewards, level-ups
 //                         and the boss warmup take over the enemy and damage rows.
@@ -48,10 +49,11 @@ const MARKUP =
   `<div class="cq-hud-corner cq-hud-right"><small>HEART RATE</small><strong class="cq-hud-hero" data-h="hr" data-h-html></strong>` +
   `<span class="cq-hud-coins">${coinIcon}<b data-h="coins"></b><small>COINS</small></span></div>` +
   `</section>` +
+  // The road: Spindlkin's side-view pixel road with the rider (road-view.js), drawn by game.js.
   `<section class="cq-hud-road-profile cq-hud-window">` +
-  `<div class="cq-profile cq-hudprofile" role="button" tabindex="0" aria-label="Elevation ahead. Tap to show 10 miles, 5 miles or the whole route."></div>` +
+  `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
+  `<canvas class="cq-hud-roadsprites"></canvas></div>` +
   `<span class="cq-hud-grade" data-h="grade"></span><span class="cq-hud-bossin" data-h="boss-in"></span>` +
-  `<span class="cq-hud-view" data-h="profile-view"></span>` +
   `<span class="cq-hud-toast" role="status" data-h="toast"></span>` +
   // Before the ride starts: START RIDE, or simply start pedaling.
   `<div class="cq-hud-start" hidden><button type="button" data-hud-start data-h="start-label"></button>` +
@@ -66,8 +68,9 @@ const MARKUP =
   stat('time', 'TIME') +
   stat('distance', 'DISTANCE') +
   stat('ascent', 'ASCENT') +
-  stat('cadence', 'CADENCE') +
-  stat('speed', 'SPEED') +
+  // The whole route's elevation in the lower right, zooming in on categorized climbs.
+  `<div class="cq-hud-routebox cq-hud-window"><div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
+  `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +
   `</section>` +
   `</div>` +
   // ---- COCKPIT (encounters) ----
@@ -121,13 +124,7 @@ function morphChildren(from, to) {
 }
 export function mountRideHud(
   host,
-  {
-    onMenu = () => {},
-    onStart = () => {},
-    onOverlay = () => {},
-    onQuit = () => {},
-    onProfile = () => {}
-  } = {}
+  { onMenu = () => {}, onStart = () => {}, onOverlay = () => {}, onQuit = () => {} } = {}
 ) {
   const doc = host.ownerDocument,
     win = doc.defaultView;
@@ -153,7 +150,7 @@ export function mountRideHud(
     if (event.target.closest('[data-hud-menu]')) onMenu();
     if (event.target.closest('[data-hud-start]')) onStart();
     if (event.target.closest('[data-hud-overlay]')) onOverlay();
-    if (event.target.closest('.cq-hudprofile')) onProfile();
+
     // SAVE & QUIT asks once more (for 10 seconds, time to reach the mouse) before ending the ride.
     if (event.target.closest('[data-hud-quit]')) {
       if (performance.now() < quitArmedUntil) {
@@ -161,12 +158,6 @@ export function mountRideHud(
         onQuit();
       } else quitArmedUntil = performance.now() + 10000;
       if (lastModel) update(lastModel);
-    }
-  });
-  el.addEventListener('keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.cq-hudprofile')) {
-      event.preventDefault();
-      onProfile();
     }
   });
   // Scale so the 1440×900 design fits the shorter side, then stretch the stage along the

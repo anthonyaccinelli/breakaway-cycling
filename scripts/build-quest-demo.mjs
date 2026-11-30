@@ -9,6 +9,7 @@ function replaceOnce(source, before, after) {
 }
 for (const name of Object.keys(QUEST_ASSETS)) {
   if (QUEST_ASSETS[name].startsWith('image/')) {
+    await mkdir(out + '/' + name.split('/').slice(0, -1).join('/'), { recursive: true });
     await writeFile(out + '/' + name, await readFile('cycle-quest/' + name));
     continue;
   }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { QUEST_ASSETS } from '../cycle-quest/assets.js';
+import { loadQuestModule } from './quest-loader.mjs';
 
 const read = path => readFile(new URL('../cycle-quest/' + path, import.meta.url), 'utf8');
 
@@ -24,7 +25,13 @@ test('HUD sizes stay readable from about 6 feet on a 13" laptop', async () => {
 
 test('the road layout shows every requested readout, in order along the bottom', async () => {
   const hud = await read('ride-hud.js');
-  const order = ['TIME', 'DISTANCE', 'ASCENT', 'CADENCE', 'SPEED'].map(l => hud.indexOf("'" + l + "')"));
+  // Time, distance and ascent, then the whole route's elevation in the lower right (cadence and
+  // speed are not shown while exploring).
+  const order = ['TIME', 'DISTANCE', 'ASCENT'].map(l => hud.indexOf("'" + l + "')"));
+  order.push(hud.indexOf('cq-hud-routebox'));
+  for (const gone of ["'CADENCE')", "'SPEED')"])
+    assert(!hud.includes(gone), gone + ' is not on the road layout');
+  assert.match(hud, /cq-hud-roadworld/, 'the road box draws the side-view road');
   assert(
     order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])),
     order.join(',')
@@ -42,4 +49,29 @@ test('the ride page shows the display before the ride, with START RIDE or pedal-
   assert.match(start, /else if\(!running\)beginRide\(\);/, 'START RIDE begins immediately');
   const arm = main.slice(main.indexOf("data.type==='arm'"), main.indexOf("data.type==='toggle'"));
   assert.match(arm, /rideAwaitingPedaling=true;pedalSince=0;/);
+});
+
+test('road view: Spindlkin road art is served, chapters map to settings, climbs zoom like Spindlkin', async () => {
+  const road = await loadQuestModule('road-view.js');
+  for (const f of road.roadArtFiles()) assert.equal(QUEST_ASSETS[f], 'image/png', f);
+  assert.equal(road.chapterBiome(1), 'coast');
+  for (let c = 1; c <= 10; c++) assert(road.ROAD_BIOMES.includes(road.chapterBiome(c)), 'chapter ' + c);
+  assert.deepEqual(
+    [-1, 0.5, 2, 5, 10, 14].map(g => road.gradeBucket(g)),
+    [0, 1, 2, 3, 4, 5]
+  );
+  // A 2 km climb at 5% (score 10,000) is Cat 4; the zoom starts 1.5 miles before it.
+  const samples = Array.from({ length: 1001 }, (_, i) => {
+    const d = i * 10;
+    return d < 5000 ? 0 : d < 7000 ? (d - 5000) * 0.05 : 100;
+  });
+  const shape = { samples, totalMeters: 10000, biomeId: 'coast' };
+  const climbs = road.findClimbs(shape);
+  assert.equal(climbs.length, 1);
+  assert.equal(road.climbCategory(climbs[0]), '4');
+  assert.equal(road.categorizedClimbInFocus(climbs, 1000), null, 'too far away');
+  assert.equal(road.categorizedClimbInFocus(climbs, 3000).onClimb, false, 'coming up');
+  assert.equal(road.categorizedClimbInFocus(climbs, 6000).onClimb, true, 'on it');
+  const w = road.climbMapWindow(climbs[0], 6000, 10000);
+  assert(w.start < climbs[0].startMeters && w.end > climbs[0].endMeters);
 });

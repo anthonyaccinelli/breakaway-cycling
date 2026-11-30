@@ -317,3 +317,21 @@ largest whole number of screen pixels at which the field fits, so the art stays 
 * Monsters with `flies` bob 2 px over a shadow, each out of step with the others.
 * Damage numbers use the Silkscreen pixel font at 16 field px (crits larger and flashing gold
   and orange), start at the middle of the active enemy, and the enemy flashes white when hit.
+
+## Road view (Spindlkin road)
+
+While exploring, the ride display's big box draws Spindlkin's side-view pixel road with the
+rider (`road-view.js`, ported from `anthonyaccinelli/pedalkin` `src/spindlkin-road-renderer.ts`,
+art copied to `cycle-quest/road/<setting>/`). It follows the route's real elevation, colours
+the ground by grade and moves at the rider's speed between telemetry updates (30 fps, whole
+screen pixels per world pixel, cropped with the road about 78% of the way down). Settings per
+chapter (`CHAPTER_BIOMES`): 1 coast; 2 and 5 forest; 3, 4, 6 and 9 desert; 7, 8 and 10
+mountain. Chapters 5, 6, 9 and 10 borrow the closest set until their own art exists.
+
+CADENCE and SPEED are gone from the road layout; the lower right shows the whole route's
+elevation. Every ride profile (the route box, the classic profile and the always-on-top
+overlay) uses Spindlkin's grade colours (downhill, 0–1%, 1–4%, 4–8%, 8–12%, 12%+; downhill and
+flat in the setting's colours) and Spindlkin's climb zoom: a categorized climb (length ×
+average grade: Cat 4 ≥ 8,000 up to HC ≥ 80,000) zooms in 1.5 miles before it starts
+("CAT 4 CLIMB IN 0.5 MI") and while on it ("0.83 MI LEFT · ETA 3 MIN"), then zooms back out.
+
