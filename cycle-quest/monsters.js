@@ -1931,7 +1931,7 @@ export const MONSTERS = Object.freeze([
     tier: 17,
     baseHP: 9500,
     baseAttack: 0.21,
-    size: [128, 56]
+    size: [128, 40]
   },
   {
     id: 'shambling-mound',
