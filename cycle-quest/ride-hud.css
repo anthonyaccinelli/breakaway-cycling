@@ -1298,7 +1298,9 @@
 #cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) 56px 150px auto;
+  /* Readouts take exactly the bottom third (48 + 128 + 64 + 3 gaps + 24 padding = 300 of 900),
+     so a 16:9 screen gives the 320 × 120 field exactly two thirds: 6× at 1080p, edge to edge. */
+  grid-template-rows: minmax(0, 1fr) 48px 128px 64px;
   grid-template-areas:
     'field field field'
     'head head head'
@@ -1654,6 +1656,39 @@
   left: calc((100% - 100cqw) / 2);
   width: 100cqw;
   height: calc(120 * var(--fp));
-  background: var(--fld-bg) center bottom / calc(320 * var(--fp)) calc(120 * var(--fp)) repeat-x;
+  background: var(--fld-bg) center bottom / calc(var(--fld-bgw, 320) * var(--fp)) calc(120 * var(--fp))
+    repeat-x;
   image-rendering: pixelated;
+}
+
+/* Lower-third readouts, sized to fit 300 of the 900-px design height. */
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head {
+  height: 48px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-gold,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-title {
+  font-size: 36px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-small,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-iconbutton {
+  height: 44px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 32px;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 84px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  font-size: 46px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  font-size: 28px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-countdown {
+  font-size: 80px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit .cq-hud-bar {
+  height: 64px;
 }

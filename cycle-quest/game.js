@@ -2485,9 +2485,11 @@ const FIELD_SLOTS = {
     [269, 110]
   ]
 };
-// Chapter battlefield art, 320 × 120 (the sky colour fills the screen above it). Chapters
+// Chapter battlefield art, 120 px tall: 320 wide, or wider (up to 384) with the extra drawn
+// as side bleed that shows on screens wider than 16:9 instead of repeating the picture. The
+// middle 320 px is always on screen; the sky colour fills the screen above it. Chapters
 // without their own art keep the plain sky and grass.
-const BATTLE_BACKGROUNDS = { 1: { file: 'battle-bg-ch1.png', sky: '#85fcff' } };
+const BATTLE_BACKGROUNDS = { 1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' } };
 function battleChapter() {
   const chapter =
     s.mode === 'adventure'
@@ -2572,7 +2574,9 @@ function hudField(b) {
     .join('');
   return (
     (bg
-      ? '<div class="cq-fld cq-fld-art" style="--fld-sky:' +
+      ? '<div class="cq-fld cq-fld-art" style="--fld-bgw:' +
+        (bg.width || 320) +
+        ';--fld-sky:' +
         bg.sky +
         ";--fld-bg:url('" +
         safeText(roadAssetUrl(bg.file)) +
