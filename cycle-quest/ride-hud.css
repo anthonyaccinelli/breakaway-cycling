@@ -1791,3 +1791,53 @@
   flex: none;
   width: 240px;
 }
+
+/* ---- Explore layout, take 2: POWER and HEART RATE in the lower right, the route profile
+   beside STAMINA, and only level / XP / coins and the buttons over the sky. ---- */
+#cq-preview .cq-hud-top .cq-hud-center {
+  left: 0;
+  right: 0;
+  top: 54px;
+}
+#cq-preview .cq-hud-top .cq-hud-coins {
+  margin: 0 0 0 6px;
+  font-size: 44px;
+  gap: 8px;
+}
+#cq-preview .cq-hud-top .cq-hud-coins small {
+  font-size: 26px;
+}
+#cq-preview .cq-hud-bars-row {
+  height: 100px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+}
+#cq-preview .cq-hud-bars-row .cq-hud-bar {
+  height: 100px;
+}
+#cq-preview .cq-hud-bars-row .cq-hud-routebox {
+  grid-column: auto;
+}
+#cq-preview .cq-hud-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr) minmax(0, 1.1fr);
+}
+#cq-preview .cq-hud-powerstat small {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+#cq-preview .cq-hud-powerstat .cq-hud-sub {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 26px;
+  letter-spacing: 0.02em;
+  color: #c9d5f5;
+}
+#cq-preview .cq-hud-stats .cq-hud-stat small {
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+}
