@@ -268,7 +268,7 @@ export function mountQuestBaseline({
     };
     for (const [id, st] of Object.entries(tiles)) {
       const node = section.querySelector('[data-tile="' + id + '"]');
-      if (node.dataset.state !== st) node.dataset.state = st;
+      if (node.dataset.link !== st) node.dataset.link = st;
       setText(
         '[data-setup-status="' + id + '"]',
         st === 'on'

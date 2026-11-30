@@ -276,8 +276,25 @@ export function mountRideHud(
     const field = !!model.blocks.field;
     if (changed('field', field)) el.classList.toggle('cq-hud-field-on', field);
     if (changed('boss', !!model.boss && !field)) el.classList.toggle('cq-hud-boss', !!model.boss && !field);
+    fitField();
     const toast = !!model.text.toast;
     if (changed('toast', toast)) el.querySelector('.cq-hud-toast').classList.toggle('cq-show', toast);
+  }
+  // Battlefield scale: whole screen pixels per field pixel, large enough to cover the full
+  // width (the sides crop a little on wide screens) so the picture never repeats. On screens
+  // shorter than 16:9 that crops some sky off the top, at most the 20-row sky band; past that the
+  // field steps down a size instead.
+  function fitField() {
+    const field = el.querySelector('.cq-hud-field');
+    if (!field || el.dataset.mode !== 'cockpit' || !el.classList.contains('cq-hud-field-on')) return;
+    const r = field.getBoundingClientRect();
+    if (!r.width || !r.height || !field.offsetWidth) return;
+    const k = r.width / field.offsetWidth;
+    let fp = Math.max(1, Math.ceil(r.width / 320 - 0.01));
+    if (120 * fp - r.height > 20 * fp)
+      fp = Math.max(1, Math.floor(Math.min(r.width / 320, (r.height + 16) / 120)));
+    const value = (fp / k).toFixed(4) + 'px';
+    if (changed('field-fp', value)) field.style.setProperty('--field-fp', value);
   }
   // ---- Damage numbers -------------------------------------------------------------
   // Big outlined numbers burst from the active enemy, rise and fan out, then fade

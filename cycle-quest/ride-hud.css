@@ -1379,7 +1379,7 @@
 }
 
 #cq-preview .cq-fld {
-  --fp: min(calc(100cqw / 320), calc(100cqh / 120));
+  --fp: var(--field-fp, min(calc(100cqw / 320), calc(100cqh / 120)));
   position: absolute;
   left: 50%;
   bottom: 0;
@@ -1390,16 +1390,8 @@
   color: #fff;
   image-rendering: pixelated;
 }
-/* Whole screen pixels where the browser can round: one field pixel is then an exact block
-   of screen pixels, so the art stays crisp. --hud-k is the HUD's scale (ride-hud.js fit). */
-@supports (width: round(down, 1.5px, 1px)) {
-  #cq-preview .cq-fld {
-    --fp: calc(
-      max(1px, round(down, min(calc(100cqw / 320), calc(100cqh / 120)) * var(--hud-k, 1), 1px)) /
-        var(--hud-k, 1)
-    );
-  }
-}
+/* --field-fp (ride-hud.js fitField) is a whole number of screen pixels per field pixel, so the
+   art stays crisp; the fallback before the first fit just fits the box. */
 /* The field sits on the readouts; the sky band (20 field px) runs up and across the
    whole field area. */
 #cq-preview .cq-fld-sky {

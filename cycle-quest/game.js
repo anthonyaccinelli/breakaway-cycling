@@ -1213,9 +1213,18 @@ function closeScene() {
 function storyTick(dt) {
   if (storyScene) {
     const end = storyScene.result ? storyScene.resultUntil : storyScene.until;
-    if (s.battle || s.rideSeconds >= end) {
+    if (s.battle) {
+      // A fight started over the scene: take the first choice quietly (no result line
+      // flashing over the fight) and close it.
+      const scene = sceneById(storyScene.id);
+      if (scene?.choices && !storyScene.result && chooseInScene(storyFor(s), scene, scene.choices[0].id)) {
+        storyFor(s).autoChoices = { ...storyFor(s).autoChoices, [scene.id]: true };
+        save();
+      }
+      storyScene = null;
+    } else if (s.rideSeconds >= end) {
       // Time is up with no answer: take the first choice and show its result first.
-      if (takeDefaultChoice() && !s.battle) return;
+      if (takeDefaultChoice()) return;
       storyScene = null;
     }
     return;
@@ -2314,6 +2323,7 @@ const roadHost = hud.element.querySelector('.cq-hud-roadart'),
   roadSprites = roadHost.querySelector('.cq-hud-roadsprites'),
   road = new RoadRenderer(roadWorld, roadSprites, roadAssetUrl);
 let roadShown = null,
+  roadDrawn = 0,
   roadLast = 0,
   roadDue = 0,
   roadFit = '',
@@ -2374,8 +2384,11 @@ function roadFrame(t) {
   road.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
   const actual = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - (s.route.windowStart || 0)),
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
-  if (roadShown === null || Math.abs(actual - roadShown) > 200) roadShown = actual;
+  // Snap to the real position after any time away from the road (a battle, a menu, a hidden
+  // tab), so the rider never races to catch up; glide only between telemetry updates.
+  if (roadShown === null || t - roadDrawn > 300 || Math.abs(actual - roadShown) > 200) roadShown = actual;
   else roadShown += speed * dt + (actual - roadShown) * Math.min(1, dt * 0.8);
+  roadDrawn = t;
   fitRoad();
   road.render({
     route: rr.shape,
@@ -2418,6 +2431,24 @@ const unit = (value, suffix) => value + '<em> ' + suffix + '</em>';
 // the rest wait their turn.
 // Enemy cards, top to bottom: sprite (when the monster has art), name, HP bar with the HP
 // inside it, all centered. Twins in a pack are lettered (WOLF A, WOLF B) in a stable order.
+// Every living enemy with its level, lettered when a name repeats ("CRAB A LV 3 · CRAB B LV 3").
+function enemyTitle(b) {
+  const all = Array.isArray(b.enemies) && b.enemies.length ? b.enemies : [b];
+  const counts = new Map();
+  for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
+  const seen = new Map();
+  const living = [];
+  for (const e of all) {
+    const n = seen.get(e.name) || 0;
+    seen.set(e.name, n + 1);
+    if (e.hp > 0)
+      living.push(
+        e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '') + ' LV ' + (e.level || b.level || 1)
+      );
+  }
+  if (!living.length) return b.name + ' LV ' + (b.level || 1);
+  return living.join(' \xB7 ');
+}
 function hudEnemyCards(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const counts = new Map();
@@ -2780,14 +2811,9 @@ function renderHud(session, L, remaining) {
     const b = s.battle;
     if (b) {
       text.kind = { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
-      const living = (Array.isArray(b.enemies) ? b.enemies : [b]).filter(e => e.hp > 0);
       text.title =
-        living.length > 1
-          ? living.map(e => e.name).join(' \xB7 ')
-          : b.name +
-            ' \xB7 LV ' +
-            (b.level || 1) +
-            (b.kind === 'boss' ? ' \xB7 ' + chapterBossView(b, riderFTP(s)).skill.toUpperCase() : '');
+        enemyTitle(b) +
+        (b.kind === 'boss' ? ' \xB7 ' + chapterBossView(b, riderFTP(s)).skill.toUpperCase() : '');
       const prompt = hudPrompt(b);
       text['prompt-big'] = prompt.big;
       text['prompt-small'] = running ? prompt.small : 'PAUSED \xB7 START PEDALING TO RESUME';
@@ -3175,7 +3201,8 @@ root.addEventListener('click', e => {
   if (b.dataset.float) openFloating();
   if (b.dataset.state === 'overlay') {
     openFloating();
-  } else if (b.dataset.state) {
+  } else if (b.dataset.state === 'ride' || b.dataset.state === 'character') {
+    // Only real view buttons switch screens (other buttons may carry a data-state for styling).
     view = b.dataset.state;
     questBaseline?.setPage(view === 'character' ? 'character' : 'ride');
     render();
@@ -3587,7 +3614,7 @@ window.addEventListener('message', e => {
       if (m.running && next !== undefined && !s.pendingSummit)
         s.pendingSummit = { end: next, category: 'SUMMIT' };
       const pending = s.pendingSummit;
-      if (pending && !s.battle && !s.reward && !levelUp && hpReadyForBattle() && m.connected) {
+      if (pending && !s.battle && !s.reward && !levelUp && !storyScene && hpReadyForBattle() && m.connected) {
         encounter('summit');
         if (s.battle?.kind === 'summit') {
           s.battle.category = pending.category;
