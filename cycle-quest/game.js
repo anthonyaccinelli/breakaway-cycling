@@ -2336,13 +2336,20 @@ let roadShown = null,
   roadDue = 0,
   roadFit = '',
   roadRiderFraction = 0.27;
+// The road scene's top --road-sky design px are sky over the old top band: the road is
+// fitted to the part below it, so it stays where it was, and the setting's sky picture
+// (sky.png, whose window rows start at row 70) continues upward behind POWER and HEART RATE.
+const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4' };
 function fitRoad() {
   const rect = roadHost.getBoundingClientRect();
   if (!rect.width || !roadHost.offsetWidth) return;
   const k = rect.width / roadHost.offsetWidth,
-    scale = Math.max(1, Math.ceil(rect.width / 640), Math.ceil(rect.height / 240));
-  const top = Math.min(0, Math.max(rect.height - 240 * scale, Math.round(rect.height * 0.78) - 172 * scale));
-  const key = [rect.width, rect.height, scale].join('|');
+    sky = (parseFloat(getComputedStyle(roadHost).getPropertyValue('--road-sky')) || 0) * k,
+    height = Math.max(1, rect.height - sky),
+    scale = Math.max(1, Math.ceil(rect.width / 640 - 0.01), Math.ceil(height / 240 - 0.01));
+  const top = sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale));
+  const biome = roadBiome();
+  const key = [rect.width, rect.height, scale, biome].join('|');
   if (key === roadFit) return;
   roadFit = key;
   for (const c of [roadWorld, roadSprites]) {
@@ -2350,7 +2357,16 @@ function fitRoad() {
     c.style.height = (240 * scale) / k + 'px';
     c.style.top = top / k + 'px';
   }
+  roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[biome] || '#3f8fd0');
+  roadHost.style.setProperty('--road-sky-art', "url('" + roadAssetUrl('road/' + biome + '/sky.png') + "')");
+  roadHost.style.backgroundSize = (580 * scale) / k + 'px ' + (430 * scale) / k + 'px';
+  roadHost.style.backgroundPosition = '0 ' + (top - 70 * scale) / k + 'px';
   roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
+}
+// The courier's backpack (chapter 1 story, "THE COURIER'S BACKPACK") stays on the rider from
+// that scene on, and in any later chapter.
+function riderHasPack() {
+  return !!storyFor(s).seen?.['1-the-courier-s-satchel'] || (s.chapter || 1) > 1;
 }
 // The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
 let fieldCrank = 0,
@@ -2365,7 +2381,7 @@ function fieldFrame(t) {
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
   fieldCrank += (cadence / 60) * Math.PI * 2 * dt;
   fieldWheel += (speed / 0.34) * dt;
-  drawCyclist(canvas, fieldCrank, fieldWheel);
+  drawCyclist(canvas, fieldCrank, fieldWheel, undefined, riderHasPack());
 }
 function roadFrame(t) {
   requestAnimationFrame(roadFrame);
@@ -2404,7 +2420,8 @@ function roadFrame(t) {
     dt,
     cadenceRpm: running ? Number(live.cadence) || 0 : 0,
     speedMps: speed,
-    verticalExaggeration: 5
+    verticalExaggeration: 5,
+    pack: riderHasPack()
   });
 }
 requestAnimationFrame(roadFrame);
@@ -2743,14 +2760,6 @@ function renderHud(session, L, remaining) {
     'xp-left': fmt(remaining) + ' XP TO GO',
     'route-label': 'ROUTE',
     toast: performance.now() < roadsideNoticeUntil ? roadsideNotice : '',
-    'chapter-title': adventure
-      ? chapterInfo(s.chapter)?.title || ''
-      : freeroamScaled()
-        ? 'ENEMIES SCALED TO YOUR LEVEL'
-        : 'CHAPTER ' + freeroamChapter() + ' ENEMIES',
-    miles: adventure
-      ? s.miles.toFixed(1) + '<em> / ' + chapterLength() + ' MI</em>'
-      : (s.routeMiles || 0).toFixed(1) + '<em> MI RIDDEN</em>',
     grade: currentGrade(),
     'boss-in':
       adventure && s.miles < chapterLength()
@@ -2790,15 +2799,11 @@ function renderHud(session, L, remaining) {
     text,
     fill: {
       xp: ((s.xp - threshold(L)) / cost(L)) * 100,
-      progress: adventure ? s.miles : 0,
       'cq-hud-hp': (s.hp / hpMax) * 100,
       'cq-hud-stamina': stamina
     },
     aria: {
       xp: compactNumber(remaining) + ' XP to level ' + (L + 1),
-      progress: adventure
-        ? 'Chapter progress ' + s.miles.toFixed(1) + ' of ' + chapterLength() + ' miles'
-        : 'Freeroam',
       'cq-hud-hp': 'Health ' + fmt(s.hp) + ' of ' + fmt(hpMax),
       'cq-hud-stamina': 'Stamina ' + stamina + ' percent' + (exhausted ? ', exhausted' : '')
     },

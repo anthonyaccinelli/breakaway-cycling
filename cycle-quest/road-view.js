@@ -304,7 +304,14 @@ function line(P, x0, y0, x1, y1, c) {
 // Spindlkin's cyclist, 34 × 32 pixels, facing right: crank and wheel are angles (radians).
 // Also the rider on the 3/4 battlefield.
 export const CYCLIST_SIZE = Object.freeze({ width: 34, height: 32 });
-export function drawCyclist(canvas, crank = 0, wheel = 0, jersey = ['#2f9a5a', '#1f6e40', '#f4d17d']) {
+// pack: the courier's light-leather backpack (chapter 1 story), worn on the rider's back.
+export function drawCyclist(
+  canvas,
+  crank = 0,
+  wheel = 0,
+  jersey = ['#2f9a5a', '#1f6e40', '#f4d17d'],
+  pack = false
+) {
   const rg = canvas.getContext('2d');
   rg.clearRect(0, 0, 34, 32);
   const P = (x, y, c) => {
@@ -375,6 +382,20 @@ export function drawCyclist(canvas, crank = 0, wheel = 0, jersey = ['#2f9a5a', '
   line(P, 12, G - 18, sh[0] - 1, sh[1] - 2, jersey[0]);
   line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, '#d39a6e');
   P(sh[0] + 1, sh[1], jersey[1]);
+  if (pack) {
+    // Sits on the middle of the back, following its slope: two rows of light leather, a
+    // lighter top edge, darker ends, and the shoulder strap crossing the jersey.
+    const backTop = x => Math.round(G - 18 - ((x - 12) * 5) / 8);
+    for (let x = 13; x <= 17; x++) {
+      const end = x === 13 || x === 17;
+      P(x, backTop(x) - 1, end ? '#a87a4c' : '#c99a66');
+      P(x, backTop(x) - 2, end ? '#a87a4c' : '#c99a66');
+      if (!end) P(x, backTop(x) - 3, '#e2bc8c');
+    }
+    P(15, backTop(15) - 1, '#8a5f38');
+    P(18, backTop(18), '#8a5f38');
+    P(18, backTop(18) + 1, '#8a5f38');
+  }
   const hx = 22,
     hy = G - 23;
   for (const [x, y, c] of [
@@ -604,10 +625,11 @@ export class RoadRenderer {
     return p ? p.v[Math.floor(near * p.v.length)] || null : null;
   }
   drawRider(jersey) {
-    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey);
+    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey, !!this.pack);
   }
-  // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration }
+  // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration, pack }
   render(f) {
+    this.pack = !!f.pack;
     const ctx = this.ctx;
     this.time += f.dt;
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * f.dt;

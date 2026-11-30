@@ -33,21 +33,21 @@ const MARKUP =
   `<div class="cq-hud-stage">` +
   // ---- ROAD (exploring) ----
   `<div class="cq-hud-road">` +
+  // Over the sky: POWER and HEART RATE windows in the top corners, level and XP between them,
+  // and the small MENU / OVERLAY / SAVE & QUIT buttons in the top right.
   `<section class="cq-hud-top">` +
-  `<div class="cq-hud-corner"><small>POWER</small><strong class="cq-hud-hero" data-h="power" data-h-html></strong><span class="cq-hud-sub" data-h="power-sub"></span></div>` +
+  `<div class="cq-hud-corner cq-hud-window"><small>POWER</small><strong class="cq-hud-hero" data-h="power" data-h-html></strong><span class="cq-hud-sub" data-h="power-sub"></span></div>` +
   `<div class="cq-hud-center">` +
   `<div class="cq-hud-levelrow"><span class="cq-hud-gold" data-h="level"></span>` +
   `<div class="cq-hud-xp" role="img" data-h-aria="xp"><i data-h-fill="xp"></i><span data-h="xp-left"></span></div></div>` +
-  `<span class="cq-hud-chapter" data-h="chapter-title"></span>` +
-  `<span class="cq-hud-miles" data-h="miles" data-h-html></span>` +
-  `<div class="cq-hud-progress" role="img" data-h-aria="progress"><i data-h-fill="progress"></i></div>` +
+  `</div>` +
+  `<div class="cq-hud-corner cq-hud-right cq-hud-window"><small>HEART RATE</small><strong class="cq-hud-hero" data-h="hr" data-h-html></strong>` +
+  `<span class="cq-hud-coins">${coinIcon}<b data-h="coins"></b><small>COINS</small></span></div>` +
   `<div class="cq-hud-buttons">` +
   button('data-hud-menu', 'MENU', ' aria-label="Show menu and ride controls"') +
   button('data-hud-overlay', 'OVERLAY', ' aria-label="Open the always-on-top overlay"') +
   `<button type="button" class="cq-hud-small cq-hud-quit" data-hud-quit data-h="quit-label"></button>` +
-  `</div></div>` +
-  `<div class="cq-hud-corner cq-hud-right"><small>HEART RATE</small><strong class="cq-hud-hero" data-h="hr" data-h-html></strong>` +
-  `<span class="cq-hud-coins">${coinIcon}<b data-h="coins"></b><small>COINS</small></span></div>` +
+  `</div>` +
   `</section>` +
   // The road: Spindlkin's side-view pixel road with the rider (road-view.js), drawn by game.js.
   `<section class="cq-hud-road-profile cq-hud-window">` +

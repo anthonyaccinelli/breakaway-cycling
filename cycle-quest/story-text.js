@@ -77,10 +77,10 @@ export const STORY_SCENES = Object.freeze([
     id: '1-the-courier-s-satchel',
     chapter: 1,
     share: 0.25,
-    title: "THE COURIER'S SATCHEL",
-    overlay: ['A satchel is tied beneath your saddle.', 'Someone packed it for a long ride.'],
+    title: "THE COURIER'S BACKPACK",
+    overlay: ['A leather backpack waits at the stream.', 'Someone packed it for a long ride.'],
     text: [
-      "At a stream crossing you find a leather satchel strapped under your saddle. It wasn't there this morning.",
+      'At a stream crossing you find a worn leather backpack hung on a branch, packed for a long ride. You sling it on.',
       'Inside are a folded map, a key of black iron and a note in small, careful handwriting. "If you are reading this, I did not make it. Ride east. Do not stop at the King\'s inns. — S. Wren."'
     ],
     choices: [

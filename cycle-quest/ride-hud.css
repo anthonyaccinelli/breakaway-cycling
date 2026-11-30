@@ -1684,3 +1684,110 @@
 #cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit .cq-hud-bar {
   height: 64px;
 }
+
+/* ---- Explore layout (11/30): the road scene's sky runs to the top of the screen, edge to
+   edge, with POWER and HEART RATE windows over it. The road itself stays where it was: the
+   scene grows upward by --road-sky (the old top band: 274 + 16 gap + 24 padding + 3 border). ---- */
+#cq-preview .cq-hud-road {
+  position: relative;
+  --road-sky: 317px;
+}
+#cq-preview .cq-hud-top {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 0;
+  z-index: 4;
+  display: block;
+}
+#cq-preview .cq-hud .cq-hud-top .cq-hud-corner {
+  position: absolute;
+  top: 54px;
+  width: 440px;
+  height: 236px;
+  box-sizing: border-box;
+  padding: 8px 20px 10px;
+  gap: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-corner:first-child {
+  left: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-right {
+  right: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-corner small {
+  font-size: 36px;
+  line-height: 1;
+}
+#cq-preview .cq-hud-top .cq-hud-hero {
+  font-size: 150px;
+}
+#cq-preview .cq-hud-top .cq-hud-sub,
+#cq-preview .cq-hud-top .cq-hud-coins {
+  font-size: 44px;
+  margin-top: auto;
+}
+#cq-preview .cq-hud-top .cq-hud-center {
+  position: absolute;
+  left: 470px;
+  right: 470px;
+  top: 54px;
+  padding: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-levelrow {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding: 4px 14px;
+  background: #07132fcc;
+  border-radius: 8px;
+}
+#cq-preview .cq-hud-top .cq-hud-buttons {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin: 0;
+  gap: 8px;
+}
+#cq-preview .cq-hud-top .cq-hud-small {
+  height: 40px;
+  padding: 0 10px;
+  font-size: 24px;
+}
+/* The scene fills from the top of the screen and edge to edge, down to the HP bar. */
+#cq-preview .cq-hud .cq-hud-road-profile.cq-hud-window {
+  margin: -24px -24px 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-grade {
+  top: calc(var(--road-sky) + 14px);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-bossin {
+  top: calc(var(--road-sky) + 18px);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-toast {
+  top: calc(var(--road-sky) + 16px);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-start {
+  top: var(--road-sky);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story {
+  max-height: calc(100% - 104px - var(--road-sky));
+}
+/* Above the drawn road window: the setting's sky picture, continued upward in its top colour. */
+#cq-preview .cq-hud-roadart {
+  background-color: var(--road-sky-top, #07132f);
+  background-image: var(--road-sky-art, none);
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-hud-top .cq-hud-xp {
+  flex: none;
+  width: 240px;
+}

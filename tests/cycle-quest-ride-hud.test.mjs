@@ -36,7 +36,7 @@ test('the road layout shows every requested readout, in order along the bottom',
     order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])),
     order.join(',')
   );
-  for (const key of ['power', 'hr', 'coins', 'xp-left', 'miles', 'grade'])
+  for (const key of ['power', 'hr', 'coins', 'xp-left', 'grade'])
     assert.match(hud, new RegExp('data-h="' + key + '"'));
 });
 
