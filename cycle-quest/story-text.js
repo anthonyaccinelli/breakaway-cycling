@@ -280,13 +280,13 @@ export const STORY_SCENES = Object.freeze([
     ]
   },
   {
-    id: '3-the-sinking-lake',
+    id: '3-the-boiling-spring',
     chapter: 3,
     share: 0.75,
-    title: 'THE SINKING LAKE',
-    overlay: ['A warm lake fills an old lava crater.', 'The bridge across it is the only way east.'],
+    title: 'THE BOILING SPRING',
+    overlay: ['A hot spring boils in an old lava crater.', 'The bridge across it is the only way east.'],
     text: [
-      'The road crosses a crater lake on a long wooden bridge. The water steams, even though the air is cool.',
+      'The road crosses a crater spring on a long wooden bridge. The water bubbles and steams, even though the air is cool.',
       'Halfway across, the bridge shudders. Something huge is moving under the surface.'
     ]
   },
@@ -306,7 +306,7 @@ export const STORY_SCENES = Object.freeze([
     chapter: 3,
     at: 'after',
     title: 'THE FIRST TREMOR',
-    overlay: ['The ground shakes. The lake churns.', 'Far to the east, something sighs.'],
+    overlay: ['The ground shakes. The spring churns.', 'Far to the east, something sighs.'],
     text: [
       'Old Mother sinks back into the steam. Then the whole desert shakes, a long slow roll that rattles the bridge pins.',
       'For a second you hear something under it, like breathing, hundreds of miles away. The vial in your coat goes cold.'
@@ -999,7 +999,7 @@ export const STORY_LINES = Object.freeze({
         'The lullaby the dead were humming is stuck in your head.'
       ],
       [
-        'Steam ahead. The crater lake breathes like a sleeping animal.',
+        'Steam ahead. The boiling spring breathes like a sleeping animal.',
         'Wren\'s journal: "Old Mother guards the crossing. She was here before the bridge."',
         'The bridge planks are dark with water. Something has been climbing them.',
         "A fisherman's boat lies overturned on the shore, cracked in half.",
@@ -1053,7 +1053,7 @@ export const STORY_LINES = Object.freeze({
       ],
       [
         "The satyr's tune drifts after you, faint and cheerful.",
-        "A brown bear watches from a ledge. It doesn't follow. Yet.",
+        "A vulture watches from a ledge. It doesn't follow. Yet.",
         'Something that smells like a hot coal is paying the animals. You think about that.',
         'Wren\'s journal: "Ondine says devils cannot cross running water. I hope that is true."',
         'A worg tracks you along the canyon rim, keeping its distance.',

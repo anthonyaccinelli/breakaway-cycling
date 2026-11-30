@@ -172,8 +172,12 @@ best 20 minutes is higher than the current FTP. Until set, the game uses 200 W.
 
 `chapters.js`: each chapter has 8 D&D SRD 5.1 monsters of its own, newly introduced or
 `returning` from an earlier chapter, and from Chapter 2 on 4 of the previous chapter's 8 carry
-over (12 per chapter). Wolf is introduced in Chapter 1 (in place of Octopus), carries over to
-Chapter 2, returns in Chapter 3 and carries over to Chapter 4. Each chapter has a fixed boss.
+over (12 per chapter). Each roster fits its setting: the coast has Crab, Giant Crab, Octopus
+and Merfolk; the mountain pass Goat, Elk and Giant Owl; the desert chapters Scorpion, Jackal,
+Dust Mephit and Giant Vulture; the highlands Mammoth, Owlbear and Saber-Toothed Tiger. No sea
+creatures appear inland. Wolf is introduced in Chapter 1, carries over to Chapter 2, returns in
+Chapter 3 and carries over to Chapter 4. Each chapter has a fixed boss; Old Mother, the Chapter 3
+crocodile, lives in a boiling crater spring.
 Summit bosses come from a fixed list of 12 (`SUMMIT_BOSSES`).
 
 ## Monster art

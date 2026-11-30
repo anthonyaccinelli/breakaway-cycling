@@ -1,7 +1,8 @@
 // The ten Adventure chapters: fixed routes that grow from 30 to 60 miles, enemy rosters and chapter bosses.
 // Rosters: each chapter has 8 monsters of its own (D&D SRD 5.1): newly introduced ones, plus
 // any `returning` from an earlier chapter (Wolf, introduced in Chapter 1, returns in
-// Chapter 3). From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Picked at random within
+// Chapter 3). Each roster fits its setting: sea creatures on the coast, desert animals in
+// the desert chapters, cold-country beasts in the highlands. From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Picked at random within
 // each chapter's challenge band (seeded), then frozen here. Edit freely.
 // Route seeds match the Classic route registry, so each chapter's terrain never changes.
 
@@ -24,7 +25,7 @@ export const CHAPTERS = Object.freeze([
     chapter: 1,
     title: 'COASTAL BEGINNINGS',
     route: { seed: 829101001, miles: 30, gainFeet: 1500, terrain: 'rolling' },
-    newMonsters: ['hawk', 'scorpion', 'jackal', 'raven', 'bat', 'cat', 'wolf', 'goat'],
+    newMonsters: ['hawk', 'raven', 'bat', 'wolf', 'crab', 'giant-crab', 'octopus', 'merfolk'],
     carriedOver: [],
     boss: 'bandit',
     bossName: 'ROOK THE BANDIT'
@@ -33,17 +34,8 @@ export const CHAPTERS = Object.freeze([
     chapter: 2,
     title: 'CASCADE CROSSING',
     route: { seed: 829101002, miles: 33, gainFeet: 2500, terrain: 'mountain' },
-    newMonsters: [
-      'mastiff',
-      'giant-crab',
-      'flying-snake',
-      'drow',
-      'giant-badger',
-      'boar',
-      'constrictor-snake',
-      'giant-frog'
-    ],
-    carriedOver: ['cat', 'wolf', 'hawk', 'scorpion'],
+    newMonsters: ['mastiff', 'drow', 'giant-badger', 'boar', 'goat', 'elk', 'giant-owl', 'giant-wolf-spider'],
+    carriedOver: ['wolf', 'hawk', 'raven', 'bat'],
     boss: 'draft-horse',
     bossName: 'IRONHOOF'
   },
@@ -56,12 +48,12 @@ export const CHAPTERS = Object.freeze([
       'violet-fungus',
       'zombie',
       'riding-horse',
-      'giant-wasp',
       'deep-gnome-svirfneblin',
-      'giant-sea-horse'
+      'scorpion',
+      'jackal'
     ],
     returning: ['wolf'],
-    carriedOver: ['mastiff', 'giant-crab', 'giant-badger', 'giant-frog'],
+    carriedOver: ['mastiff', 'giant-badger', 'boar', 'goat'],
     boss: 'crocodile',
     bossName: 'OLD MOTHER'
   },
@@ -75,11 +67,11 @@ export const CHAPTERS = Object.freeze([
       'worg',
       'swarm-of-beetles',
       'rust-monster',
-      'ice-mephit',
       'shadow',
-      'brown-bear'
+      'dust-mephit',
+      'giant-vulture'
     ],
-    carriedOver: ['giant-sea-horse', 'wolf', 'zombie', 'swarm-of-ravens'],
+    carriedOver: ['wolf', 'zombie', 'swarm-of-ravens', 'scorpion'],
     boss: 'animated-armor',
     bossName: 'SIR CALLUM'
   },
@@ -90,14 +82,14 @@ export const CHAPTERS = Object.freeze([
     newMonsters: [
       'hippogriff',
       'harpy',
-      'tiger',
+      'lion',
       'swarm-of-quippers',
       'ankheg',
       'ghast',
       'gargoyle',
       'giant-boar'
     ],
-    carriedOver: ['swarm-of-wasps', 'ice-mephit', 'satyr', 'worg'],
+    carriedOver: ['swarm-of-wasps', 'satyr', 'worg', 'giant-vulture'],
     boss: 'bandit-captain',
     bossName: 'CAPTAIN ROOK'
   },
@@ -109,11 +101,11 @@ export const CHAPTERS = Object.freeze([
       'ogre-zombie',
       'swarm-of-poisonous-snakes',
       'grick',
-      'rhinoceros',
       'griffon',
       'green-dragon-wyrmling',
       'will-o-wisp',
-      'sea-hag'
+      'giant-elk',
+      'green-hag'
     ],
     carriedOver: ['hippogriff', 'giant-boar', 'swarm-of-quippers', 'ghast'],
     boss: 'bearded-devil',
@@ -125,15 +117,15 @@ export const CHAPTERS = Object.freeze([
     route: { seed: 829101007, miles: 50, gainFeet: 1400, terrain: 'rolling' },
     newMonsters: [
       'knight',
-      'killer-whale',
       'winter-wolf',
       'phase-spider',
-      'mummy',
-      'elephant',
-      'fire-elemental',
-      'giant-shark'
+      'mammoth',
+      'owlbear',
+      'saber-toothed-tiger',
+      'wight',
+      'air-elemental'
     ],
-    carriedOver: ['green-dragon-wyrmling', 'ogre-zombie', 'swarm-of-poisonous-snakes', 'sea-hag'],
+    carriedOver: ['green-dragon-wyrmling', 'ogre-zombie', 'swarm-of-poisonous-snakes', 'green-hag'],
     boss: 'barbed-devil',
     bossName: 'SKARR'
   },
@@ -151,7 +143,7 @@ export const CHAPTERS = Object.freeze([
       'shield-guardian',
       'assassin'
     ],
-    carriedOver: ['giant-shark', 'elephant', 'knight', 'phase-spider'],
+    carriedOver: ['mammoth', 'owlbear', 'knight', 'phase-spider'],
     boss: 'stone-giant',
     bossName: 'BRANNOC'
   },

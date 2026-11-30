@@ -13,10 +13,13 @@ const pngSize = bytes => {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 };
 
-test('Wolf replaces Octopus in Chapter 1 and stays in Chapters 2–4', () => {
+test('Wolf starts on the coast in Chapter 1 and stays through Chapter 4; the coast has sea creatures', () => {
   assert(CHAPTERS[0].newMonsters.includes('wolf'));
   for (const chapter of [1, 2, 3, 4]) assert(chapterRoster(chapter).includes('wolf'), 'chapter ' + chapter);
-  for (const chapter of [1, 2]) assert(!chapterRoster(chapter).includes('octopus'), 'chapter ' + chapter);
+  for (const id of ['crab', 'giant-crab', 'octopus', 'merfolk']) assert(chapterRoster(1).includes(id), id);
+  for (const chapter of [3, 4, 7, 8])
+    for (const id of ['giant-sea-horse', 'giant-crab', 'killer-whale', 'giant-shark'])
+      assert(!chapterRoster(chapter).includes(id), id + ' is not inland in chapter ' + chapter);
 });
 
 test('monster art is a listed PNG whose real size matches, within the battle limits', async () => {
