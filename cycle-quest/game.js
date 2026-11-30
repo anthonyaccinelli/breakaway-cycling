@@ -74,7 +74,7 @@ import {
   effortShare,
   critBonus,
   BALANCE,
-  nextChapterEncounter,
+  chapterEncounterGroup,
   advanceBattle,
   advanceBossBattle,
   scaledEncounterLevel,
@@ -903,20 +903,17 @@ function encounter(kind, forcedCount = null) {
   } else if (kind === 'enemy') {
     const roll = Math.random(),
       count = forcedCount ?? (roll < 0.1 ? 3 : roll < 0.3 ? 2 : 1),
-      fights = [];
-    for (let i = 0; i < count; i++) {
-      const pick = nextChapterEncounter(contentChapter, s.chapterEncounter);
-      s.chapterEncounter = pick.state;
-      fights.push(
-        makeBattle('enemy', {
-          chapter: contentChapter,
-          level: freeroamScaled()
-            ? scaledEncounterLevel(level())
-            : encounterLevel(contentChapter, contentMiles),
-          monsterId: pick.monsterId
-        })
-      );
-    }
+      group = chapterEncounterGroup(contentChapter, s.chapterEncounter, count);
+    s.chapterEncounter = group.state;
+    const fights = group.monsterIds.map(monsterId =>
+      makeBattle('enemy', {
+        chapter: contentChapter,
+        level: freeroamScaled()
+          ? scaledEncounterLevel(level())
+          : encounterLevel(contentChapter, contentMiles),
+        monsterId
+      })
+    );
     s.battle = enemyGroup(fights);
   } else
     s.battle = makeBattle(

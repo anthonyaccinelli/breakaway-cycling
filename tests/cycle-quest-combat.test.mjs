@@ -331,3 +331,33 @@ test('random encounters come every 75–120 s, and the first within 60–90 s of
   ).readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
   assert.match(game, /s\.nextEncounter = encounterDelay\(true\)/);
 });
+
+test('big monsters cap their encounter group: trios up to 64×48, pairs up to 96×64, else alone', async () => {
+  const { maxGroup, MONSTERS } = await loadQuestModule('monsters.js');
+  const { chapterEncounterGroup } = await loadQuestModule('combat.js');
+  assert.equal(maxGroup('bat'), 3);
+  assert.equal(maxGroup('brown-bear'), 2);
+  assert.equal(maxGroup('hill-giant'), 1);
+  assert.equal(maxGroup('no-size-yet'), 3);
+  for (const m of MONSTERS.filter(m => m.size)) {
+    const [w, h] = m.size;
+    assert(w >= 24 && h >= 24 && w <= 128 && h <= 96, m.id + ' size ' + m.size);
+  }
+  for (let chapter = 1; chapter <= 10; chapter++) {
+    let state = null,
+      seed = chapter * 97;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) {
+      const group = chapterEncounterGroup(chapter, state, 3, random);
+      state = group.state;
+      assert(group.monsterIds.length >= 1 && group.monsterIds.length <= 3);
+      for (const id of group.monsterIds) {
+        assert(maxGroup(id) >= group.monsterIds.length, id + ' in a group of ' + group.monsterIds.length);
+        seen.add(id);
+      }
+    }
+    const { chapterMonsters } = await loadQuestModule('combat.js');
+    assert.equal(seen.size, chapterMonsters(chapter).length, 'every roster monster still appears');
+  }
+});

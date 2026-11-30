@@ -1,7 +1,7 @@
 // Combat rules: enemy stats, chapter difficulty, rider damage and battle resolution.
 // Random encounters are "ride until they die"; summit and chapter bosses fight in phases
 // (see BOSS_FIGHT). Riding above FTP lands critical hits. Every tuning number lives in BALANCE (see scripts/simulate-balance.mjs).
-import { MONSTERS } from '/api/cycle-quest?asset=monsters.js';
+import { MONSTERS, maxGroup } from '/api/cycle-quest?asset=monsters.js';
 import {
   CHAPTER_COUNT,
   chapterInfo,
@@ -164,6 +164,27 @@ export function nextChapterEncounter(chapter, previousState, random = Math.rando
   }
   const monsterId = bag.shift();
   return { monsterId, state: { chapter, bag, last: monsterId } };
+}
+
+// Draws the monsters for one random encounter from the chapter bag. Big monsters cap the
+// group: every member must allow the group's size (maxGroup in monsters.js), so a giant
+// comes alone and a bear brings at most one friend. A monster that cannot join goes back to
+// the front of the bag and starts the next encounter instead.
+export function chapterEncounterGroup(chapter, previousState, count, random = Math.random) {
+  let state = previousState;
+  const ids = [];
+  let limit = Math.max(1, Math.min(3, Math.floor(count) || 1));
+  while (ids.length < limit) {
+    const pick = nextChapterEncounter(chapter, state, random);
+    if (ids.length && maxGroup(pick.monsterId) < ids.length + 1) {
+      state = { ...pick.state, bag: [pick.monsterId, ...pick.state.bag], last: ids.at(-1) };
+      break;
+    }
+    state = pick.state;
+    ids.push(pick.monsterId);
+    limit = Math.min(limit, maxGroup(pick.monsterId));
+  }
+  return { monsterIds: ids, state };
 }
 
 // Summit bosses appear at the top of categorized climbs.

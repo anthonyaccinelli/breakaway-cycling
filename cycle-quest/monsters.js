@@ -2,6 +2,9 @@
 // tier is a content-placement hint, never a rider level or a combat multiplier.
 // art (optional): a pixel PNG listed in assets.js, drawn at its native width × height and
 // shown at 2× in battle (up to 128 px tall; 136 px wide fits three across in any layout).
+// size (optional): [width, height] the monster is drawn at for the 3/4 battle view (320×180
+// screen). It sets how many can share an encounter: up to 64 × 48 fights in groups of three,
+// up to 96 × 64 in pairs, anything bigger (to 128 × 96) alone. See maxGroup().
 export const MONSTERS = Object.freeze([
   {
     id: 'headwind',
@@ -17,7 +20,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 7400,
-    baseAttack: 0.16
+    baseAttack: 0.16,
+    size: [24, 24]
   },
   {
     id: 'frog',
@@ -49,7 +53,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 7400,
-    baseAttack: 0.18
+    baseAttack: 0.18,
+    size: [40, 24]
   },
   {
     id: 'owl',
@@ -65,7 +70,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 7400,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [24, 24]
   },
   {
     id: 'spider',
@@ -81,7 +87,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 7400,
-    baseAttack: 0.22
+    baseAttack: 0.22,
+    size: [32, 32]
   },
   {
     id: 'quipper',
@@ -105,7 +112,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 7900,
-    baseAttack: 0.16
+    baseAttack: 0.16,
+    size: [32, 24]
   },
   {
     id: 'crab',
@@ -137,7 +145,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [48, 32]
   },
   {
     id: 'badger',
@@ -193,7 +202,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 1,
     baseHP: 9300,
-    baseAttack: 0.23
+    baseAttack: 0.23,
+    size: [40, 40]
   },
   {
     id: 'hyena',
@@ -257,7 +267,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 2,
     baseHP: 7900,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [48, 40]
   },
   {
     id: 'snake',
@@ -273,7 +284,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 2,
     baseHP: 7900,
-    baseAttack: 0.22
+    baseAttack: 0.22,
+    size: [40, 24]
   },
   {
     id: 'blood-hawk',
@@ -361,7 +373,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 2,
     baseHP: 9900,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [56, 40]
   },
   {
     id: 'camel',
@@ -417,7 +430,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 8400,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [56, 36]
   },
   {
     id: 'giant-wolf-spider',
@@ -434,6 +448,7 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 8400,
     baseAttack: 0.21,
+    size: [64, 40],
     art: { file: 'monster-wolf.png', width: 145, height: 86 }
   },
   {
@@ -458,7 +473,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 8700,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [56, 32]
   },
   {
     id: 'constrictor-snake',
@@ -466,7 +482,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 8700,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [64, 24]
   },
   {
     id: 'drow',
@@ -474,7 +491,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 3,
     baseHP: 8700,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [24, 48]
   },
   {
     id: 'panther',
@@ -506,7 +524,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 8700,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [80, 64]
   },
   {
     id: 'flying-sword',
@@ -530,7 +549,8 @@ export const MONSTERS = Object.freeze([
     type: 'plant',
     tier: 3,
     baseHP: 9400,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [32, 48]
   },
   {
     id: 'giant-frog',
@@ -538,7 +558,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 9400,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [48, 36]
   },
   {
     id: 'giant-owl',
@@ -594,7 +615,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 3,
     baseHP: 9800,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [32, 48]
   },
   {
     id: 'giant-bat',
@@ -626,7 +648,8 @@ export const MONSTERS = Object.freeze([
     type: 'swarm of Tiny beasts',
     tier: 3,
     baseHP: 10000,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [64, 48]
   },
   {
     id: 'magmin',
@@ -650,7 +673,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 4,
     baseHP: 8100,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [40, 32]
   },
   {
     id: 'orc',
@@ -666,7 +690,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 4,
     baseHP: 8500,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [32, 48]
   },
   {
     id: 'deep-gnome-svirfneblin',
@@ -674,7 +699,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 4,
     baseHP: 8500,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [24, 32]
   },
   {
     id: 'scout',
@@ -690,7 +716,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 4,
     baseHP: 8500,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [32, 48]
   },
   {
     id: 'dust-mephit',
@@ -746,7 +773,8 @@ export const MONSTERS = Object.freeze([
     type: 'elemental',
     tier: 4,
     baseHP: 9100,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [24, 32]
   },
   {
     id: 'gray-ooze',
@@ -778,7 +806,8 @@ export const MONSTERS = Object.freeze([
     type: 'swarm of Tiny beasts',
     tier: 4,
     baseHP: 9200,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [64, 32]
   },
   {
     id: 'swarm-of-centipedes',
@@ -810,7 +839,8 @@ export const MONSTERS = Object.freeze([
     type: 'swarm of Tiny beasts',
     tier: 4,
     baseHP: 9200,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [56, 48]
   },
   {
     id: 'gnoll',
@@ -858,7 +888,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 4,
     baseHP: 9500,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [72, 48]
   },
   {
     id: 'cockatrice',
@@ -874,7 +905,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 4,
     baseHP: 9600,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [64, 40]
   },
   {
     id: 'satyr',
@@ -882,7 +914,8 @@ export const MONSTERS = Object.freeze([
     type: 'fey',
     tier: 4,
     baseHP: 9900,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [32, 48]
   },
   {
     id: 'thug',
@@ -922,7 +955,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 5,
     baseHP: 8200,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [88, 64]
   },
   {
     id: 'dryad',
@@ -1018,7 +1052,8 @@ export const MONSTERS = Object.freeze([
     type: 'swarm of Tiny beasts',
     tier: 5,
     baseHP: 9000,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [64, 32]
   },
   {
     id: 'animated-armor',
@@ -1034,7 +1069,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 5,
     baseHP: 9400,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [80, 64]
   },
   {
     id: 'dire-wolf',
@@ -1050,7 +1086,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 5,
     baseHP: 9600,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [80, 48]
   },
   {
     id: 'harpy',
@@ -1058,7 +1095,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 5,
     baseHP: 9600,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [48, 48]
   },
   {
     id: 'death-dog',
@@ -1106,7 +1144,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 8,
     baseHP: 7400,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [24, 24]
   },
   {
     id: 'druid',
@@ -1130,7 +1169,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 8,
     baseHP: 7800,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [48, 40]
   },
   {
     id: 'white-dragon-wyrmling',
@@ -1170,7 +1210,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 8,
     baseHP: 8400,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [32, 48]
   },
   {
     id: 'swarm-of-poisonous-snakes',
@@ -1178,7 +1219,8 @@ export const MONSTERS = Object.freeze([
     type: 'swarm of Tiny beasts',
     tier: 8,
     baseHP: 8400,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [64, 32]
   },
   {
     id: 'green-dragon-wyrmling',
@@ -1186,7 +1228,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 8,
     baseHP: 8500,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [64, 48]
   },
   {
     id: 'ankheg',
@@ -1194,7 +1237,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 8,
     baseHP: 8600,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [80, 48]
   },
   {
     id: 'azer',
@@ -1210,7 +1254,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 8,
     baseHP: 8700,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [88, 56]
   },
   {
     id: 'giant-elk',
@@ -1282,7 +1327,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 8,
     baseHP: 8900,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [96, 64]
   },
   {
     id: 'gargoyle',
@@ -1290,7 +1336,8 @@ export const MONSTERS = Object.freeze([
     type: 'elemental',
     tier: 8,
     baseHP: 9200,
-    baseAttack: 0.18
+    baseAttack: 0.18,
+    size: [48, 48]
   },
   {
     id: 'sea-hag',
@@ -1298,7 +1345,8 @@ export const MONSTERS = Object.freeze([
     type: 'fey',
     tier: 8,
     baseHP: 9200,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [40, 56]
   },
   {
     id: 'saber-toothed-tiger',
@@ -1330,7 +1378,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 8,
     baseHP: 9500,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [96, 64]
   },
   {
     id: 'ogre',
@@ -1410,7 +1459,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 8,
     baseHP: 10200,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [56, 80]
   },
   {
     id: 'phase-spider',
@@ -1418,7 +1468,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 11,
     baseHP: 7700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [72, 48]
   },
   {
     id: 'wight',
@@ -1474,7 +1525,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 11,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [40, 56]
   },
   {
     id: 'doppelganger',
@@ -1490,7 +1542,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 11,
     baseHP: 9000,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [32, 56]
   },
   {
     id: 'veteran',
@@ -1538,7 +1591,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 11,
     baseHP: 9500,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [88, 56]
   },
   {
     id: 'minotaur',
@@ -1562,7 +1616,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 11,
     baseHP: 9900,
-    baseAttack: 0.22
+    baseAttack: 0.22,
+    size: [128, 64]
   },
   {
     id: 'ghost',
@@ -1586,7 +1641,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 14,
     baseHP: 8900,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [112, 88]
   },
   {
     id: 'black-pudding',
@@ -1642,7 +1698,8 @@ export const MONSTERS = Object.freeze([
     type: 'undead',
     tier: 17,
     baseHP: 8200,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [40, 64]
   },
   {
     id: 'unicorn',
@@ -1650,7 +1707,8 @@ export const MONSTERS = Object.freeze([
     type: 'celestial',
     tier: 17,
     baseHP: 8200,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [88, 64]
   },
   {
     id: 'xorn',
@@ -1658,7 +1716,8 @@ export const MONSTERS = Object.freeze([
     type: 'elemental',
     tier: 17,
     baseHP: 8400,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [56, 56]
   },
   {
     id: 'vampire-spawn',
@@ -1738,7 +1797,8 @@ export const MONSTERS = Object.freeze([
     type: 'elemental',
     tier: 17,
     baseHP: 9100,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [56, 80]
   },
   {
     id: 'hill-giant',
@@ -1746,7 +1806,8 @@ export const MONSTERS = Object.freeze([
     type: 'giant',
     tier: 17,
     baseHP: 9100,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [64, 96]
   },
   {
     id: 'barbed-devil',
@@ -1810,7 +1871,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 17,
     baseHP: 9500,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [128, 56]
   },
   {
     id: 'shambling-mound',
@@ -1826,7 +1888,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 20,
     baseHP: 7400,
-    baseAttack: 0.17
+    baseAttack: 0.17,
+    size: [32, 48]
   },
   {
     id: 'invisible-stalker',
@@ -1866,7 +1929,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 20,
     baseHP: 9100,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [104, 72]
   },
   {
     id: 'drider',
@@ -1938,7 +2002,8 @@ export const MONSTERS = Object.freeze([
     type: 'construct',
     tier: 23,
     baseHP: 9200,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [56, 80]
   },
   {
     id: 'giant-ape',
@@ -1962,7 +2027,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 26,
     baseHP: 8100,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [32, 48]
   },
   {
     id: 'cloaker',
@@ -1986,7 +2052,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 26,
     baseHP: 9300,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [72, 88]
   },
   {
     id: 'young-green-dragon',
@@ -2002,7 +2069,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 26,
     baseHP: 9300,
-    baseAttack: 0.22
+    baseAttack: 0.22,
+    size: [120, 96]
   },
   {
     id: 'frost-giant',
@@ -2010,7 +2078,8 @@ export const MONSTERS = Object.freeze([
     type: 'giant',
     tier: 26,
     baseHP: 9300,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [64, 96]
   },
   {
     id: 'young-bronze-dragon',
@@ -2050,7 +2119,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 29,
     baseHP: 8800,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [64, 88]
   },
   {
     id: 'young-blue-dragon',
@@ -2106,7 +2176,8 @@ export const MONSTERS = Object.freeze([
     type: 'aberration',
     tier: 32,
     baseHP: 8700,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [112, 64]
   },
   {
     id: 'deva',
@@ -2146,7 +2217,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 35,
     baseHP: 8400,
-    baseAttack: 0.18
+    baseAttack: 0.18,
+    size: [104, 80]
   },
   {
     id: 'djinni',
@@ -2202,7 +2274,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 38,
     baseHP: 8500,
-    baseAttack: 0.18
+    baseAttack: 0.18,
+    size: [32, 56]
   },
   {
     id: 'erinyes',
@@ -2218,7 +2291,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 41,
     baseHP: 8000,
-    baseAttack: 0.17
+    baseAttack: 0.17,
+    size: [40, 64]
   },
   {
     id: 'adult-brass-dragon',
@@ -2226,7 +2300,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 41,
     baseHP: 8900,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [128, 88]
   },
   {
     id: 'nalfeshnee',
@@ -2298,7 +2373,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 47,
     baseHP: 9200,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [128, 88]
   },
   {
     id: 'purple-worm',
@@ -2306,7 +2382,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 47,
     baseHP: 9500,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [128, 80]
   },
   {
     id: 'marilith',
@@ -2346,7 +2423,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 50,
     baseHP: 9300,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [128, 88]
   },
   {
     id: 'androsphinx',
@@ -2362,7 +2440,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 53,
     baseHP: 8900,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [128, 96]
   },
   {
     id: 'adult-red-dragon',
@@ -2386,7 +2465,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 59,
     baseHP: 9000,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [96, 96]
   },
   {
     id: 'ancient-brass-dragon',
@@ -2402,7 +2482,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 62,
     baseHP: 8900,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [80, 96]
   },
   {
     id: 'ancient-white-dragon',
@@ -2434,7 +2515,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 65,
     baseHP: 9500,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [128, 96]
   },
   {
     id: 'ancient-black-dragon',
@@ -2531,4 +2613,17 @@ const byId = new Map(MONSTERS.map(m => [m.id, m]));
 export function monsterArt(id) {
   const art = byId.get(id)?.art;
   return art ? { url: questAssetUrl(art.file), width: art.width, height: art.height } : null;
+}
+
+// Encounter group limits for the 3/4 battle view (320 × 180 screen, enemies on the right).
+export const GROUP_LIMITS = Object.freeze([
+  { most: 3, width: 64, height: 48 },
+  { most: 2, width: 96, height: 64 }
+]);
+// How many of this monster can share one encounter: 3, 2 or 1. Monsters without a size: 3.
+export function maxGroup(id) {
+  const size = byId.get(id)?.size;
+  if (!size) return 3;
+  const [width, height] = size;
+  return GROUP_LIMITS.find(g => width <= g.width && height <= g.height)?.most ?? 1;
 }

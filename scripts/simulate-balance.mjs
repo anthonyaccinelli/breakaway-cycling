@@ -132,17 +132,16 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       const roll = random(),
         count = roll < 0.1 ? 3 : roll < 0.3 ? 2 : 1,
         fights = [];
-      for (let i = 0; i < count; i++) {
-        const pick = combat.nextChapterEncounter(chapter, s.chapterEncounter, random);
-        s.chapterEncounter = pick.state;
+      const picked = combat.chapterEncounterGroup(chapter, s.chapterEncounter, count, random);
+      s.chapterEncounter = picked.state;
+      for (const monsterId of picked.monsterIds)
         fights.push(
           combat.makeBattle('enemy', {
             chapter,
             level: combat.encounterLevel(chapter, miles, random),
-            monsterId: pick.monsterId
+            monsterId
           })
         );
-      }
       const group = combat.enemyGroup(fights),
         result = fight(group);
       fightSeconds += result.seconds;
