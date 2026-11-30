@@ -301,6 +301,101 @@ function line(P, x0, y0, x1, y1, c) {
   }
 }
 
+// Spindlkin's cyclist, 34 × 32 pixels, facing right: crank and wheel are angles (radians).
+// Also the rider on the 3/4 battlefield.
+export const CYCLIST_SIZE = Object.freeze({ width: 34, height: 32 });
+export function drawCyclist(canvas, crank = 0, wheel = 0, jersey = ['#2f9a5a', '#1f6e40', '#f4d17d']) {
+  const rg = canvas.getContext('2d');
+  rg.clearRect(0, 0, 34, 32);
+  const P = (x, y, c) => {
+    rg.fillStyle = c;
+    rg.fillRect(Math.round(x), Math.round(y), 1, 1);
+  };
+  const G = 29;
+  const wheelAt = (cx, cy) => {
+    for (let a = 0; a < 64; a++) {
+      const t = (a / 64) * Math.PI * 2;
+      P(cx + Math.cos(t) * 4.6, cy + Math.sin(t) * 4.6, '#1b1d22');
+    }
+    for (let k = 0; k < 2; k++) {
+      const t = wheel + (k * Math.PI) / 2;
+      line(
+        P,
+        cx - Math.cos(t) * 3.4,
+        cy - Math.sin(t) * 3.4,
+        cx + Math.cos(t) * 3.4,
+        cy + Math.sin(t) * 3.4,
+        '#8c919b'
+      );
+    }
+    P(cx, cy, '#d8dde6');
+  };
+  const rh = [7, G - 5],
+    fh = [25, G - 5],
+    bb = [15, G - 5],
+    st = [13, G - 14],
+    ht = [23, G - 13];
+  const leg = (a, c1, c2) => {
+    const F = [bb[0] + Math.cos(a) * 3, bb[1] + Math.sin(a) * 3],
+      Hp = [12.5, G - 16];
+    let dx = F[0] - Hp[0],
+      dy = F[1] - Hp[1];
+    const dd = Math.hypot(dx, dy),
+      L = 6.6,
+      half = Math.min(dd / 2, L - 0.01),
+      hh = Math.sqrt(L * L - half * half);
+    dx /= dd;
+    dy /= dd;
+    const Kn = [Hp[0] + (dx * dd) / 2 + dy * hh, Hp[1] + (dy * dd) / 2 - dx * hh];
+    line(P, bb[0], bb[1], F[0], F[1], '#5d636e');
+    line(P, Hp[0], Hp[1], Kn[0], Kn[1], c1);
+    line(P, Hp[0] + 1, Hp[1], Kn[0], Kn[1], c1);
+    line(P, Kn[0], Kn[1], F[0], F[1], c2);
+    P(F[0] + 1, F[1], '#15161a');
+    P(F[0], F[1], '#15161a');
+  };
+  leg(crank + Math.PI, '#14161d', '#b98760');
+  wheelAt(rh[0], rh[1]);
+  wheelAt(fh[0], fh[1]);
+  const fr = '#e9eef4';
+  line(P, rh[0], rh[1], bb[0], bb[1], fr);
+  line(P, rh[0], rh[1], st[0], st[1], fr);
+  line(P, bb[0], bb[1], st[0], st[1], fr);
+  line(P, st[0], st[1], ht[0], ht[1], fr);
+  line(P, bb[0], bb[1], ht[0] - 1, ht[1] + 2, fr);
+  line(P, ht[0], ht[1], fh[0], fh[1], '#c7cdd6');
+  line(P, 11, G - 15, 14, G - 15, '#15161a');
+  line(P, ht[0], ht[1] - 1, ht[0] + 2, ht[1] - 1, '#2b2f38');
+  P(ht[0] + 2, ht[1], '#2b2f38');
+  P(ht[0] + 1, ht[1] + 1, '#2b2f38');
+  const sh = [20, G - 21];
+  line(P, 12, G - 16, sh[0], sh[1], jersey[0]);
+  line(P, 12, G - 17, sh[0], sh[1] - 1, jersey[0]);
+  line(P, 13, G - 15, sh[0] - 1, sh[1] + 1, jersey[1]);
+  line(P, 12, G - 18, sh[0] - 1, sh[1] - 2, jersey[0]);
+  line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, '#d39a6e');
+  P(sh[0] + 1, sh[1], jersey[1]);
+  const hx = 22,
+    hy = G - 23;
+  for (const [x, y, c] of [
+    [0, 0, '#e3ab7c'],
+    [1, 0, '#e3ab7c'],
+    [0, 1, '#d39a6e'],
+    [1, 1, '#e3ab7c'],
+    [-1, -1, jersey[2]],
+    [0, -1, jersey[2]],
+    [1, -1, jersey[2]],
+    [-2, 0, jersey[2]],
+    [-1, 0, jersey[2]],
+    [2, -1, '#20232b'],
+    [-2, -1, jersey[2]],
+    [0, -2, jersey[2]],
+    [-1, -2, jersey[2]]
+  ])
+    P(hx + x, hy + y, c);
+  leg(crank, '#1f2230', '#e0a878');
+}
+
 export class RoadRenderer {
   // target: the 640 × 240 world canvas; spriteLayer: the 1920 × 720 rider canvas.
   // assetUrl(path) turns 'road/coast/sky.png' into a URL the browser can load.
@@ -509,97 +604,7 @@ export class RoadRenderer {
     return p ? p.v[Math.floor(near * p.v.length)] || null : null;
   }
   drawRider(jersey) {
-    const rg = this.riderCanvas.getContext('2d');
-    rg.clearRect(0, 0, 34, 32);
-    const P = (x, y, c) => {
-      rg.fillStyle = c;
-      rg.fillRect(Math.round(x), Math.round(y), 1, 1);
-    };
-    const G = 29,
-      crank = this.crank,
-      wheel = this.wheel;
-    const wheelAt = (cx, cy) => {
-      for (let a = 0; a < 64; a++) {
-        const t = (a / 64) * Math.PI * 2;
-        P(cx + Math.cos(t) * 4.6, cy + Math.sin(t) * 4.6, '#1b1d22');
-      }
-      for (let k = 0; k < 2; k++) {
-        const t = wheel + (k * Math.PI) / 2;
-        line(
-          P,
-          cx - Math.cos(t) * 3.4,
-          cy - Math.sin(t) * 3.4,
-          cx + Math.cos(t) * 3.4,
-          cy + Math.sin(t) * 3.4,
-          '#8c919b'
-        );
-      }
-      P(cx, cy, '#d8dde6');
-    };
-    const rh = [7, G - 5],
-      fh = [25, G - 5],
-      bb = [15, G - 5],
-      st = [13, G - 14],
-      ht = [23, G - 13];
-    const leg = (a, c1, c2) => {
-      const F = [bb[0] + Math.cos(a) * 3, bb[1] + Math.sin(a) * 3],
-        Hp = [12.5, G - 16];
-      let dx = F[0] - Hp[0],
-        dy = F[1] - Hp[1];
-      const dd = Math.hypot(dx, dy),
-        L = 6.6,
-        half = Math.min(dd / 2, L - 0.01),
-        hh = Math.sqrt(L * L - half * half);
-      dx /= dd;
-      dy /= dd;
-      const Kn = [Hp[0] + (dx * dd) / 2 + dy * hh, Hp[1] + (dy * dd) / 2 - dx * hh];
-      line(P, bb[0], bb[1], F[0], F[1], '#5d636e');
-      line(P, Hp[0], Hp[1], Kn[0], Kn[1], c1);
-      line(P, Hp[0] + 1, Hp[1], Kn[0], Kn[1], c1);
-      line(P, Kn[0], Kn[1], F[0], F[1], c2);
-      P(F[0] + 1, F[1], '#15161a');
-      P(F[0], F[1], '#15161a');
-    };
-    leg(crank + Math.PI, '#14161d', '#b98760');
-    wheelAt(rh[0], rh[1]);
-    wheelAt(fh[0], fh[1]);
-    const fr = '#e9eef4';
-    line(P, rh[0], rh[1], bb[0], bb[1], fr);
-    line(P, rh[0], rh[1], st[0], st[1], fr);
-    line(P, bb[0], bb[1], st[0], st[1], fr);
-    line(P, st[0], st[1], ht[0], ht[1], fr);
-    line(P, bb[0], bb[1], ht[0] - 1, ht[1] + 2, fr);
-    line(P, ht[0], ht[1], fh[0], fh[1], '#c7cdd6');
-    line(P, 11, G - 15, 14, G - 15, '#15161a');
-    line(P, ht[0], ht[1] - 1, ht[0] + 2, ht[1] - 1, '#2b2f38');
-    P(ht[0] + 2, ht[1], '#2b2f38');
-    P(ht[0] + 1, ht[1] + 1, '#2b2f38');
-    const sh = [20, G - 21];
-    line(P, 12, G - 16, sh[0], sh[1], jersey[0]);
-    line(P, 12, G - 17, sh[0], sh[1] - 1, jersey[0]);
-    line(P, 13, G - 15, sh[0] - 1, sh[1] + 1, jersey[1]);
-    line(P, 12, G - 18, sh[0] - 1, sh[1] - 2, jersey[0]);
-    line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, '#d39a6e');
-    P(sh[0] + 1, sh[1], jersey[1]);
-    const hx = 22,
-      hy = G - 23;
-    for (const [x, y, c] of [
-      [0, 0, '#e3ab7c'],
-      [1, 0, '#e3ab7c'],
-      [0, 1, '#d39a6e'],
-      [1, 1, '#e3ab7c'],
-      [-1, -1, jersey[2]],
-      [0, -1, jersey[2]],
-      [1, -1, jersey[2]],
-      [-2, 0, jersey[2]],
-      [-1, 0, jersey[2]],
-      [2, -1, '#20232b'],
-      [-2, -1, jersey[2]],
-      [0, -2, jersey[2]],
-      [-1, -2, jersey[2]]
-    ])
-      P(hx + x, hy + y, c);
-    leg(crank, '#1f2230', '#e0a878');
+    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey);
   }
   // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration }
   render(f) {

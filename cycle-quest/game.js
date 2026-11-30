@@ -103,6 +103,7 @@ import { monsterArt, monsterSize, monsterFlies } from '/api/cycle-quest?asset=mo
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import {
   RoadRenderer,
+  drawCyclist,
   ROAD_GRADE_PALETTES,
   ROAD_RIDER,
   chapterBiome,
@@ -2333,9 +2334,33 @@ function fitRoad() {
   }
   roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
 }
+// The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
+let fieldCrank = 0,
+  fieldWheel = 0,
+  fieldLast = 0;
+function fieldFrame(t) {
+  const dt = Math.min(0.25, Math.max(0, (t - (fieldLast || t)) / 1000));
+  fieldLast = t;
+  const canvas = hud.element.querySelector('.cq-fld-cyclist');
+  if (!canvas) return;
+  const cadence = running ? Number(live.cadence) || 0 : 0,
+    speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
+  fieldCrank += (cadence / 60) * Math.PI * 2 * dt;
+  fieldWheel += (speed / 0.34) * dt;
+  drawCyclist(canvas, fieldCrank, fieldWheel);
+}
 function roadFrame(t) {
   requestAnimationFrame(roadFrame);
   const el = hud.element;
+  if (!el.hidden && el.dataset.mode === 'cockpit' && !document.hidden) {
+    if (t >= roadDue) {
+      roadDue = t + 33;
+      fieldFrame(t);
+    }
+    roadLast = t;
+    return;
+  }
+  fieldLast = t;
   if (el.hidden || el.dataset.mode !== 'road' || document.hidden || !s.route) {
     roadLast = t;
     return;
@@ -2534,7 +2559,8 @@ function hudField(b) {
     .join('');
   return (
     '<div class="cq-fld"><div class="cq-fld-sky"></div>' +
-    '<div class="cq-fld-rider"><b>RIDER</b><small>48\xD740</small></div>' +
+    // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
+    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     foes +
     '</div>'
   );

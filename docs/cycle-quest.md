@@ -307,7 +307,8 @@ Final Fantasy 6, with the readouts (header, POWER, prompt, HEART RATE, HP and st
 lower third (`hudField` in `game.js`, `.cq-fld` in `ride-hud.css`). One field pixel is the
 largest whole number of screen pixels at which the field fits, so the art stays crisp.
 
-* The rider is a black 48 × 40 placeholder box on the left, facing right.
+* The rider is Spindlkin's cyclist (`drawCyclist` in `road-view.js`, 34 × 32 field px) in the
+  48 × 40 rider space on the left, facing right, pedaling at the rider's cadence.
 * Enemies stand on the right at their `size` from `monsters.js`: their art when it exists
   (the bat), otherwise a black box with their name and size. Bosses without a size get
   128 × 96, other monsters 48 × 48.

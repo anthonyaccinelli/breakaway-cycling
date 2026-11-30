@@ -1413,7 +1413,6 @@
   color: #fff;
   letter-spacing: 0;
 }
-#cq-preview .cq-fld-rider,
 #cq-preview .cq-fld-box {
   display: flex;
   flex-direction: column;
@@ -1424,16 +1423,30 @@
   text-align: center;
   line-height: 1;
 }
+/* The cyclist (34 × 32 field px) stands in the 48 × 40 rider space, wheels on the ground at
+   y 88, facing the enemies, with a shadow under the wheels. */
 #cq-preview .cq-fld-rider {
   position: absolute;
-  left: calc(30 * var(--fp));
-  top: calc(48 * var(--fp));
-  width: calc(48 * var(--fp));
-  height: calc(40 * var(--fp));
+  left: calc(37 * var(--fp));
+  top: calc(56 * var(--fp));
+  width: calc(34 * var(--fp));
+  height: calc(32 * var(--fp));
 }
-#cq-preview .cq-fld-rider b {
-  font-size: calc(9 * var(--fp));
-  font-weight: 400;
+#cq-preview .cq-fld-rider::before {
+  content: '';
+  position: absolute;
+  left: calc(4 * var(--fp));
+  bottom: calc(1 * var(--fp));
+  width: calc(26 * var(--fp));
+  height: calc(2 * var(--fp));
+  background: rgb(0 0 0 / 0.25);
+}
+#cq-preview .cq-fld-cyclist {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 #cq-preview .cq-fld-foe {
   position: absolute;
