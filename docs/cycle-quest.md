@@ -295,3 +295,21 @@ riding between battles it brings coins, sometimes a healing potion (up to 3; hea
 and then a silver trinket. In every battle it dives about every 10 s for one second of the
 rider's current damage. A potion is drunk automatically below 25% HP in battle, or from the
 Character screen between rides.
+
+## 3/4 battle view (test build)
+
+Battles draw a 320 × 120 native-pixel battlefield across the top of the ride display, like
+Final Fantasy 6, with the readouts (header, POWER, prompt, HEART RATE, HP and stamina) in the
+lower third (`hudField` in `game.js`, `.cq-fld` in `ride-hud.css`). One field pixel is the
+largest whole number of screen pixels at which the field fits, so the art stays crisp.
+
+* The rider is a black 48 × 40 placeholder box on the left, facing right.
+* Enemies stand on the right at their `size` from `monsters.js`: their art when it exists
+  (the bat), otherwise a black box with their name and size. Bosses without a size get
+  128 × 96, other monsters 48 × 48.
+* Slots (center x, feet y): one enemy at (225, 104), or feet at 116 when taller than 80 px;
+  two at (196, 106) and (268, 68); three at (192, 83), (269, 56) and (269, 110). A fallen
+  enemy leaves its slot empty. The enemy being fought has a blinking gold marker.
+* Monsters with `flies` bob 2 px over a shadow, each out of step with the others.
+* Damage numbers use the Silkscreen pixel font at 16 field px (crits larger and flashing gold
+  and orange), start at the middle of the active enemy, and the enemy flashes white when hit.

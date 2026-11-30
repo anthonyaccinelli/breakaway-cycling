@@ -99,7 +99,7 @@ import {
   storyFor,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
-import { monsterArt } from '/api/cycle-quest?asset=monsters.js';
+import { monsterArt, monsterSize, monsterFlies } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
 import { initWorkoutUI } from '/api/cycle-quest?asset=workout-ui.js';
@@ -2357,6 +2357,102 @@ function hudEnemyCards(b) {
     })
     .join('');
 }
+// 3/4 battle field (test build): a 320 × 120 native-pixel battlefield like Final Fantasy 6.
+// The rider (a black placeholder box) stands on the left facing right; enemies stand on the
+// right at their real size (monsters.js → size), with their art when it exists and a black
+// box with their name and size when it does not. Slots follow the group's original order,
+// so a fallen enemy leaves its place empty. Positions are [center x, feet y] in native px.
+const FIELD_SLOTS = {
+  1: [[225, 104]],
+  2: [
+    [196, 106],
+    [268, 68]
+  ],
+  3: [
+    [192, 83],
+    [269, 56],
+    [269, 110]
+  ]
+};
+function hudField(b) {
+  const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
+  const boss = b.kind !== 'enemy';
+  const slots = FIELD_SLOTS[Math.min(3, all.length)] || FIELD_SLOTS[1];
+  const counts = new Map();
+  for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
+  const seen = new Map();
+  const active = all.findIndex(e => e.hp > 0);
+  const foes = all
+    .map((e, i) => {
+      const n = seen.get(e.name) || 0;
+      seen.set(e.name, n + 1);
+      if (!(e.hp > 0)) return '';
+      const id = e.id || e.monsterId,
+        [w, h] = monsterSize(id, boss),
+        art = monsterArt(id),
+        flies = monsterFlies(id);
+      let [x, feet] = slots[i] || slots[0];
+      if (all.length === 1) feet = h > 80 ? 116 : feet;
+      // Keep every enemy inside the field: right edge by x 316, top at y 2 or lower.
+      x = Math.min(x, 316 - w / 2);
+      const lift = flies ? (h > 80 ? 3 : 6) : 0;
+      feet = Math.max(feet, h + lift + 2);
+      const label = e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '');
+      const pct = Math.max(0, Math.min(100, (e.hp / e.max) * 100));
+      return (
+        '<div class="cq-fld-foe' +
+        (i === active ? ' cq-fld-active' : '') +
+        (flies ? ' cq-fld-fly' : '') +
+        '" style="--x:' +
+        x +
+        ';--feet:' +
+        feet +
+        ';--w:' +
+        w +
+        ';--h:' +
+        h +
+        ';--lift:' +
+        lift +
+        ';--delay:' +
+        (-0.8 * i).toFixed(1) +
+        's;--enemy-health:' +
+        healthColor(e.hp, e.max) +
+        '">' +
+        (flies ? '<i class="cq-fld-shadow"></i>' : '') +
+        '<div class="cq-fld-body">' +
+        (art
+          ? '<img src="' +
+            safeText(art.url) +
+            '" alt="" width="' +
+            art.width +
+            '" height="' +
+            art.height +
+            '">'
+          : '<span class="cq-fld-box"><b>' +
+            safeText(label) +
+            '</b><small>' +
+            w +
+            '\xD7' +
+            h +
+            '</small></span>') +
+        '</div>' +
+        '<div class="cq-fld-hp" role="img" aria-label="' +
+        safeText(label) +
+        ' health ' +
+        Math.round(pct) +
+        ' percent"><i style="width:' +
+        pct.toFixed(1) +
+        '%"></i></div></div>'
+      );
+    })
+    .join('');
+  return (
+    '<div class="cq-fld"><div class="cq-fld-sky"></div>' +
+    '<div class="cq-fld-rider"><b>RIDER</b><small>48\xD740</small></div>' +
+    foes +
+    '</div>'
+  );
+}
 // Crit and exhaustion notes for the prompt band (the power tile already shows % FTP).
 function hudEffortNotes(effort) {
   const crit = critBonus(effort);
@@ -2564,6 +2660,7 @@ function renderHud(session, L, remaining) {
       text.countdown = prompt.countdown;
       model.classes.prompt = prompt.state;
       model.blocks.enemies = hudEnemyCards(b);
+      model.blocks.field = hudField(b);
       const p = b.kind === 'summit' ? bossPhase(b) : null;
       if (b.kind === 'boss') {
         const v = chapterBossView(b, ftp);

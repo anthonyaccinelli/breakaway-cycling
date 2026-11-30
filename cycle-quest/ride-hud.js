@@ -72,6 +72,8 @@ const MARKUP =
   `</div>` +
   // ---- COCKPIT (encounters) ----
   `<div class="cq-hud-cockpit">` +
+  // 3/4 battlefield (test build): rider left, enemies right, readouts below it.
+  `<section class="cq-hud-field" data-h-block="field"></section>` +
   `<header class="cq-hud-head"><span class="cq-hud-gold" data-h="kind"></span><span class="cq-hud-title" data-h="title"></span>` +
   `<span class="cq-hud-gold" data-h="level-c"></span>` +
   button('data-hud-overlay', 'OVERLAY', ' aria-label="Open the always-on-top overlay"') +
@@ -179,7 +181,10 @@ export function mountRideHud(
       stage.style.width = width;
       stage.style.height = height;
     }
-    if (changed('transform', transform)) stage.style.transform = transform;
+    if (changed('transform', transform)) {
+      stage.style.transform = transform;
+      stage.style.setProperty('--hud-k', k.toFixed(5));
+    }
   }
   win.addEventListener('resize', fit);
 
@@ -275,8 +280,11 @@ export function mountRideHud(
     if (changed('exhausted', exhausted))
       el.querySelectorAll('.cq-hud-stamina').forEach(n => n.classList.toggle('cq-exhausted', exhausted));
     if (changed('event', !!model.blocks.event)) el.classList.toggle('cq-hud-has-event', !!model.blocks.event);
-    // Boss fights: POWER and HEART RATE move beside a full-height boss card.
-    if (changed('boss', !!model.boss)) el.classList.toggle('cq-hud-boss', !!model.boss);
+    // Battles draw the 3/4 battlefield with the readouts in the lower third. Without it
+    // (older layout), boss fights put POWER and HEART RATE beside a full-height boss card.
+    const field = !!model.blocks.field;
+    if (changed('field', field)) el.classList.toggle('cq-hud-field-on', field);
+    if (changed('boss', !!model.boss && !field)) el.classList.toggle('cq-hud-boss', !!model.boss && !field);
     const toast = !!model.text.toast;
     if (changed('toast', toast)) el.querySelector('.cq-hud-toast').classList.toggle('cq-show', toast);
   }
@@ -290,16 +298,39 @@ export function mountRideHud(
   let popCount = 0;
   function pop({ amount, kind = 'hit', crit = 0, tag = '' }) {
     if (el.dataset.mode !== 'cockpit' || el.hidden) return;
-    const card = el.querySelector('.cq-hud-enemy.cq-hud-active');
+    // On the battlefield, numbers start at the middle of the active enemy, in pixel type
+    // sized to the field's pixels, and the enemy flashes white for a moment.
+    const foe = el.classList.contains('cq-hud-field-on') && el.querySelector('.cq-fld-active .cq-fld-body');
+    const card = foe || el.querySelector('.cq-hud-enemy.cq-hud-active');
     if (!card) return;
-    const art = card.querySelector('.cq-hud-enemyart img') || card;
+    const art = foe || card.querySelector('.cq-hud-enemyart img') || card;
     const scale = stage.getBoundingClientRect().width / stage.offsetWidth || 1;
     const s = stage.getBoundingClientRect(),
       r = art.getBoundingClientRect();
     const n = popCount++;
     const side = n % 2 ? 1 : -1;
     const span = doc.createElement('span');
-    span.className = 'cq-hud-pop cq-pop-' + kind + (kind === 'crit' && crit >= 0.5 ? ' cq-pop-mega' : '');
+    span.className =
+      'cq-hud-pop cq-pop-' +
+      kind +
+      (kind === 'crit' && crit >= 0.5 ? ' cq-pop-mega' : '') +
+      (foe ? ' cq-pop-px' : '');
+    if (foe) {
+      const fp = el.querySelector('.cq-fld').offsetWidth / 320;
+      span.style.setProperty('--fp', fp.toFixed(3) + 'px');
+      // A white flash on the struck enemy. Web Animations survive the field's DOM patching.
+      const target = foe.querySelector('img, .cq-fld-box');
+      if (target && (kind === 'hit' || kind === 'crit' || kind === 'dive'))
+        target.animate(
+          target.tagName === 'IMG'
+            ? [{ filter: 'brightness(0) invert(1)' }, { filter: 'none' }]
+            : [
+                { background: '#fff', color: '#000' },
+                { background: '#000', color: '#fff' }
+              ],
+          { duration: 140, easing: 'steps(1, end)' }
+        );
+    }
     // Size: normal hits 1×, crits grow with the bonus up to 1.7×.
     const size = kind === 'crit' ? 1.15 + Math.min(0.55, crit) : kind === 'hit' ? 1 : 0.85;
     span.style.setProperty('--pop-size', size.toFixed(2));
@@ -307,7 +338,8 @@ export function mountRideHud(
     span.style.setProperty('--pop-hue', Math.max(0, 50 - crit * 50).toFixed(0));
     span.style.setProperty('--pop-x', side * (18 + ((n * 37) % 70)) + 'px');
     span.style.left = ((r.left + r.width / 2 - s.left) / scale).toFixed(0) + 'px';
-    span.style.top = ((r.top + r.height * (art === card ? 0.22 : 0.5) - s.top) / scale).toFixed(0) + 'px';
+    span.style.top =
+      ((r.top + r.height * (art === card && !foe ? 0.22 : 0.5) - s.top) / scale).toFixed(0) + 'px';
     span.innerHTML =
       (tag ? '<small>' + tag + '</small>' : '') +
       (kind === 'heal' ? '+' : '') +

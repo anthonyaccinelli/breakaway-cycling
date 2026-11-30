@@ -339,9 +339,11 @@ test('big monsters cap their encounter group: trios up to 64×48, pairs up to 96
   assert.equal(maxGroup('brown-bear'), 2);
   assert.equal(maxGroup('hill-giant'), 1);
   assert.equal(maxGroup('no-size-yet'), 3);
+  const roster = new Set(Array.from({ length: 10 }, (_, i) => chapterRoster(i + 1)).flat());
   for (const m of MONSTERS.filter(m => m.size)) {
-    const [w, h] = m.size;
-    assert(w >= 24 && h >= 24 && w <= 128 && h <= 96, m.id + ' size ' + m.size);
+    const [w, h] = m.size,
+      [maxW, maxH] = roster.has(m.id) ? [128, 96] : [160, 112];
+    assert(w >= 24 && h >= 24 && w <= maxW && h <= maxH, m.id + ' size ' + m.size);
   }
   for (let chapter = 1; chapter <= 10; chapter++) {
     let state = null,

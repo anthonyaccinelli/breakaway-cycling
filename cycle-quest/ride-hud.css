@@ -1286,3 +1286,290 @@
 #cq-preview .cq-hud.cq-hud-boss .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) > .cq-hud-enemy {
   flex: 1 1 100%;
 }
+
+/* ---- 3/4 battlefield (test build) -------------------------------------------------------
+   Battles draw a 320 × 120 native-pixel field across the top, like Final Fantasy 6: the
+   rider on the left facing right, enemies on the right at their real pixel size. One field
+   pixel is --fp screen pixels, the largest size at which the whole field fits. The readouts
+   (header, POWER, prompt, HEART RATE, HP and stamina) sit in the lower third. */
+#cq-preview .cq-hud-field {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 56px 150px auto;
+  grid-template-areas:
+    'field field field'
+    'head head head'
+    'power prompt hr'
+    'bars bars bars';
+  gap: 12px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-field {
+  display: block;
+  grid-area: field;
+  margin: -24px -24px 0;
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  background: #2e8649;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head {
+  grid-area: head;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes {
+  display: contents;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes > .cq-hud-tile:first-child {
+  grid-area: power;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes > .cq-hud-tile:last-child {
+  grid-area: hr;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes > .cq-hud-tile {
+  height: auto;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 96px;
+}
+/* Prompt: the big line, the detail under it, the countdown on the right. */
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-prompt {
+  grid-area: prompt;
+  position: relative;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 24px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  max-width: calc(100% - 210px);
+  font-size: 52px;
+  line-height: 0.95;
+  white-space: normal;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  flex: none;
+  max-width: calc(100% - 210px);
+  font-size: 32px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-countdown {
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 92px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 38px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-foot,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-event {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit {
+  grid-area: bars;
+}
+
+#cq-preview .cq-fld {
+  --fp: min(calc(100cqw / 320), calc(100cqh / 120));
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: calc(320 * var(--fp));
+  height: calc(120 * var(--fp));
+  font-family: 'Silkscreen', 'VT323', monospace;
+  color: #fff;
+  image-rendering: pixelated;
+}
+/* Whole screen pixels where the browser can round: one field pixel is then an exact block
+   of screen pixels, so the art stays crisp. --hud-k is the HUD's scale (ride-hud.js fit). */
+@supports (width: round(down, 1.5px, 1px)) {
+  #cq-preview .cq-fld {
+    --fp: calc(
+      max(1px, round(down, min(calc(100cqw / 320), calc(100cqh / 120)) * var(--hud-k, 1), 1px)) /
+        var(--hud-k, 1)
+    );
+  }
+}
+/* The field sits on the readouts; the sky band (20 field px) runs up and across the
+   whole field area. */
+#cq-preview .cq-fld-sky {
+  position: absolute;
+  bottom: calc(100 * var(--fp));
+  left: calc((100% - 100cqw) / 2);
+  width: 100cqw;
+  height: 100cqh;
+  background: #4682c8;
+}
+#cq-preview .cq-fld small {
+  font-size: calc(5 * var(--fp));
+  color: #fff;
+  letter-spacing: 0;
+}
+#cq-preview .cq-fld-rider,
+#cq-preview .cq-fld-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1 * var(--fp));
+  background: #000;
+  text-align: center;
+  line-height: 1;
+}
+#cq-preview .cq-fld-rider {
+  position: absolute;
+  left: calc(30 * var(--fp));
+  top: calc(48 * var(--fp));
+  width: calc(48 * var(--fp));
+  height: calc(40 * var(--fp));
+}
+#cq-preview .cq-fld-rider b {
+  font-size: calc(9 * var(--fp));
+  font-weight: 400;
+}
+#cq-preview .cq-fld-foe {
+  position: absolute;
+  left: calc((var(--x) - var(--w) / 2) * var(--fp));
+  top: calc((var(--feet) - var(--h)) * var(--fp));
+  width: calc(var(--w) * var(--fp));
+  height: calc(var(--h) * var(--fp));
+}
+#cq-preview .cq-fld-body {
+  position: absolute;
+  inset: 0;
+}
+#cq-preview .cq-fld-body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-fld-box {
+  width: 100%;
+  height: 100%;
+}
+#cq-preview .cq-fld-box b {
+  font-size: calc(6 * var(--fp));
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+/* Flying enemies bob over a shadow on the ground, in whole field pixels. */
+#cq-preview .cq-fld-fly .cq-fld-body {
+  transform: translateY(calc(var(--lift) * -1 * var(--fp)));
+  animation: cq-fld-bob 2.4s infinite;
+  animation-delay: var(--delay);
+}
+@keyframes cq-fld-bob {
+  0%,
+  100% {
+    transform: translateY(calc(var(--lift) * -1 * var(--fp)));
+  }
+  12.5% {
+    transform: translateY(calc((var(--lift) + 1) * -1 * var(--fp)));
+  }
+  25% {
+    transform: translateY(calc((var(--lift) + 2) * -1 * var(--fp)));
+  }
+  37.5% {
+    transform: translateY(calc((var(--lift) + 1) * -1 * var(--fp)));
+  }
+  50% {
+    transform: translateY(calc(var(--lift) * -1 * var(--fp)));
+  }
+  62.5% {
+    transform: translateY(calc((var(--lift) - 1) * -1 * var(--fp)));
+  }
+  75% {
+    transform: translateY(calc((var(--lift) - 2) * -1 * var(--fp)));
+  }
+  87.5% {
+    transform: translateY(calc((var(--lift) - 1) * -1 * var(--fp)));
+  }
+}
+#cq-preview .cq-fld-fly .cq-fld-body {
+  animation-timing-function: step-end;
+}
+#cq-preview .cq-fld-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-2 * var(--fp));
+  width: calc(min(18, var(--w) * 0.6) * var(--fp));
+  height: calc(3 * var(--fp));
+  border-radius: 50%;
+  background: rgb(40 25 5 / 0.35);
+  transform: translateX(-50%);
+}
+/* HP under each enemy; the active one gets a gold marker above it. */
+#cq-preview .cq-fld-hp {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3 * var(--fp));
+  width: max(calc(24 * var(--fp)), 100%);
+  height: calc(3 * var(--fp));
+  background: #000;
+  outline: calc(1 * var(--fp)) solid #000;
+  transform: translateX(-50%);
+}
+#cq-preview .cq-fld-hp i {
+  display: block;
+  height: 100%;
+  background: var(--enemy-health);
+}
+#cq-preview .cq-fld-active::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc((-7 - var(--lift)) * var(--fp));
+  border-left: calc(3 * var(--fp)) solid transparent;
+  border-right: calc(3 * var(--fp)) solid transparent;
+  border-top: calc(4 * var(--fp)) solid #ffe777;
+  transform: translateX(-50%);
+  animation: cq-fld-blink 0.8s steps(1) infinite;
+}
+@keyframes cq-fld-blink {
+  50% {
+    opacity: 0;
+  }
+}
+/* Damage numbers in pixel type sized to the field: hits 16 field px, crits bigger and
+   flashing gold and orange, with a 2 px dark outline. */
+#cq-preview .cq-hud-pop.cq-pop-px {
+  font-family: 'Silkscreen', 'VT323', monospace;
+  font-weight: 400;
+  font-size: calc(16 * var(--fp) * var(--pop-size, 1));
+  -webkit-text-stroke: 0;
+  --o: calc(2 * var(--fp));
+  text-shadow:
+    var(--o) 0 0 #19090a,
+    calc(var(--o) * -1) 0 0 #19090a,
+    0 var(--o) 0 #19090a,
+    0 calc(var(--o) * -1) 0 #19090a,
+    var(--o) var(--o) 0 #19090a,
+    calc(var(--o) * -1) var(--o) 0 #19090a,
+    var(--o) calc(var(--o) * -1) 0 #19090a,
+    calc(var(--o) * -1) calc(var(--o) * -1) 0 #19090a;
+}
+#cq-preview .cq-hud-pop.cq-pop-px.cq-pop-crit {
+  animation:
+    cq-pop-crit 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) forwards,
+    cq-pop-flick 0.26s steps(1) infinite;
+}
+#cq-preview .cq-hud-pop.cq-pop-px.cq-pop-mega {
+  animation:
+    cq-pop-mega 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards,
+    cq-pop-flick 0.26s steps(1) infinite;
+}
+@keyframes cq-pop-flick {
+  50% {
+    color: #ff6a1e;
+  }
+}

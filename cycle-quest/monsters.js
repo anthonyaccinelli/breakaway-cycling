@@ -4,7 +4,9 @@
 // shown at 2× in battle (up to 128 px tall; 136 px wide fits three across in any layout).
 // size (optional): [width, height] the monster is drawn at for the 3/4 battle view (320×180
 // screen). It sets how many can share an encounter: up to 64 × 48 fights in groups of three,
-// up to 96 × 64 in pairs, anything bigger (to 128 × 96) alone. See maxGroup().
+// up to 96 × 64 in pairs, anything bigger (to 128 × 96) alone. See maxGroup(). Chapter and
+// summit bosses are drawn up to 160 × 112 and always fight alone.
+// flies (optional): bobs over a shadow in the 3/4 battle view.
 export const MONSTERS = Object.freeze([
   {
     id: 'headwind',
@@ -21,7 +23,9 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 7400,
     baseAttack: 0.16,
-    size: [24, 24]
+    size: [32, 32],
+    flies: true,
+    art: { file: 'monster-bat.png', width: 32, height: 32 }
   },
   {
     id: 'frog',
@@ -71,7 +75,8 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 7400,
     baseAttack: 0.21,
-    size: [24, 24]
+    size: [24, 24],
+    flies: true
   },
   {
     id: 'spider',
@@ -88,7 +93,8 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 7400,
     baseAttack: 0.22,
-    size: [32, 32]
+    size: [32, 32],
+    flies: true
   },
   {
     id: 'quipper',
@@ -285,7 +291,8 @@ export const MONSTERS = Object.freeze([
     tier: 2,
     baseHP: 7900,
     baseAttack: 0.22,
-    size: [40, 24]
+    size: [40, 24],
+    flies: true
   },
   {
     id: 'blood-hawk',
@@ -341,7 +348,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 2,
     baseHP: 9500,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [48, 80]
   },
   {
     id: 'guard',
@@ -591,7 +599,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 9500,
-    baseAttack: 0.22
+    baseAttack: 0.22,
+    size: [128, 96]
   },
   {
     id: 'steam-mephit',
@@ -649,7 +658,8 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 10000,
     baseAttack: 0.21,
-    size: [64, 48]
+    size: [64, 48],
+    flies: true
   },
   {
     id: 'magmin',
@@ -674,7 +684,8 @@ export const MONSTERS = Object.freeze([
     tier: 4,
     baseHP: 8100,
     baseAttack: 0.19,
-    size: [40, 32]
+    size: [40, 32],
+    flies: true
   },
   {
     id: 'orc',
@@ -741,7 +752,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 4,
     baseHP: 8800,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [160, 64]
   },
   {
     id: 'ape',
@@ -840,7 +852,8 @@ export const MONSTERS = Object.freeze([
     tier: 4,
     baseHP: 9200,
     baseAttack: 0.21,
-    size: [56, 48]
+    size: [56, 48],
+    flies: true
   },
   {
     id: 'gnoll',
@@ -956,7 +969,8 @@ export const MONSTERS = Object.freeze([
     tier: 5,
     baseHP: 8200,
     baseAttack: 0.21,
-    size: [88, 64]
+    size: [88, 64],
+    flies: true
   },
   {
     id: 'dryad',
@@ -1061,7 +1075,8 @@ export const MONSTERS = Object.freeze([
     type: 'construct',
     tier: 5,
     baseHP: 9300,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [64, 112]
   },
   {
     id: 'brown-bear',
@@ -1096,7 +1111,8 @@ export const MONSTERS = Object.freeze([
     tier: 5,
     baseHP: 9600,
     baseAttack: 0.19,
-    size: [48, 48]
+    size: [48, 48],
+    flies: true
   },
   {
     id: 'death-dog',
@@ -1145,7 +1161,8 @@ export const MONSTERS = Object.freeze([
     tier: 8,
     baseHP: 7400,
     baseAttack: 0.19,
-    size: [24, 24]
+    size: [24, 24],
+    flies: true
   },
   {
     id: 'druid',
@@ -1229,7 +1246,8 @@ export const MONSTERS = Object.freeze([
     tier: 8,
     baseHP: 8500,
     baseAttack: 0.2,
-    size: [64, 48]
+    size: [64, 48],
+    flies: true
   },
   {
     id: 'ankheg',
@@ -1319,7 +1337,9 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 8,
     baseHP: 8900,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [96, 72],
+    flies: true
   },
   {
     id: 'rhinoceros',
@@ -1379,7 +1399,8 @@ export const MONSTERS = Object.freeze([
     tier: 8,
     baseHP: 9500,
     baseAttack: 0.2,
-    size: [96, 64]
+    size: [96, 64],
+    flies: true
   },
   {
     id: 'ogre',
@@ -1411,7 +1432,8 @@ export const MONSTERS = Object.freeze([
     type: 'humanoid',
     tier: 8,
     baseHP: 9700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [56, 96]
   },
   {
     id: 'gibbering-mouther',
@@ -1509,7 +1531,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 11,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [72, 104]
   },
   {
     id: 'blue-dragon-wyrmling',
@@ -1534,7 +1557,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 11,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [40, 80]
   },
   {
     id: 'mummy',
@@ -1815,7 +1839,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 17,
     baseHP: 9200,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [80, 112]
   },
   {
     id: 'gladiator',
@@ -1913,7 +1938,9 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 20,
     baseHP: 9000,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [144, 104],
+    flies: true
   },
   {
     id: 'young-brass-dragon',
@@ -1970,7 +1997,8 @@ export const MONSTERS = Object.freeze([
     type: 'giant',
     tier: 23,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [72, 112]
   },
   {
     id: 'young-copper-dragon',
@@ -1986,7 +2014,8 @@ export const MONSTERS = Object.freeze([
     type: 'giant',
     tier: 23,
     baseHP: 8900,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [96, 112]
   },
   {
     id: 'young-black-dragon',
@@ -2087,7 +2116,9 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 26,
     baseHP: 9400,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [128, 88],
+    flies: true
   },
   {
     id: 'hydra',
@@ -2234,7 +2265,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 35,
     baseHP: 8800,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [160, 80]
   },
   {
     id: 'horned-devil',
@@ -2250,7 +2282,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 35,
     baseHP: 9100,
-    baseAttack: 0.22
+    baseAttack: 0.22,
+    size: [160, 72]
   },
   {
     id: 'efreeti',
@@ -2266,7 +2299,9 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 35,
     baseHP: 9600,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [160, 112],
+    flies: true
   },
   {
     id: 'archmage',
@@ -2309,7 +2344,8 @@ export const MONSTERS = Object.freeze([
     type: 'fiend',
     tier: 41,
     baseHP: 9100,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [128, 112]
   },
   {
     id: 'adult-white-dragon',
@@ -2325,7 +2361,8 @@ export const MONSTERS = Object.freeze([
     type: 'giant',
     tier: 41,
     baseHP: 9500,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [80, 112]
   },
   {
     id: 'ice-devil',
@@ -2532,7 +2569,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 68,
     baseHP: 8800,
-    baseAttack: 0.2
+    baseAttack: 0.2,
+    size: [160, 112]
   },
   {
     id: 'ancient-bronze-dragon',
@@ -2548,7 +2586,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 71,
     baseHP: 9000,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [160, 112]
   },
   {
     id: 'ancient-blue-dragon',
@@ -2556,7 +2595,8 @@ export const MONSTERS = Object.freeze([
     type: 'dragon',
     tier: 71,
     baseHP: 9000,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [160, 112]
   },
   {
     id: 'ancient-silver-dragon',
@@ -2627,3 +2667,11 @@ export function maxGroup(id) {
   const [width, height] = size;
   return GROUP_LIMITS.find(g => width <= g.width && height <= g.height)?.most ?? 1;
 }
+
+// Size in the 3/4 battle view: [width, height] native pixels. Bosses without one get 128 × 96;
+// everything else 48 × 48.
+export function monsterSize(id, boss = false) {
+  const size = byId.get(id)?.size;
+  return size ? [size[0], size[1]] : boss ? [128, 96] : [48, 48];
+}
+export const monsterFlies = id => !!byId.get(id)?.flies;
