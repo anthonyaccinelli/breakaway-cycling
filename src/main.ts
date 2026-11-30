@@ -51,20 +51,33 @@ const CSC_MEASUREMENT='00002a5b-0000-1000-8000-00805f9b34fb';
 const CONTROL='00002ad9-0000-1000-8000-00805f9b34fb';
 const STATUS='00002ada-0000-1000-8000-00805f9b34fb';
 const BIKE='00002ad2-0000-1000-8000-00805f9b34fb';
-// Cycle Quest: true while a battle, reward, level-up or boss warmup is on screen. The route
-// keeps going underneath, so chapter miles always match real miles. Only at the end of a
-// finite route, where there is no more road, does the rider park on a flat finish straight
-// until the fight is over (questParked).
+// Cycle Quest: true while a battle, reward, level-up or boss warmup is on screen. The rider
+// stops on the route (distance holds; the odometer still counts every pedal stroke) and the
+// grade locks where the fight began. A summit boss is ridden flat. At the end of a finite
+// route the rider also parks for the chapter boss (questStoryChapter).
 let cycleQuestHold=false;
+let questHoldFlat=false;
 function questRouteEnd(){return procedural?routeLimit:(points.at(-1)?.distance??0);}
+function questAtRouteEnd(){return !endless&&distance>=questRouteEnd()-0.5;}
 function questParked(){
- return rideExperience==='cyclequest'&&!endless&&distance>=questRouteEnd()-0.5&&(cycleQuestHold||questStoryChapter>0);
+ return rideExperience==='cyclequest'&&(cycleQuestHold||(questAtRouteEnd()&&questStoryChapter>0));
 }
 // Chapter bosses can raise the grade while the rider is parked for the fight (Gorrath's walls of fire, Brannoc's climb, Vharrok rising).
 let questBossGrade=0;
-function questParkedGrade(){return Math.max(0,Math.min(10,questBossGrade))*num('difficulty')/100;}
-function setCycleQuestHold(hold:boolean){
+function questParkedGrade(){
+ if(questHoldFlat)return 0;
+ if(questAtRouteEnd())return Math.max(0,Math.min(10,questBossGrade))*num('difficulty')/100;
+ return Math.max(-12,Math.min(12,at(distance).grade*num('difficulty')/100));
+}
+// The real-world grade the parked rider rides at (before the difficulty scale), for speed.
+function questParkedRoadGrade(){
+ if(questHoldFlat)return 0;
+ if(questAtRouteEnd())return 0;
+ return at(distance).grade;
+}
+function setCycleQuestHold(hold:boolean,flat=false){
  cycleQuestHold=hold;
+ questHoldFlat=hold&&flat;
  // Reapply the trainer load at once in case the rider is parked at the route end.
  if(typeof running!=='undefined'&&running&&connected&&controlGranted&&realTelemetry&&trainerMode!=='target'){
   void updateSimResistance(performance.now(),true);
@@ -343,7 +356,7 @@ function readRideRecovery():RideCheckpoint|null{
 }
 function restoreRideRecovery(c:RideCheckpoint){
  // A restored ride is always paused. No resistance/control command is sent until the rider reconnects and presses Resume.
- running=false;rideAwaitingPedaling=false;pedalSince=0;cycleQuestHold=false;questBossGrade=0;questReward=false;
+ running=false;rideAwaitingPedaling=false;pedalSince=0;cycleQuestHold=false;questHoldFlat=false;questBossGrade=0;questReward=false;
  surviveOn=false;surviveCaught=false;surviveFailScreen.hidden=true;surviveVictoryScreen.hidden=true;
  rideStart=c.rideStart;rideEnd=c.rideEnd||null;routeName=c.routeName;points=c.points;distance=c.distance;speed=0;
  procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
@@ -1183,11 +1196,11 @@ function advanceRide(now:number){
     if(distance>=limit)break;
     continue;
    }
-   // Cycle Quest at the end of the route (chapter boss, or a fight still going at the finish):
-   // ride a flat finish straight. Speed follows the rider's watts and the odometer counts it.
+   // Cycle Quest fight (or the chapter boss at the route end): the rider stops on the route.
+   // Speed follows the rider's watts at the locked grade and the odometer counts it.
    if(questParked()){
     const flatStart=speed;
-    speed=advanceRoadSpeed(speed,watts,step,{massKg:mass,gradePercent:0,crr});
+    speed=advanceRoadSpeed(speed,watts,step,{massKg:mass,gradePercent:questParkedRoadGrade(),crr});
     rideOdometer+=(flatStart+speed)*0.5*step;
     continue;
    }
@@ -3164,7 +3177,7 @@ function openModeLanding(){
  if(running)pauseRide();
  // A mode change pauses the ride; pedaling on the mode selector must not resume it.
  rideAwaitingPedaling=false;pedalSince=0;
- if(document.body.dataset.rideExperience==='cyclequest')cycleQuestHold=false;
+ if(document.body.dataset.rideExperience==='cyclequest'){cycleQuestHold=false;questHoldFlat=false;}
  modeLanding.hidden=false;
  modeHomeButton.hidden=true;
  screenRoute.hidden=true;screenSetup.hidden=true;screenRide.hidden=true;
@@ -3308,7 +3321,7 @@ async function enterCycleQuest(){
  try{const response=await fetch('/api/cycle-quest?asset=status',{credentials:'same-origin',cache:'no-store'});if(response.ok){launchCycleQuest();return;}}catch{}
  questGate.showModal();questPassword.focus();
 }
-function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';syncQuestTrainerMode();survivalStudio.hidden=true;cycleQuestHold=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
+function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';syncQuestTrainerMode();survivalStudio.hidden=true;cycleQuestHold=false;questHoldFlat=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
 const questGate=document.createElement('dialog');questGate.className='quest-access-dialog';questGate.id='questAccessGate';questGate.innerHTML='<form id="questAccessForm"><span>PRIVATE BETA</span><h2>CYCLE QUEST</h2><p>Enter the beta password to begin.</p><label for="questPassword">Password</label><input id="questPassword" type="password" autocomplete="off" required maxlength="200"><p id="questAccessError" role="alert"></p><div><button type="submit">UNLOCK CYCLE QUEST</button><button type="button" id="questAccessCancel">CANCEL</button></div></form>';document.body.append(questGate);
 const questPassword=questGate.querySelector<HTMLInputElement>('#questPassword')!;
 questGate.querySelector('#questAccessCancel')!.addEventListener('click',()=>{questIntroMusic.stop();questGate.close();});
@@ -3376,7 +3389,7 @@ window.addEventListener('message',event=>{
   void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});}
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
- else if(data.type==='hold'){setCycleQuestHold(!!data.hold);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
+ else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;
  else if(data.type==='quest-summary'&&rideEnd){
   const root=$('rideSummary');if(root.querySelector('#quest-summary-section'))return;
@@ -3405,7 +3418,7 @@ window.setInterval(()=>{
    routeProfile={endless:true,windowStart:start,distance:visible.at(-1)!.distance-start,hasElevation:true,gain:visible.slice(1).reduce((sum,p,i)=>sum+Math.max(0,p.elevation-visible[i].elevation),0),points:visible.map(p=>({d:p.distance-start,e:p.elevation}))};
   }
  }
- questSend({type:'telemetry',routeProfile,ascentFeet:sessionGainFeet(),climbs:climbs.map(c=>({start:c.start,end:c.end,category:c.category,meanGrade:c.meanGrade,gain:c.gain,elevation:at(c.end).elevation})),summitBoss:!endless?questHighestSummit():null,connected:connected&&realTelemetry&&controlGranted,running,sessionSeconds:activeRideMs/1000,sessionDistanceM:sessionDistanceMeters(),power:Math.max(0,power),displayPower:threeSecondWatts(),cadence:Math.max(0,cadence),heartRate:($('heartRate').textContent||'—').trim(),speed:speed*MPH_PER_MPS,gear,ftp:Math.max(50,Number(($('ftp') as HTMLInputElement).value)||280),riderWeightKg:weightKg('weight'),activityStartTime:rideStart,distanceM:distance,grade:p.grade,elevation:p.elevation,routeComplete:!!rideEnd,buttonsReleased:!plusPressed&&!minusPressed});
+ questSend({type:'telemetry',routeProfile,ascentFeet:sessionGainFeet(),climbs:climbs.map(c=>({start:c.start,end:c.end,category:c.category,meanGrade:c.meanGrade,gain:c.gain,elevation:at(c.end).elevation})),summitBoss:!endless?questHighestSummit():null,connected:connected&&realTelemetry&&controlGranted,running,sessionSeconds:activeRideMs/1000,sessionDistanceM:sessionDistanceMeters(),power:Math.max(0,power),displayPower:threeSecondWatts(),cadence:Math.max(0,cadence),heartRate:($('heartRate').textContent||'—').trim(),speed:speed*MPH_PER_MPS,gear,ftp:Math.max(50,Number(($('ftp') as HTMLInputElement).value)||280),riderWeightKg:weightKg('weight'),activityStartTime:rideStart,distanceM:distance,grade:questParked()&&questHoldFlat?0:p.grade,elevation:p.elevation,routeComplete:!!rideEnd,buttonsReleased:!plusPressed&&!minusPressed});
 },200);
 
 // Survival v2 is UI-only; initialize after the original controls/listeners exist.

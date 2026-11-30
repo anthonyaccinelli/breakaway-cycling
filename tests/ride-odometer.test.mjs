@@ -20,7 +20,9 @@ const code = transpile(
     fn('advanceRide'),
     fn('setCycleQuestHold'),
     fn('questRouteEnd'),
+    fn('questAtRouteEnd'),
     fn('questParked'),
+    fn('questParkedRoadGrade'),
     fn('sessionDistanceMeters'),
     fn('checkpointOdometer'),
     fn('sampleOdometer')
@@ -57,6 +59,7 @@ function harness() {
     rideOdometer: 0,
     rideSessionStartDistance: 1000,
     cycleQuestHold: false,
+    questHoldFlat: false,
     finished: 0,
     trainerGrade: 4,
     lastTarget: 0,
@@ -111,19 +114,28 @@ test('outside battles the odometer follows the route exactly', () => {
   assert.equal(Math.round(c.rideOdometer), 80);
   assert.equal(Math.round(vm.runInContext('sessionDistanceMeters()', c)), 80);
 });
-test('during a Cycle Quest battle the route keeps going, so chapter miles match real miles', () => {
+test('during a Cycle Quest battle the rider stops on the route at a locked grade; the odometer counts', () => {
   const { c, roads } = harness();
   ride(c, 5);
   vm.runInContext('setCycleQuestHold(true)', c);
   roads.length = 0;
   ride(c, 30);
-  assert.equal(Math.round(c.distance), 1040 + 240, 'the route advances during the battle');
-  assert.equal(Math.round(c.rideOdometer), 40 + 240, 'route and ride file agree');
-  assert(roads.length > 0 && roads.every(g => g === 6), 'the rider rides the real grade');
+  assert.equal(Math.round(c.distance), 1040, 'the route holds during the battle');
+  assert.equal(Math.round(c.rideOdometer), 40 + 240, 'pedaling during the fight still counts');
+  assert(roads.length > 0 && roads.every(g => g === 6), 'the grade stays locked where the fight began');
   vm.runInContext('setCycleQuestHold(false)', c);
   ride(c, 5);
-  assert.equal(Math.round(c.distance), 1320);
+  assert.equal(Math.round(c.distance), 1080);
   assert.equal(Math.round(c.rideOdometer), 320);
+});
+test('a summit boss is ridden flat while the rider is stopped on the route', () => {
+  const { c, roads } = harness();
+  vm.runInContext('setCycleQuestHold(true, true)', c);
+  ride(c, 10);
+  assert.equal(Math.round(c.distance), 1000);
+  assert(roads.length > 0 && roads.every(g => g === 0), 'flat');
+  vm.runInContext('setCycleQuestHold(false, true)', c);
+  assert.equal(c.questHoldFlat, false, 'flat ends with the hold');
 });
 test('a fight at the end of the route parks the rider on a flat finish and the ride waits for it', () => {
   const { c, roads } = harness();
@@ -133,6 +145,7 @@ test('a fight at the end of the route parks the rider on a flat finish and the r
     { distance: 0, elevation: 0, grade: 6 },
     { distance: 1100, elevation: 66, grade: 6 }
   ];
+  c.distance = 1100;
   vm.runInContext('setCycleQuestHold(true)', c);
   ride(c, 30);
   assert.equal(Math.round(c.distance), 1100, 'no road past the finish');

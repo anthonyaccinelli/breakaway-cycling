@@ -235,7 +235,9 @@ let live = {
   },
   lastLiveTime = 0,
   lastLiveDistance = 0,
+  lastSessionDistance = null,
   lastHold = null,
+  lastFightKind = '',
   clickArmed = true;
 const parentSend = data => window.parent.postMessage({ source: 'cycle-quest', ...data }, location.origin);
 const mediaKey = 'cycle-quest-share-cards-v1';
@@ -2158,11 +2160,17 @@ function render() {
   });
   syncBossGrade();
   const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0;
-  if (lastHold !== holding) {
-    lastHold = holding;
-    clickArmed = false;
-    parentSend({ type: 'hold', hold: holding, reward: !!s.reward || storyChoiceOpen() });
+  // While held the rider stops on the route: the grade locks where the fight began, and a
+  // summit boss (with its reward) is ridden flat.
+  if (s.battle) lastFightKind = s.battle.kind;
+  const flat = holding && lastFightKind === 'summit' && !warmupSeconds;
+  const holdKey = holding ? (flat ? 'flat' : 'hold') : 'free';
+  if (lastHold !== holdKey) {
+    if (lastHold === null || (lastHold === 'free') === holding) clickArmed = false;
+    lastHold = holdKey;
+    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || storyChoiceOpen() });
   }
+  if (!holding) lastFightKind = '';
   // While a reward or story choice is open the Click's −/+ pick it instead of shifting.
   const choosing = !!s.reward || storyChoiceOpen();
   if (lastRewardState !== choosing) {
@@ -3647,10 +3655,16 @@ window.addEventListener('message', e => {
         }
       }
     }
-    // The route keeps going during battles, rewards and level-ups, so every mile ridden counts
-    // toward the chapter: chapter miles always match the ride's real miles.
+    // Battles, rewards and level-ups stop the rider on the route (the app holds the route
+    // distance), so chapter miles only count road ridden between fights. Ride miles count
+    // everything pedaled, fights included.
+    const sessionM = Number(m.sessionDistanceM);
+    const rideDelta = Number.isFinite(sessionM)
+      ? Math.max(0, sessionM - (lastSessionDistance ?? sessionM))
+      : delta;
+    if (Number.isFinite(sessionM)) lastSessionDistance = sessionM;
     if (running) {
-      s.rideMiles += delta / METERS_PER_MILE;
+      s.rideMiles += rideDelta / METERS_PER_MILE;
       if (s.mode === 'adventure') s.miles = Math.min(chapterLength(), s.miles + delta / METERS_PER_MILE);
       if (
         s.mode === 'adventure' &&

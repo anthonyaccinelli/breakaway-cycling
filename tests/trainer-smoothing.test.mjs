@@ -41,27 +41,28 @@ test('live SIM controller cannot accelerate its ramp on sub-threshold frames',as
  assert(Math.abs(context.simAppliedGrade-.6625)<1e-8);
 });
 const parkFns=main.slice(main.indexOf('function questRouteEnd('),main.indexOf('function setCycleQuestHold('));
-test('battles ride the route; at the route end the rider parks on a flat finish and the odometer still counts',async()=>{
+test('battles stop the rider on the route at the locked grade; at the route end the rider parks on a flat finish; the odometer still counts',async()=>{
  const fn=main.slice(main.indexOf('function advanceRide('),main.indexOf('function tick('));
  const noop=()=>{};
  const physics=await readFile(new URL('../src/virtual-drivetrain.ts',import.meta.url),'utf8');
  const {advanceRoadSpeed}=await import('data:text/javascript;base64,'+Buffer.from(transpile(physics)).toString('base64'));
- const context={advanceRoadSpeed,last:1000,running:true,points:[{distance:0},{distance:100}],connected:true,controlGranted:true,realTelemetry:true,activeRideMs:0,energyKcal:0,power:150,GROSS_EFFICIENCY:.24,avgPowerEnergy:0,avgPowerDuration:0,weightKg:()=>40,num:()=>.004,cadence:80,procedural:false,rideExperience:'cyclequest',questStoryChapter:1,questFinalSummitResolved:false,questHighestSummit:()=>null,finishRide:noop,status:noop,cycleQuestHold:true,speed:8,distance:40,rideOdometer:0,endless:false,routeLimit:0,trainerMode:'target',lastGearUpdate:0,updateSimResistance:noop,setVirtualGearResistance:noop,setFixedErgPower:noop,recordRideSample:noop,update:noop,checkStationaryRide:noop,sensorRideOnly:()=>false,at:()=>({grade:8})};
+ const context={advanceRoadSpeed,last:1000,running:true,points:[{distance:0},{distance:100}],connected:true,controlGranted:true,realTelemetry:true,activeRideMs:0,energyKcal:0,power:150,GROSS_EFFICIENCY:.24,avgPowerEnergy:0,avgPowerDuration:0,weightKg:()=>40,num:()=>.004,cadence:80,procedural:false,rideExperience:'cyclequest',questStoryChapter:1,questFinalSummitResolved:false,questHighestSummit:()=>null,finishRide:noop,status:noop,cycleQuestHold:true,questHoldFlat:false,speed:8,distance:40,rideOdometer:0,endless:false,routeLimit:0,trainerMode:'target',lastGearUpdate:0,updateSimResistance:noop,setVirtualGearResistance:noop,setFixedErgPower:noop,recordRideSample:noop,update:noop,checkStationaryRide:noop,sensorRideOnly:()=>false,at:()=>({grade:8})};
  vm.createContext(context);vm.runInContext(transpile(parkFns+'\n'+fn),context);
  vm.runInContext('advanceRide(2000)',context);
- assert(context.distance>40,'mid-route, the route keeps going during a battle');
- assert(Math.abs(context.rideOdometer-(context.distance-40))<1e-9,'route and ride file agree');
+ assert.equal(context.distance,40,'mid-route, the rider stops during a battle');
+ assert(context.rideOdometer>7,'pedaling during the battle is real distance for the ride file');
  context.distance=100;context.speed=8;const odometer=context.rideOdometer;
  vm.runInContext('advanceRide(3000)',context);
  assert.equal(context.distance,100,'no road past the finish');
  assert(context.speed>7.5&&context.speed<8.5,'momentum carries on the flat finish straight');
  assert(context.rideOdometer>odometer+7.5,'pedaling at the finish is real distance for the ride file');
 });
-test('SIM load follows the route during battles and is flat only when parked at the route end',()=>{
+test('SIM load locks to the grade where a battle began, flat for summit bosses and at the route end',()=>{
  const requested=main.slice(main.indexOf('function simRequestedGrade('),main.indexOf('function resetSimController('));
- const c={cycleQuestHold:true,rideExperience:'cyclequest',questStoryChapter:0,endless:false,procedural:false,points:[{distance:0},{distance:1000}],distance:500,at:()=>({grade:7}),num:()=>100};
+ const c={cycleQuestHold:true,questHoldFlat:false,rideExperience:'cyclequest',questStoryChapter:0,endless:false,procedural:false,points:[{distance:0},{distance:1000}],distance:500,at:()=>({grade:7}),num:()=>100};
  vm.createContext(c);vm.runInContext(transpile(parkFns+'\n'+requested),c);
- assert.equal(c.simRequestedGrade(),7,'mid-route battles ride the real grade');
+ assert.equal(c.simRequestedGrade(),7,'mid-route battles lock the grade where they began');
+ c.questHoldFlat=true;assert.equal(c.simRequestedGrade(),0,'summit bosses ride flat');c.questHoldFlat=false;
  c.distance=1000;assert.equal(c.simRequestedGrade(),0,'parked at the finish');
  vm.runInContext('questBossGrade=6',c);assert.equal(c.simRequestedGrade(),6,'a chapter boss can raise the parked grade');vm.runInContext('questBossGrade=0',c);
  c.cycleQuestHold=false;assert.equal(c.simRequestedGrade(),7,'Freeroam finish without a fight: no parking');
