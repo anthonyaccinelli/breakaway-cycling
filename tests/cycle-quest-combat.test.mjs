@@ -48,9 +48,12 @@ test('enemy stats follow BALANCE and depend only on the enemy level and species'
   const m = species('bat'),
     one = makeBattle('enemy', { monsterId: 'bat', level: 1 }),
     ten = makeBattle('enemy', { monsterId: 'bat', level: 10 });
-  assert.equal(one.hp, Math.round((BALANCE.enemyHPBase * m.baseHP) / 9000));
+  assert.equal(one.hp, Math.round(((BALANCE.enemyHPBase * m.baseHP) / 9000) * BALANCE.enemy.hp));
   assert.equal(one.dps, Math.round(((BALANCE.enemyAttackBase * m.baseAttack) / 0.2) * 100) / 100);
-  assert.equal(ten.hp, Math.round(((BALANCE.enemyHPBase * m.baseHP) / 9000) * BALANCE.enemyHPGrowth ** 9));
+  assert.equal(
+    ten.hp,
+    Math.round(((BALANCE.enemyHPBase * m.baseHP) / 9000) * BALANCE.enemyHPGrowth ** 9 * BALANCE.enemy.hp)
+  );
   assert.equal(one.reward, enemyXP(1));
   assert.equal(ten.reward, enemyXP(10));
   assert.equal(one.coins, enemyCoins(1));
@@ -168,7 +171,8 @@ test('chapter bosses are the chapter roster boss, fixed in level, and tougher th
     assert.equal(boss.monsterId, c.boss);
     assert.equal(boss.level, chapterLevels(c.chapter).boss);
     // Each boss's HP is scaled for its win mechanic (boss-mechanics.js).
-    close(boss.hp / same.hp, BALANCE.boss.hp * BOSS_RULES.hp[c.chapter], 0.001);
+    const ratio = (BALANCE.boss.hp / BALANCE.enemy.hp) * BOSS_RULES.hp[c.chapter];
+    close(boss.hp / same.hp / ratio, 1, 0.001);
     assert.equal(boss.mech.chapter, c.chapter);
     assert.equal(boss.name, c.bossName, 'bosses go by their story names');
     assert.equal(boss.reward, Math.round(enemyXP(boss.level) * BALANCE.boss.xp));
@@ -314,12 +318,12 @@ test('saves accept the scaled Freeroam setting (0) and chapters 1–10', async (
   for (const n of [-1, 11, 2.5]) assert(!validCharacter({ ...fresh, freeroamChapter: n }), String(n));
 });
 
-test('random encounters come about every 3 minutes, and the first within 60–90 s of a ride', async () => {
+test('random encounters come every 75–120 s, and the first within 60–90 s of a ride', async () => {
   const { encounterDelay } = await loadQuestModule('combat.js');
   for (const r of [0, 0.5, 0.999]) {
     const gap = encounterDelay(false, () => r),
       first = encounterDelay(true, () => r);
-    assert(gap >= 150 && gap <= 240, 'gap ' + gap);
+    assert(gap >= 75 && gap <= 120, 'gap ' + gap);
     assert(first >= 60 && first <= 90, 'first ' + first);
   }
   const game = await (

@@ -29,6 +29,9 @@ export const BALANCE = Object.freeze({
   // enemies climb 1 more level each quarter of the chapter.
   levelsPerMile: 0.045,
   levelSpread: 2,
+  // Random encounters: twice as many fights at half the HP each, so riding feels busier
+  // without more time spent in battle. Bosses below keep their full HP.
+  enemy: { hp: 0.5, attack: 1, xp: 1 },
   boss: { hp: 22, attack: 0.26, xp: 3 },
   // Chapter bosses meet the rider at the rider's level (never below the chapter's own boss
   // level), so out-leveling a chapter does not make its boss easy; gear and effort decide it.
@@ -45,7 +48,7 @@ export const BALANCE = Object.freeze({
   healPercentPerEnemy: 35,
   // Random encounters: the gap between fights, and how soon the first one comes in a ride
   // (seconds of riding, min and max).
-  encounterGap: [150, 240],
+  encounterGap: [75, 120],
   firstEncounter: [60, 90],
   // Scaled Freeroam: enemies come in at the rider's level minus 0 to this many levels.
   scaledLevelsBelow: 2,
@@ -199,7 +202,7 @@ export function makeBattle(kind, { chapter = 1, level, monsterId, records, rando
   } else {
     L = ownLevel(level ?? chapterLevels(chapter).min);
     monster = species.get(monsterId) || pick(chapterMonsters(chapter), random);
-    scale = { hp: 1, attack: 1, xp: 1 };
+    scale = BALANCE.enemy;
   }
   monster ||= { id: 'lifted-dually', name: 'Lifted Dually', baseHP: 9000, baseAttack: 0.2 };
   const healthFactor = monster.baseHP / 9000;
