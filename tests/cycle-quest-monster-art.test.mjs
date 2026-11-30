@@ -16,7 +16,7 @@ const pngSize = bytes => {
 test('Wolf starts on the coast in Chapter 1 and stays through Chapter 4; the coast has sea creatures', () => {
   assert(CHAPTERS[0].newMonsters.includes('wolf'));
   for (const chapter of [1, 2, 3, 4]) assert(chapterRoster(chapter).includes('wolf'), 'chapter ' + chapter);
-  for (const id of ['giant-shark', 'giant-crab', 'octopus', 'merfolk']) assert(chapterRoster(1).includes(id), id);
+  for (const id of ['giant-shark', 'crab', 'octopus', 'merfolk']) assert(chapterRoster(1).includes(id), id);
   for (const chapter of [3, 4, 7, 8])
     for (const id of ['giant-sea-horse', 'giant-crab', 'killer-whale', 'giant-shark', 'octopus'])
       assert(!chapterRoster(chapter).includes(id), id + ' is not inland in chapter ' + chapter);
@@ -34,7 +34,7 @@ test('monster art is a listed PNG whose real size matches, within the battle lim
     const demo = await readFile(new URL('../public/cq-autoplay/' + m.art.file, import.meta.url));
     assert.deepEqual(pngSize(demo), size, 'the autoplay demo copies the art as bytes');
   }
-  assert.equal(monsterArt('octopus'), null);
+  assert.equal(monsterArt('merfolk'), null);
   assert.match(monsterArt('wolf').url, /monster-wolf\.png/);
 });
 
@@ -74,7 +74,7 @@ test('the beta endpoint sends images as bytes', async () => {
     assert.equal(status, 200);
     assert.equal(headers['Content-Type'], 'image/png');
     assert(Buffer.isBuffer(body));
-    assert.deepEqual(pngSize(body), { width: 145, height: 86 });
+    assert.deepEqual(pngSize(body), { width: 64, height: 48 });
   } finally {
     if (password === undefined) delete process.env.CYCLE_QUEST_PASSWORD;
     else process.env.CYCLE_QUEST_PASSWORD = password;

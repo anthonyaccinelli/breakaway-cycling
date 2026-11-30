@@ -1642,3 +1642,18 @@
 #cq-preview .cq-hud-routebox:has(.cq-climb-hud) .cq-hud-routelabel {
   display: none;
 }
+/* Chapter battlefield art: the 320 × 120 picture behind the fight, repeated sideways if the
+   screen is wider, and its sky colour above it. */
+#cq-preview .cq-fld-art .cq-fld-sky {
+  bottom: calc(120 * var(--fp));
+  background: var(--fld-sky);
+}
+#cq-preview .cq-fld-backdrop {
+  position: absolute;
+  bottom: 0;
+  left: calc((100% - 100cqw) / 2);
+  width: 100cqw;
+  height: calc(120 * var(--fp));
+  background: var(--fld-bg) center bottom / calc(320 * var(--fp)) calc(120 * var(--fp)) repeat-x;
+  image-rendering: pixelated;
+}

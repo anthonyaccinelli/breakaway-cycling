@@ -75,8 +75,8 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 7400,
     baseAttack: 0.21,
-    size: [24, 24],
-    flies: true
+    size: [32, 32],
+    art: { file: 'monster-raven.png', width: 32, height: 32 }
   },
   {
     id: 'spider',
@@ -88,13 +88,14 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'hawk',
-    name: 'Hawk',
+    name: 'Golden Hawk',
     type: 'beast',
     tier: 1,
     baseHP: 7400,
     baseAttack: 0.22,
     size: [32, 32],
-    flies: true
+    flies: true,
+    art: { file: 'monster-hawk.png', width: 32, height: 32 }
   },
   {
     id: 'quipper',
@@ -128,7 +129,8 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 7900,
     baseAttack: 0.16,
-    size: [32, 24]
+    size: [32, 32],
+    art: { file: 'monster-crab.png', width: 32, height: 32 }
   },
   {
     id: 'lizard',
@@ -178,7 +180,8 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 8700,
     baseAttack: 0.21,
-    size: [40, 32]
+    size: [32, 32],
+    art: { file: 'monster-octopus.png', width: 32, height: 32 }
   },
   {
     id: 'giant-fire-beetle',
@@ -206,12 +209,13 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'goat',
-    name: 'Goat',
+    name: 'Ram',
     type: 'beast',
     tier: 1,
     baseHP: 9300,
     baseAttack: 0.23,
-    size: [40, 40]
+    size: [32, 32],
+    art: { file: 'monster-goat.png', width: 32, height: 32 }
   },
   {
     id: 'hyena',
@@ -460,8 +464,8 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 8400,
     baseAttack: 0.21,
-    size: [64, 40],
-    art: { file: 'monster-wolf.png', width: 145, height: 86 }
+    size: [64, 48],
+    art: { file: 'monster-wolf.png', width: 64, height: 48 }
   },
   {
     id: 'grimlock',
@@ -1064,7 +1068,8 @@ export const MONSTERS = Object.freeze([
     tier: 5,
     baseHP: 8800,
     baseAttack: 0.2,
-    size: [64, 40]
+    size: [32, 32],
+    art: { file: 'monster-cougar.png', width: 32, height: 32 }
   },
   {
     id: 'bugbear',

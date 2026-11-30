@@ -2485,10 +2485,23 @@ const FIELD_SLOTS = {
     [269, 110]
   ]
 };
+// Chapter battlefield art, 320 × 120 (the sky colour fills the screen above it). Chapters
+// without their own art keep the plain sky and grass.
+const BATTLE_BACKGROUNDS = { 1: { file: 'battle-bg-ch1.png', sky: '#85fcff' } };
+function battleChapter() {
+  const chapter =
+    s.mode === 'adventure'
+      ? s.chapter
+      : Number(s.freeroamChapter) >= 1
+        ? Math.floor(s.freeroamChapter)
+        : s.chapter || 1;
+  return Math.min(10, Math.max(1, chapter || 1));
+}
 function hudField(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const boss = b.kind !== 'enemy';
-  const slots = FIELD_SLOTS[Math.min(3, all.length)] || FIELD_SLOTS[1];
+  const slots = FIELD_SLOTS[Math.min(3, all.length)] || FIELD_SLOTS[1],
+    bg = BATTLE_BACKGROUNDS[battleChapter()];
   const counts = new Map();
   for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
   const seen = new Map();
@@ -2558,7 +2571,13 @@ function hudField(b) {
     })
     .join('');
   return (
-    '<div class="cq-fld"><div class="cq-fld-sky"></div>' +
+    (bg
+      ? '<div class="cq-fld cq-fld-art" style="--fld-sky:' +
+        bg.sky +
+        ";--fld-bg:url('" +
+        safeText(roadAssetUrl(bg.file)) +
+        '\')"><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
+      : '<div class="cq-fld"><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     foes +

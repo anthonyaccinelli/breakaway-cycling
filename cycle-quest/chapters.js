@@ -25,7 +25,7 @@ export const CHAPTERS = Object.freeze([
     chapter: 1,
     title: 'COASTAL BEGINNINGS',
     route: { seed: 829101001, miles: 30, gainFeet: 1500, terrain: 'rolling' },
-    newMonsters: ['hawk', 'raven', 'bat', 'wolf', 'giant-shark', 'giant-crab', 'octopus', 'merfolk'],
+    newMonsters: ['hawk', 'raven', 'bat', 'wolf', 'giant-shark', 'crab', 'octopus', 'merfolk'],
     carriedOver: [],
     boss: 'bandit',
     bossName: 'ROOK THE BANDIT'

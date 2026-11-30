@@ -172,7 +172,7 @@ best 20 minutes is higher than the current FTP. Until set, the game uses 200 W.
 
 `chapters.js`: each chapter has 8 D&D SRD 5.1 monsters of its own, newly introduced or
 `returning` from an earlier chapter, and from Chapter 2 on 4 of the previous chapter's 8 carry
-over (12 per chapter). Each roster fits its setting: the coast has Giant Shark, Giant Crab, Octopus
+over (12 per chapter). Each roster fits its setting: the coast has Giant Shark, Crab, Octopus
 and Merfolk; the river valley a Cougar; the mountain pass Goat, Elk and Giant Owl; the desert chapters Scorpion, Jackal,
 Dust Mephit and Giant Vulture; the highlands Mammoth, Owlbear and Saber-Toothed Tiger. No sea
 creatures appear inland. Wolf is introduced in Chapter 1, carries over to Chapter 2, returns in
@@ -316,6 +316,9 @@ largest whole number of screen pixels at which the field fits, so the art stays 
   two at (196, 106) and (268, 68); three at (192, 83), (269, 56) and (269, 110). A fallen
   enemy leaves its slot empty. The enemy being fought has a blinking gold marker.
 * Monsters with `flies` bob 2 px over a shadow, each out of step with the others.
+* Chapter battlefield art (`BATTLE_BACKGROUNDS` in `game.js`, 320 × 120) sits behind the fight,
+  repeated sideways on wider screens, with its sky colour above. Chapter 1 has the coast;
+  other chapters keep the plain sky and grass until their art exists.
 * Damage numbers use the Silkscreen pixel font at 16 field px (crits larger and flashing gold
   and orange), start at the middle of the active enemy, and the enemy flashes white when hit.
 
