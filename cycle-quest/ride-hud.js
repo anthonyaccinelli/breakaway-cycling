@@ -1,9 +1,9 @@
 // Ride HUD: the full-screen view on the ride page, sized to read from about 6 feet on a 13"
 // laptop. Two layouts designed at 1440×900, scaled to the window and stretched to fill it:
-//   ROAD     (exploring)  power and heart rate in the top corners (gear and coins under them),
-//                         level, XP, chapter and buttons in the middle, the side-view pixel
-//                         road with the rider, HP and stamina bars, then time, distance and
-//                         ascent with the whole route's elevation in the lower right.
+//   ROAD     (exploring)  the side-view pixel road with the rider, its sky up to the top of
+//                         the screen with level, XP, coins and small buttons over it; then HP,
+//                         stamina and the whole route's elevation; then time, distance,
+//                         ascent, power (with FTP % and gear) and heart rate.
 //   COCKPIT  (encounters) power (with gear) and heart rate, then the enemies and time, then the
 //                         damage band (or boss phase), then HP and stamina. Rewards, level-ups
 //                         and the boss warmup take over the enemy and damage rows.
@@ -71,7 +71,7 @@ const MARKUP =
   stat('ascent', 'ASCENT') +
   `<div class="cq-hud-stat cq-hud-window cq-hud-powerstat"><small>POWER<span class="cq-hud-sub" data-h="power-sub"></span></small>` +
   `<strong data-h="power" data-h-html></strong></div>` +
-  stat('hr', 'HEART RATE') +
+  `<div class="cq-hud-stat cq-hud-window"><small>HEART RATE</small><strong data-h="hr" data-h-html></strong></div>` +
   `</section>` +
   `</div>` +
   // ---- COCKPIT (encounters) ----
