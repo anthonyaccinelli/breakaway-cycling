@@ -2524,3 +2524,42 @@ body {
   color: #ffe777;
   text-align: center;
 }
+
+/* Ride highlights: the ride's screenshots in the summary, each a download link. */
+.cq-highlights {
+  margin-top: 18px;
+}
+.cq-highlights h3 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 400;
+  color: #ffe777;
+}
+.cq-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cq-highlights-grid a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #c9d5f5;
+  text-decoration: none;
+  font-size: 17px;
+  line-height: 1.1;
+}
+.cq-highlights-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 2px solid #a7b2d1;
+  border-radius: 4px;
+  background: #07132f;
+}
+.cq-highlights-grid a:hover img,
+.cq-highlights-grid a:focus-visible img {
+  border-color: #ffe777;
+}

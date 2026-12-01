@@ -124,6 +124,7 @@ import {
 } from '/api/cycle-quest?asset=stamina.js';
 import { creditWorkout, dayAt, validLedger } from '/api/cycle-quest?asset=workouts.js';
 import { mountRideHud } from '/api/cycle-quest?asset=ride-hud.js';
+import { createHighlights, galleryElement } from '/api/cycle-quest?asset=highlights.js';
 let questBaseline = null;
 const root = document.getElementById('cq-preview'),
   $ = s => root.querySelector(s),
@@ -300,6 +301,7 @@ $('#cq-drink-potion')?.addEventListener('click', () => {
 });
 const galleryButton = document.createElement('button');
 galleryButton.textContent = 'Ride highlights';
+// Opens the latest ride's screenshots and the saved share cards.
 characterMenu().append(galleryButton);
 galleryButton.onclick = () => {
   const body = summaryDialog.querySelector('#cq-summary-content');
@@ -330,6 +332,16 @@ galleryButton.onclick = () => {
   }
   summaryImage = null;
   if (!summaryDialog.open) summaryDialog.showModal();
+  // The latest ride's screenshots first, above the older text cards.
+  highlights
+    .latestRide()
+    .then(ride => {
+      if (ride == null) return;
+      const holder = document.createElement('div');
+      body.prepend(holder);
+      return showRideHighlights(holder, ride);
+    })
+    .catch(() => {});
 };
 let summaryImage = null;
 summaryDialog.querySelector('#cq-summary-retry').onclick = () => finishQuestSummary(true);
@@ -429,6 +441,7 @@ async function finishQuestSummary(retry = false) {
       height: Math.max(summaryDialog.offsetHeight, summaryDialog.scrollHeight),
       onclone: doc => {
         const clone = doc.querySelector('.cq-summary-dialog');
+        clone?.querySelector('.cq-highlights')?.remove();
         if (clone) {
           clone.style.maxHeight = 'none';
           clone.style.height = 'auto';
@@ -456,6 +469,18 @@ async function finishQuestSummary(retry = false) {
     console.error('Summary image capture failed', error);
   } finally {
     summaryCapturing = false;
+  }
+  // The ride's screenshots, after the summary image so they are not part of it.
+  showRideHighlights(body, q.id);
+}
+async function showRideHighlights(body, ride) {
+  if (ride == null) return;
+  try {
+    const shots = await highlights.list(ride);
+    body.querySelector('.cq-highlights')?.remove();
+    body.append(galleryElement(document, shots, new Date(isNaN(Date.parse(ride)) ? Date.now() : ride)));
+  } catch (error) {
+    console.warn('Ride highlights unavailable', error);
   }
 }
 
@@ -2348,6 +2373,80 @@ const hud = mountRideHud(root, {
   // SAVE & QUIT ends the ride and opens the ride summary (same as the classic button).
   onQuit: () => parentSend({ type: 'finish' })
 });
+// Ride highlights: screenshots of the ride display at the ride's big moments (highlights.js).
+const highlights = createHighlights({
+  getElement: () => hud.element,
+  getRide: () => (running && s.session && !s.session.completed ? s.session.id : null),
+  loadCapture: async () => (await import('/api/cycle-quest?asset=summary-capture.js')).default
+});
+const HIGHLIGHT_ROAD_EVERY = 12 * 60 * 1000,
+  HIGHLIGHT_BATTLE_EVERY = 6 * 60 * 1000;
+function battleKey(b) {
+  return b.name + '|' + b.max;
+}
+// Called on every ride-display update: queues a shot when the screen is worth one.
+function highlightMoments(encounter) {
+  if (!running || !s.session || s.session.completed) return;
+  const b = s.battle;
+  if (b) {
+    const key = battleKey(b),
+      t = fightSeconds();
+    if (b.kind === 'summit')
+      highlights.moment('summit', 'SUMMIT BOSS \xB7 ' + b.name, {
+        delay: 1100,
+        key: 'intro|' + key,
+        still: () => !!s.battle && battleKey(s.battle) === key
+      });
+    else if (b.kind === 'boss' && t >= 4)
+      highlights.moment('boss', 'CHAPTER BOSS \xB7 ' + b.name, {
+        key: 'boss|' + key,
+        still: () => !!s.battle
+      });
+    else if (b.kind === 'enemy' && t >= 6)
+      highlights.moment('battle', enemyTitle(b), {
+        key: 'battle|' + key,
+        cooldown: HIGHLIGHT_BATTLE_EVERY,
+        still: () => !!s.battle
+      });
+    const meter = fieldMeterValue(b);
+    if (meter && meter.pct !== null && meter.pct >= 60)
+      highlights.moment('brace', meter.label + ' ' + meter.pct + '% \xB7 ' + b.name, {
+        key: 'brace|' + key + '|' + (b.round || 0),
+        still: () => !!s.battle
+      });
+  } else if (s.reward && s.pendingReward?.stats) {
+    const st = s.pendingReward.stats;
+    highlights.moment(
+      'victory',
+      'VICTORY \xB7 ' +
+        (st.kind === 'enemy' ? (st.enemies > 1 ? st.enemies + ' ENEMIES' : 'ENEMY') : st.name),
+      {
+        delay: 2600,
+        key: 'victory|' + st.kind + '|' + st.name + '|' + st.seconds + '|' + s.pendingReward.xp,
+        cooldown: st.kind === 'enemy' ? HIGHLIGHT_BATTLE_EVERY : 0,
+        still: () => !!s.reward
+      }
+    );
+  } else if (levelUp) {
+    highlights.moment('levelup', 'LEVEL UP \xB7 LV ' + level(), {
+      delay: 1500,
+      key: 'level|' + level(),
+      still: () => !!levelUp
+    });
+  } else if (!encounter && storyScene && !storyScene.result) {
+    const id = storyScene.id;
+    highlights.moment('story', sceneById(id)?.title || 'STORY', {
+      delay: 2500,
+      key: 'story|' + id,
+      still: () => storyScene?.id === id && !s.battle
+    });
+  } else if (!encounter && !storyScene && s.rideSeconds - (s.session.startSeconds || 0) > 300) {
+    highlights.moment('road', s.mode === 'adventure' ? 'ON THE ROAD \xB7 CH ' + s.chapter : 'ON THE ROAD', {
+      cooldown: HIGHLIGHT_ROAD_EVERY,
+      still: () => !s.battle && !s.reward && !storyScene
+    });
+  }
+}
 // ---- The road (Spindlkin's side-view pixel road) -------------------------------------
 // Drawn at up to 30 fps while the ride display shows the road. One world pixel is a whole
 // number of screen pixels; the canvas is cropped to the box, with the road about 78% of
@@ -2675,6 +2774,21 @@ function hudField(b) {
 // Brace meter over the rider: how much of a summit boss's brace (or a chapter boss's timed
 // effort) has been held so far, as a percentage.
 function fieldMeter(b) {
+  const m = fieldMeterValue(b);
+  if (!m) return '';
+  const { label, pct } = m,
+    tone = pct === null ? 'wait' : pct >= 80 ? 'good' : pct >= 50 ? 'ok' : 'low';
+  return (
+    '<div class="cq-fld-meter cq-fld-meter-' +
+    tone +
+    '"><small>' +
+    safeText(label) +
+    '</small>' +
+    (pct === null ? '' : '<b>' + pct + '%</b><i><u style="width:' + pct + '%"></u></i>') +
+    '</div>'
+  );
+}
+function fieldMeterValue(b) {
   let label = '',
     share = null;
   if (b.kind === 'summit') {
@@ -2690,18 +2804,8 @@ function fieldMeter(b) {
       share = v.meter;
     }
   }
-  if (!label) return '';
-  const pct = share === null ? null : Math.round(Math.max(0, Math.min(1, share)) * 100),
-    tone = pct === null ? 'wait' : pct >= 80 ? 'good' : pct >= 50 ? 'ok' : 'low';
-  return (
-    '<div class="cq-fld-meter cq-fld-meter-' +
-    tone +
-    '"><small>' +
-    safeText(label) +
-    '</small>' +
-    (pct === null ? '' : '<b>' + pct + '%</b><i><u style="width:' + pct + '%"></u></i>') +
-    '</div>'
-  );
+  if (!label) return null;
+  return { label, pct: share === null ? null : Math.round(Math.max(0, Math.min(1, share)) * 100) };
 }
 // SUMMIT BOSS title card: flashes over the field for the first 3 seconds of a summit fight.
 let introSeen = { key: '', at: 0 };
@@ -2994,6 +3098,7 @@ function renderHud(session, L, remaining) {
     }
   }
   hud.update(model);
+  highlightMoments(encounter);
 }
 // Freeroam chapter picker: every chapter the rider has reached.
 const freeroamSelect = $('#freeroam-chapter');
