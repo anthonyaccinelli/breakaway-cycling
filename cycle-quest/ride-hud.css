@@ -824,47 +824,25 @@
   color: #c9d5f5;
 }
 
-/* Iris wipe: the black closes in on the rider, then opens on the new view. */
-@property --cq-iris-r {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
+/* Transition overlay: white for the battle swirl, black for the fade back to the road
+   (ride-hud.js steps its opacity through the SNES's 16 brightness levels). */
 #cq-preview .cq-hud-iris {
   position: absolute;
   inset: 0;
   z-index: 5;
   pointer-events: none;
   visibility: hidden;
-  background: radial-gradient(
-    circle at var(--iris-at, 30% 55%),
-    transparent var(--cq-iris-r),
-    #000 calc(var(--cq-iris-r) + 1px)
-  );
+  opacity: 0;
 }
-#cq-preview .cq-hud-iris.cq-hud-iris-close {
+#cq-preview .cq-hud-iris.cq-hud-iris-white,
+#cq-preview .cq-hud-iris.cq-hud-iris-black {
   visibility: visible;
-  animation: cq-iris-close 0.42s ease-in forwards;
 }
-#cq-preview .cq-hud-iris.cq-hud-iris-open {
-  visibility: visible;
-  animation: cq-iris-open 0.42s ease-out forwards;
+#cq-preview .cq-hud-iris.cq-hud-iris-white {
+  background: #fff;
 }
-@keyframes cq-iris-close {
-  from {
-    --cq-iris-r: 2400px;
-  }
-  to {
-    --cq-iris-r: 0px;
-  }
-}
-@keyframes cq-iris-open {
-  from {
-    --cq-iris-r: 0px;
-  }
-  to {
-    --cq-iris-r: 2400px;
-  }
+#cq-preview .cq-hud-iris.cq-hud-iris-black {
+  background: #000;
 }
 #cq-preview .cq-hud-heroes .cq-hud-tile {
   padding: 14px 26px;

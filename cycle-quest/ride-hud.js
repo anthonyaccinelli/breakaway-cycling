@@ -8,12 +8,13 @@
 //   COCKPIT  (encounters) power (with gear) and heart rate, then the enemies and time, then the
 //                         damage band (or boss phase), then HP and stamina. Rewards, level-ups
 //                         and the boss warmup take over the enemy and damage rows.
-// Moving between the two plays an iris wipe that closes on the rider and opens on the fight.
+// Moving between the two plays a battle swirl into the fight and a stepped fade back out.
 // Windows use the same framed style as the setup screen. The game computes a plain model each
 // frame (see renderHud in game.js); this module only draws it, skipping unchanged DOM writes.
 const STAGE_W = 1440,
   STAGE_H = 900,
-  IRIS_MS = 420;
+  SWIRL_IN_MS = 1300,
+  FADE_OUT_MS = 900;
 
 const menuIcon =
   '<svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 3h24M2 11h24M2 19h24"/></svg>';
@@ -142,6 +143,9 @@ export function mountRideHud(
   host.append(el);
   const stage = el.querySelector('.cq-hud-stage'),
     iris = el.querySelector('.cq-hud-iris');
+  // The transition overlay sits outside the rippling stage so its white (or black) covers the
+  // whole screen, edges included.
+  el.append(iris);
   const cache = new Map();
   const changed = (key, value) => {
     if (cache.get(key) === value) return false;
@@ -185,13 +189,66 @@ export function mountRideHud(
   }
   win.addEventListener('resize', fit);
 
-  // Iris wipe between ROAD and COCKPIT: close on the rider, swap layouts, open on the new view.
+  // Transitions between ROAD and COCKPIT (SNES style, Final Fantasy VI's battle swirl):
+  //   into a fight: the screen ripples line by line and zooms on the rider until it whites
+  //     out, then the fight settles out of the ripple;
+  //   back to the road: a 16-step fade to black and back up (the SNES's brightness levels).
+  // The ripple is an SVG displacement filter driven by a sine-band image; frames run on
+  // requestAnimationFrame and the layouts swap at the white (or black) midpoint.
   const reducedMotion = () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const road = el.querySelector('.cq-hud-road');
+  let waveMap = null;
+  function waveFilter() {
+    if (waveMap) return waveMap;
+    // 1 × 512 sine bands (64 periods): red carries the sideways shift, green stays neutral.
+    const c = doc.createElement('canvas');
+    c.width = 1;
+    c.height = 512;
+    const g = c.getContext('2d'),
+      img = g.createImageData(1, 512);
+    for (let y = 0; y < 512; y++) {
+      const v = Math.round(128 + 127 * Math.sin((y / 512) * Math.PI * 2 * 64));
+      img.data.set([v, 128, 128, 255], y * 4);
+    }
+    g.putImageData(img, 0, 0);
+    const ns = 'http://www.w3.org/2000/svg',
+      svg = doc.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.position = 'absolute';
+    svg.innerHTML =
+      '<filter id="cq-hud-swirl" x="-0.2" y="0" width="1.4" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">' +
+      '<feImage preserveAspectRatio="none" x="0" y="-1" width="1" height="2" result="bands"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="bands" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
+    const image = svg.querySelector('feImage');
+    image.setAttribute('href', c.toDataURL('image/png'));
+    el.append(svg);
+    waveMap = { image, map: svg.querySelector('feDisplacementMap') };
+    return waveMap;
+  }
+  const step16 = a => Math.round(Math.max(0, Math.min(1, a)) * 15) / 15;
+  const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
   function riderPoint(model) {
     const profile = el.querySelector('.cq-hud-road-profile');
     const x = profile.offsetLeft + profile.offsetWidth * Math.max(0, Math.min(1, model.riderFraction ?? 0.2)),
-      y = profile.offsetTop + profile.offsetHeight * 0.55;
+      y = profile.offsetTop + profile.offsetHeight * 0.76;
     return x.toFixed(0) + 'px ' + y.toFixed(0) + 'px';
+  }
+  function frame(t, into, f) {
+    // t: 0..1 through the whole transition.
+    if (into) {
+      const u = seg(t, 0, 0.6),
+        v = seg(t, 0.6, 1);
+      const amp = t < 0.6 ? 0.11 * u * u : 0.04 * (1 - v) * (1 - v);
+      f.map.setAttribute('scale', amp.toFixed(4));
+      f.image.setAttribute('y', (-1 + ((t * 3) % 1)).toFixed(4));
+      stage.style.filter = amp > 0.0005 ? 'url(#cq-hud-swirl)' : '';
+      road.style.transform = t < 0.6 ? 'scale(' + (1 + 0.8 * u * u).toFixed(3) + ')' : '';
+      iris.style.opacity = String(t < 0.6 ? step16(seg(t, 0.3, 0.6)) : step16(1 - seg(t, 0.6, 0.78)));
+    } else {
+      iris.style.opacity = String(t < 0.5 ? step16(seg(t, 0, 0.5)) : step16(1 - seg(t, 0.5, 1)));
+    }
   }
   function switchMode(model) {
     if (shownMode === null || reducedMotion()) {
@@ -200,19 +257,32 @@ export function mountRideHud(
       return;
     }
     if (irisTimer) return;
-    // The circle closes on the rider when leaving the road, and opens from there on return.
-    if (shownMode === 'road') stage.style.setProperty('--iris-at', riderPoint(model));
-    iris.className = 'cq-hud-iris cq-hud-iris-close';
-    irisTimer = win.setTimeout(() => {
-      shownMode = lastModel?.mode ?? model.mode;
-      el.dataset.mode = shownMode;
-      iris.className = 'cq-hud-iris cq-hud-iris-open';
-      irisTimer = win.setTimeout(() => {
+    const into = shownMode === 'road',
+      ms = into ? SWIRL_IN_MS : FADE_OUT_MS,
+      f = into ? waveFilter() : null;
+    if (into) road.style.transformOrigin = riderPoint(model);
+    iris.className = 'cq-hud-iris ' + (into ? 'cq-hud-iris-white' : 'cq-hud-iris-black');
+    const t0 = win.performance.now();
+    let swapped = false;
+    const tick = now => {
+      const t = Math.min(1, (now - t0) / ms);
+      if (!swapped && t >= (into ? 0.6 : 0.5)) {
+        swapped = true;
+        shownMode = lastModel?.mode ?? model.mode;
+        el.dataset.mode = shownMode;
+      }
+      frame(t, into, f);
+      if (t < 1) irisTimer = win.requestAnimationFrame(tick);
+      else {
+        stage.style.filter = '';
+        road.style.transform = '';
         iris.className = 'cq-hud-iris';
+        iris.style.opacity = '';
         irisTimer = null;
         if (lastModel && lastModel.mode !== shownMode) switchMode(lastModel);
-      }, IRIS_MS);
-    }, IRIS_MS);
+      }
+    };
+    irisTimer = win.requestAnimationFrame(tick);
   }
 
   const fitted = new WeakMap();
