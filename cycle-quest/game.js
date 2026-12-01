@@ -2962,7 +2962,7 @@ function renderHud(session, L, remaining) {
         text.target = (v.grade ? 'GRADE ' + v.grade + '% \xB7 ' : '') + 'GEAR ' + safeText(live.gear);
       } else if (p?.phase === 'brace') {
         const ok = effortShare(watts, ftp) <= BOSS_FIGHT.braceEffort;
-        text.target = 'UNDER ' + braceWatts() + ' W \xB7 GEAR ' + safeText(live.gear);
+        text.target = 'UNDER ' + braceWatts() + ' W';
         text.effort = p.grace ? 'EASE DOWN' : ok ? 'BRACED \u2713' : 'EASE OFF';
         model.classes['power-tile'] = ok ? 'brace-ok' : p.grace ? '' : 'brace-high';
       } else if (p?.windup) text.target = 'BRACE SOON \xB7 GEAR ' + safeText(live.gear);
@@ -2985,7 +2985,7 @@ function renderHud(session, L, remaining) {
           left = Math.max(0, Math.ceil(((rewardChoice?.end || 0) - performance.now()) / 1000));
         text.title = st.kind === 'enemy' ? '' : st.name;
         model.blocks.field = hudVictoryField(s.pendingReward);
-        text['prompt-big'] = 'PICK A BONUS';
+        text['prompt-big'] = 'BONUS';
         text['prompt-small'] =
           rewardChoice?.pedal === 'heal' ? 'PEDAL: HEAL \xB7 STOP: COINS' : 'PEDAL: COINS \xB7 STOP: HEAL';
         text.countdown = left + 's';
