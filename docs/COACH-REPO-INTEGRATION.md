@@ -32,7 +32,7 @@
 This change runs in a **review branch**, not production. The previous `src/coach*.ts/css` implementation remains in Ride Breakaway temporarily for fast rollback and legacy integration tests. After preview plus hardware verification, delete the duplicate Coach implementation and relocate Coach-only tests to its own repository in a separate reviewed PR. Reverting this PR returns to the original import without touching saved plans.
 
 ## Coach 5 preview (2026-12-01)
-- Branch `coach5/preview-integration` pins a **locally built** Coach 5 bundle from the unmerged Coach branch `rewrite/coach-5-rolling-calendar` (see `manifest.json` `note`). Re-pin from `coach-bundle` with `scripts/sync-coach-bundle.mjs` after Coach PR #10 merges.
+- Branch `coach5/preview-integration` pins a **locally built** Coach 5 bundle (see manifest sourceCommit) from the unmerged Coach branch `rewrite/coach-5-rolling-calendar` (see `manifest.json` `note`). Re-pin from `coach-bundle` with `scripts/sync-coach-bundle.mjs` after Coach PR #10 merges.
 - Same bridge and runtime (`tick`/`finish`/`endCoaching`/`snapshot`). `launchMode` now also opens Cycle Quest or Pedalkin when a workout is paired with them; no Coach targets or ERG commands are sent into game modes.
 - Coach 5 stores its plan under `breakaway.coach5.state`, reads FTP once from `breakaway.coach.profile.v1`, and never writes or deletes Coach 4 data, so reverting this PR restores Coach 4 with its data intact.
 - Coach's floating ride panel uses Document Picture-in-Picture only when Ride Breakaway's own overlay isn't already open; the host overlay keeps showing the Coach label from `snapshot()`.
