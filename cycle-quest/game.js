@@ -2753,7 +2753,7 @@ function renderHud(session, L, remaining) {
     encounter = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || bossWaiting;
   const text = {
     power: unit(watts, 'W'),
-    'power-sub': effortPct + '% FTP \xB7 GEAR ' + safeText(live.gear),
+    'power-sub': effortPct + '% FTP',
     hr: unit(hr, 'BPM'),
     coins: fmt(s.coins || 0),
     level: (adventure ? 'CH ' + s.chapter : 'FREEROAM') + ' \xB7 LV ' + L,
@@ -2771,7 +2771,7 @@ function renderHud(session, L, remaining) {
     'cq-hud-stamina-label': exhausted ? 'EXHAUSTED' : 'STAMINA',
     time: clock(session.seconds),
     distance: unit(session.miles.toFixed(1), 'MI'),
-    ascent: unit(fmt(routeAscent()), 'FT'),
+    gear: safeText(live.gear),
     cadence: unit(Math.round(live.cadence), 'RPM'),
     speed: unit(live.speed.toFixed(1), 'MPH'),
     'level-c': 'LV ' + L,

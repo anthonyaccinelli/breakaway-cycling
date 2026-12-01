@@ -1841,3 +1841,78 @@
   white-space: nowrap;
   overflow: hidden;
 }
+
+/* ---- Explore layout, take 3 (option C): grade window top left, BOSS IN and coins under the
+   buttons with no background, and an RPG-style XP bar along the scene's bottom edge. ---- */
+#cq-preview .cq-hud .cq-hud-road-profile .cq-hud-grade.cq-hud-window {
+  left: 24px;
+  top: 24px;
+  padding: 4px 16px;
+  font-size: 68px;
+}
+#cq-preview .cq-hud-sidenotes {
+  position: absolute;
+  right: 24px;
+  top: 76px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-sidenotes .cq-hud-bossin {
+  position: static;
+  padding: 0;
+  font-size: 40px;
+  line-height: 1;
+  background: none;
+}
+#cq-preview .cq-hud-sidenotes .cq-hud-coins {
+  font-size: 40px;
+  line-height: 1;
+  gap: 8px;
+}
+#cq-preview .cq-hud-sidenotes .cq-hud-coins small {
+  font-size: 28px;
+  color: #fff;
+}
+#cq-preview .cq-hud-sidenotes > *,
+#cq-preview .cq-hud-xpstrip {
+  text-shadow:
+    2px 0 0 #06112f,
+    -2px 0 0 #06112f,
+    0 2px 0 #06112f,
+    0 -2px 0 #06112f;
+}
+#cq-preview .cq-hud-xpstrip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #07132fdd;
+  border-top: 3px solid #e6ecff;
+}
+#cq-preview .cq-hud-xpstrip .cq-hud-gold {
+  font-size: 32px;
+}
+#cq-preview .cq-hud-xpstrip .cq-hud-xp {
+  flex: 1;
+  max-width: none;
+  height: 20px;
+}
+#cq-preview .cq-hud-xpleft {
+  font-size: 30px;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story {
+  bottom: 52px;
+  max-height: calc(100% - 148px - var(--road-sky));
+}

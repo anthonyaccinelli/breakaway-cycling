@@ -1,9 +1,10 @@
 // Ride HUD: the full-screen view on the ride page, sized to read from about 6 feet on a 13"
 // laptop. Two layouts designed at 1440×900, scaled to the window and stretched to fill it:
 //   ROAD     (exploring)  the side-view pixel road with the rider, its sky up to the top of
-//                         the screen with level, XP, coins and small buttons over it; then HP,
+//                         the screen (grade, small buttons, BOSS IN, coins; an XP bar along
+//                         its bottom edge); then HP,
 //                         stamina and the whole route's elevation; then time, distance,
-//                         ascent, power (with FTP % and gear) and heart rate.
+//                         gear, power (with FTP %) and heart rate.
 //   COCKPIT  (encounters) power (with gear) and heart rate, then the enemies and time, then the
 //                         damage band (or boss phase), then HP and stamina. Rewards, level-ups
 //                         and the boss warmup take over the enemy and damage rows.
@@ -33,14 +34,8 @@ const MARKUP =
   `<div class="cq-hud-stage">` +
   // ---- ROAD (exploring) ----
   `<div class="cq-hud-road">` +
-  // Over the sky: level, XP and coins in the middle, and the small MENU / OVERLAY /
-  // SAVE & QUIT buttons in the top right. POWER and HEART RATE are in the lower right.
+  // Over the sky: only the small MENU / OVERLAY / SAVE & QUIT buttons in the top right.
   `<section class="cq-hud-top">` +
-  `<div class="cq-hud-center">` +
-  `<div class="cq-hud-levelrow"><span class="cq-hud-gold" data-h="level"></span>` +
-  `<div class="cq-hud-xp" role="img" data-h-aria="xp"><i data-h-fill="xp"></i><span data-h="xp-left"></span></div>` +
-  `<span class="cq-hud-coins">${coinIcon}<b data-h="coins"></b><small>COINS</small></span></div>` +
-  `</div>` +
   `<div class="cq-hud-buttons">` +
   button('data-hud-menu', 'MENU', ' aria-label="Show menu and ride controls"') +
   button('data-hud-overlay', 'OVERLAY', ' aria-label="Open the always-on-top overlay"') +
@@ -51,7 +46,14 @@ const MARKUP =
   `<section class="cq-hud-road-profile cq-hud-window">` +
   `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
   `<canvas class="cq-hud-roadsprites"></canvas></div>` +
-  `<span class="cq-hud-grade" data-h="grade"></span><span class="cq-hud-bossin" data-h="boss-in"></span>` +
+  // Grade in a window in the top left; BOSS IN and coins under the buttons on the right.
+  `<span class="cq-hud-grade cq-hud-window" data-h="grade"></span>` +
+  `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span>` +
+  `<span class="cq-hud-coins">${coinIcon}<b data-h="coins"></b><small>COINS</small></span></div>` +
+  // RPG-style XP bar along the bottom edge of the scene: chapter and level, the bar, XP to go.
+  `<div class="cq-hud-xpstrip"><span class="cq-hud-gold" data-h="level"></span>` +
+  `<div class="cq-hud-xp" role="img" data-h-aria="xp"><i data-h-fill="xp"></i></div>` +
+  `<span class="cq-hud-xpleft" data-h="xp-left"></span></div>` +
   `<span class="cq-hud-toast" role="status" data-h="toast"></span>` +
   // Before the ride starts: START RIDE, or simply start pedaling.
   `<div class="cq-hud-start" hidden><button type="button" data-hud-start data-h="start-label"></button>` +
@@ -68,7 +70,7 @@ const MARKUP =
   `<section class="cq-hud-stats">` +
   stat('time', 'TIME') +
   stat('distance', 'DISTANCE') +
-  stat('ascent', 'ASCENT') +
+  stat('gear', 'GEAR') +
   `<div class="cq-hud-stat cq-hud-window cq-hud-powerstat"><small>POWER<span class="cq-hud-sub" data-h="power-sub"></span></small>` +
   `<strong data-h="power" data-h-html></strong></div>` +
   `<div class="cq-hud-stat cq-hud-window"><small>HEART RATE</small><strong data-h="hr" data-h-html></strong></div>` +

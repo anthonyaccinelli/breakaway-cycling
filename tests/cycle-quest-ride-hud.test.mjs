@@ -27,7 +27,7 @@ test('the road layout shows every requested readout, in order along the bottom',
   const hud = await read('ride-hud.js');
   // Time, distance and ascent, then the whole route's elevation in the lower right (cadence and
   // speed are not shown while exploring), then POWER and HEART RATE.
-  const order = ['TIME', 'DISTANCE', 'ASCENT'].map(l => hud.indexOf("'" + l + "')"));
+  const order = ['TIME', 'DISTANCE', 'GEAR'].map(l => hud.indexOf("'" + l + "')"));
   order.push(hud.indexOf('cq-hud-powerstat'), hud.indexOf('<small>HEART RATE</small><strong data-h="hr"'));
   assert(hud.indexOf('cq-hud-routebox') < order[0], 'the route profile sits beside STAMINA');
   for (const gone of ["'CADENCE')", "'SPEED')"])
