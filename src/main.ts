@@ -3364,7 +3364,14 @@ mountPedalkinRide();
 
 // Coach preview reuses the existing FTMS writer. It does not open another BLE connection.
 coachRuntime=mountCoach({
- launchMode:(_mode)=>{showBreakawayScreen('setup');},
+ launchMode:(mode)=>{
+  // Coach pairs workouts with a mode. Game modes open as usual; their rides are
+  // credited back to Coach from saved ride history.
+  if(mode==='cyclequest'){void enterCycleQuest();return;}
+  if(mode==='pedalkin'){chooseRideExperience('pedalkin');return;}
+  if(rideExperience!=='classic')chooseRideExperience('classic');
+  showBreakawayScreen('setup');
+ },
  makeRoute:(seconds,structured)=>{
   // Coach workouts are timed. Give faster riders route headroom, but do not
   // accidentally restore a manually locked Classic seed and its old distance.
