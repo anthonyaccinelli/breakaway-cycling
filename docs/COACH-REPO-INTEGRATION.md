@@ -37,3 +37,11 @@ This change runs in a **review branch**, not production. The previous `src/coach
 - Coach 5 stores its plan under `breakaway.coach5.state`, reads FTP once from `breakaway.coach.profile.v1`, and never writes or deletes Coach 4 data, so reverting this PR restores Coach 4 with its data intact.
 - Coach's floating ride panel uses Document Picture-in-Picture only when Ride Breakaway's own overlay isn't already open; the host overlay keeps showing the Coach label from `snapshot()`.
 - The 25 failing Spindlkin/Illustrator tests fail identically on `main`; they are unrelated to this change.
+
+## Strava connection (api/strava.js), 2026-12-01
+- One serverless function: connect (OAuth), callback, recent cycling activities, disconnect (revoke), and Strava's webhook.
+- Stateless: the rider's Strava tokens live only in an AES-256-GCM encrypted, HttpOnly, Secure cookie scoped to `/api/strava`. No database, no server-side athlete data. Deauthorization webhooks need no action; the next sync gets a 401 and clears the cookie.
+- Coach gets `stravaEndpoint:'/api/strava'` through the bridge.
+- Environment variables (Vercel project settings): `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_SESSION_SECRET` (32+ random characters), and `STRAVA_WEBHOOK_VERIFY_TOKEN` (only for creating the webhook subscription). Without them, Coach shows "Strava connection isn't set up on this site yet."
+- The Strava app's Authorization Callback Domain must match the site the rider uses (the preview's domain while testing, `ridebreakaway.com` for production).
+- Tests: `tests/strava-api.test.mjs` (Strava API mocked).

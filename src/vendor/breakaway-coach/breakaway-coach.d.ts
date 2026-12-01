@@ -14,6 +14,8 @@ export interface CoachBridge {
   }>>;
   /** Optional: start a Coach workout inside a game mode with its targets. */
   startWorkout?:(w:{name:string;minutes:number;ftp:number;mode:CoachMode;steps:{sec:number;start:number;end?:number}[]})=>void;
+  /** Optional: Strava connection endpoint served by Ride Breakaway (api/strava.js). */
+  stravaEndpoint?:string;
   /** Optional: live trainer power for the Coach ride panel. */
   getLivePower?:()=>number|null;
 }

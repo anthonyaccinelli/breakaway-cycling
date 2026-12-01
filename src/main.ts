@@ -3396,7 +3396,9 @@ coachRuntime=mountCoach({
   input.dispatchEvent(new Event('change',{bubbles:true}));
  },
  isRiding:()=>running||!!(rideStart&&!rideEnd),
- getPlatformRides:async()=> (await savedRides()).map(r=>({start:Date.parse(r.start),elapsed:r.elapsed,avgPower:r.avgPower,mode:r.mode||null,name:r.name}))
+ getPlatformRides:async()=> (await savedRides()).map(r=>({start:Date.parse(r.start),elapsed:r.elapsed,avgPower:r.avgPower,mode:r.mode||null,name:r.name})),
+ // Coach's Strava connection: same-origin serverless function, tokens in an encrypted HttpOnly cookie.
+ stravaEndpoint:'/api/strava'
 });
 
 
