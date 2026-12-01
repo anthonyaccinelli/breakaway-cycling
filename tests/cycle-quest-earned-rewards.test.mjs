@@ -19,6 +19,7 @@ function fn(name) {
 function fixture(state = {}) {
   const c = {
     encounterDelay: () => 200,
+    fightSeconds: () => 75,
     CHAPTER_COUNT: 10,
     queueStory() {},
     chapterScene: (chapter, at) => ({ id: chapter + '-' + at }),
@@ -77,7 +78,8 @@ test('a win pays XP and coins immediately, then exactly one heal-or-bonus-coins 
     assert.equal(c.s.reward, true);
     assert.equal(c.s.coins, 30 * count);
     assert.equal(c.saved.xp, 150 * count);
-    assert.deepEqual(c.s.pendingReward, {
+    const { stats, ...reward } = c.s.pendingReward;
+    assert.deepEqual(reward, {
       count,
       xp: 150 * count,
       healPercent: Math.min(100, 35 * count),
@@ -85,6 +87,12 @@ test('a win pays XP and coins immediately, then exactly one heal-or-bonus-coins 
       bonusCoins: 15 * count,
       coinsPaid: true
     });
+    // The victory screen's numbers: fight time, enemies, and the XP bar's start and end.
+    assert.deepEqual(
+      { seconds: stats.seconds, enemies: stats.enemies, levelUp: stats.levelUp },
+      { seconds: 75, enemies: count, levelUp: false }
+    );
+    assert(stats.xpTo > stats.xpFrom, 'the XP bar fills');
     vm.runInContext('choose("coins");choose("coins");choose("heal");finish(true)', c);
     assert.equal(c.s.coins, 45 * count);
     assert.equal(c.s.hp, 40);

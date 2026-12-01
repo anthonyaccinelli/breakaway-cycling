@@ -95,6 +95,9 @@ const MARKUP =
   `<section class="cq-hud-prompt cq-hud-window" data-h-class="prompt"><span class="cq-hud-promptbig" data-h="prompt-big"></span>` +
   `<span class="cq-hud-promptsmall" data-h="prompt-small"></span><span class="cq-hud-countdown" data-h="countdown"></span></section>` +
   `<section class="cq-hud-event cq-hud-window" data-h-block="event"></section>` +
+  // A mile of road around the rider (who stops for the fight), beside the readouts.
+  `<section class="cq-hud-battleroute cq-hud-window"><div class="cq-profile cq-hudprofile cq-battleprofile" role="img" aria-label="The next mile of road"></div>` +
+  `<span class="cq-hud-routelabel">1 MI</span></section>` +
   `<section class="cq-hud-bars cq-hud-bars-row cq-hud-bars-cockpit">` +
   bar('cq-hud-hp', 'HP') +
   bar('cq-hud-stamina', 'STAMINA') +

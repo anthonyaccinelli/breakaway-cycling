@@ -504,6 +504,8 @@ const clock = s => {
 
 // What the screen shows: a big instruction, a smaller detail line, a short label for the
 // compact overlay and a tone for the prompt colour (attack | windup | brace | counter | enrage).
+// During a timed effort with progress (Ironhoof's dodge, the shield crack) meter is that progress
+// (0–1) and meterLabel names it, for the meter over the rider.
 export function chapterBossView(battle, ftp = 250) {
   const m = battle?.mech || { rule: 4, t: 0 };
   const W = share => Math.round(share * ftp) + ' W';
@@ -548,7 +550,7 @@ export function chapterBossView(battle, ftp = 250) {
           'SPRINT \xB7 OVER ' + W(c.effort) + ' \xB7 ' + clock(c.warn + c.window - pos),
           Math.floor(m.sprinted || 0) + ' OF ' + c.need + ' s TO DODGE',
           'SPRINT ' + clock(c.warn + c.window - pos)
-        );
+        ) && Object.assign(v, { meter: Math.min(1, (m.sprinted || 0) / c.need), meterLabel: 'DODGE' });
       else {
         const left = m.t < c.first ? c.first - m.t : c.every - pos;
         set(
@@ -582,7 +584,7 @@ export function chapterBossView(battle, ftp = 250) {
           'CRACKING \xB7 ' + Math.floor(m.surge) + ' OF ' + R.shield.crackSeconds + ' s',
           'HOLD OVER ' + W(R.shield.crackEffort),
           'CRACK ' + Math.floor(m.surge) + 's'
-        );
+        ) && Object.assign(v, { meter: Math.min(1, m.surge / R.shield.crackSeconds), meterLabel: 'CRACK' });
       else
         set(
           'attack',

@@ -1916,3 +1916,313 @@
   bottom: 52px;
   max-height: calc(100% - 148px - var(--road-sky));
 }
+
+/* ---- Battle screen (11/30): POWER, a narrower damage band and HEART RATE side by side, HP and
+   STAMINA under them, and a mile of road on the right spanning both rows. ---- */
+#cq-preview .cq-hud-battleroute {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-areas:
+    'field field field field'
+    'head head head head'
+    'power prompt hr route'
+    'bars bars bars route';
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-battleroute {
+  display: block;
+  grid-area: route;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: #07132f;
+}
+#cq-preview .cq-hud-battleroute .cq-hudprofile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-prompt {
+  padding: 0 18px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  max-width: calc(100% - 150px);
+  font-size: 40px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  max-width: 100%;
+  font-size: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-countdown {
+  right: 18px;
+  top: 34%;
+  font-size: 64px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead span {
+  font-size: 24px;
+}
+
+/* Brace meter over the rider. */
+#cq-preview .cq-fld-meter {
+  position: absolute;
+  left: calc(54 * var(--fp));
+  bottom: calc((120 - 54) * var(--fp));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--fp));
+  color: #fff;
+  text-shadow:
+    calc(0.5 * var(--fp)) 0 0 #06112f,
+    calc(-0.5 * var(--fp)) 0 0 #06112f,
+    0 calc(0.5 * var(--fp)) 0 #06112f,
+    0 calc(-0.5 * var(--fp)) 0 #06112f;
+  pointer-events: none;
+}
+#cq-preview .cq-fld-meter small {
+  font-size: calc(6 * var(--fp));
+  line-height: 1;
+  color: #ffe777;
+  letter-spacing: 0.06em;
+}
+#cq-preview .cq-fld-meter b {
+  font-size: calc(15 * var(--fp));
+  font-weight: 400;
+  line-height: 0.85;
+}
+#cq-preview .cq-fld-meter i {
+  display: block;
+  width: calc(30 * var(--fp));
+  height: calc(3 * var(--fp));
+  background: #06112f;
+  outline: calc(0.5 * var(--fp)) solid #e6ecff;
+}
+#cq-preview .cq-fld-meter u {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+#cq-preview .cq-fld-meter-good b,
+#cq-preview .cq-fld-meter-good u {
+  color: #5cf08a;
+}
+#cq-preview .cq-fld-meter-ok b,
+#cq-preview .cq-fld-meter-ok u {
+  color: #ffe777;
+}
+#cq-preview .cq-fld-meter-low b,
+#cq-preview .cq-fld-meter-low u {
+  color: #ff6a7a;
+}
+#cq-preview .cq-fld-meter-wait small {
+  font-size: calc(9 * var(--fp));
+  animation: cq-fld-blink 0.5s steps(1) infinite;
+}
+
+/* SUMMIT BOSS title card (Borderlands-style): slams in, flashes for 3 s, then is gone. */
+#cq-preview .cq-fld-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2 * var(--fp));
+  pointer-events: none;
+  animation: cq-intro-life 3s steps(30) forwards;
+}
+#cq-preview .cq-fld-intro strong {
+  font-size: calc(34 * var(--fp));
+  font-weight: 400;
+  line-height: 0.85;
+  letter-spacing: 0.04em;
+  color: #ffe23d;
+  transform: rotate(-4deg) skewX(-8deg);
+  -webkit-text-stroke: calc(1.2 * var(--fp)) #0b0b0b;
+  paint-order: stroke fill;
+  text-shadow:
+    calc(2 * var(--fp)) calc(2 * var(--fp)) 0 #0b0b0b,
+    calc(3 * var(--fp)) calc(3 * var(--fp)) 0 #ff5a1f;
+  animation:
+    cq-intro-slam 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both,
+    cq-intro-flash 0.24s steps(1) infinite;
+}
+#cq-preview .cq-fld-intro span {
+  font-size: calc(11 * var(--fp));
+  line-height: 1;
+  padding: calc(1 * var(--fp)) calc(10 * var(--fp));
+  color: #fff;
+  background: #0b0b0b;
+  transform: rotate(-4deg) skewX(-14deg);
+  box-shadow: calc(2 * var(--fp)) calc(2 * var(--fp)) 0 #ff5a1f;
+  animation: cq-intro-slide 0.45s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes cq-intro-life {
+  0%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes cq-intro-slam {
+  0% {
+    transform: rotate(-4deg) skewX(-8deg) scale(3);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-4deg) skewX(-8deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes cq-intro-flash {
+  0% {
+    color: #ffe23d;
+  }
+  50% {
+    color: #fff;
+  }
+}
+@keyframes cq-intro-slide {
+  0% {
+    transform: rotate(-4deg) skewX(-14deg) translateX(-120%);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-4deg) skewX(-14deg) translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Victory screen: a results window over the battlefield where the enemies stood. */
+#cq-preview .cq-fld-results {
+  position: absolute;
+  left: calc(118 * var(--fp));
+  right: calc(14 * var(--fp));
+  top: calc(8 * var(--fp));
+  bottom: calc(8 * var(--fp));
+  z-index: 4;
+  box-sizing: border-box;
+  padding: calc(4 * var(--fp)) calc(10 * var(--fp));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--fp));
+  background: linear-gradient(#24398f, #0f1d5a);
+  border: calc(0.8 * var(--fp)) solid #e6ecff;
+  border-radius: calc(2 * var(--fp));
+  box-shadow: inset 0 0 0 calc(0.8 * var(--fp)) #0a1640;
+  color: #fff;
+}
+#cq-preview .cq-fld-results h3 {
+  margin: 0;
+  font-size: calc(13 * var(--fp));
+  font-weight: 400;
+  line-height: 1;
+  color: #ffe777;
+  text-align: center;
+}
+#cq-preview .cq-fld-results dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--fp));
+  font-size: calc(8 * var(--fp));
+  line-height: 1.05;
+}
+#cq-preview .cq-fld-results dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--fp));
+}
+#cq-preview .cq-fld-results dt {
+  color: #c9d5f5;
+}
+#cq-preview .cq-fld-results dd {
+  margin: 0;
+}
+#cq-preview .cq-fld-results .cq-fld-xprow {
+  align-items: center;
+  font-size: calc(6 * var(--fp));
+  color: #ffe777;
+}
+#cq-preview .cq-fld-xpbar {
+  flex: 1;
+  height: calc(4 * var(--fp));
+  background: #1a2f6b;
+  border: calc(0.5 * var(--fp)) solid #6b86c3;
+}
+#cq-preview .cq-fld-xpbar i {
+  display: block;
+  height: 100%;
+  width: var(--xp-to);
+  background: #b49cff;
+  animation: cq-xp-fill 1.8s 0.4s ease-out both;
+}
+@keyframes cq-xp-fill {
+  from {
+    width: var(--xp-from);
+  }
+  to {
+    width: var(--xp-to);
+  }
+}
+#cq-preview .cq-fld-xprow b {
+  font-weight: 400;
+  color: #5cf08a;
+  animation: cq-fld-blink 0.5s 2.2s steps(1) infinite both;
+}
+#cq-preview .cq-fld-bonus {
+  margin-top: auto;
+  display: flex;
+  gap: calc(4 * var(--fp));
+}
+#cq-preview .cq-hud .cq-fld-bonus button {
+  flex: 1;
+  height: calc(11 * var(--fp));
+  font-size: calc(6.5 * var(--fp));
+  white-space: nowrap;
+  border-radius: calc(1 * var(--fp));
+}
+#cq-preview .cq-hud .cq-fld-bonus button.cq-reward-selected {
+  background: #ffe777;
+  border-color: #fff;
+  color: #06112f;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead small {
+  font-size: 28px;
+  letter-spacing: 0.06em;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-heroes .cq-hud-tilebody .cq-hud-hero {
+  font-size: 76px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  font-size: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-prompt:has(.cq-hud-countdown:empty) .cq-hud-promptbig {
+  max-width: 100%;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead span {
+  font-size: 22px;
+  letter-spacing: 0;
+}

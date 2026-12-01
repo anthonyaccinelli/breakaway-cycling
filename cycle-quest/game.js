@@ -963,6 +963,9 @@ function restoreRewardState() {
 function finish(win) {
   const b = s.battle;
   if (!b) return;
+  const fightTime = fightSeconds(),
+    xpBefore = s.xp,
+    levelBefore = level();
   music.endBattle(win ? 'victory' : 'death');
   s.battle = null;
   s.reward = false;
@@ -978,7 +981,22 @@ function finish(win) {
     award(rewards.xp);
     s.coins = (s.coins || 0) + rewards.coins;
     s.reward = true;
-    s.pendingReward = rewards;
+    // The victory screen: fight time, enemies defeated, XP (the bar fills from where it was)
+    // and coins.
+    const xpShare = (xp, L) => Math.max(0, Math.min(100, ((xp - threshold(L)) / cost(L)) * 100));
+    s.pendingReward = {
+      ...rewards,
+      stats: {
+        kind: b.kind,
+        name: b.name,
+        seconds: Math.round(fightTime),
+        enemies: Array.isArray(b.enemies) && b.enemies.length ? b.enemies.length : 1,
+        level: levelBefore,
+        levelUp: level() > levelBefore,
+        xpFrom: Math.round(xpShare(xpBefore, levelBefore) * 10) / 10,
+        xpTo: level() > levelBefore ? 100 : Math.round(xpShare(s.xp, levelBefore) * 10) / 10
+      }
+    };
     if (b.kind === 'boss') {
       recordBoss(true);
       // The after-boss scene (and, after Chapter 10, the ending) play once the reward is chosen.
@@ -1848,8 +1866,13 @@ function draw() {
       'aria-label',
       'Elevation profile coloured by grade (downhill, 0–1%, 1–4%, 4–8%, 8–12%, 12%+); yellow rider line'
     );
-    const hudWindow =
-      el.classList.contains('cq-hudprofile') && hudProfileMiles ? hudProfileMiles * METERS_PER_MILE : 0;
+    // The battle screen's profile shows a mile of road: a quarter behind the rider, the rest ahead.
+    const battleWindow = el.classList.contains('cq-battleprofile');
+    const hudWindow = battleWindow
+      ? METERS_PER_MILE
+      : el.classList.contains('cq-hudprofile') && hudProfileMiles
+        ? hudProfileMiles * METERS_PER_MILE
+        : 0;
     const offset = s.route?.windowStart || 0,
       current = (s.routeMiles || 0) * METERS_PER_MILE,
       rr = roadRoute();
@@ -1875,7 +1898,10 @@ function draw() {
       // Ride display: show the next stretch of road. The rider line moves until it is 2 miles
       // in, then the road scrolls past it; near the end of the route the line moves on again.
       const rel = current - offset,
-        from = Math.max(0, Math.min(s.route.distance - hudWindow, rel - 2 * METERS_PER_MILE)),
+        from = Math.max(
+          0,
+          Math.min(s.route.distance - hudWindow, rel - (battleWindow ? 0.25 : 2) * METERS_PER_MILE)
+        ),
         to = from + hudWindow;
       displayed = {
         ...s.route,
@@ -2640,9 +2666,105 @@ function hudField(b) {
       : '<div class="cq-fld"><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    fieldMeter(b) +
     foes +
+    fieldIntro(b) +
     '</div>'
   );
+}
+// Brace meter over the rider: how much of a summit boss's brace (or a chapter boss's timed
+// effort) has been held so far, as a percentage.
+function fieldMeter(b) {
+  let label = '',
+    share = null;
+  if (b.kind === 'summit') {
+    const p = bossPhase(b);
+    if (p.phase === 'brace') {
+      label = p.grace ? 'EASE DOWN' : 'BRACED';
+      share = p.grace ? null : p.braceShare;
+    }
+  } else if (b.kind === 'boss') {
+    const v = chapterBossView(b, riderFTP(s));
+    if (v.tone === 'brace' && Number.isFinite(v.meter)) {
+      label = v.meterLabel;
+      share = v.meter;
+    }
+  }
+  if (!label) return '';
+  const pct = share === null ? null : Math.round(Math.max(0, Math.min(1, share)) * 100),
+    tone = pct === null ? 'wait' : pct >= 80 ? 'good' : pct >= 50 ? 'ok' : 'low';
+  return (
+    '<div class="cq-fld-meter cq-fld-meter-' +
+    tone +
+    '"><small>' +
+    safeText(label) +
+    '</small>' +
+    (pct === null ? '' : '<b>' + pct + '%</b><i><u style="width:' + pct + '%"></u></i>') +
+    '</div>'
+  );
+}
+// SUMMIT BOSS title card: flashes over the field for the first 3 seconds of a summit fight.
+let introSeen = { key: '', at: 0 };
+function fieldIntro(b) {
+  if (b.kind !== 'summit') return '';
+  const key = b.name + '|' + b.max;
+  if (introSeen.key !== key) introSeen = { key, at: performance.now() };
+  if (performance.now() - introSeen.at > 6000) return '';
+  return (
+    '<div class="cq-fld-intro" aria-hidden="true"><strong>SUMMIT BOSS</strong><span>' +
+    safeText(b.name) +
+    ' \xB7 LV ' +
+    safeText(b.level || 1) +
+    '</span></div>'
+  );
+}
+// Victory screen over the battlefield: fight time, enemies defeated, XP gained with the bar
+// filling from where it was, coins, and the heal-or-coins bonus.
+function hudVictoryField(r) {
+  const st = r.stats,
+    bg = BATTLE_BACKGROUNDS[battleChapter()];
+  const row = (label, value) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+  return (
+    (bg
+      ? '<div class="cq-fld cq-fld-art" style="--fld-bgw:' +
+        (bg.width || 320) +
+        ';--fld-sky:' +
+        bg.sky +
+        ";--fld-bg:url('" +
+        safeText(roadAssetUrl(bg.file)) +
+        '\')"><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
+      : '<div class="cq-fld"><div class="cq-fld-sky"></div>') +
+    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    '<section class="cq-fld-results"><h3>VICTORY!</h3><dl>' +
+    row('BATTLE TIME', phaseClock(st.seconds)) +
+    row(st.enemies > 1 ? 'ENEMIES DEFEATED' : 'ENEMY DEFEATED', fmt(st.enemies)) +
+    row('XP GAINED', '+' + fmt(r.xp)) +
+    '<div class="cq-fld-xprow"><span>LV ' +
+    safeText(st.level) +
+    '</span><div class="cq-fld-xpbar" style="--xp-from:' +
+    st.xpFrom +
+    '%;--xp-to:' +
+    st.xpTo +
+    '%"><i></i></div>' +
+    (st.levelUp ? '<b>LEVEL UP!</b>' : '') +
+    '</div>' +
+    row('COINS', '+' + fmt(r.coins)) +
+    '</dl><div class="cq-fld-bonus">' +
+    rewardChoiceButtons() +
+    '</div></section></div>'
+  );
+}
+// The heal-or-coins buttons, with the current pick highlighted.
+function rewardChoiceButtons() {
+  return rewardButtons(s.pendingReward)
+    .replace(
+      'data-reward="heal"',
+      'data-reward="heal"' + (rewardChoice?.selected === 'heal' ? ' class="cq-reward-selected"' : '')
+    )
+    .replace(
+      'data-reward="coins"',
+      'data-reward="coins"' + (rewardChoice?.selected === 'coins' ? ' class="cq-reward-selected"' : '')
+    );
 }
 // Crit and exhaustion notes for the prompt band (the power tile already shows % FTP).
 function hudEffortNotes(effort) {
@@ -2776,7 +2898,7 @@ function renderHud(session, L, remaining) {
     speed: unit(live.speed.toFixed(1), 'MPH'),
     'level-c': 'LV ' + L,
     'power-c': unit(watts, 'W'),
-    target: effortPct + '% FTP \xB7 GEAR ' + safeText(live.gear),
+    target: effortPct + '% \xB7 GEAR ' + safeText(live.gear),
     effort: '',
     'hr-c': unit(hr, 'BPM'),
     'time-c': clock(session.seconds),
@@ -2857,7 +2979,18 @@ function renderHud(session, L, remaining) {
         : !levelUp && bossWaiting && !warmupSeconds
           ? bossStats().name + ' AWAITS'
           : '';
-      model.blocks.event = eventMarkup(true);
+      if (s.reward && s.pendingReward?.stats) {
+        // Victory screen on the battlefield; the prompt band runs the bonus countdown.
+        const st = s.pendingReward.stats,
+          left = Math.max(0, Math.ceil(((rewardChoice?.end || 0) - performance.now()) / 1000));
+        text.title = st.kind === 'enemy' ? '' : st.name;
+        model.blocks.field = hudVictoryField(s.pendingReward);
+        text['prompt-big'] = 'PICK A BONUS';
+        text['prompt-small'] =
+          rewardChoice?.pedal === 'heal' ? 'PEDAL: HEAL \xB7 STOP: COINS' : 'PEDAL: COINS \xB7 STOP: HEAL';
+        text.countdown = left + 's';
+        model.classes.prompt = '';
+      } else model.blocks.event = eventMarkup(true);
     }
   }
   hud.update(model);
