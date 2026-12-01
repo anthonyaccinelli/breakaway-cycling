@@ -76,3 +76,14 @@ test('road view: Spindlkin road art is served, chapters map to settings, climbs 
   const w = road.climbMapWindow(climbs[0], 6000, 10000);
   assert(w.start < climbs[0].startMeters && w.end > climbs[0].endMeters);
 });
+
+test('the old classic ride screen is gone: MENU opens 01 SETUP and the ride page is always the HUD', async () => {
+  const game = await read('game.js'),
+    css = await read('setup-ui.css');
+  const menu = game.slice(game.indexOf('onMenu: () => {'), game.indexOf('onStart:'));
+  assert.match(menu, /questBaseline\?\.setPage\('route'\)/, 'MENU goes to the setup screen');
+  assert(!game.includes('hudDismissed'), 'no way to dismiss the HUD onto the classic screen');
+  assert.match(css, /\.cq-game\[data-cq-page='ride'\] > \.cq-layout/, 'the classic screen stays hidden');
+  // Its tools moved to setup: music and the Character menu (saves, ride highlights, workouts).
+  assert.match(game, /extras\.append\(musicButton, \$\('#save-tools'\)\)/);
+});

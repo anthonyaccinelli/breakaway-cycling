@@ -2357,14 +2357,14 @@ function render() {
   syncFloating();
 }
 // ---- Ride HUD (ride-hud.js) --------------------------------------------------------
-// While a ride is running the ride page becomes the big-number HUD: ROAD while exploring,
-// COCKPIT during encounters, rewards and level-ups. MENU shows the classic screen; the
-// "Ride display" button (or starting the next ride) brings the HUD back.
-let hudDismissed = false,
-  hudWasRunning = false;
+// The ride page is always the big-number HUD: ROAD while exploring, COCKPIT during encounters,
+// rewards and level-ups. MENU opens 01 SETUP (route, devices, character, all on one screen, as
+// in Spindlkin); the ride keeps going, and ▶ RIDE or 02 RIDE comes back to the HUD.
 const hud = mountRideHud(root, {
   onMenu: () => {
-    hudDismissed = true;
+    view = 'ride';
+    questBaseline?.setPage('route');
+    questBaseline?.sync();
     render();
   },
   // START RIDE begins right away; without a trainer it opens the devices page instead.
@@ -2566,16 +2566,6 @@ function hudRiderFraction() {
 // Pedaling alone also starts the ride: whenever the ride page is open with a connected
 // trainer and no ride running, ask the app to start the ride as soon as the rider pedals.
 let hudArmed = false;
-const hudReturn = document.createElement('button');
-hudReturn.type = 'button';
-hudReturn.id = 'hud-return';
-hudReturn.textContent = 'Ride display';
-hudReturn.hidden = true;
-hudReturn.onclick = () => {
-  hudDismissed = false;
-  render();
-};
-$('.cq-controls').insertBefore(hudReturn, $('#float-overlay'));
 const unit = (value, suffix) => value + '<em> ' + suffix + '</em>';
 // Enemy cards, one per living enemy. The first is the one you are fighting (gold frame);
 // the rest wait their turn.
@@ -2957,13 +2947,10 @@ function hudPrompt(b) {
 function renderHud(session, L, remaining) {
   const onRidePage = view === 'ride' && root.querySelector('.cq-game')?.dataset.cqPage === 'ride';
   const visible = onRidePage;
-  if (running && !hudWasRunning) hudDismissed = false;
-  hudWasRunning = running;
   const armable = onRidePage && live.connected && !running;
   if (armable && !hudArmed) parentSend({ type: 'arm' });
   hudArmed = armable;
-  hudReturn.hidden = !hudDismissed;
-  if (!visible || hudDismissed) {
+  if (!visible) {
     hud.update(null);
     return;
   }
@@ -3696,6 +3683,14 @@ questBaseline = mountQuestBaseline({
   getRouteSummits: () => currentSummits()
 });
 questBaseline.sync();
+// The Character menu (save export/import, ride highlights, workouts) and the music switch live
+// on 01 SETUP with the other character buttons, since the classic ride screen is gone.
+{
+  const extras = document.createElement('div');
+  extras.className = 'cq-setup-extras';
+  extras.append(musicButton, $('#save-tools'));
+  root.querySelector('.cq-setup-charbuttons')?.after(extras);
+}
 if (!s.route) {
   s.route = generateRoute(15, 'rolling');
   s.routeMiles = 0;

@@ -392,3 +392,63 @@
     min-height: 420px;
   }
 }
+
+/* Music and the Character menu (save export/import, ride highlights, workouts), moved here
+   from the old classic ride screen; styled like the other setup buttons. */
+#cq-preview .cq-setup .cq-setup-extras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+#cq-preview .cq-setup .cq-setup-extras > button,
+#cq-preview .cq-setup .cq-setup-extras .cq-save-tools summary {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 14px !important;
+  font:
+    400 clamp(20px, 1.6vw, 28px) 'VT323',
+    monospace !important;
+  background: #10255b !important;
+  color: #fff !important;
+  border: 2px solid #6b86c3 !important;
+  border-radius: 4px !important;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+#cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div {
+  left: 0;
+  right: auto;
+  bottom: calc(100% + 4px);
+  top: auto;
+}
+/* The ride page is only the ride display now: the classic screen under it stays hidden. */
+#cq-preview .cq-game[data-cq-page='ride'] > .cq-controls,
+#cq-preview .cq-game[data-cq-page='ride'] > .cq-layout {
+  display: none !important;
+}
+#cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div {
+  background: linear-gradient(#24398f, #0f1d5a);
+  border: 3px solid #e6ecff;
+  border-radius: 8px;
+}
+#cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div button {
+  min-height: 38px;
+  padding: 2px 12px;
+  font:
+    400 22px 'VT323',
+    monospace;
+  color: #fff;
+  background: #10255b;
+  border: 2px solid #6b86c3;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+#cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div button:hover {
+  border-color: #ffe777;
+}
