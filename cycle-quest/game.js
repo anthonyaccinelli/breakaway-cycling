@@ -2589,6 +2589,90 @@ function enemyTitle(b) {
   if (!living.length) return b.name + ' LV ' + (b.level || 1);
   return living.join(' \xB7 ');
 }
+// Recolored monster art (monsters.js → RECOLORS): the borrowed sprite is redrawn once in its
+// new colours and kept as a data URL; until it is ready the borrowed sprite shows as drawn.
+const recolored = new Map();
+function recoloredArt(art) {
+  if (!art?.recolor) return art;
+  const done = recolored.get(art.key);
+  if (done) return done === 'pending' ? art : { ...art, url: done };
+  recolored.set(art.key, 'pending');
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const data = g.getImageData(0, 0, c.width, c.height);
+      recolorPixels(data.data, art.recolor);
+      g.putImageData(data, 0, 0);
+      recolored.set(art.key, c.toDataURL('image/png'));
+      render();
+    } catch {
+      recolored.delete(art.key);
+    }
+  };
+  img.src = art.url;
+  return art;
+}
+function recolorPixels(px, { palette, colorize, shift }) {
+  const swaps = new Map(
+    Object.entries(palette || {}).map(([a, b]) => [
+      a.toLowerCase(),
+      b
+        .replace('#', '')
+        .match(/../g)
+        .map(h => parseInt(h, 16))
+    ])
+  );
+  for (let i = 0; i < px.length; i += 4) {
+    if (!px[i + 3]) continue;
+    const hex = '#' + [px[i], px[i + 1], px[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('');
+    const swap = swaps.get(hex);
+    if (swap) {
+      [px[i], px[i + 1], px[i + 2]] = swap;
+      continue;
+    }
+    if (!colorize && !shift) continue;
+    let [h, sat, l] = rgbToHsl(px[i], px[i + 1], px[i + 2]);
+    if (colorize) {
+      h = colorize.hue / 360;
+      sat = colorize.sat;
+      l += colorize.light || 0;
+    }
+    if (shift) {
+      h = (((h + (shift.hue || 0) / 360) % 1) + 1) % 1;
+      sat *= shift.sat ?? 1;
+      l += shift.light || 0;
+    }
+    [px[i], px[i + 1], px[i + 2]] = hslToRgb(h, Math.max(0, Math.min(1, sat)), Math.max(0, Math.min(1, l)));
+  }
+}
+function rgbToHsl(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min,
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+function hslToRgb(h, s, l) {
+  if (!s) return [l, l, l].map(v => Math.round(v * 255));
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s,
+    p = 2 * l - q;
+  const f = t => {
+    t = ((t % 1) + 1) % 1;
+    return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+  };
+  return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255));
+}
 function hudEnemyCards(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const counts = new Map();
@@ -2602,7 +2686,7 @@ function hudEnemyCards(b) {
   const living = named.filter(x => x.e.hp > 0);
   return living
     .map(({ e, label }, i) => {
-      const art = monsterArt(e.id || e.monsterId),
+      const art = recoloredArt(monsterArt(e.id || e.monsterId)),
         pct = Math.max(0, Math.min(100, (e.hp / e.max) * 100));
       return (
         '<div class="cq-hud-enemy ' +
@@ -2686,7 +2770,7 @@ function hudField(b) {
       if (!(e.hp > 0)) return '';
       const id = e.id || e.monsterId,
         [w, h] = monsterSize(id, boss),
-        art = monsterArt(id),
+        art = recoloredArt(monsterArt(id)),
         flies = monsterFlies(id);
       let [x, feet] = slots[i] || slots[0];
       if (all.length === 1) feet = h > 80 ? 113 : feet;

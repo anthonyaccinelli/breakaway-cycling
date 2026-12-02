@@ -2688,10 +2688,60 @@ function questAssetUrl(file) {
 }
 
 const byId = new Map(MONSTERS.map(m => [m.id, m]));
-// Battle art for a monster id: { url, width, height } in native pixels, or null.
+
+// Recolors (FF6-style palette swaps): a monster drawn once is shown again in new colours as
+// another monster, until that one gets art of its own. `of` is the monster whose art (and size)
+// it borrows; the colour change is any of:
+//   palette  { '#rrggbb': '#rrggbb' }  exact swaps, applied first (tune per sprite once drawn);
+//   colorize { hue, sat, light? }       every pixel takes this hue and saturation, keeping its
+//                                       shading (light adds −1…1);
+//   shift    { hue?, sat?, light? }     hue turns by degrees, sat multiplies, light adds.
+// game.js (recoloredArt) makes the swapped image once and reuses it.
+export const RECOLORS = Object.freeze({
+  // Monsters
+  worg: { of: 'wolf', shift: { sat: 0.6, light: -0.2 } },
+  'winter-wolf': { of: 'wolf', shift: { sat: 0.15, light: 0.28 } },
+  'frost-giant': { of: 'hill-giant', colorize: { hue: 205, sat: 0.45 } },
+  'ogre-zombie': { of: 'hill-giant', colorize: { hue: 95, sat: 0.3, light: -0.05 } },
+  jackal: { of: 'mastiff', colorize: { hue: 35, sat: 0.55 } },
+  'giant-elk': { of: 'elk', shift: { sat: 0.8, light: -0.12 } },
+  unicorn: { of: 'riding-horse', shift: { sat: 0.1, light: 0.35 } },
+  hippogriff: { of: 'griffon', shift: { hue: 30 } },
+  ghast: { of: 'zombie', colorize: { hue: 280, sat: 0.25 } },
+  archmage: { of: 'mage', shift: { hue: 60 } },
+  assassin: { of: 'drow', shift: { sat: 0.4, light: -0.2 } },
+  'pit-fiend': { of: 'balor', shift: { hue: -40 } },
+  'adult-brass-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 42, sat: 0.55 } },
+  'adult-bronze-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 28, sat: 0.5, light: -0.05 } },
+  'adult-silver-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 210, sat: 0.1, light: 0.15 } },
+  'adult-gold-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 48, sat: 0.85, light: 0.05 } },
+  'ancient-copper-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 18, sat: 0.6 } },
+  // Bosses
+  'ancient-blue-dragon': { of: 'ancient-green-dragon', colorize: { hue: 215, sat: 0.6 } },
+  'barbed-devil': { of: 'bearded-devil', shift: { hue: 30 } },
+  'bandit-captain': { of: 'bandit', shift: { hue: 180 } },
+  remorhaz: { of: 'behir', colorize: { hue: 210, sat: 0.35 } }
+});
+// The recolor a monster is shown with now: only while it has no art of its own and the monster
+// it borrows from does.
+function activeRecolor(id) {
+  const r = RECOLORS[id];
+  return r && !byId.get(id)?.art && byId.get(r.of)?.art ? r : null;
+}
+// Battle art for a monster id: { url, width, height } in native pixels, or null. A recolor
+// also carries `recolor` (the colour change) and `key` (its id) for game.js to apply.
 export function monsterArt(id) {
   const art = byId.get(id)?.art;
-  return art ? { url: questAssetUrl(art.file), width: art.width, height: art.height } : null;
+  if (art) return { url: questAssetUrl(art.file), width: art.width, height: art.height };
+  const r = activeRecolor(id);
+  if (!r) return null;
+  const base = byId.get(r.of).art;
+  return { url: questAssetUrl(base.file), width: base.width, height: base.height, recolor: r, key: id };
+}
+// A recolor takes the size of the monster it borrows from.
+function sizeOf(id) {
+  const r = activeRecolor(id);
+  return (r ? byId.get(r.of) : byId.get(id))?.size;
 }
 
 // Encounter group limits for the 3/4 battle view (320 × 180 screen, enemies on the right).
@@ -2701,7 +2751,7 @@ export const GROUP_LIMITS = Object.freeze([
 ]);
 // How many of this monster can share one encounter: 3, 2 or 1. Monsters without a size: 3.
 export function maxGroup(id) {
-  const size = byId.get(id)?.size;
+  const size = sizeOf(id);
   if (!size) return 3;
   const [width, height] = size;
   return GROUP_LIMITS.find(g => width <= g.width && height <= g.height)?.most ?? 1;
@@ -2710,7 +2760,7 @@ export function maxGroup(id) {
 // Size in the 3/4 battle view: [width, height] native pixels. Bosses without one get 128 × 96;
 // everything else 48 × 48.
 export function monsterSize(id, boss = false) {
-  const size = byId.get(id)?.size;
+  const size = sizeOf(id);
   return size ? [size[0], size[1]] : boss ? [128, 96] : [48, 48];
 }
 export const monsterFlies = id => !!byId.get(id)?.flies;

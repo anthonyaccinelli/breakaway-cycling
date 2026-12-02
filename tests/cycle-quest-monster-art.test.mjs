@@ -82,3 +82,21 @@ test('the beta endpoint sends images as bytes', async () => {
     else process.env.CYCLE_QUEST_SESSION_SECRET = secret;
   }
 });
+
+test('recolors borrow a drawn sprite and its size until the monster gets art of its own', async () => {
+  const { RECOLORS, MONSTERS, monsterSize, maxGroup } = await loadQuestModule('monsters.js');
+  const ids = new Set(MONSTERS.map(m => m.id));
+  for (const [id, r] of Object.entries(RECOLORS)) {
+    assert(ids.has(id) && ids.has(r.of), id + ' and ' + r.of + ' are monsters');
+    assert(!RECOLORS[r.of], r.of + ' is drawn, not itself a recolor');
+    assert(r.palette || r.colorize || r.shift, id + ' changes colour');
+  }
+  // The Wolf is drawn, so the Worg and the Winter Wolf show it recoloured, at the Wolf's size.
+  const worg = monsterArt('worg');
+  assert.match(worg.url, /monster-wolf\.png/);
+  assert.equal(worg.key, 'worg');
+  assert.deepEqual(monsterSize('worg'), monsterSize('wolf'));
+  assert.equal(maxGroup('winter-wolf'), maxGroup('wolf'));
+  // A base without art yet: the recolor waits too.
+  assert.equal(monsterArt('frost-giant'), null);
+});
