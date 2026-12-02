@@ -2689,7 +2689,7 @@ function hudField(b) {
         art = monsterArt(id),
         flies = monsterFlies(id);
       let [x, feet] = slots[i] || slots[0];
-      if (all.length === 1) feet = h > 80 ? 116 : feet;
+      if (all.length === 1) feet = h > 80 ? 113 : feet;
       // Keep every enemy inside the field: right edge by x 316, top at y 2 or lower.
       x = Math.min(x, 316 - w / 2);
       const lift = flies ? (h > 80 ? 3 : 6) : 0;

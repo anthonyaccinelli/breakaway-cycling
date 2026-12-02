@@ -34,7 +34,7 @@ test('monster art is a listed PNG whose real size matches, within the battle lim
     const demo = await readFile(new URL('../public/cq-autoplay/' + m.art.file, import.meta.url));
     assert.deepEqual(pngSize(demo), size, 'the autoplay demo copies the art as bytes');
   }
-  assert.equal(monsterArt('merfolk'), null);
+  assert.equal(monsterArt('spider'), null);
   assert.match(monsterArt('wolf').url, /monster-wolf\.png/);
 });
 

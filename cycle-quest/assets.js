@@ -52,6 +52,8 @@ export const QUEST_ASSETS = Object.freeze({
   'monster-octopus.png': 'image/png',
   'monster-goat.png': 'image/png',
   'monster-raven.png': 'image/png',
+  'monster-giant-shark.png': 'image/png',
+  'monster-merfolk.png': 'image/png',
   // 3/4 battlefield backgrounds, 320 × 120 per chapter (game.js → BATTLE_BACKGROUNDS).
   'battle-bg-ch1.png': 'image/png',
   // Side-view road art from Spindlkin (road-view.js → roadArtFiles).
