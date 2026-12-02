@@ -23,7 +23,11 @@ test('One clear route from recommended workout to Classic Devices, and game mode
  assert.match(coach,/id="coachStartClassic"/);
  assert.match(coach,/CONNECT MY TRAINER/);
  assert.match(coach,/Next: connect your trainer/);
- assert.match(main,/launchMode:\(_mode\)=>\{showBreakawayScreen\('setup'\);\}/);
+ // Coach 5 (2026-12-01): Coach may open a paired game mode, but only opens it.
+ // No ERG targets or Coach commands are sent into Cycle Quest or Pedalkin.
+ assert.match(main,/if\(mode==='cyclequest'\)\{void enterCycleQuest\(\);return;\}/);
+ assert.match(main,/if\(mode==='pedalkin'\)\{chooseRideExperience\('pedalkin'\);return;\}/);
+ assert.match(main,/if\(rideExperience!=='classic'\)chooseRideExperience\('classic'\);\n  showBreakawayScreen\('setup'\);/);
  assert.doesNotMatch(coach,/data-coach-mode="survival"|data-coach-mode="cyclequest"/);
 });
 test('History importer and profile controls remain functional but are in dedicated sections',()=>{

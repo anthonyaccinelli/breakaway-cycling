@@ -23,7 +23,7 @@ test('Coach bundle is version-pinned and integrity checked',()=>{
   assert.equal('sha256-'+createHash('sha256').update(bytes).digest('base64'),manifest.integrity[kind]);
  }
  assert.match(bundle.toString('utf8'),/export\s*\{/);
- assert.match(style.toString('utf8'),/#breakawayCoachScreen/);
+ assert.match(style.toString('utf8'),/\.bc5\b/);
 });
 test('The bundled library exports a callable mountCoach function',async()=>{
  const lib=await import(new URL('breakaway-coach.js',path));

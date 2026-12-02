@@ -1,7 +1,7 @@
-/** Typed host contract for the versioned Breakaway Coach distribution bundle.
- *  Keep aligned with CoachBridge and runtime exported by breakaway-coach/src/coach.ts.
+/** Typed host contract for the versioned Breakaway Coach 5 bundle.
+ *  Keep aligned with breakaway-coach/src/ui/session.ts and src/index.ts.
  */
-export type CoachMode = 'classic';
+export type CoachMode = 'classic'|'cyclequest'|'pedalkin';
 export type CoachRideMode = 'classic'|'survival'|'cyclequest'|'pedalkin'|null;
 export interface CoachBridge {
   launchMode:(mode:CoachMode)=>void;
@@ -12,10 +12,16 @@ export interface CoachBridge {
   getPlatformRides:()=>Promise<Array<{
     start:number;elapsed:number;avgPower:number|null;mode:CoachRideMode;name:string;
   }>>;
+  /** Optional: start a Coach workout inside a game mode with its targets. */
+  startWorkout?:(w:{name:string;minutes:number;ftp:number;mode:CoachMode;steps:{sec:number;start:number;end?:number}[]})=>void;
+  /** Optional: Strava connection endpoint served by Ride Breakaway (api/strava.js). */
+  stravaEndpoint?:string;
+  /** Optional: live trainer power for the Coach ride panel. */
+  getLivePower?:()=>number|null;
 }
 export interface CoachSnapshot {
   name:string;
-  mode:CoachMode;
+  mode:'classic';
   control:'structured'|'guided';
   remaining:string;
   target:number;
@@ -26,7 +32,9 @@ export interface CoachRuntime {
   finish():HTMLElement|null;
   endCoaching():void;
   snapshot():CoachSnapshot|null;
-  readonly mode:CoachMode|null;
+  readonly mode:'classic'|null;
   readonly active:boolean;
+  open():void;
+  close():void;
 }
-export declare function mountCoach(bridge:CoachBridge):CoachRuntime;
+export declare function mountCoach(bridge:CoachBridge,opts?:{openOnMount?:boolean}):CoachRuntime;
