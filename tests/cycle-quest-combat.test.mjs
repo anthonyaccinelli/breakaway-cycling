@@ -337,7 +337,8 @@ test('big monsters cap their encounter group: trios up to 64×48, pairs up to 96
   const { chapterEncounterGroup } = await loadQuestModule('combat.js');
   assert.equal(maxGroup('bat'), 3);
   assert.equal(maxGroup('brown-bear'), 2);
-  assert.equal(maxGroup('hill-giant'), 1);
+  assert.equal(maxGroup('hill-giant'), 2); // large monsters are 64 × 64 (Dec 2026 sizes)
+  assert.equal(maxGroup('giant-shark'), 1); // art still at its old 128 × 64
   assert.equal(maxGroup('no-size-yet'), 3);
   const roster = new Set(Array.from({ length: 10 }, (_, i) => chapterRoster(i + 1)).flat());
   for (const m of MONSTERS.filter(m => m.size)) {
