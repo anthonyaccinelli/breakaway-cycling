@@ -312,7 +312,7 @@ largest whole number of screen pixels at which the field fits, so the art stays 
 * Enemies stand on the right at their `size` from `monsters.js`: their art when it exists
   (the bat), otherwise a black box with their name and size. Bosses without a size get
   128 × 96, other monsters 48 × 48.
-* Slots (center x, feet y): one enemy at (225, 104), or feet at 116 when taller than 80 px;
+* Slots (center x, feet y): one enemy at (225, 104), or feet at 113 when taller than 80 px (room for its HP bar);
   two at (196, 106) and (268, 68); three at (192, 83), (269, 56) and (269, 110). A fallen
   enemy leaves its slot empty. The enemy being fought has a blinking gold marker.
 * Monsters with `flies` bob 2 px over a shadow, each out of step with the others.
