@@ -1,15 +1,15 @@
 {
   "sourceRepository": "anthonyaccinelli/breakaway-coach",
-  "sourceCommit": "940e19179e5d29b317f576a33db0f854e80d5bbf",
+  "sourceCommit": "1e1a1c129cbfaf34bd956d67997b2224dfc18e71",
   "sourceBranch": "rewrite/coach-5-rolling-calendar",
   "files": {
     "js": "dist-lib/breakaway-coach.js",
     "css": "dist-lib/breakaway-coach.css"
   },
   "integrity": {
-    "js": "sha256-Kb9NdOF6r5H+uUE8K7Yd8TQ3A7UI3wg6Z5w1lRiO6Y4=",
-    "css": "sha256-Ykw+YPS0xBe+Cd3PjTyjmLaqs3tXOCj3tEbgXqx249Y="
+    "js": "sha256-hfJvwQvYHJbPeT9N31uHyPW4/hzXrpRT4KQbaKtOCpo=",
+    "css": "sha256-gx1mknDoUVSCmqZ0rwFwMy8pPyZSPjpGjggRaJJhnzk="
   },
-  "bundleCommit": "940e19179e5d29b317f576a33db0f854e80d5bbf",
+  "bundleCommit": "1e1a1c129cbfaf34bd956d67997b2224dfc18e71",
   "note": "PREVIEW: built locally from the unmerged Coach 5 branch with `npm run build:lib`, not published by Coach CI. Re-pin from the coach-bundle branch after Coach PR #10 merges."
 }
