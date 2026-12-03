@@ -74,7 +74,7 @@ test('the beta endpoint sends images as bytes', async () => {
     assert.equal(status, 200);
     assert.equal(headers['Content-Type'], 'image/png');
     assert(Buffer.isBuffer(body));
-    assert.deepEqual(pngSize(body), { width: 64, height: 48 });
+    assert.deepEqual(pngSize(body), { width: 48, height: 48 });
   } finally {
     if (password === undefined) delete process.env.CYCLE_QUEST_PASSWORD;
     else process.env.CYCLE_QUEST_PASSWORD = password;
