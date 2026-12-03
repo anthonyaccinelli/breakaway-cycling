@@ -7,7 +7,9 @@ through the beta-password endpoint `api/cycle-quest.js`. Code lives in `cycle-qu
 
 Ride ten fixed chapters that grow from 30 to 60 miles, 450 in all (Adventure) or any route (Freeroam). Pedaling earns
 1 XP per second. Every 75–120 s of riding (the first within 60–90 s of a ride, `BALANCE.encounterGap` and `firstEncounter`) a random encounter of 1–3 enemies starts, at half HP (`BALANCE.enemy`) so fights come twice as often but stay short. Monsters come in three sizes (`size` in `monsters.js`): small 32 × 32 and medium 48 × 48 in groups of up to three, large 64 × 64 alone or in pairs (`maxGroup`: up to 64 × 48 in threes, up to 96 × 64 in pairs, anything larger alone; art drawn at an older size keeps it until redrawn); summit
-bosses wait at the top of climbs; a chapter boss waits at the end of the chapter
+bosses wait at the top of climbs, built from the chapter's own monsters (`makeSummitBattle`):
+a horde of 8 small or 5 medium monsters sharing one HP bar, or (30%) an alpha, one monster at
+twice its size in boss colours; a chapter boss waits at the end of the chapter
 (`chapters.js` → `CHAPTER_MILES`). Enemy levels follow the Adventure miles ridden before
 the chapter (`BALANCE.levelsPerMile`) and rise across each chapter's four quarters.
 Random encounters are "ride until they die". Summit and chapter bosses fight in phases (below).

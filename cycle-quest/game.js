@@ -2573,6 +2573,8 @@ const unit = (value, suffix) => value + '<em> ' + suffix + '</em>';
 // inside it, all centered. Twins in a pack are lettered (WOLF A, WOLF B) in a stable order.
 // Every living enemy with its level, lettered when a name repeats ("CRAB A LV 3 · CRAB B LV 3").
 function enemyTitle(b) {
+  if (b.form === 'horde')
+    return b.name + ' \xB7 ' + b.enemies.filter(e => e.hp > 0).length + ' LEFT \xB7 LV ' + (b.level || 1);
   const all = Array.isArray(b.enemies) && b.enemies.length ? b.enemies : [b];
   const counts = new Map();
   for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
@@ -2754,10 +2756,37 @@ function battleChapter() {
         : s.chapter || 1;
   return Math.min(10, Math.max(1, chapter || 1));
 }
+// Summit hordes: up to 8 small or 5 medium monsters in staggered rows, front row first (the
+// one fighting you), each nudged a little so the pack doesn't look like a grid.
+const HORDE_SLOTS = {
+  small: [
+    [205, 112],
+    [250, 112],
+    [182, 86],
+    [227, 86],
+    [272, 86],
+    [205, 60],
+    [250, 60],
+    [295, 60]
+  ],
+  medium: [
+    [200, 112],
+    [272, 112],
+    [236, 85],
+    [200, 58],
+    [272, 58]
+  ]
+};
+function hordeSlots(n) {
+  const list = n > HORDE_SLOTS.medium.length ? HORDE_SLOTS.small : HORDE_SLOTS.medium;
+  return list.map(([x, feet], i) => [x + ((i * 37) % 7) - 3, feet + ((i * 53) % 5) - 2]);
+}
 function hudField(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
-  const boss = b.kind !== 'enemy';
-  const slots = FIELD_SLOTS[Math.min(3, all.length)] || FIELD_SLOTS[1],
+  const boss = b.kind !== 'enemy',
+    horde = b.form === 'horde',
+    alpha = b.form === 'alpha' ? b.alpha : null;
+  const slots = horde ? hordeSlots(all.length) : FIELD_SLOTS[Math.min(3, all.length)] || FIELD_SLOTS[1],
     bg = BATTLE_BACKGROUNDS[battleChapter()];
   const counts = new Map();
   for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
@@ -2769,8 +2798,15 @@ function hudField(b) {
       seen.set(e.name, n + 1);
       if (!(e.hp > 0)) return '';
       const id = e.id || e.monsterId,
-        [w, h] = monsterSize(id, boss),
-        art = recoloredArt(monsterArt(id)),
+        size = monsterSize(id, boss && !horde && !alpha),
+        // An alpha is its monster at twice the size, in boss colours.
+        [w, h] = alpha ? size.map(v => v * (alpha.scale || 2)) : size,
+        drawn = monsterArt(id),
+        art = recoloredArt(
+          alpha && drawn
+            ? { ...drawn, recolor: alpha, key: 'alpha:' + id + ':' + JSON.stringify(alpha) }
+            : drawn
+        ),
         flies = monsterFlies(id);
       let [x, feet] = slots[i] || slots[0];
       if (all.length === 1) feet = h > 80 ? 113 : feet;
@@ -2780,53 +2816,68 @@ function hudField(b) {
       feet = Math.max(feet, h + lift + 2);
       const label = e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '');
       const pct = Math.max(0, Math.min(100, (e.hp / e.max) * 100));
-      return (
+      return [
+        feet,
         '<div class="cq-fld-foe' +
-        (i === active ? ' cq-fld-active' : '') +
-        (flies ? ' cq-fld-fly' : '') +
-        '" style="--x:' +
-        x +
-        ';--feet:' +
-        feet +
-        ';--w:' +
-        w +
-        ';--h:' +
-        h +
-        ';--lift:' +
-        lift +
-        ';--delay:' +
-        (-0.8 * i).toFixed(1) +
-        's;--enemy-health:' +
-        healthColor(e.hp, e.max) +
-        '">' +
-        (flies ? '<i class="cq-fld-shadow"></i>' : '') +
-        '<div class="cq-fld-body">' +
-        (art
-          ? '<img src="' +
-            safeText(art.url) +
-            '" alt="" width="' +
-            art.width +
-            '" height="' +
-            art.height +
-            '">'
-          : '<span class="cq-fld-box"><b>' +
-            safeText(label) +
-            '</b><small>' +
-            w +
-            '\xD7' +
-            h +
-            '</small></span>') +
-        '</div>' +
-        '<div class="cq-fld-hp" role="img" aria-label="' +
-        safeText(label) +
-        ' health ' +
-        Math.round(pct) +
-        ' percent"><i style="width:' +
-        pct.toFixed(1) +
-        '%"></i></div></div>'
-      );
+          (i === active ? ' cq-fld-active' : '') +
+          (flies ? ' cq-fld-fly' : '') +
+          '" style="--x:' +
+          x +
+          ';--feet:' +
+          feet +
+          ';--w:' +
+          w +
+          ';--h:' +
+          h +
+          ';--lift:' +
+          lift +
+          ';--delay:' +
+          (-0.8 * i).toFixed(1) +
+          's;--enemy-health:' +
+          healthColor(e.hp, e.max) +
+          '">' +
+          (flies ? '<i class="cq-fld-shadow"></i>' : '') +
+          '<div class="cq-fld-body">' +
+          (art
+            ? '<img src="' +
+              safeText(art.url) +
+              '" alt="" width="' +
+              art.width +
+              '" height="' +
+              art.height +
+              '">'
+            : '<span class="cq-fld-box"><b>' +
+              safeText(label) +
+              '</b><small>' +
+              w +
+              '\xD7' +
+              h +
+              '</small></span>') +
+          '</div>' +
+          '<div class="cq-fld-hp" role="img" aria-label="' +
+          safeText(label) +
+          ' health ' +
+          Math.round(pct) +
+          ' percent"><i style="width:' +
+          pct.toFixed(1) +
+          '%"></i></div></div>'
+      ];
     })
+    .filter(Boolean)
+    // Back rows first, so the front rows stand in front of them.
+    .sort((a, c) => a[0] - c[0])
+    .map(f => f[1])
     .join('');
+  // A horde shares one HP bar, in the top right of the field.
+  const hordeBar = horde
+    ? '<div class="cq-fld-hordebar" role="img" aria-label="' +
+      safeText(b.name) +
+      ' health ' +
+      Math.round((b.hp / b.max) * 100) +
+      ' percent"><i style="width:' +
+      Math.max(0, Math.min(100, (b.hp / b.max) * 100)).toFixed(1) +
+      '%"></i></div>'
+    : '';
   return (
     (bg
       ? '<div class="cq-fld cq-fld-art" style="--fld-bgw:' +
@@ -2841,6 +2892,7 @@ function hudField(b) {
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     fieldMeter(b) +
     foes +
+    hordeBar +
     fieldIntro(b) +
     '</div>'
   );

@@ -1,7 +1,7 @@
 // Combat rules: enemy stats, chapter difficulty, rider damage and battle resolution.
 // Random encounters are "ride until they die"; summit and chapter bosses fight in phases
 // (see BOSS_FIGHT). Riding above FTP lands critical hits. Every tuning number lives in BALANCE (see scripts/simulate-balance.mjs).
-import { MONSTERS, maxGroup } from '/api/cycle-quest?asset=monsters.js';
+import { MONSTERS, maxGroup, monsterArt, monsterSize } from '/api/cycle-quest?asset=monsters.js';
 import {
   CHAPTER_COUNT,
   chapterInfo,
@@ -187,7 +187,19 @@ export function chapterEncounterGroup(chapter, previousState, count, random = Ma
   return { monsterIds: ids, state };
 }
 
-// Summit bosses appear at the top of categorized climbs.
+// Summit bosses appear at the top of categorized climbs. Since Dec 2026 they are built from the
+// chapter's own monsters (makeSummitBattle) in one of two forms:
+//   horde: a swarm of one small or medium monster (8 small, 5 medium) sharing the boss's HP;
+//   alpha: one monster drawn at twice its size in boss colours (rarer).
+// SUMMIT_BOSSES is the older list of individual summit bosses, kept so saved fights still load.
+export const SUMMIT = Object.freeze({ alphaChance: 0.3, hordeSmall: 8, hordeMedium: 5 });
+// Boss colours for alphas, picked per monster so the same alpha always looks the same.
+export const ALPHA_COLORS = Object.freeze([
+  { colorize: { hue: 355, sat: 0.5, light: -0.05 } }, // crimson
+  { colorize: { hue: 45, sat: 0.7 } }, // gold
+  { shift: { sat: 0.3, light: -0.22 } }, // shadow
+  { shift: { sat: 0.15, light: 0.14 } } // pale
+]);
 export const SUMMIT_BOSSES = Object.freeze([
   'lifted-dually',
   'oni',
@@ -206,7 +218,10 @@ export const SUMMIT_BOSSES = Object.freeze([
 // ---- Battles ---------------------------------------------------------------------
 
 // Single definition of HP, attack, XP and coins for every species/level pair.
-export function makeBattle(kind, { chapter = 1, level, monsterId, records, random = Math.random } = {}) {
+export function makeBattle(
+  kind,
+  { chapter = 1, level, monsterId, records, form, random = Math.random } = {}
+) {
   if (!['enemy', 'boss', 'summit'].includes(kind)) throw Error('Unknown battle kind');
   const levels = chapterLevels(chapter, null);
   let monster, L, scale;
@@ -218,7 +233,8 @@ export function makeBattle(kind, { chapter = 1, level, monsterId, records, rando
     // Scaled Freeroam passes the rider's level; everywhere else a summit boss uses the
     // chapter boss level.
     L = level === undefined ? levels.boss : ownLevel(level);
-    monster = species.get(SUMMIT_BOSSES.includes(monsterId) ? monsterId : pick(SUMMIT_BOSSES, random));
+    if (!SUMMIT_BOSSES.includes(monsterId)) return makeSummitBattle(chapter, L, { random, form, monsterId });
+    monster = species.get(monsterId);
     scale = BALANCE.summit;
   } else {
     L = ownLevel(level ?? chapterLevels(chapter).min);
@@ -247,6 +263,67 @@ export function makeBattle(kind, { chapter = 1, level, monsterId, records, rando
   };
   // Chapter bosses each fight with their own win mechanic (boss-mechanics.js).
   return kind === 'boss' ? withBossMechanic(battle, clampChapter(chapter), { records }) : battle;
+}
+
+// A summit boss from the chapter's monsters: a horde or an alpha (see SUMMIT). Its strength is
+// the standard summit boss's at level L, whatever the monster.
+export function makeSummitBattle(chapter, L, { random = Math.random, form, monsterId } = {}) {
+  const ids = chapterRoster(clampChapter(chapter)),
+    has = id => !!monsterArt(id);
+  const prefer = list => (list.some(has) ? list.filter(has) : list);
+  // Alphas: doubled, they must fit the boss space (160 × 112).
+  const alphas = ids.filter(id => {
+    const [w, h] = monsterSize(id);
+    return w * 2 <= 160 && h * 2 <= 112;
+  });
+  const hordes = ids.filter(id => maxGroup(id) >= 3);
+  const alpha =
+    form === 'alpha' ||
+    (form !== 'horde' && alphas.length && (!hordes.length || roll(random) < SUMMIT.alphaChance));
+  const pool = prefer(alpha ? alphas : hordes);
+  const id = pool.includes(monsterId) ? monsterId : pick(pool.length ? pool : ids, random);
+  const monster = species.get(id) || { id, name: id, baseHP: 9000, baseAttack: 0.2 };
+  const scale = BALANCE.summit;
+  const hp = Math.round(BALANCE.enemyHPBase * BALANCE.enemyHPGrowth ** (L - 1) * scale.hp);
+  const dps = cents(BALANCE.enemyAttackBase * BALANCE.enemyAttackGrowth ** (L - 1) * scale.attack);
+  const reward = Math.round(enemyXP(L) * scale.xp),
+    coins = enemyCoins(L),
+    NAME = monster.name.toUpperCase();
+  const base = {
+    combatVersion: COMBAT_VERSION,
+    kind: 'summit',
+    monsterId: id,
+    level: L,
+    hp,
+    max: hp,
+    dps,
+    reward,
+    coins
+  };
+  if (alpha) {
+    const colors = ALPHA_COLORS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % ALPHA_COLORS.length];
+    return { ...base, form: 'alpha', name: 'ALPHA ' + NAME, alpha: { scale: 2, ...colors } };
+  }
+  const [w, h] = monsterSize(id),
+    small = w <= 32 && h <= 32,
+    n = small ? SUMMIT.hordeSmall : SUMMIT.hordeMedium,
+    each = hp / n;
+  return {
+    ...base,
+    form: 'horde',
+    name: NAME + (small ? ' SWARM' : ' PACK'),
+    // One at a time takes your damage and hits back with the boss's full strength.
+    enemies: Array.from({ length: n }, () => ({
+      id,
+      name: NAME,
+      level: L,
+      hp: each,
+      max: each,
+      dps,
+      reward: reward / n,
+      coins: coins / n
+    }))
+  };
 }
 
 export function enemyGroup(battles) {
@@ -414,6 +491,7 @@ export function advanceBossBattle(
   let b = normalizeBoss(battle);
   let hp = Math.max(1, playerHP),
     remaining = Math.max(0, Number(dt) || 0),
+    killed = 0,
     events = [];
   const stopped = watts < 10 && cadence <= 0;
   const baseDamage = Math.max(0, Number(damagePerSecond) || 0);
@@ -426,7 +504,7 @@ export function advanceBossBattle(
       const escapeLeft = Math.max(0, BALANCE.summitEscapeSeconds - (b.stopped || 0));
       if (stopped && slice >= escapeLeft) {
         const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), escapeLeft);
-        b = { ...b, hp: r.battle.hp, stopped: BALANCE.summitEscapeSeconds };
+        b = { ...keepGroup(b, r.battle), stopped: BALANCE.summitEscapeSeconds };
         if (r.outcome) return { battle: b, hp: r.hp, killed: 0, outcome: r.outcome, events };
         return { battle: b, hp: r.hp, killed: 0, outcome: 'flee', events };
       }
@@ -439,9 +517,10 @@ export function advanceBossBattle(
     )
       b.bracedSeconds += Math.min(slice, b.phaseTime + slice - BOSS_FIGHT.braceGraceSeconds);
     const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), slice);
-    b.hp = r.battle.hp;
+    b = keepGroup(b, r.battle);
+    killed += r.killed || 0;
     hp = r.hp;
-    if (r.outcome) return { battle: { ...b, dps: baseDPS }, hp, killed: 0, outcome: r.outcome, events };
+    if (r.outcome) return { battle: { ...b, dps: baseDPS }, hp, killed, outcome: r.outcome, events };
     b.phaseTime += slice;
     remaining -= slice;
     if (b.phaseTime < phaseLength(b) - 1e-9) continue;
@@ -461,14 +540,14 @@ export function advanceBossBattle(
       b.lastHit = Math.round(hit);
       b.phase = 'counter';
       events.push('hit');
-      if (hp <= 1) return { battle: { ...b, dps: baseDPS }, hp: 1, killed: 0, outcome: 'loss', events };
+      if (hp <= 1) return { battle: { ...b, dps: baseDPS }, hp: 1, killed, outcome: 'loss', events };
     } else if (b.phase === 'counter') {
       b.round++;
       b.phase = b.round >= plan.rounds ? 'enrage' : 'attack';
       events.push(b.phase);
     }
   }
-  return { battle: { ...b, dps: baseDPS }, hp, killed: 0, outcome: null, events };
+  return { battle: { ...b, dps: baseDPS }, hp, killed, outcome: null, events };
 }
 // The boss's steady attack in each phase (it winds up instead of attacking while you brace).
 function phaseStats(b, dps) {
@@ -481,7 +560,17 @@ function phaseStats(b, dps) {
         : b.phase === 'enrage'
           ? plan.enrageAttack
           : 1;
-  return { ...b, dps: dps * factor };
+  return {
+    ...b,
+    dps: dps * factor,
+    enemies: b.enemies?.map(e => ({ ...e, dps: e.dps * factor }))
+  };
+}
+// After a step: a horde keeps its members' HP but not the phase-scaled attack.
+function keepGroup(b, after) {
+  if (!Array.isArray(b.enemies)) return { ...b, hp: after.hp };
+  const enemies = after.enemies.map((e, i) => ({ ...e, dps: b.enemies[i].dps }));
+  return { ...b, enemies, hp: enemies.reduce((n, e) => n + e.hp, 0) };
 }
 function phaseDamage(b, damage) {
   if (b.phase === 'brace') return 0;

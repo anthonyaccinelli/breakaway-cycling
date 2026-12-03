@@ -68,11 +68,13 @@ function validBattle(battle, active = false) {
   )
     return false;
   if (!battle.enemies) return true;
+  // Random encounters bring one to three enemies; a summit horde up to eight.
+  const horde = battle.kind === 'summit' && battle.form === 'horde';
   return (
-    battle.kind === 'enemy' &&
+    (battle.kind === 'enemy' || horde) &&
     Array.isArray(battle.enemies) &&
     battle.enemies.length >= 1 &&
-    battle.enemies.length <= 3 &&
+    battle.enemies.length <= (horde ? 8 : 3) &&
     battle.enemies.every(
       enemy =>
         enemy &&

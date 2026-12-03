@@ -2204,3 +2204,26 @@
   font-size: 22px;
   letter-spacing: 0;
 }
+
+/* Summit hordes share one HP bar in the top right of the field instead of one per monster. */
+#cq-preview .cq-fld:has(.cq-fld-hordebar) .cq-fld-hp {
+  display: none;
+}
+#cq-preview .cq-fld-hordebar {
+  position: absolute;
+  right: calc(10 * var(--fp));
+  top: calc(5 * var(--fp));
+  z-index: 3;
+  width: calc(134 * var(--fp));
+  height: calc(5 * var(--fp));
+  box-sizing: border-box;
+  background: #1a2f6b;
+  border: calc(1 * var(--fp)) solid #07132f;
+  outline: calc(0.5 * var(--fp)) solid #e6ecff;
+}
+#cq-preview .cq-fld-hordebar i {
+  display: block;
+  height: 100%;
+  background: #2ee058;
+  transition: width 0.4s steps(6);
+}

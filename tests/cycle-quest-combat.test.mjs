@@ -365,3 +365,41 @@ test('big monsters cap their encounter group: trios up to 64×48, pairs up to 96
     assert.equal(seen.size, chapterMonsters(chapter).length, 'every roster monster still appears');
   }
 });
+
+test('summit bosses come from the chapter: hordes of small/medium monsters or doubled alphas', async () => {
+  const { makeSummitBattle, makeBattle, advanceBossBattle, SUMMIT } = await loadQuestModule('combat.js');
+  const roster = new Set(chapterRoster(1));
+  const crabs = makeSummitBattle(1, 6, { form: 'horde', monsterId: 'crab' });
+  assert.equal(crabs.form, 'horde');
+  assert.equal(crabs.name, 'CRAB SWARM');
+  assert.equal(crabs.enemies.length, SUMMIT.hordeSmall);
+  assert(Math.abs(crabs.enemies.reduce((n, e) => n + e.hp, 0) - crabs.hp) < 1e-6);
+  assert.equal(
+    makeSummitBattle(1, 6, { form: 'horde', monsterId: 'wolf' }).enemies.length,
+    SUMMIT.hordeMedium
+  );
+  const alpha = makeSummitBattle(1, 6, { form: 'alpha', monsterId: 'giant-shark' });
+  assert.equal(alpha.name, 'ALPHA GIANT SHARK');
+  assert.equal(alpha.alpha.scale, 2);
+  // Same strength as the standard summit boss; mixed forms from the chapter's own monsters.
+  assert.equal(alpha.max, crabs.max);
+  let seed = 3;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const forms = new Set();
+  for (let i = 0; i < 200; i++) {
+    const b = makeBattle('summit', { chapter: 1, random });
+    assert(roster.has(b.monsterId), b.monsterId);
+    forms.add(b.form);
+  }
+  assert.deepEqual([...forms].sort(), ['alpha', 'horde']);
+  // A horde fights through the brace phases and loses members one at a time.
+  const out = advanceBossBattle(crabs, 100, crabs.enemies[0].hp * 3, 1, {
+    watts: 300,
+    cadence: 90,
+    effort: 1.2,
+    maxHP: 100
+  });
+  assert.equal(out.battle.enemies.filter(e => e.hp > 0).length, SUMMIT.hordeSmall - 3);
+  assert.equal(out.killed, 3);
+  assert.equal(out.battle.enemies[7].dps, crabs.enemies[7].dps, 'members keep their attack');
+});
