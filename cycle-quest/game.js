@@ -99,11 +99,10 @@ import {
   storyFor,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
-import { monsterArt, monsterSize, monsterFlies } from '/api/cycle-quest?asset=monsters.js';
+import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import {
   RoadRenderer,
-  drawCyclist,
   ROAD_GRADE_PALETTES,
   ROAD_RIDER,
   chapterBiome,
@@ -2493,20 +2492,34 @@ function fitRoad() {
 function riderHasPack() {
   return !!storyFor(s).seen?.['1-the-courier-s-satchel'] || (s.chapter || 1) > 1;
 }
-// The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
+// The battlefield's cyclist, pedaling at the rider's cadence while fighting.
 let fieldCrank = 0,
-  fieldWheel = 0,
   fieldLast = 0;
 function fieldFrame(t) {
   const dt = Math.min(0.25, Math.max(0, (t - (fieldLast || t)) / 1000));
   fieldLast = t;
   const canvas = hud.element.querySelector('.cq-fld-cyclist');
   if (!canvas) return;
-  const cadence = running ? Number(live.cadence) || 0 : 0,
-    speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
+  const cadence = running ? Number(live.cadence) || 0 : 0;
   fieldCrank += (cadence / 60) * Math.PI * 2 * dt;
-  fieldWheel += (speed / 0.34) * dt;
-  drawCyclist(canvas, fieldCrank, fieldWheel, undefined, riderHasPack());
+  drawFieldRider(canvas, fieldCrank, riderHasPack());
+}
+// The battlefield rider (Coast Courier, 42 × 36): rider-courier.png holds 8 crank frames per
+// row, row 0 wearing the courier's backpack and row 1 without it.
+const FIELD_RIDER = { file: 'rider-courier.png', width: 42, height: 36, frames: 8 };
+let fieldRiderSheet = null;
+function drawFieldRider(canvas, crank, pack) {
+  if (!fieldRiderSheet) {
+    fieldRiderSheet = new Image();
+    fieldRiderSheet.src = questAssetUrl(FIELD_RIDER.file);
+  }
+  const g = canvas.getContext('2d'),
+    { width: w, height: h, frames } = FIELD_RIDER;
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  if (!fieldRiderSheet.complete || !fieldRiderSheet.naturalWidth) return;
+  const turn = (((crank / (Math.PI * 2)) % 1) + 1) % 1,
+    f = Math.floor(turn * frames) % frames;
+  g.drawImage(fieldRiderSheet, f * w, pack ? 0 : h, w, h, 0, 0, w, h);
 }
 function roadFrame(t) {
   requestAnimationFrame(roadFrame);
@@ -2888,8 +2901,8 @@ function hudField(b) {
         safeText(roadAssetUrl(bg.file)) +
         '\')"><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"><div class="cq-fld-sky"></div>') +
-    // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
-    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    // The Coast Courier (rider-courier.png), pedaling at the rider's cadence (roadFrame).
+    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="42" height="36"></canvas></div>' +
     fieldMeter(b) +
     foes +
     hordeBar +
@@ -2964,7 +2977,7 @@ function hudVictoryField(r) {
         safeText(roadAssetUrl(bg.file)) +
         '\')"><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"><div class="cq-fld-sky"></div>') +
-    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="42" height="36"></canvas></div>' +
     '<section class="cq-fld-results"><h3>VICTORY!</h3><dl>' +
     row('BATTLE TIME', phaseClock(st.seconds)) +
     row(st.enemies > 1 ? 'ENEMIES DEFEATED' : 'ENEMY DEFEATED', fmt(st.enemies)) +
