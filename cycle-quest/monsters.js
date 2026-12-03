@@ -1934,8 +1934,8 @@ export const MONSTERS = Object.freeze([
     tier: 17,
     baseHP: 9500,
     baseAttack: 0.21,
-    size: [64, 64],
-    art: { file: 'monster-giant-shark.png', width: 64, height: 64 }
+    size: [64, 32],
+    art: { file: 'monster-giant-shark.png', width: 64, height: 32 }
   },
   {
     id: 'shambling-mound',
