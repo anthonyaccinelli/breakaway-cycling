@@ -2880,11 +2880,7 @@ function hudField(b) {
               art.width +
               '" height="' +
               art.height +
-              '">' +
-              // Phase tint: the sprite's own shape filled with the phase colour (see ride-hud.css).
-              '<i class="cq-fld-tint" style="--art:url(\'' +
-              safeText(art.url) +
-              '\')"></i>'
+              '">'
             : '<span class="cq-fld-box"><b>' +
               safeText(label) +
               '</b><small>' +
@@ -2917,7 +2913,7 @@ function hudField(b) {
       Math.max(0, Math.min(100, (b.hp / b.max) * 100)).toFixed(1) +
       '%"></i></div>'
     : '';
-  // Boss phase on the field (the enemies are tinted red while bracing, yellow while staggered).
+  // Boss phase on the field (the enemies glow red while bracing, yellow while staggered).
   const phase = boss ? ' data-phase="' + safeText(phaseTone(b)) + '"' : '';
   return (
     (bg
@@ -2997,7 +2993,7 @@ function hudVictoryField(r) {
   const st = r.stats,
     bg = BATTLE_BACKGROUNDS[battleChapter()];
   const row = (label, value) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
-  // Boss phase on the field (the enemies are tinted red while bracing, yellow while staggered).
+  // Boss phase on the field (the enemies glow red while bracing, yellow while staggered).
   const phase = boss ? ' data-phase="' + safeText(phaseTone(b)) + '"' : '';
   return (
     (bg

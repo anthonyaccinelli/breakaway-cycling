@@ -1447,20 +1447,45 @@
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-/* Boss phases: a colour overlay on the enemies, masked to the sprite's own pixels.
-   Attack has none; brace is red, staggered (counter) is yellow. */
-#cq-preview .cq-fld-tint {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  -webkit-mask: var(--art) center / 100% 100% no-repeat;
-  mask: var(--art) center / 100% 100% no-repeat;
+/* Brace flashes: the outline snaps between hot red and a dark ember, about twice a second. */
+@property --glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
 }
-#cq-preview .cq-fld[data-phase='brace'] .cq-fld-tint {
-  background: rgb(255 59 59 / 50%);
+@property --glow-faint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
 }
-#cq-preview .cq-fld[data-phase='counter'] .cq-fld-tint {
-  background: rgb(255 225 77 / 50%);
+@keyframes cq-brace-flash {
+  50% {
+    --glow: #6e0000;
+    --glow-faint: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img {
+    animation: none;
+  }
+}
+/* Boss phases: a 1-pixel glow around the enemies, solid then faint, in field pixels.
+   Attack has none; brace is a flashing red, staggered (counter) is a steady yellow. */
+#cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img {
+  --glow: #ff2424;
+  --glow-faint: rgb(255 36 36 / 55%);
+  animation: cq-brace-flash 0.4s steps(1) infinite;
+}
+#cq-preview .cq-fld[data-phase='counter'] .cq-fld-body img {
+  --glow: #ffe14d;
+  --glow-faint: rgb(255 225 77 / 45%);
+}
+#cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img,
+#cq-preview .cq-fld[data-phase='counter'] .cq-fld-body img {
+  filter: drop-shadow(var(--fp) 0 0 var(--glow)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow))
+    drop-shadow(0 var(--fp) 0 var(--glow)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow))
+    drop-shadow(var(--fp) 0 0 var(--glow-faint)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint))
+    drop-shadow(0 var(--fp) 0 var(--glow-faint)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
 }
 /* Flying enemies bob over a shadow on the ground, in whole field pixels. */
 #cq-preview .cq-fld-fly .cq-fld-body {

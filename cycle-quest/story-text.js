@@ -14,7 +14,9 @@ export const STORY_INTRO = Object.freeze({
     "Beyond the farthest mountains, the Healer's tower has gone dark.",
     'No courier has crossed the wilds in a year. Most have stopped trying.',
     'You have never ridden farther than the next village.',
-    'This morning, that changes.'
+    'This morning, on the coast road, you find a royal courier beside an overturned wagon. She is dying.',
+    'She presses a glass vial of silver into your hand. "Deliver it to the Healer," she whispers. "Only the Healer."',
+    'Far behind you, the bells begin to toll.'
   ],
   chapter: ['CHAPTER 1', 'COASTAL BEGINNINGS']
 });
@@ -24,11 +26,15 @@ export const STORY_SCENES = Object.freeze([
     chapter: 1,
     share: 0,
     title: 'THE FALLEN COURIER',
-    overlay: ['A woman lies beside an overturned wagon.', '"Deliver the vial to the Healer," she whispers.'],
+    overlay: [
+      'A dying courier pressed a vial into your hand.',
+      '"Deliver it to the Healer." Then she was gone.'
+    ],
     text: [
-      'Salt hangs heavy in the morning air. The coastal road bends inland and disappears into fog.',
-      'A bicycle lies twisted beside an overturned wagon. A woman wearing the torn insignia of a royal courier is slumped against its wheel.',
-      'She presses a glass vial of silver liquid into your hand. "Deliver... to the Healer." Her hand falls still. Somewhere beyond the fog, a bell begins to toll.'
+      'A dying royal courier has pressed a vial of silver into your hand. "Deliver it to the Healer," she whispered. Then her hand fell still.',
+      'Salt hangs heavy in the morning air, and the coastal road bends inland into fog.',
+      "The vial is cold, and heavier than glass should be. The torn courier insignia on her coat bears the King's seal.",
+      'Somewhere beyond the fog, the bells keep tolling. Whoever did this is still on the road.'
     ],
     choices: [
       {
