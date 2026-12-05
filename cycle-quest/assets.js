@@ -57,8 +57,6 @@ export const QUEST_ASSETS = Object.freeze({
   'monster-merfolk.png': 'image/png',
   // 3/4 battlefield backgrounds, 320 × 120 per chapter (game.js → BATTLE_BACKGROUNDS).
   'battle-bg-ch1.png': 'image/png',
-  // Battlefield rider, 8 pedaling frames of 42 × 36 (game.js → FIELD_RIDER).
-  'rider-courier.png': 'image/png',
   // Side-view road art from Spindlkin (road-view.js → roadArtFiles).
   'road/coast/clouds/cloud-1.png': 'image/png',
   'road/coast/clouds/cloud-2.png': 'image/png',

@@ -359,7 +359,7 @@ export const MONSTERS = Object.freeze([
     tier: 2,
     baseHP: 9500,
     baseAttack: 0.2,
-    // Redd the Bandit, the chapter 1 boss. Drawn facing right; stored flipped to face the rider.
+    // Redd the Bandit, the chapter 1 boss.
     art: { file: 'monster-bandit.png', width: 131, height: 99 }
   },
   {
@@ -2674,7 +2674,7 @@ export const MONSTERS = Object.freeze([
 
 // The URL of a Cycle Quest asset, next to this module: through the beta endpoint
 // (/api/cycle-quest?asset=…) in the app, or a plain file in the autoplay demo.
-export function questAssetUrl(file) {
+function questAssetUrl(file) {
   try {
     const here = new URL(import.meta.url);
     if (here.searchParams.has('asset')) {
