@@ -28,7 +28,7 @@ export const CHAPTERS = Object.freeze([
     newMonsters: ['hawk', 'raven', 'bat', 'wolf', 'giant-shark', 'crab', 'octopus', 'merfolk'],
     carriedOver: [],
     boss: 'bandit',
-    bossName: 'ROOK THE BANDIT'
+    bossName: 'REDD THE BANDIT'
   },
   {
     chapter: 2,
@@ -91,7 +91,7 @@ export const CHAPTERS = Object.freeze([
     ],
     carriedOver: ['swarm-of-wasps', 'satyr', 'worg', 'giant-vulture'],
     boss: 'bandit-captain',
-    bossName: 'CAPTAIN ROOK'
+    bossName: 'CAPTAIN REDD'
   },
   {
     chapter: 6,

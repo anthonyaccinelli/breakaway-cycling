@@ -46,7 +46,7 @@ test('Murrow copies the boss you lost to most, then the one you beat with least 
   assert.equal(m.worstBoss({ 1: { losses: 0, hpLeft: 40 }, 3: { losses: 0, hpLeft: 5 } }), 3);
 });
 
-test('Rook: no damage off his wheel; bridging over 105% FTP closes the gap', () => {
+test('Redd: no damage off his wheel; bridging over 105% FTP closes the gap', () => {
   let r = ride(boss(1), R.chase.first + 1, 0.75);
   assert.ok(r.b.mech.gap > 0);
   const gapped = ride(r.b, 5, 0.4);
@@ -91,7 +91,7 @@ test('Sir Callum shields watts over 110% FTP until 10 s at 150% cracks him for 2
   assert.ok(hit > capped + 50, 'no cap, dive lands');
 });
 
-test('Captain Rook heals when a wave is missed, not when it is answered', () => {
+test('Captain Redd heals when a wave is missed, not when it is answered', () => {
   const warm = ride(boss(5), R.crew.first, 0.75, { damage: 0 }).b;
   const missed = ride({ ...warm, hp: 5e8 }, 10, 0.75, { damage: 0 });
   assert.ok(missed.b.hp > 5e8);

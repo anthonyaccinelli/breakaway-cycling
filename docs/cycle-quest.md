@@ -106,11 +106,11 @@ to do next, with a countdown and a sound cue. Every chapter boss enrages after 2
 
 | Ch | Boss | Mechanic |
 |---|---|---|
-| 1 | Rook the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly. |
+| 1 | Redd the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly. |
 | 2 | Ironhoof | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack. |
 | 3 | Old Mother | **The warm water.** She heals 0.025% of her max HP every second, twice as fast while you are stopped (under 20% FTP). |
 | 4 | Sir Callum | **Steady blows.** Watts above 110% FTP are shielded (damage is capped at 110%) and Spindle's dives bounce off. 10 s at 150%+ cracks the shield for 20 s with no cap. |
-| 5 | Captain Rook | **The crew.** Bandit waves, 1 min on / 1 min off; his attack is 1.3× during a wave. Hold 115% FTP for 2 s within the first 5 s of a wave, or he heals 4%. |
+| 5 | Captain Redd | **The crew.** Bandit waves, 1 min on / 1 min off; his attack is 1.3× during a wave. Hold 115% FTP for 2 s within the first 5 s of a wave, or he heals 4%. |
 | 6 | Gorrath | **Walls of fire.** 90 s flat, then a 6% wall for 45/60/30 s (the trainer climbs). Damage only on the walls, with crits only above 120% FTP; his attack halves on the flat. |
 | 7 | Skarr | **Fireballs.** Damage scales with cadence (none at 70 rpm, full at 100+). Each fireball is called 5 s ahead: 2.5 s under 50% FTP ducks it, otherwise 45 s of his attack. With no cadence data for 10 s, damage falls back to power only. |
 | 8 | Brannoc | **Carry the boulder.** A 7% climb the whole fight. Crits and dives are halved; every 5 min of unbroken pedaling adds +12% damage (up to +48%). Stopping for 5 s resets it. |

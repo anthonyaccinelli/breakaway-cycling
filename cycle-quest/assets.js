@@ -45,6 +45,7 @@ export const QUEST_ASSETS = Object.freeze({
   ),
   // Monster art (pixel PNGs, shown at 2×). See monsters.js → art.
   'monster-wolf.png': 'image/png',
+  'monster-bandit.png': 'image/png',
   'monster-bat.png': 'image/png',
   'monster-cougar.png': 'image/png',
   'monster-crab.png': 'image/png',

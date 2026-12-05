@@ -359,7 +359,8 @@ export const MONSTERS = Object.freeze([
     tier: 2,
     baseHP: 9500,
     baseAttack: 0.2,
-    size: [48, 80]
+    // Redd the Bandit, the chapter 1 boss. Drawn facing right; stored flipped to face the rider.
+    art: { file: 'monster-bandit.png', width: 131, height: 99 }
   },
   {
     id: 'guard',
@@ -1465,7 +1466,7 @@ export const MONSTERS = Object.freeze([
     tier: 8,
     baseHP: 9700,
     baseAttack: 0.19,
-    size: [56, 96]
+    size: [131, 99]
   },
   {
     id: 'gibbering-mouther',

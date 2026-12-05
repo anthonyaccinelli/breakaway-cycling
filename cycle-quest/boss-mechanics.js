@@ -10,7 +10,7 @@ export const BOSS_RULES = Object.freeze({
   // Every chapter boss enrages after this long: its steady attack grows so fights end.
   enrageAfter: 20 * 60,
   enrageAttack: 1.6,
-  // Ch 1 · Rook the Bandit: the chase.
+  // Ch 1 · Redd the Bandit: the chase.
   chase: {
     first: 45,
     every: 120,
@@ -35,7 +35,7 @@ export const BOSS_RULES = Object.freeze({
   water: { heal: 0.00025, stoppedEffort: 0.2, stoppedHeal: 2 },
   // Ch 4 · Sir Callum: steady blows.
   shield: { cap: 1.1, crackEffort: 1.5, crackSeconds: 10, crackedFor: 20 },
-  // Ch 5 · Captain Rook: the crew.
+  // Ch 5 · Captain Redd: the crew.
   crew: {
     first: 30,
     on: 60,
@@ -171,7 +171,7 @@ function base(m, ctx) {
 // ---- One rule per boss -------------------------------------------------------------------
 
 const RULES = {
-  // Rook snatches at the vial and sprints off. You only hit him on his wheel (gap 0).
+  // Redd snatches at the vial and sprints off. You only hit him on his wheel (gap 0).
   1(m, ctx, dt, out) {
     const c = R.chase;
     m.gap = Math.max(0, Number(m.gap) || 0);
@@ -180,7 +180,7 @@ const RULES = {
       m.gap = c.gap;
       out.events.push({
         cue: 'windup',
-        text: 'Rook snatches at the vial and sprints away! Ride over 105% FTP to bridge.'
+        text: 'Redd snatches at the vial and sprints away! Ride over 105% FTP to bridge.'
       });
     } else if (m.gap > 0) {
       const rate = ctx.effort >= c.fastEffort ? c.closeFast : ctx.effort >= c.slowEffort ? c.closeSlow : 0;
@@ -245,8 +245,8 @@ const RULES = {
       out.dive = 0;
     }
   },
-  // Captain Rook's bandits come in waves. Answer each with a surge to 115% FTP within 5 s,
-  // or a bandit patches Rook up.
+  // Captain Redd's bandits come in waves. Answer each with a surge to 115% FTP within 5 s,
+  // or a bandit patches Redd up.
   5(m, ctx, dt, out) {
     const c = R.crew,
       every = c.on + c.off;
@@ -269,7 +269,7 @@ const RULES = {
         } else if (pos + dt >= c.answerWithin + c.holdSeconds) {
           m.answered = 'missed';
           out.healShare = c.missHeal;
-          out.events.push({ cue: 'hit', text: 'Missed the wave. A bandit patches Rook up.' });
+          out.events.push({ cue: 'hit', text: 'Missed the wave. A bandit patches Redd up.' });
         }
       }
     }
@@ -604,7 +604,7 @@ export function chapterBossView(battle, ftp = 250) {
           set(
             'attack',
             'BANDITS ON YOU \xB7 ' + clock(c.on - pos),
-            'ROOK WAS PATCHED UP',
+            'REDD WAS PATCHED UP',
             'WAVE ' + clock(c.on - pos)
           );
         else

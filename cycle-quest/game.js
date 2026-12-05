@@ -1335,11 +1335,11 @@ function storyMarkup(compact = false) {
 }
 // ---- Chapter bosses: each has its own win mechanic (boss-mechanics.js) ------------
 const BOSS_INTROS = {
-  1: 'Rook snatches at the vial! Stay on his wheel: you only hit him when the gap is closed.',
+  1: 'Redd snatches at the vial! Stay on his wheel: you only hit him when the gap is closed.',
   2: 'Ironhoof lowers his head. Hold tempo, and sprint over 150% FTP when he charges.',
   3: 'Old Mother slides into the warm water. Out-ride her healing, and never stop.',
   4: 'Sir Callum raises his shield. Stay under 110% FTP, or hold 150% for 10 s to crack it.',
-  5: 'Captain Rook whistles up his crew. Surge over 115% FTP the moment each wave comes.',
+  5: 'Captain Redd whistles up his crew. Surge over 115% FTP the moment each wave comes.',
   6: 'Gorrath raises walls of fire. You only hurt him on the climbs.',
   7: 'Skarr hurls fire. Spin 100+ rpm to burn him, and ease off to duck.',
   8: 'Brannoc blocks the pass. Carry the boulder: keep pedaling, and it gets easier.',

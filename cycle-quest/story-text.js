@@ -104,7 +104,7 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['A fisherman stares at your bicycle.', '"Two hundred crowns," he says. "For you."'],
     text: [
       'A fishing village sits at the river mouth. The posters have gotten here before you, and the bounty has doubled.',
-      'An old fisherman fills your bottle without asking any questions. "There\'s a man named Rook asking about you up the road," he says. "He doesn\'t ask twice."'
+      'An old fisherman fills your bottle without asking any questions. "There\'s a man named Redd asking about you up the road," he says. "He doesn\'t ask twice."'
     ]
   },
   {
@@ -122,10 +122,10 @@ export const STORY_SCENES = Object.freeze([
     id: '1-rook-the-bandit',
     chapter: 1,
     at: 'boss',
-    title: 'ROOK THE BANDIT',
+    title: 'REDD THE BANDIT',
     overlay: ['A man in a red scarf blocks the road.', '"The vial, or your wheels. Choose."'],
     text: [
-      'Rook leans on a broken cart across the road, flipping a crown. "Nothing personal. The King pays well, and you ride slowly."',
+      'Redd leans on a broken cart across the road, flipping a crown. "Nothing personal. The King pays well, and you ride slowly."',
       'He draws a hooked blade. Behind you, the bells have finally gone quiet.'
     ]
   },
@@ -133,10 +133,10 @@ export const STORY_SCENES = Object.freeze([
     id: '1-what-rook-knew',
     chapter: 1,
     at: 'after',
-    title: 'WHAT ROOK KNEW',
-    overlay: ['Rook flees into the trees.', 'He drops a letter bearing the royal seal.'],
+    title: 'WHAT REDD KNEW',
+    overlay: ['Redd flees into the trees.', 'He drops a letter bearing the royal seal.'],
     text: [
-      "Rook limps into the forest, swearing he'll see you again. In the mud lies the letter he dropped.",
+      "Redd limps into the forest, swearing he'll see you again. In the mud lies the letter he dropped.",
       "It's an order in the King's own hand: The vial must never reach the Healer. Burn it, bury it, drown it. My friends below grow impatient. You wonder who the King's friends below could be."
     ]
   },
@@ -417,9 +417,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 5,
     share: 0.5,
     title: 'A NEW PROCLAMATION',
-    overlay: ['The posters have new ink.', 'Captain Rook, by royal commission.'],
+    overlay: ['The posters have new ink.', 'Captain Redd, by royal commission.'],
     text: [
-      "Every post along the road has the same new poster: Captain Rook of the King's Road. All travelers east answer to him.",
+      "Every post along the road has the same new poster: Captain Redd of the King's Road. All travelers east answer to him.",
       'Below it, someone has drawn your bicycle. They got the wheels wrong.'
     ],
     choices: [
@@ -442,10 +442,10 @@ export const STORY_SCENES = Object.freeze([
     id: '5-captain-rook',
     chapter: 5,
     at: 'boss',
-    title: 'CAPTAIN ROOK',
-    overlay: ['Rook has an army now.', 'He also has a grudge.'],
+    title: 'CAPTAIN REDD',
+    overlay: ['Redd has an army now.', 'He also has a grudge.'],
     text: [
-      "Rook's crew lines the riverbank: twenty bandits in borrowed royal colors. Rook draws a longer blade this time.",
+      "Redd's crew lines the riverbank: twenty bandits in borrowed royal colors. Redd draws a longer blade this time.",
       '"The King made me a captain for chasing you," he says. "Imagine what he\'ll make me for catching you."'
     ]
   },
@@ -454,9 +454,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 5,
     at: 'after',
     title: "THE CAPTAIN'S CONFESSION",
-    overlay: ['Rook sits in the mud, beaten.', '"They\'re not men," he says. "The King\'s friends."'],
+    overlay: ['Redd sits in the mud, beaten.', '"They\'re not men," he says. "The King\'s friends."'],
     text: [
-      "Rook's crew scatters. He sits in the shallows holding his ribs and laughs a little.",
+      "Redd's crew scatters. He sits in the shallows holding his ribs and laughs a little.",
       '"You know who\'s really paying? I\'ve seen them in the palace. Red skin. Beards like wire. They smell like burning hair." He tosses you the ferry rope. "Go. I\'d rather be beaten by you than meet them again."'
     ]
   },
@@ -520,7 +520,7 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['The bearded devil rolls up its scroll.', '"The vial. It\'s in the terms."'],
     text: [
       'Gorrath tucks the scroll into its belt and lifts a saw-toothed glaive. "Your King signed for the dragon\'s storm. We deliver when it wakes. The vial is a breach of contract."',
-      'Its beard writhes like a nest of wire. It smells exactly like Rook said it would.'
+      'Its beard writhes like a nest of wire. It smells exactly like Redd said it would.'
     ]
   },
   {
@@ -861,7 +861,7 @@ export const STORY_LINES = Object.freeze({
         '"Do not stop at the King\'s inns." You pass three. You don\'t stop.'
       ],
       [
-        "The fisherman's words ride with you: a man named Rook.",
+        "The fisherman's words ride with you: a man named Redd.",
         'A red thread is snagged on a bramble. Someone passed this way in a hurry.',
         'Two hundred crowns. You wonder what the vial is worth to the King.',
         'Fog rolls in off the water, then lifts as fast as it came.',
@@ -898,7 +898,7 @@ export const STORY_LINES = Object.freeze({
     quiet: [
       [
         'Snow squeaks under your tires. Your breath hangs in the air.',
-        "Rook's letter is folded in your pocket. My friends below grow impatient.",
+        "Redd's letter is folded in your pocket. My friends below grow impatient.",
         'A mastiff howls somewhere below. Another answers.',
         'The air thins. Every pedal stroke counts double.',
         'Pine branches sag under fresh snow, then drop it all at once.',
@@ -1138,21 +1138,21 @@ export const STORY_LINES = Object.freeze({
         'You pass a scarecrow wearing a royal tunic. Someone has a sense of humor.'
       ],
       [
-        "Rook's posters are everywhere. The drawing of your bicycle is improving.",
-        'Captain Rook. You wonder what the King promised him.',
+        "Redd's posters are everywhere. The drawing of your bicycle is improving.",
+        'Captain Redd. You wonder what the King promised him.',
         'Wren\'s journal: "Bandits are just hungry men who found a sword."',
         "A bridge-keeper's hut stands empty, door swinging.",
-        "Two of Rook's men ride past the other way. They don't look twice. Good.",
+        "Two of Redd's men ride past the other way. They don't look twice. Good.",
         'A royal banner hangs from a farmhouse. The farmer looks ashamed of it.',
         'Wren\'s journal: "Rivers are older than kingdoms. Trust the river."',
         "A ferryman's horn sounds far downstream.",
-        "Someone has drawn a mustache on Rook's poster. You approve."
+        "Someone has drawn a mustache on Redd's poster. You approve."
       ],
       [
         'Smoke rises from where the bridge used to be.',
-        'Twenty horses graze by the river. Rook brought friends.',
+        'Twenty horses graze by the river. Redd brought friends.',
         'Wren\'s journal: "If you must fight, fight where the footing is good."',
-        'You hear Rook laughing somewhere ahead. He sounds nervous.',
+        'You hear Redd laughing somewhere ahead. He sounds nervous.',
         "A red scarf flutters from the ferry's mast like a flag.",
         'The river is wide and fast here. No way around.',
         'Wren\'s journal: "Courage is just stubbornness with a better reason."',
@@ -1179,7 +1179,7 @@ export const STORY_LINES = Object.freeze({
         'Spindle brings a healing potion from a farmhouse windowsill. You leave a coin.'
       ],
       [
-        "Spindle tears down one of Rook's posters and drops it in the river.",
+        "Spindle tears down one of Redd's posters and drops it in the river.",
         "Spindle lands on a bandit's hat as he rides past. He doesn't notice."
       ],
       [
@@ -1193,7 +1193,7 @@ export const STORY_LINES = Object.freeze({
       [
         'A fire ring smolders on a ridge. Nothing grows inside it.',
         'The grass is golden and dry. It whispers like a crowd.',
-        "Rook's words ride with you: red skin, beards like wire.",
+        "Redd's words ride with you: red skin, beards like wire.",
         'Wren\'s journal: "Devils cannot enter where they are not invited. Someone has invited them."',
         'Scorch marks run along the road in a perfect line.',
         'The smoke smells of burning hair. You know what that means now.',
