@@ -1,0 +1,349 @@
+# Cycle Quest: how the game works
+
+Cycle Quest is the RPG mode of Ride Breakaway. It runs in a same-origin iframe served
+through the beta-password endpoint `api/cycle-quest.js`. Code lives in `cycle-quest/`.
+
+## Core loop
+
+Ride ten fixed chapters that grow from 30 to 60 miles, 450 in all (Adventure) or any route (Freeroam). Pedaling earns
+1 XP per second. Every 75–120 s of riding (the first within 60–90 s of a ride, `BALANCE.encounterGap` and `firstEncounter`) a random encounter of 1–3 enemies starts, at half HP (`BALANCE.enemy`) so fights come twice as often but stay short. Monsters come in three sizes (`size` in `monsters.js`): small 32 × 32 and medium 48 × 48 in groups of up to three, large 64 × 64 alone or in pairs (`maxGroup`: up to 64 × 48 in threes, up to 96 × 64 in pairs, anything larger alone; art drawn at an older size keeps it until redrawn); summit
+bosses wait at the top of climbs, built from the chapter's own monsters (`makeSummitBattle`):
+a horde of 8 small or 5 medium monsters sharing one HP bar, or (30%) an alpha, one monster at
+twice its size in boss colours; a chapter boss waits at the end of the chapter
+(`chapters.js` → `CHAPTER_MILES`). Enemy levels follow the Adventure miles ridden before
+the chapter (`BALANCE.levelsPerMile`) and rise across each chapter's four quarters.
+Random encounters are "ride until they die". Summit and chapter bosses fight in phases (below).
+
+During a battle, reward choice, level-up or boss warmup the route **keeps going**: the rider
+rides the real course (grade included) while fighting, so chapter miles always equal the
+miles actually ridden, and the ride summary, TCX file and Strava/Garmin uploads match too.
+Only at the end of a finite route, where there is no road left, does the rider park on a
+flat finish straight (`questParked` in `src/main.ts`) for the chapter boss or a fight still
+going at the finish; the ride does not end until that fight is over, and the odometer
+(`rideOdometer`) keeps counting. A summit passed during a fight waits until the fight ends,
+then starts. Random encounters wait while the road descends more steeply than −3%
+(`BALANCE.steepestEncounterDescent`), and a random battle already underway pauses there
+(no damage either way) and resumes when the grade comes back above −3%, as in Spindlkin.
+Summit and chapter bosses keep their places.
+
+Cycle Quest never uses ERG or a fixed power target: while it is open the trainer always
+follows the route grade in SIM (`controlMode()` in `src/main.ts`). Other ride modes keep the
+rider's own trainer setting.
+
+## Routes and summit bosses
+
+Generated routes are smoothed (`routes.js` → `generateRoute`, about a 1.2 km rolling average)
+and rescaled to the same total ascent, so grades change gradually instead of jumping.
+`routeSummits` places summit bosses at the top of climbs (`routeClimbs`: at least 1 km at 3%+,
+dips under 250 m allowed): about one per 12 miles (one per 8 miles on short routes, at most
+5), spaced out, never in the first or last mile. Flat routes fall back to their gentlest
+real climbs. Each summit fights once per route (`summitsDone` in the save).
+
+## Damage: effort, not watts
+
+`damage/sec = attack × (watts ÷ FTP) × (1 + crit)`, where crit is the share above FTP
+(110% FTP → +10%, 200% FTP → +100%). Riders with different FTPs deal the same damage at the
+same effort. Attack comes from rider level and bike parts. See `combat.js` → `riderDamagePerSecond`.
+
+## Setup screen (01 Setup)
+
+One Final Fantasy VI "party menu" screen (`shared-ui.js`, `setup-ui.css`) replaces the old
+Route and Devices pages: the ROUTE window (Adventure/Freeroam tabs, chapter or route stats
+with the summit count, elevation profile, route generators and GPX upload in one row), the PARTY
+window (three big square tiles for trainer, heart rate and shifters that show READY, CONNECTING or TAP TO CONNECT; trainer settings; the character's HP, FTP and
+coins, a gold Bike Shop button, FTP & Weight, Save Code and Status) and a big RIDE button (CONNECT
+TRAINER until a trainer is ready). The shop is reachable here without riding.
+
+## Ride display (HUD)
+
+The 02 Ride page is a big-number display (`ride-hud.js`,
+`ride-hud.css`) sized to read from about 6 feet on a 13" laptop. It is one 1440×900 stage
+that scales to fit the window, so nothing reflows or clips.
+
+* **Road** (exploring): power with % FTP and gear, heart rate with coins, level with the
+  exact XP to go, chapter miles and progress, the elevation profile with grade and miles to
+  the boss, HP and stamina bars, then time, distance, ascent, cadence and speed. The
+  profile shows the next 10 miles by default with the rider 2 miles in and the road
+  scrolling; tapping it cycles 10 mi / 5 mi / whole route (remembered per browser).
+  MENU, OVERLAY and SAVE & QUIT (tap twice to confirm) sit in the middle.
+* **Cockpit** (encounters, boss fights, rewards, level-ups, boss warmup), top to bottom:
+  power and heart rate tiles, enemy cards with the fight time (the one attacking is marked
+  FIGHTING, the rest NEXT), the prompt band (damage per second, or the boss phase with its
+  countdown and brace target), then HP and stamina bars. Reward and warmup buttons appear
+  in the prompt band.
+* Switching between Road and Cockpit plays an iris wipe that closes on the rider.
+* **Before the ride** the Road view shows START RIDE over the road (RESUME RIDE when paused,
+  CONNECT TRAINER without one). It is optional: pedaling for 3 seconds also starts the ride
+  (the game sends `arm`, START RIDE sends `start` to the app).
+* **MENU** shows the classic screen; the "Ride display" toolbar button, or starting the
+  next ride, brings the display back.
+
+## Boss fights
+
+### Summit bosses
+
+Summit bosses fight in minutes-long phases (`BOSS_FIGHT` in `combat.js`), so riders ease in
+and out of efforts instead of snapping between 400 W and 140 W. Trainer resistance never
+changes.
+
+| Phase | Length | What the rider does | What happens |
+|---|---|---|---|
+| Attack | 2.5 min | Ride however you like | Normal damage both ways |
+| Wind-up | last 15 s of attack | Ease down | Countdown and sound cue |
+| Brace | 60 s | Hold at or under 75% FTP | Rider deals no damage; the boss's steady attack stops and one big hit (120 s of its attack) lands at the end. A full brace blocks 75% of it and heals 5% max HP. The first 5 s are grace for trainer lag. |
+| Counter | 40 s | Push | Double damage if at least half the brace was held; boss attacks at half strength |
+
+A summit boss repeats attack/brace/counter. Stopping pedaling for 15 s rides away, except
+during a brace. A summit fight lasts about 5–9 minutes at a matched level.
+
+### Chapter bosses
+
+Each chapter boss has its own win mechanic (`boss-mechanics.js`, tuning in `BOSS_RULES`).
+Damage still comes from watts as a share of FTP with crits above 100% FTP; each boss changes
+when it lands, what it costs, or what the boss does back. The battle screen always says what
+to do next, with a countdown and a sound cue. Every chapter boss enrages after 20 minutes
+(its attack grows 1.6×), so fights end.
+
+| Ch | Boss | Mechanic |
+|---|---|---|
+| 1 | Redd the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly. |
+| 2 | Ironhoof | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack. |
+| 3 | Old Mother | **The warm water.** She heals 0.025% of her max HP every second, twice as fast while you are stopped (under 20% FTP). |
+| 4 | Sir Callum | **Steady blows.** Watts above 110% FTP are shielded (damage is capped at 110%) and Spindle's dives bounce off. 10 s at 150%+ cracks the shield for 20 s with no cap. |
+| 5 | Captain Redd | **The crew.** Bandit waves, 1 min on / 1 min off; his attack is 1.3× during a wave. Hold 115% FTP for 2 s within the first 5 s of a wave, or he heals 4%. |
+| 6 | Gorrath | **Walls of fire.** 90 s flat, then a 6% wall for 45/60/30 s (the trainer climbs). Damage only on the walls, with crits only above 120% FTP; his attack halves on the flat. |
+| 7 | Skarr | **Fireballs.** Damage scales with cadence (none at 70 rpm, full at 100+). Each fireball is called 5 s ahead: 2.5 s under 50% FTP ducks it, otherwise 45 s of his attack. With no cadence data for 10 s, damage falls back to power only. |
+| 8 | Brannoc | **Carry the boulder.** A 7% climb the whole fight. Crits and dives are halved; every 5 min of unbroken pedaling adds +12% damage (up to +48%). Stopping for 5 s resets it. |
+| 9 | Murrow-of-Dreams | **Your worst dream.** Fights with the mechanic of the boss you lost to most (then the one you beat with least HP left), from `bossRecords` in the save. No record: Sir Callum's shield. |
+| 10 | Vharrok | **The storm.** Rising (above 66% HP): a 5% climb, full damage at 85%+ FTP, 40% below. Lightning (66–33%): strikes called 5 s ahead, duck under 50% FTP. Exhausted (under 33%): every minute a 15 s window where 150%+ FTP deals triple damage. In any phase, two 3 s surges over 120% FTP within 60 s stagger him: double damage for 20 s (60 s cooldown). |
+
+Trainer grade: the chapter boss is fought parked at the chapter end, normally flat. Gorrath's
+walls, Brannoc's climb and Vharrok's Rising phase send `boss-grade` to the main app, which
+applies it (times the trainer difficulty setting) only while parked.
+
+Boss HP and attack per chapter (`BOSS_RULES.hp`, `BOSS_RULES.attack`) are tuned so a rider who
+follows the mechanic usually wins first try in about 9–18 minutes, and a rider who ignores it
+needs several tries (`npm run simulate:quest`, and `-- --ignore-boss-mechanics` to compare).
+
+## Stamina
+
+Stamina (`stamina.js`) is the reserve for hard riding, modeled on W′. It drains from 85%
+FTP, in battles and on climbs alike: slowly up to FTP (a full bar lasts about 10 minutes at
+FTP), then faster, adding 1.95% per second for each 100% of FTP above threshold (150% FTP
+empties a full bar in about 1.5 minutes and exhausts the rider in about 1 minute). It refills at 0.6% per second at or below 70% FTP
+and holds steady between 70% and 85%. Below 25%
+the rider is **exhausted** and deals 40% less damage (`staminaDamageMultiplier`). Riders
+who stay under FTP never lose any, so casual riders are unaffected. Stamina starts full each
+ride. It shows as a bar under the route on the full screen and in the overlay's right column,
+under HP.
+
+## FTP (rider profile)
+
+Cycle Quest keeps its own FTP in the character save (`rider-profile.js`), separate from
+Ride Breakaway's settings. Three ways to set it: type it in; estimate it from weight ×
+rider type (1.5 / 2.0 / 2.7 / 3.5 W/kg); or accept the post-ride offer when 95% of the
+best 20 minutes is higher than the current FTP. Until set, the game uses 200 W.
+
+## Difficulty and progression
+
+* Adventure: fixed difficulty per chapter. Enemy levels start at `1 + 4.5 × (chapter − 1)`
+  and rise 1 level every 25 miles. Rider level is never an input for random enemies or
+  summit bosses, so out-leveling a chapter makes them easier: regular fights are meant to
+  be won.
+* Chapter bosses are meant to be hard. They meet the rider at the rider's level, never below
+  the chapter's own boss level (`chapterBossLevel`), so only gear and effort decide the fight.
+  Each loss lowers that boss 2 levels (`BALANCE.bossRetryLevels`, counted in `bossLosses`),
+  down to the chapter's own level, so nobody is stuck. In the simulator, riders who follow
+  each boss's mechanic usually win first try; riders who ignore it need 2–6 tries.
+* Freeroam, "Scaled to me" (the default): enemies come in at the rider's level minus 0–2
+  (`BALANCE.scaledLevelsBelow`), drawn from the highest chapter reached; summit bosses use
+  the rider's level. XP and coins grow with enemy level, so rewards keep pace. XP and levels
+  count; chapter miles and bosses do not.
+* Freeroam, a chosen chapter: that chapter's fixed levels, for going back and feeling the
+  power creep.
+* Enemy HP grows 8% per level (same as rider attack); enemy attack grows 6% per level
+  (same as rider HP). Equal-level fights feel the same in every chapter.
+* XP per level: 5,000 + 300 per level (about one level per hour of riding).
+* All tuning numbers are in `combat.js` → `BALANCE` and `progression.js`.
+* `npm run simulate:quest` plays all ten chapters with the real rules for casual,
+  typical, strong and interval riders, and lists each chapter boss attempt (level, win or
+  loss, HP left). `tests/cycle-quest-balance.test.mjs` fails if any of them
+  cannot finish, so run the tests after any tuning change.
+
+## Rosters
+
+`chapters.js`: each chapter has 8 D&D SRD 5.1 monsters of its own, newly introduced or
+`returning` from an earlier chapter, and from Chapter 2 on 4 of the previous chapter's 8 carry
+over (12 per chapter). Each roster fits its setting: the coast has Giant Shark, Crab, Octopus
+and Merfolk; the river valley a Cougar; the mountain pass Goat, Elk and Giant Owl; the desert chapters Scorpion, Jackal,
+Dust Mephit and Giant Vulture; the highlands Mammoth, Owlbear and Saber-Toothed Tiger. No sea
+creatures appear inland. Wolf is introduced in Chapter 1, carries over to Chapter 2, returns in
+Chapter 3 and carries over to Chapter 4. Each chapter has a fixed boss; Old Mother, the Chapter 3
+crocodile, lives in a boiling crater spring.
+Summit bosses come from a fixed list of 12 (`SUMMIT_BOSSES`).
+
+## Monster art
+
+A monster with `art` in `monsters.js` (`{ file, width, height }`, a pixel PNG in `cycle-quest/`
+listed in `assets.js` as `image/png`) shows its sprite in the battle cockpit. Each enemy card
+is, top to bottom and centered: sprite, name, HP bar with the HP inside it; monsters without art
+show name and bar only. Art is drawn at native size, at most 128 px tall (136 px wide fits three
+across in any layout), and shown at 2×. When a window is too short for a 128 px creature at 2×,
+every sprite shrinks by the same factor, so relative sizes stay true. Twins in a pack are
+lettered (WOLF A, WOLF B). The beta endpoint serves images as bytes, and the autoplay demo
+copies them (its "1 wolf / 2 wolves / 3 wolves / Wolf + Jackal + Hawk" buttons preview the art).
+So far: Wolf (145×86).
+
+## Rewards and healing
+
+* Every win pays XP and coins (30 + 5 per enemy level above 1), then one choice for 10
+  seconds: heal 35% of max HP per enemy, or bonus coins (half the win's coins). Smart
+  default: below 60% HP, pedaling picks heal; otherwise pedaling picks bonus coins. Stop
+  pedaling for 2 s to pick the other; the − / + keys or trainer buttons confirm.
+* Level-ups fully heal.
+* Pedaling between fights heals 2% of max HP per minute, 3% at ≤55% FTP.
+* Roadside mechanic: an occasional repair stop on the road adds 25% of max HP, with a message.
+* Groups: only the first living enemy attacks; the others wait their turn. Two-enemy packs
+  have 80% HP each, three-enemy packs 70%.
+* Random encounters wait until HP is back to 20%.
+* A loss gives no XP, drops 10% of coins and leaves the rider at 50% HP.
+* Summit bosses are optional: stop pedaling for 15 s to ride away.
+* Constants: `rewards.js` → `HEALING`, `HEAL_PERCENT_PER_ENEMY`.
+
+## Bike shop
+
+Five slots: Frame and Seat add HP, Pedals and Wheels add attack, and Tires make stamina
+last longer. Tires count half: stamina drain is divided, and refill multiplied, by
+1 + bonus × 0.5 (`staminaEfficiency`), so Gold tires (+30%) give +15% and fully upgraded
+Platinum tires +82%. Bikes saved with four slots load as before and get stock tires. Grades unlock by
+chapter (+10% each); upgrades add +2.5% each, capped by rider level (max 50) and cost
+100 × (tier + 1) coins. See `bike-parts.js`.
+
+## Saves
+
+* SAVE & QUIT (classic screen and Ride display) ends and saves the ride.
+* Character: `localStorage['cycle-quest-character-v1']`, saved about every 10 s while
+  riding and on every important event.
+* Ride and workout history: `localStorage['cycle-quest-history-v1']`, written at most
+  once a minute (always on ride end and page close).
+* Export/Import save includes both.
+* Old saves migrate on load (`save-state.js` → `readCharacter`, `combat-save.js`).
+
+## Cloud saves (save codes)
+
+A rider turns on cloud save and gets a private 12-character code (no account needed).
+The game uploads the character and history at most every 2 minutes while riding and
+soon after important events; another device loads it by code. Conflicts (two devices)
+are detected and the rider chooses which save to keep. The server stores only a SHA-256
+hash of the code.
+
+Setup, once:
+1. Run `database/cycle-quest-cloud-saves.sql` in the Supabase SQL editor.
+2. In Vercel project settings → Environment Variables, add `SUPABASE_URL` (the project
+   URL) and `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API → service_role).
+   The service role key must stay server-side; never prefix it with `VITE_`.
+3. Redeploy. Until then the Cloud save dialog says cloud saves are not set up.
+
+## Performance notes
+
+Screen writes are skipped when values have not changed, and the elevation profile SVG
+is rebuilt only when the route window, size, rider marker or overlays change.
+
+## Autoplay demo
+
+`public/cq-autoplay/` is a password-free autoplay preview. Only `index.html` and
+`autoplay.js` are hand-written; everything else is generated from `cycle-quest/` by
+`scripts/build-quest-demo.mjs` during `npm run build` and `npm test`, and is git-ignored.
+Note: the demo serves the full game code without the beta password.
+
+## Development
+
+* `npm run format:quest` / `npm run lint:quest`: Prettier for Cycle Quest code.
+* `npm test`: all tests (Cycle Quest tests are `tests/cycle-quest*.test.mjs`).
+
+## Title screen and save slots
+
+Cycle Quest opens on a title screen (`title-ui.js`): CONTINUE (the last game, shown only when
+one exists), NEW GAME and LOAD GAME, over three save slots (`save-slots.js`), like Spindlkin's.
+The game keeps playing from its usual keys (`cycle-quest-character-v1` and the cloud config);
+the active slot mirrors them every 30 s and on page close. New Game picks a slot (a full slot
+asks first and is backed up) and the adventure starts. Load swaps a slot into the live keys and reloads once. Slots can't change
+during a ride. Ride history is shared by every slot. The first run turns the existing
+character into Slot 1. The title screen can be reopened from the Character menu.
+
+## Story and dialogue
+
+A new game opens with a prologue crawl (`intro.js`, words in `story-text.js` → `STORY_INTRO`):
+when the first ride of Chapter 1 starts, the text scrolls up over the coast at night while the
+rider pedals and stops when they stop ("PEDAL TO READ ON"). The route is held flat until it ends
+(about a minute and a half, with the Largo playing) or the rider presses SKIP, Enter or Escape; it plays once (`story.seen['0-intro']`)
+and The Fallen Courier follows.
+
+The story text lives in `story-text.js` (generated from the story outline; edit freely) and its
+pacing in `story.js` (`STORY_TIMING`). Story plays only in Adventure; nothing in it pauses the
+trainer or the ride.
+
+* **Scenes** play when the rider reaches them: the chapter opening at mile 0 and scenes at
+  25%, 50% and 75% of the chapter, plus a few fixed-mile beats (Chapter 1's early road, and
+  Spindle joining at Chapter 2, mile 12). The boss scene plays at the chapter end, before the
+  warmup choice; the after-boss scene (and, after Chapter 10, the ending) once the victory
+  reward is chosen. A scene stays up for at least 25 s or reading time (3 words a second),
+  or until KEEP RIDING; random encounters wait while it is open. Some scenes offer two
+  choices: they only change the words that follow and are saved in `story.choices`.
+* **Quiet-stretch lines** appear every 150–240 s of pedaling while exploring, from four bands
+  that follow the chapter's quarters. Once Spindle has joined, every third line is his.
+* **Downhill lines** play every 40 s while the grade is -3% or steeper, where no battles start.
+* Lines cycle through their whole list before repeating. Saves from before the story system
+  skip the scenes behind them and start with the next one.
+* Shown in the ride display's story box over the road profile (title, two short lines,
+  choices) and in full on the classic screen's event panel.
+* Chapter bosses go by their story names (`bossName` in `chapters.js`): SIR CALLUM, not
+  ANIMATED ARMOR.
+
+## Spindle the raven
+
+The one companion (`companion.js`). Joins at Chapter 2, mile 12. About every 8–12 minutes of
+riding between battles it brings coins, sometimes a healing potion (up to 3; heals 30%), now
+and then a silver trinket. In every battle it dives about every 10 s for one second of the
+rider's current damage. A potion is drunk automatically below 25% HP in battle, or from the
+Character screen between rides.
+
+## 3/4 battle view (test build)
+
+Battles draw a 320 × 120 native-pixel battlefield across the top of the ride display, like
+Final Fantasy 6, with the readouts (header, POWER, prompt, HEART RATE, HP and stamina) in the
+lower third (`hudField` in `game.js`, `.cq-fld` in `ride-hud.css`). One field pixel is the
+largest whole number of screen pixels at which the field fits, so the art stays crisp.
+
+* The rider is Spindlkin's cyclist (`drawCyclist` in `road-view.js`, 34 × 32 field px) in the
+  48 × 40 rider space on the left, facing right, pedaling at the rider's cadence.
+* Enemies stand on the right at their `size` from `monsters.js`: their art when it exists
+  (the bat), otherwise a black box with their name and size. Bosses without a size get
+  128 × 96, other monsters 48 × 48.
+* Slots (center x, feet y): one enemy at (225, 104), or feet at 113 when taller than 80 px (room for its HP bar);
+  two at (196, 106) and (268, 68); three at (192, 83), (269, 56) and (269, 110). A fallen
+  enemy leaves its slot empty. The enemy being fought has a blinking gold marker.
+* Monsters with `flies` bob 2 px over a shadow, each out of step with the others.
+* Chapter battlefield art (`BATTLE_BACKGROUNDS` in `game.js`, 320 × 120) sits behind the fight,
+  repeated sideways on wider screens, with its sky colour above. Chapter 1 has the coast;
+  other chapters keep the plain sky and grass until their art exists.
+* Damage numbers use the Silkscreen pixel font at 16 field px (crits larger and flashing gold
+  and orange), start at the middle of the active enemy, and the enemy flashes white when hit.
+
+## Road view (Spindlkin road)
+
+While exploring, the ride display's big box draws Spindlkin's side-view pixel road with the
+rider (`road-view.js`, ported from `anthonyaccinelli/pedalkin` `src/spindlkin-road-renderer.ts`,
+art copied to `cycle-quest/road/<setting>/`). It follows the route's real elevation, colours
+the ground by grade and moves at the rider's speed between telemetry updates (30 fps, whole
+screen pixels per world pixel, cropped with the road about 78% of the way down). Settings per
+chapter (`CHAPTER_BIOMES`): 1 coast; 2 and 5 forest; 3, 4, 6 and 9 desert; 7, 8 and 10
+mountain. Chapters 5, 6, 9 and 10 borrow the closest set until their own art exists.
+
+CADENCE and SPEED are gone from the road layout; the lower right shows the whole route's
+elevation. Every ride profile (the route box, the classic profile and the always-on-top
+overlay) uses Spindlkin's grade colours (downhill, 0–1%, 1–4%, 4–8%, 8–12%, 12%+; downhill and
+flat in the setting's colours) and Spindlkin's climb zoom: a categorized climb (length ×
+average grade: Cat 4 ≥ 8,000 up to HC ≥ 80,000) zooms in 1.5 miles before it starts
+("CAT 4 CLIMB IN 0.5 MI") and while on it ("0.83 MI LEFT · ETA 3 MIN"), then zooms back out.
+

@@ -1,0 +1,2269 @@
+/* Ride HUD (ride-hud.js): a fixed 1440×900 stage scaled to fit the window. Sizes are
+   chosen for reading from about 6 feet on a 13" laptop: hero numbers ~200 px, main
+   numbers 72–84 px, labels at least 34 px. */
+#cq-preview .cq-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #07132f;
+  color: #fff;
+  font-family: 'VT323', monospace;
+}
+#cq-preview .cq-hud[hidden] {
+  display: none;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] {
+  background: #0a1640;
+}
+#cq-preview .cq-hud-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  box-sizing: border-box;
+  padding: 24px;
+  transform-origin: 0 0;
+}
+#cq-preview .cq-hud-road,
+#cq-preview .cq-hud-cockpit {
+  height: 100%;
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road,
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-cockpit {
+  display: flex;
+}
+#cq-preview .cq-hud small {
+  font-size: 40px;
+  color: #ffe777;
+  letter-spacing: 0.1em;
+}
+#cq-preview .cq-hud em {
+  font-style: normal;
+  font-size: 0.3em;
+  color: #c9d5f5;
+}
+#cq-preview .cq-hud-gold {
+  color: #ffe777;
+  font-size: 44px;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-hero {
+  font-size: 190px;
+  line-height: 0.85;
+  font-weight: 400;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud button {
+  font-family: 'VT323', monospace;
+  cursor: pointer;
+  background: #10255b;
+  border: 2px solid #6b86c3;
+  color: #fff;
+}
+
+/* ---- ROAD ---- */
+#cq-preview .cq-hud-top {
+  height: 274px;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+#cq-preview .cq-hud-corner {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#cq-preview .cq-hud-right {
+  align-items: flex-end;
+}
+#cq-preview .cq-hud-sub {
+  font-size: 52px;
+  color: #ffe777;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-coins {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 52px;
+  color: #ffe777;
+}
+#cq-preview .cq-hud-coins small {
+  font-size: 30px;
+  color: #c9d5f5;
+  letter-spacing: 0.06em;
+}
+#cq-preview .cq-hud-coins b {
+  font-weight: 400;
+}
+#cq-preview .cq-hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  min-width: 0;
+}
+#cq-preview .cq-hud-levelrow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+#cq-preview .cq-hud-xp {
+  position: relative;
+  flex: 1;
+  max-width: 240px;
+  height: 34px;
+  background: #1a2f6b;
+  border: 2px solid #6b86c3;
+}
+#cq-preview .cq-hud-xp i,
+#cq-preview .cq-hud-progress i,
+#cq-preview .cq-hud-bar i {
+  display: block;
+  height: 100%;
+}
+#cq-preview .cq-hud-xp i {
+  background: #b49cff;
+}
+#cq-preview .cq-hud-xp span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-shadow: 0 2px 0 #06112f;
+}
+#cq-preview .cq-hud-chapter {
+  font-size: 34px;
+  color: #c9d5f5;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#cq-preview .cq-hud-miles {
+  font-size: 66px;
+  line-height: 1;
+}
+#cq-preview .cq-hud-miles em {
+  font-size: 36px;
+}
+#cq-preview .cq-hud-progress {
+  width: 100%;
+  height: 22px;
+  background: #1a2f6b;
+  border: 2px solid #6b86c3;
+  flex: none;
+}
+#cq-preview .cq-hud-progress i {
+  background: #ffe777;
+}
+#cq-preview .cq-hud-menu {
+  margin-top: 2px;
+  height: 48px;
+  padding: 0 18px;
+  font-size: 30px;
+}
+#cq-preview .cq-hud-road-profile {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-top: 2px solid #2b4588;
+  border-bottom: 2px solid #2b4588;
+}
+#cq-preview .cq-hud-road-profile .cq-hudprofile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#cq-preview .cq-hud-grade {
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  font-size: 76px;
+  line-height: 1;
+  color: #ffe777;
+  background: #07132fcc;
+  padding: 0 10px;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-bossin {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  font-size: 36px;
+  color: #ffe777;
+  background: #07132fcc;
+  padding: 0 8px;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-bossin:empty {
+  display: none;
+}
+#cq-preview .cq-hud-bars-row {
+  height: 90px;
+  flex: none;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+#cq-preview .cq-hud-stats {
+  height: 130px;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+#cq-preview .cq-hud-stat,
+#cq-preview .cq-hud-tile {
+  background: #10255b;
+  border: 2px solid #6b86c3;
+  box-sizing: border-box;
+  min-width: 0;
+}
+#cq-preview .cq-hud-stat {
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#cq-preview .cq-hud-stat small {
+  font-size: 34px;
+}
+#cq-preview .cq-hud-stat strong {
+  font-size: 74px;
+  line-height: 0.85;
+  font-weight: 400;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-stat strong em {
+  font-size: 34px;
+}
+
+/* ---- Bars (both layouts) ---- */
+#cq-preview .cq-hud-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: none;
+}
+#cq-preview .cq-hud-bar {
+  position: relative;
+  height: 78px;
+  background: #10255b;
+  border: 2px solid #6b86c3;
+  box-sizing: border-box;
+}
+#cq-preview .cq-hud-bars-row .cq-hud-bar {
+  height: 90px;
+}
+#cq-preview .cq-hud-hp i {
+  background: #2fbf55;
+}
+#cq-preview .cq-hud-stamina i {
+  background: #4fb8d8;
+}
+#cq-preview .cq-hud-stamina.cq-exhausted i {
+  background: #ff5a6e;
+}
+#cq-preview .cq-hud-line {
+  position: absolute;
+  left: 25%;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #ff5a6e;
+}
+#cq-preview .cq-hud-barlabel,
+#cq-preview .cq-hud-barvalue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  text-shadow: 0 2px 0 #06112f;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-barlabel {
+  left: 18px;
+  font-size: 48px;
+  letter-spacing: 0.08em;
+}
+#cq-preview .cq-hud-barvalue {
+  right: 18px;
+  font-size: 72px;
+}
+#cq-preview .cq-hud-barvalue em {
+  margin-left: 0.25em;
+  font-size: 40px;
+  color: #e6ecff;
+}
+
+/* ---- COCKPIT ---- */
+#cq-preview .cq-hud-head {
+  height: 72px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+#cq-preview .cq-hud-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 40px;
+  color: #c9d5f5;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cq-preview .cq-hud-iconbutton {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#cq-preview .cq-hud-heroes {
+  height: 300px;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+#cq-preview .cq-hud-tile {
+  padding: 18px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#cq-preview .cq-hud-tilehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 48px;
+  color: #ffe777;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-tile[data-state^='brace'] .cq-hud-tilehead span {
+  color: #7ee0ff;
+}
+#cq-preview .cq-hud-tilebody {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+#cq-preview .cq-hud-tilebody .cq-hud-hero {
+  font-size: 210px;
+  line-height: 0.9;
+}
+#cq-preview .cq-hud-effort {
+  margin-left: auto;
+  font-size: 56px;
+  color: #ffe777;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-tile[data-state='brace-ok'] {
+  border: 3px solid #7ee0ff;
+}
+#cq-preview .cq-hud-tile[data-state='brace-ok'] .cq-hud-hero,
+#cq-preview .cq-hud-tile[data-state='brace-ok'] .cq-hud-effort {
+  color: #7ee0ff;
+}
+#cq-preview .cq-hud-tile[data-state='brace-high'] {
+  border: 3px solid #ff5a6e;
+}
+#cq-preview .cq-hud-tile[data-state='brace-high'] .cq-hud-effort {
+  color: #ff5a6e;
+}
+#cq-preview .cq-hud-prompt {
+  height: 112px;
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  background: #10255b;
+  border: 3px solid #6b86c3;
+}
+#cq-preview .cq-hud-promptbig {
+  font-size: 72px;
+  line-height: 1;
+  color: #ffe777;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-promptsmall {
+  flex: 1;
+  min-width: 0;
+  font-size: 40px;
+  color: #e6ecff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cq-preview .cq-hud-countdown {
+  font-size: 104px;
+  line-height: 0.9;
+}
+#cq-preview .cq-hud-prompt[data-state='windup'] {
+  border-color: #ffe777;
+  animation: cq-hud-windup 1s steps(2) infinite;
+}
+#cq-preview .cq-hud-prompt[data-state='brace'] {
+  background: #0d2d4a;
+  border-color: #7ee0ff;
+}
+#cq-preview .cq-hud-prompt[data-state='brace'] .cq-hud-promptbig {
+  color: #7ee0ff;
+}
+#cq-preview .cq-hud-prompt[data-state='counter'] {
+  border-color: #2fbf55;
+}
+#cq-preview .cq-hud-prompt[data-state='counter'] .cq-hud-promptbig {
+  color: #5fe07f;
+}
+#cq-preview .cq-hud-prompt[data-state='enrage'] {
+  border-color: #ff5a6e;
+}
+#cq-preview .cq-hud-prompt[data-state='enrage'] .cq-hud-promptbig {
+  color: #ff5a6e;
+}
+#cq-preview .cq-hud-prompt[data-state='crit'] .cq-hud-promptbig {
+  color: #ffb347;
+}
+@keyframes cq-hud-windup {
+  50% {
+    border-color: #6b86c3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cq-preview .cq-hud-prompt[data-state='windup'] {
+    animation: none;
+  }
+}
+#cq-preview .cq-hud-foot {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+#cq-preview .cq-hud-enemies {
+  grid-column: span 3;
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+}
+#cq-preview .cq-hud-enemy {
+  flex: 1;
+  min-width: 0;
+  background: #10255b;
+  border: 2px solid #6b86c3;
+  box-sizing: border-box;
+  padding: 8px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  overflow: hidden;
+}
+#cq-preview .cq-hud-timetile {
+  padding: 8px 20px;
+}
+#cq-preview .cq-hud-timetile small {
+  font-size: 34px;
+}
+#cq-preview .cq-hud-timetile strong {
+  font-size: 84px;
+  line-height: 0.85;
+  font-weight: 400;
+  white-space: nowrap;
+}
+/* Reward choice, level up and boss warmup take over the prompt band and enemy row. */
+#cq-preview .cq-hud-event {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 18px 28px;
+  background: #10255b;
+  border: 3px solid #ffe777;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 36px;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-has-event .cq-hud-event {
+  display: flex;
+}
+#cq-preview .cq-hud.cq-hud-has-event .cq-hud-prompt,
+#cq-preview .cq-hud.cq-hud-has-event .cq-hud-foot {
+  display: none;
+}
+#cq-preview .cq-hud-event h3 {
+  margin: 0;
+  font-size: 60px;
+  line-height: 1;
+  color: #ffe777;
+  font-weight: 400;
+}
+#cq-preview .cq-hud .cq-hud-event p {
+  margin: 0;
+  font-size: 34px;
+}
+#cq-preview .cq-hud-event .cq-eventactions {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#cq-preview .cq-hud-event .cq-eventactions button {
+  font-size: 48px !important;
+  min-height: 72px;
+  padding: 8px 32px !important;
+}
+#cq-preview .cq-hud-event .cq-eventactions button.cq-reward-selected {
+  background: #ffe777 !important;
+  color: #06112f !important;
+}
+#cq-preview .cq-hud-event .cq-sub {
+  margin-top: 0 !important;
+  font-size: 28px;
+  color: #c9d5f5;
+}
+
+/* The classic screen gets a button back to the HUD while a ride is running. */
+#cq-preview #hud-return[hidden] {
+  display: none;
+}
+
+/* Level-up card inside the HUD: same card, sized for the 6-foot view. */
+#cq-preview .cq-hud-event:has(.cq-levelup) {
+  padding: 0;
+}
+#cq-preview .cq-hud-event .cq-levelup header > strong {
+  font-size: 60px;
+}
+#cq-preview .cq-hud-event .cq-levelup header > span {
+  font-size: 40px;
+}
+#cq-preview .cq-hud-event .cq-levelup-gains > div > span {
+  font-size: 30px;
+}
+#cq-preview .cq-hud-event .cq-levelup-gains > div > strong {
+  font-size: 56px;
+}
+#cq-preview .cq-hud-event .cq-levelup-gains small {
+  font-size: 34px;
+}
+#cq-preview .cq-hud-event .cq-levelup footer {
+  font-size: 28px;
+}
+
+/* Before the ride: a big START RIDE over the road. Pedaling also starts the ride. */
+#cq-preview .cq-hud-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #07132fb3;
+}
+#cq-preview .cq-hud-start[hidden] {
+  display: none;
+}
+#cq-preview .cq-hud .cq-hud-start button {
+  min-width: 520px;
+  min-height: 120px;
+  padding: 0 48px;
+  font-size: 84px;
+  line-height: 1;
+  background: #ffe777;
+  color: #06112f;
+  border: 4px solid #fff2a6;
+  box-shadow: 0 6px 0 #a88f2a;
+}
+#cq-preview .cq-hud .cq-hud-start button:hover {
+  background: #fff2a6;
+}
+#cq-preview .cq-hud .cq-hud-start button:focus-visible {
+  outline: 4px solid #7ee0ff;
+  outline-offset: 4px;
+}
+#cq-preview .cq-hud-start span {
+  font-size: 44px;
+  color: #e6ecff;
+  text-shadow: 0 2px 0 #06112f;
+}
+
+/* ---- 11/17 batch: FF6-style windows, buttons, enemy-first cockpit, iris wipe ---- */
+/* Windows share the setup screen's framed look: a light double frame on a blue gradient. */
+#cq-preview .cq-hud .cq-hud-window {
+  background: linear-gradient(#24398f, #0f1d5a);
+  border: 3px solid #e6ecff;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #0a1640;
+}
+#cq-preview .cq-hud .cq-hud-road-profile.cq-hud-window {
+  background: #07132f;
+}
+#cq-preview .cq-hud-bar {
+  border: 3px solid #e6ecff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#cq-preview .cq-hud-small {
+  height: 48px;
+  padding: 0 14px;
+  font-size: 30px;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+#cq-preview .cq-hud .cq-hud-quit.cq-armed {
+  background: #ff5a6e;
+  border-color: #ffd0d6;
+  color: #06112f;
+}
+#cq-preview .cq-hud-view {
+  position: absolute;
+  left: 18px;
+  bottom: 10px;
+  font-size: 28px;
+  color: #c9d5f5;
+  background: #07132fcc;
+  padding: 0 8px;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-toast {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  max-width: 70%;
+  padding: 6px 18px;
+  font-size: 40px;
+  color: #06112f;
+  background: #ffe777;
+  border: 3px solid #fff2a6;
+  border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-toast.cq-show {
+  opacity: 1;
+}
+#cq-preview .cq-hudprofile {
+  cursor: pointer;
+}
+#cq-preview .cq-hud-head .cq-hud-small {
+  flex: none;
+}
+
+/* Cockpit, top to bottom: power + heart rate, enemies + time, damage band, HP + stamina. */
+#cq-preview .cq-hud-heroes {
+  height: 216px;
+}
+#cq-preview .cq-hud-foot {
+  order: 0;
+  flex: 1 1 0;
+  min-height: 0;
+}
+#cq-preview .cq-hud-prompt {
+  height: 96px;
+  flex: none;
+}
+#cq-preview .cq-hud-bars-cockpit {
+  height: 76px;
+  flex: none;
+}
+#cq-preview .cq-hud-bars-cockpit .cq-hud-bar {
+  height: 76px;
+}
+#cq-preview .cq-hud-bars-cockpit .cq-hud-barvalue {
+  font-size: 64px;
+}
+#cq-preview .cq-hud-bars-cockpit .cq-hud-barlabel {
+  font-size: 44px;
+}
+#cq-preview .cq-hud-enemies {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+#cq-preview .cq-hud .cq-hud-enemy {
+  background: linear-gradient(#24398f, #0f1d5a);
+  border: 3px solid #e6ecff;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #0a1640;
+  padding: 12px 20px;
+  justify-content: space-between;
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active {
+  border-color: #ffe777;
+  box-shadow:
+    inset 0 0 0 3px #0a1640,
+    0 0 0 3px #ffe77755;
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-waiting {
+  opacity: 0.78;
+}
+/* Enemy card, top to bottom and centered: sprite (if the monster has art), name, HP bar
+   with the HP inside it. Sprites keep their 2× size when there is room and shrink evenly
+   (still pixel-sharp) when there is not. */
+#cq-preview .cq-hud .cq-hud-enemy {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 14px 12px;
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-noart {
+  justify-content: center;
+}
+#cq-preview .cq-hud-enemyart {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#cq-preview .cq-hud-enemyart img {
+  display: block;
+  /* One scale for every monster, so sizes stay true: 2×, or less when the card cannot fit
+     a 128 px (the tallest allowed) creature at 2×. --art-h is the art's native height. */
+  height: min(calc(var(--art-h) * 2px), calc(var(--art-h) / 128 * 100%));
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-hud-enemy .cq-hud-enemyname {
+  max-width: 100%;
+  font-size: 40px;
+  line-height: 1;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 0 #06112f;
+}
+#cq-preview .cq-hud-enemy.cq-hud-active .cq-hud-enemyname {
+  color: #ffe777;
+}
+#cq-preview .cq-hud-enemy .cq-hud-enemybar {
+  position: relative;
+  flex: none;
+  width: min(100%, 300px);
+  height: 48px;
+  box-sizing: border-box;
+  background: #07132f;
+  border: 3px solid #e6ecff;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#cq-preview .cq-hud-enemy.cq-hud-active .cq-hud-enemybar {
+  border-color: #ffe777;
+}
+#cq-preview .cq-hud-enemybar i {
+  display: block;
+  height: 100%;
+  background: var(--enemy-health, #e0b52f);
+}
+#cq-preview .cq-hud-enemybar span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #06112f;
+}
+#cq-preview .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(3)) .cq-hud-enemyname {
+  font-size: 34px;
+}
+#cq-preview .cq-hud-timetile {
+  padding: 12px 20px;
+}
+#cq-preview .cq-hud-timetile span {
+  font-size: 32px;
+  color: #c9d5f5;
+}
+
+/* Transition overlay: white for the battle swirl, black for the fade back to the road
+   (ride-hud.js steps its opacity through the SNES's 16 brightness levels). */
+#cq-preview .cq-hud-iris {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+#cq-preview .cq-hud-iris.cq-hud-iris-white,
+#cq-preview .cq-hud-iris.cq-hud-iris-black {
+  visibility: visible;
+}
+#cq-preview .cq-hud-iris.cq-hud-iris-white {
+  background: #fff;
+}
+#cq-preview .cq-hud-iris.cq-hud-iris-black {
+  background: #000;
+}
+#cq-preview .cq-hud-heroes .cq-hud-tile {
+  padding: 14px 26px;
+}
+#cq-preview .cq-hud-tilebody .cq-hud-hero {
+  font-size: 186px;
+  line-height: 0.88;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 150px;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-heroes .cq-hud-tile {
+  padding: 10px 26px;
+}
+/* Phase and brace colours win over the window frame. */
+#cq-preview .cq-hud .cq-hud-prompt[data-state='windup'] {
+  border-color: #ffe777;
+}
+#cq-preview .cq-hud .cq-hud-prompt[data-state='brace'] {
+  background: linear-gradient(#123d5f, #0b2440);
+  border-color: #7ee0ff;
+}
+#cq-preview .cq-hud .cq-hud-prompt[data-state='counter'] {
+  border-color: #5fe07f;
+}
+#cq-preview .cq-hud .cq-hud-prompt[data-state='enrage'] {
+  border-color: #ff5a6e;
+}
+#cq-preview .cq-hud .cq-hud-tile[data-state='brace-ok'] {
+  border-color: #7ee0ff;
+}
+#cq-preview .cq-hud .cq-hud-tile[data-state='brace-high'] {
+  border-color: #ff5a6e;
+}
+
+/* Story box over the road profile: a scene (title, two lines, choices) or a single line. */
+#cq-preview .cq-hud-story {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(92%, 1500px);
+  /* Stays under the grade and BOSS IN readouts at the top of the profile. */
+  max-height: calc(100% - 104px);
+  overflow: hidden;
+  z-index: 3;
+}
+#cq-preview .cq-hud-story:empty {
+  display: none;
+}
+#cq-preview .cq-hud-story .cq-story {
+  box-sizing: border-box;
+  padding: 6px 24px 8px;
+  background: #07132fee;
+  border: 4px solid #ffe777;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 38px;
+  line-height: 1.2;
+}
+#cq-preview .cq-hud-story .cq-story h3 {
+  margin: 0 0 2px;
+  font-size: 40px;
+  font-weight: 400;
+  color: #ffe777;
+}
+#cq-preview .cq-hud .cq-hud-story .cq-story p {
+  margin: 2px 0;
+  font-size: 32px;
+  line-height: 1.15;
+}
+#cq-preview .cq-hud-story .cq-story-kicker {
+  display: none;
+  font-size: 24px;
+  color: #c9d5f5;
+}
+#cq-preview .cq-hud-story .cq-story-line {
+  border-color: #c9d5f5;
+}
+#cq-preview .cq-hud-story .cq-story-choices,
+#cq-preview .cq-hud-event .cq-story-choices {
+  margin-top: 6px;
+}
+#cq-preview .cq-hud-story .cq-story-choices {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+#cq-preview .cq-hud-story .cq-story-choices button {
+  font-size: 30px !important;
+  min-height: 48px;
+  padding: 2px 20px !important;
+}
+/* The profile's view label makes room for the story box. */
+#cq-preview .cq-hud-road-profile:has(.cq-hud-story:not(:empty)) .cq-hud-view {
+  display: none;
+}
+#cq-preview .cq-hud-story .cq-story-close {
+  position: absolute;
+  right: 10px;
+  top: 6px;
+  margin: 0;
+}
+#cq-preview .cq-hud .cq-story-close {
+  margin-top: 12px;
+  font-size: 26px !important;
+  padding: 4px 18px !important;
+}
+#cq-preview .cq-hud .cq-story-result {
+  color: #ffe777;
+}
+
+/* ---- Damage numbers over the active enemy ---- */
+#cq-preview .cq-hud-pops {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+#cq-preview .cq-hud-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: calc(78px * var(--pop-size, 1));
+  line-height: 1;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  text-align: center;
+  -webkit-text-stroke: 3px #06112f;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 14px rgb(0 0 0 / 0.55);
+  animation: cq-pop-rise 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+#cq-preview .cq-hud-pop small {
+  display: block;
+  font-size: 0.42em;
+  letter-spacing: 3px;
+  -webkit-text-stroke: 2px #06112f;
+}
+#cq-preview .cq-pop-crit {
+  color: hsl(var(--pop-hue) 100% 58%);
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 22px hsl(var(--pop-hue) 100% 50% / 0.8);
+  animation-name: cq-pop-crit;
+}
+#cq-preview .cq-pop-mega {
+  animation-name: cq-pop-mega;
+}
+#cq-preview .cq-pop-dive {
+  color: #c79bff;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 16px #8a4dff;
+}
+#cq-preview .cq-pop-heal {
+  color: #58f07a;
+  animation-name: cq-pop-heal;
+}
+#cq-preview .cq-pop-shield {
+  color: #b8c2d6;
+}
+@keyframes cq-pop-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.5);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--pop-x) * 0.2), -70%) scale(1.15);
+  }
+  25% {
+    transform: translate(calc(-50% + var(--pop-x) * 0.4), -110%) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x)), -215%) scale(0.9);
+  }
+}
+@keyframes cq-pop-crit {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.3) rotate(-8deg);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--pop-x) * 0.2), -80%) scale(1.45) rotate(4deg);
+  }
+  22% {
+    transform: translate(calc(-50% + var(--pop-x) * 0.4), -120%) scale(1) rotate(0);
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x)), -225%) scale(0.95);
+  }
+}
+@keyframes cq-pop-mega {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.2) rotate(-12deg);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(-50%, -80%) scale(1.7) rotate(6deg);
+  }
+  12% {
+    transform: translate(calc(-50% - 10px), -90%) scale(1.5) rotate(-4deg);
+  }
+  16% {
+    transform: translate(calc(-50% + 10px), -100%) scale(1.4) rotate(3deg);
+  }
+  26% {
+    transform: translate(calc(-50% + var(--pop-x) * 0.4), -130%) scale(1.1) rotate(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x)), -235%) scale(1);
+  }
+}
+@keyframes cq-pop-heal {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--pop-x) * 0.3), -220%) scale(0.9);
+  }
+}
+
+/* ---- Several enemies: the one you are fighting is front and center; the others wait
+   smaller, dimmed and slightly behind it, off to the sides (2nd left, 3rd right). The
+   game always lists the active enemy first. ---- */
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) {
+  display: block;
+  position: relative;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-enemy {
+  position: absolute;
+  transition:
+    left 0.35s ease,
+    width 0.35s ease,
+    height 0.35s ease,
+    top 0.35s ease,
+    opacity 0.35s ease;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-active {
+  left: 25%;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  z-index: 3;
+  box-shadow:
+    inset 0 0 0 3px #0a1640,
+    0 0 0 3px #ffe77755,
+    0 18px 30px rgb(0 0 0 / 0.55);
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting {
+  top: 4%;
+  width: 32%;
+  height: 76%;
+  z-index: 1;
+  opacity: 0.62;
+  filter: saturate(0.6) brightness(0.8);
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting:nth-child(2) {
+  left: 2%;
+  /* Its right edge tucks behind the front card: keep its name and HP in the part you see. */
+  padding-right: 140px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(3)) > .cq-hud-waiting:nth-child(3) {
+  left: 66%;
+  padding-left: 140px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting .cq-hud-enemyname {
+  font-size: 26px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting .cq-hud-enemybar {
+  height: 36px;
+}
+
+/* ---- Battles: no TIME box; the enemies take the whole row, front and center, and big. ---- */
+#cq-preview .cq-hud .cq-hud-foot {
+  grid-template-columns: minmax(0, 1fr);
+}
+#cq-preview .cq-hud .cq-hud-foot .cq-hud-timetile {
+  display: none;
+}
+#cq-preview .cq-hud .cq-hud-foot .cq-hud-enemies {
+  grid-column: 1 / -1;
+}
+/* A single enemy: a wide card centered in the row. */
+#cq-preview .cq-hud .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) {
+  display: flex;
+  justify-content: center;
+}
+#cq-preview .cq-hud .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) > .cq-hud-enemy {
+  flex: 0 1 56%;
+}
+/* Several: front card 50% wide in the middle, the others behind at either side. */
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting {
+  width: 30%;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(2)) > .cq-hud-waiting:nth-child(2) {
+  left: 5%;
+  padding-right: 200px;
+}
+#cq-preview .cq-hud .cq-hud-enemies:has(> .cq-hud-enemy:nth-child(3)) > .cq-hud-waiting:nth-child(3) {
+  left: 65%;
+  padding-left: 200px;
+}
+/* The front enemy's sprite at up to 3×, its name and HP bar bigger. */
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active .cq-hud-enemyart img {
+  /* Up to 4×; a 64 px creature fills the art area, the tallest (128 px) never overflows it. */
+  height: min(calc(var(--art-h) * 4px), calc(var(--art-h) / 64 * 100%), 100%);
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active .cq-hud-enemyname {
+  font-size: 48px;
+}
+#cq-preview .cq-hud .cq-hud-enemy.cq-hud-active .cq-hud-enemybar {
+  width: min(100%, 420px);
+  height: 56px;
+}
+/* Bigger damage numbers. */
+#cq-preview .cq-hud-pop {
+  font-size: calc(100px * var(--pop-size, 1));
+}
+/* More room for the enemies in battle: shorter POWER / HEART RATE tiles and prompt band. */
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-heroes {
+  height: 176px;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-heroes .cq-hud-tile {
+  overflow: hidden;
+}
+#cq-preview .cq-hud[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 116px;
+}
+
+/* ---- Boss fights (chapter and summit bosses): POWER left, HEART RATE right, and the boss
+   card between them from just under the header down to the prompt band, so a tall boss
+   sprite has room to loom. ---- */
+#cq-preview .cq-hud.cq-hud-boss[data-mode='cockpit'] .cq-hud-cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr);
+  grid-template-rows: 72px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'head head head'
+    'power foe hr'
+    'prompt prompt prompt'
+    'bars bars bars';
+  gap: 16px;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-head {
+  grid-area: head;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes {
+  display: contents;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes > .cq-hud-tile:first-child {
+  grid-area: power;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes > .cq-hud-tile:last-child {
+  grid-area: hr;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-foot {
+  grid-area: foe;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-prompt {
+  grid-area: prompt;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-event {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-bars-cockpit {
+  grid-area: bars;
+}
+/* Side tiles: label on top, the number centered in the tall tile. */
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-heroes > .cq-hud-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-tilehead {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 40px;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-tilehead > span {
+  white-space: normal;
+  line-height: 1.1;
+}
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-tilebody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#cq-preview .cq-hud.cq-hud-boss[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 128px;
+  white-space: nowrap;
+}
+/* The boss card fills its column, top to bottom. */
+#cq-preview .cq-hud.cq-hud-boss .cq-hud-enemies:not(:has(> .cq-hud-enemy:nth-child(2))) > .cq-hud-enemy {
+  flex: 1 1 100%;
+}
+
+/* ---- 3/4 battlefield (test build) -------------------------------------------------------
+   Battles draw a 320 × 120 native-pixel field across the top, like Final Fantasy 6: the
+   rider on the left facing right, enemies on the right at their real pixel size. One field
+   pixel is --fp screen pixels, the largest size at which the whole field fits. The readouts
+   (header, POWER, prompt, HEART RATE, HP and stamina) sit in the lower third. */
+#cq-preview .cq-hud-field {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  /* Readouts take exactly the bottom third (48 + 128 + 64 + 3 gaps + 24 padding = 300 of 900),
+     so a 16:9 screen gives the 320 × 120 field exactly two thirds: 6× at 1080p, edge to edge. */
+  grid-template-rows: minmax(0, 1fr) 48px 128px 64px;
+  grid-template-areas:
+    'field field field'
+    'head head head'
+    'power prompt hr'
+    'bars bars bars';
+  gap: 12px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-field {
+  display: block;
+  grid-area: field;
+  margin: -24px -24px 0;
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  background: #2e8649;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head {
+  grid-area: head;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes {
+  display: contents;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes > .cq-hud-tile:first-child {
+  grid-area: power;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes > .cq-hud-tile:last-child {
+  grid-area: hr;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-heroes > .cq-hud-tile {
+  height: auto;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 96px;
+}
+/* Prompt: the big line, the detail under it, the countdown on the right. */
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-prompt {
+  grid-area: prompt;
+  position: relative;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 24px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  max-width: calc(100% - 210px);
+  font-size: 52px;
+  line-height: 0.95;
+  white-space: normal;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  flex: none;
+  max-width: calc(100% - 210px);
+  font-size: 32px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-countdown {
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 92px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 38px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-foot,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-event {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit {
+  grid-area: bars;
+}
+
+#cq-preview .cq-fld {
+  --fp: var(--field-fp, min(calc(100cqw / 320), calc(100cqh / 120)));
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: calc(320 * var(--fp));
+  height: calc(120 * var(--fp));
+  font-family: 'Silkscreen', 'VT323', monospace;
+  color: #fff;
+  image-rendering: pixelated;
+}
+/* --field-fp (ride-hud.js fitField) is a whole number of screen pixels per field pixel, so the
+   art stays crisp; the fallback before the first fit just fits the box. */
+/* The field sits on the readouts; the sky band (20 field px) runs up and across the
+   whole field area. */
+#cq-preview .cq-fld-sky {
+  position: absolute;
+  bottom: calc(100 * var(--fp));
+  left: calc((100% - 100cqw) / 2);
+  width: 100cqw;
+  height: 100cqh;
+  background: #4682c8;
+}
+#cq-preview .cq-fld small {
+  font-size: calc(5 * var(--fp));
+  color: #fff;
+  letter-spacing: 0;
+}
+#cq-preview .cq-fld-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1 * var(--fp));
+  background: #000;
+  text-align: center;
+  line-height: 1;
+}
+/* The cyclist (34 × 32 field px) stands in the 48 × 40 rider space, wheels on the ground at
+   y 88, facing the enemies, with a shadow under the wheels. */
+#cq-preview .cq-fld-rider {
+  position: absolute;
+  left: calc(37 * var(--fp));
+  top: calc(56 * var(--fp));
+  width: calc(34 * var(--fp));
+  height: calc(32 * var(--fp));
+}
+#cq-preview .cq-fld-rider::before {
+  content: '';
+  position: absolute;
+  left: calc(4 * var(--fp));
+  bottom: calc(1 * var(--fp));
+  width: calc(26 * var(--fp));
+  height: calc(2 * var(--fp));
+  background: rgb(0 0 0 / 0.25);
+}
+#cq-preview .cq-fld-cyclist {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-fld-foe {
+  position: absolute;
+  left: calc((var(--x) - var(--w) / 2) * var(--fp));
+  top: calc((var(--feet) - var(--h)) * var(--fp));
+  width: calc(var(--w) * var(--fp));
+  height: calc(var(--h) * var(--fp));
+}
+#cq-preview .cq-fld-body {
+  position: absolute;
+  inset: 0;
+}
+#cq-preview .cq-fld-body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-fld-box {
+  width: 100%;
+  height: 100%;
+}
+#cq-preview .cq-fld-box b {
+  font-size: calc(6 * var(--fp));
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+/* Brace flashes: the outline snaps between hot red and a dark ember, about twice a second. */
+@property --glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --glow-faint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@keyframes cq-brace-flash {
+  50% {
+    --glow: #6e0000;
+    --glow-faint: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img {
+    animation: none;
+  }
+}
+/* Boss phases: a 1-pixel glow around the enemies, solid then faint, in field pixels.
+   Attack has none; brace is a flashing red, staggered (counter) is a steady yellow. */
+#cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img {
+  --glow: #ff2424;
+  --glow-faint: rgb(255 36 36 / 55%);
+  animation: cq-brace-flash 0.4s steps(1) infinite;
+}
+#cq-preview .cq-fld[data-phase='counter'] .cq-fld-body img {
+  --glow: #ffe14d;
+  --glow-faint: rgb(255 225 77 / 45%);
+}
+#cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img,
+#cq-preview .cq-fld[data-phase='counter'] .cq-fld-body img {
+  filter: drop-shadow(var(--fp) 0 0 var(--glow)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow))
+    drop-shadow(0 var(--fp) 0 var(--glow)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow))
+    drop-shadow(var(--fp) 0 0 var(--glow-faint)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint))
+    drop-shadow(0 var(--fp) 0 var(--glow-faint)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
+}
+/* Flying enemies bob over a shadow on the ground, in whole field pixels. */
+#cq-preview .cq-fld-fly .cq-fld-body {
+  transform: translateY(calc(var(--lift) * -1 * var(--fp)));
+  animation: cq-fld-bob 2.4s infinite;
+  animation-delay: var(--delay);
+}
+@keyframes cq-fld-bob {
+  0%,
+  100% {
+    transform: translateY(calc(var(--lift) * -1 * var(--fp)));
+  }
+  12.5% {
+    transform: translateY(calc((var(--lift) + 1) * -1 * var(--fp)));
+  }
+  25% {
+    transform: translateY(calc((var(--lift) + 2) * -1 * var(--fp)));
+  }
+  37.5% {
+    transform: translateY(calc((var(--lift) + 1) * -1 * var(--fp)));
+  }
+  50% {
+    transform: translateY(calc(var(--lift) * -1 * var(--fp)));
+  }
+  62.5% {
+    transform: translateY(calc((var(--lift) - 1) * -1 * var(--fp)));
+  }
+  75% {
+    transform: translateY(calc((var(--lift) - 2) * -1 * var(--fp)));
+  }
+  87.5% {
+    transform: translateY(calc((var(--lift) - 1) * -1 * var(--fp)));
+  }
+}
+#cq-preview .cq-fld-fly .cq-fld-body {
+  animation-timing-function: step-end;
+}
+#cq-preview .cq-fld-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-2 * var(--fp));
+  width: calc(min(18, var(--w) * 0.6) * var(--fp));
+  height: calc(3 * var(--fp));
+  border-radius: 50%;
+  background: rgb(40 25 5 / 0.35);
+  transform: translateX(-50%);
+}
+/* HP under each enemy; the active one gets a gold marker above it. */
+#cq-preview .cq-fld-hp {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3 * var(--fp));
+  width: max(calc(24 * var(--fp)), 100%);
+  height: calc(3 * var(--fp));
+  background: #000;
+  outline: calc(1 * var(--fp)) solid #000;
+  transform: translateX(-50%);
+}
+#cq-preview .cq-fld-hp i {
+  display: block;
+  height: 100%;
+  background: var(--enemy-health);
+}
+#cq-preview .cq-fld-active::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc((-7 - var(--lift)) * var(--fp));
+  border-left: calc(3 * var(--fp)) solid transparent;
+  border-right: calc(3 * var(--fp)) solid transparent;
+  border-top: calc(4 * var(--fp)) solid #ffe777;
+  transform: translateX(-50%);
+  animation: cq-fld-blink 0.8s steps(1) infinite;
+}
+@keyframes cq-fld-blink {
+  50% {
+    opacity: 0;
+  }
+}
+/* Damage numbers in pixel type sized to the field: hits 16 field px, crits bigger and
+   flashing gold and orange, with a 2 px dark outline. */
+#cq-preview .cq-hud-pop.cq-pop-px {
+  font-family: 'Silkscreen', 'VT323', monospace;
+  font-weight: 400;
+  font-size: calc(16 * var(--fp) * var(--pop-size, 1));
+  -webkit-text-stroke: 0;
+  --o: calc(2 * var(--fp));
+  text-shadow:
+    var(--o) 0 0 #19090a,
+    calc(var(--o) * -1) 0 0 #19090a,
+    0 var(--o) 0 #19090a,
+    0 calc(var(--o) * -1) 0 #19090a,
+    var(--o) var(--o) 0 #19090a,
+    calc(var(--o) * -1) var(--o) 0 #19090a,
+    var(--o) calc(var(--o) * -1) 0 #19090a,
+    calc(var(--o) * -1) calc(var(--o) * -1) 0 #19090a;
+}
+#cq-preview .cq-hud-pop.cq-pop-px.cq-pop-crit {
+  animation:
+    cq-pop-crit 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) forwards,
+    cq-pop-flick 0.26s steps(1) infinite;
+}
+#cq-preview .cq-hud-pop.cq-pop-px.cq-pop-mega {
+  animation:
+    cq-pop-mega 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards,
+    cq-pop-flick 0.26s steps(1) infinite;
+}
+@keyframes cq-pop-flick {
+  50% {
+    color: #ff6a1e;
+  }
+}
+
+/* ---- Road view: Spindlkin's side-view pixel road in the road box, and the whole route's
+   elevation in the lower right (in place of CADENCE and SPEED). ---- */
+#cq-preview .cq-hud-roadart {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #07132f;
+}
+#cq-preview .cq-hud-roadart canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-hud-routebox {
+  grid-column: span 2;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: #07132f;
+  border: 3px solid #e6ecff;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+#cq-preview .cq-hud-routebox .cq-hudprofile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+}
+#cq-preview .cq-hud-routelabel {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  z-index: 2;
+  padding: 0 6px;
+  font-size: 26px;
+  line-height: 1.1;
+  color: #ffe777;
+  background: #07132fcc;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-routebox .cq-climb-hud {
+  top: 4px;
+  right: 6px;
+  z-index: 2;
+  padding: 2px 8px;
+  font-size: 26px;
+  color: #ffe777;
+  background: #07132fdd;
+  border: 2px solid #ffe777;
+}
+#cq-preview .cq-hud-routebox:has(.cq-climb-hud) .cq-hud-routelabel {
+  display: none;
+}
+/* Chapter battlefield art: the 320 × 120 picture behind the fight, repeated sideways if the
+   screen is wider, and its sky colour above it. */
+#cq-preview .cq-fld-art .cq-fld-sky {
+  bottom: calc(120 * var(--fp));
+  background: var(--fld-sky);
+}
+#cq-preview .cq-fld-backdrop {
+  position: absolute;
+  bottom: 0;
+  left: calc((100% - 100cqw) / 2);
+  width: 100cqw;
+  height: calc(120 * var(--fp));
+  background: var(--fld-bg) center bottom / calc(var(--fld-bgw, 320) * var(--fp)) calc(120 * var(--fp))
+    repeat-x;
+  image-rendering: pixelated;
+}
+
+/* Lower-third readouts, sized to fit 300 of the 900-px design height. */
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head {
+  height: 48px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-gold,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-title {
+  font-size: 36px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-small,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-iconbutton {
+  height: 44px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 32px;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-tilebody .cq-hud-hero {
+  font-size: 84px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  font-size: 46px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  font-size: 28px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-countdown {
+  font-size: 80px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit .cq-hud-bar {
+  height: 64px;
+}
+
+/* ---- Explore layout (11/30): the road scene's sky runs to the top of the screen, edge to
+   edge, with POWER and HEART RATE windows over it. The road itself stays where it was: the
+   scene grows upward by --road-sky (the old top band: 274 + 16 gap + 24 padding + 3 border). ---- */
+#cq-preview .cq-hud-road {
+  position: relative;
+  --road-sky: 317px;
+}
+#cq-preview .cq-hud-top {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 0;
+  z-index: 4;
+  display: block;
+}
+#cq-preview .cq-hud .cq-hud-top .cq-hud-corner {
+  position: absolute;
+  top: 54px;
+  width: 440px;
+  height: 236px;
+  box-sizing: border-box;
+  padding: 8px 20px 10px;
+  gap: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-corner:first-child {
+  left: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-right {
+  right: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-corner small {
+  font-size: 36px;
+  line-height: 1;
+}
+#cq-preview .cq-hud-top .cq-hud-hero {
+  font-size: 150px;
+}
+#cq-preview .cq-hud-top .cq-hud-sub,
+#cq-preview .cq-hud-top .cq-hud-coins {
+  font-size: 44px;
+  margin-top: auto;
+}
+#cq-preview .cq-hud-top .cq-hud-center {
+  position: absolute;
+  left: 470px;
+  right: 470px;
+  top: 54px;
+  padding: 0;
+}
+#cq-preview .cq-hud-top .cq-hud-levelrow {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding: 4px 14px;
+  background: #07132fcc;
+  border-radius: 8px;
+}
+#cq-preview .cq-hud-top .cq-hud-buttons {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin: 0;
+  gap: 8px;
+}
+#cq-preview .cq-hud-top .cq-hud-small {
+  height: 40px;
+  padding: 0 10px;
+  font-size: 24px;
+}
+/* The scene fills from the top of the screen and edge to edge, down to the HP bar. */
+#cq-preview .cq-hud .cq-hud-road-profile.cq-hud-window {
+  margin: -24px -24px 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-grade {
+  top: calc(var(--road-sky) + 14px);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-bossin {
+  top: calc(var(--road-sky) + 18px);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-toast {
+  top: calc(var(--road-sky) + 16px);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-start {
+  top: var(--road-sky);
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story {
+  max-height: calc(100% - 104px - var(--road-sky));
+}
+/* Above the drawn road window: the setting's sky picture, continued upward in its top colour. */
+#cq-preview .cq-hud-roadart {
+  background-color: var(--road-sky-top, #07132f);
+  background-image: var(--road-sky-art, none);
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-hud-top .cq-hud-xp {
+  flex: none;
+  width: 240px;
+}
+
+/* ---- Explore layout, take 2: POWER and HEART RATE in the lower right, the route profile
+   beside STAMINA, and only level / XP / coins and the buttons over the sky. ---- */
+#cq-preview .cq-hud-top .cq-hud-center {
+  left: 0;
+  right: 0;
+  top: 54px;
+}
+#cq-preview .cq-hud-top .cq-hud-coins {
+  margin: 0 0 0 6px;
+  font-size: 44px;
+  gap: 8px;
+}
+#cq-preview .cq-hud-top .cq-hud-coins small {
+  font-size: 26px;
+}
+#cq-preview .cq-hud-bars-row {
+  height: 100px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+}
+#cq-preview .cq-hud-bars-row .cq-hud-bar {
+  height: 100px;
+}
+#cq-preview .cq-hud-bars-row .cq-hud-routebox {
+  grid-column: auto;
+}
+#cq-preview .cq-hud-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr) minmax(0, 1.1fr);
+}
+#cq-preview .cq-hud-powerstat small {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+#cq-preview .cq-hud-powerstat .cq-hud-sub {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 26px;
+  letter-spacing: 0.02em;
+  color: #c9d5f5;
+}
+#cq-preview .cq-hud-stats .cq-hud-stat small {
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* ---- Explore layout, take 3 (option C): grade window top left, BOSS IN and coins under the
+   buttons with no background, and an RPG-style XP bar along the scene's bottom edge. ---- */
+#cq-preview .cq-hud .cq-hud-road-profile .cq-hud-grade.cq-hud-window {
+  left: 24px;
+  top: 24px;
+  padding: 4px 16px;
+  font-size: 68px;
+}
+#cq-preview .cq-hud-sidenotes {
+  position: absolute;
+  right: 24px;
+  top: 76px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-sidenotes .cq-hud-bossin {
+  position: static;
+  padding: 0;
+  font-size: 40px;
+  line-height: 1;
+  background: none;
+}
+#cq-preview .cq-hud-sidenotes .cq-hud-coins {
+  font-size: 40px;
+  line-height: 1;
+  gap: 8px;
+}
+#cq-preview .cq-hud-sidenotes .cq-hud-coins small {
+  font-size: 28px;
+  color: #fff;
+}
+#cq-preview .cq-hud-sidenotes > *,
+#cq-preview .cq-hud-xpstrip {
+  text-shadow:
+    2px 0 0 #06112f,
+    -2px 0 0 #06112f,
+    0 2px 0 #06112f,
+    0 -2px 0 #06112f;
+}
+#cq-preview .cq-hud-xpstrip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #07132fdd;
+  border-top: 3px solid #e6ecff;
+}
+#cq-preview .cq-hud-xpstrip .cq-hud-gold {
+  font-size: 32px;
+}
+#cq-preview .cq-hud-xpstrip .cq-hud-xp {
+  flex: 1;
+  max-width: none;
+  height: 20px;
+}
+#cq-preview .cq-hud-xpleft {
+  font-size: 30px;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story {
+  bottom: 52px;
+  max-height: calc(100% - 148px - var(--road-sky));
+}
+
+/* ---- Battle screen (11/30): POWER, a narrower damage band and HEART RATE side by side, HP and
+   STAMINA under them, and a mile of road on the right spanning both rows. ---- */
+#cq-preview .cq-hud-battleroute {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-areas:
+    'field field field field'
+    'head head head head'
+    'power prompt hr route'
+    'bars bars bars route';
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-battleroute {
+  display: block;
+  grid-area: route;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: #07132f;
+}
+#cq-preview .cq-hud-battleroute .cq-hudprofile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-bars-cockpit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-prompt {
+  padding: 0 18px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  max-width: calc(100% - 150px);
+  font-size: 40px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  max-width: 100%;
+  font-size: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-countdown {
+  right: 18px;
+  top: 34%;
+  font-size: 64px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead span {
+  font-size: 24px;
+}
+
+/* Brace meter over the rider. */
+#cq-preview .cq-fld-meter {
+  position: absolute;
+  left: calc(54 * var(--fp));
+  bottom: calc((120 - 54) * var(--fp));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--fp));
+  color: #fff;
+  text-shadow:
+    calc(0.5 * var(--fp)) 0 0 #06112f,
+    calc(-0.5 * var(--fp)) 0 0 #06112f,
+    0 calc(0.5 * var(--fp)) 0 #06112f,
+    0 calc(-0.5 * var(--fp)) 0 #06112f;
+  pointer-events: none;
+}
+#cq-preview .cq-fld-meter small {
+  font-size: calc(6 * var(--fp));
+  line-height: 1;
+  color: #ffe777;
+  letter-spacing: 0.06em;
+}
+#cq-preview .cq-fld-meter b {
+  font-size: calc(15 * var(--fp));
+  font-weight: 400;
+  line-height: 0.85;
+}
+#cq-preview .cq-fld-meter i {
+  display: block;
+  width: calc(30 * var(--fp));
+  height: calc(3 * var(--fp));
+  background: #06112f;
+  outline: calc(0.5 * var(--fp)) solid #e6ecff;
+}
+#cq-preview .cq-fld-meter u {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+#cq-preview .cq-fld-meter-good b,
+#cq-preview .cq-fld-meter-good u {
+  color: #5cf08a;
+}
+#cq-preview .cq-fld-meter-ok b,
+#cq-preview .cq-fld-meter-ok u {
+  color: #ffe777;
+}
+#cq-preview .cq-fld-meter-low b,
+#cq-preview .cq-fld-meter-low u {
+  color: #ff6a7a;
+}
+#cq-preview .cq-fld-meter-wait small {
+  font-size: calc(9 * var(--fp));
+  animation: cq-fld-blink 0.5s steps(1) infinite;
+}
+
+/* SUMMIT BOSS title card (Borderlands-style): slams in, flashes for 3 s, then is gone. */
+#cq-preview .cq-fld-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2 * var(--fp));
+  pointer-events: none;
+  animation: cq-intro-life 3s steps(30) forwards;
+}
+#cq-preview .cq-fld-intro strong {
+  font-size: calc(34 * var(--fp));
+  font-weight: 400;
+  line-height: 0.85;
+  letter-spacing: 0.04em;
+  color: #ffe23d;
+  transform: rotate(-4deg) skewX(-8deg);
+  -webkit-text-stroke: calc(1.2 * var(--fp)) #0b0b0b;
+  paint-order: stroke fill;
+  text-shadow:
+    calc(2 * var(--fp)) calc(2 * var(--fp)) 0 #0b0b0b,
+    calc(3 * var(--fp)) calc(3 * var(--fp)) 0 #ff5a1f;
+  animation:
+    cq-intro-slam 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both,
+    cq-intro-flash 0.24s steps(1) infinite;
+}
+#cq-preview .cq-fld-intro span {
+  font-size: calc(11 * var(--fp));
+  line-height: 1;
+  padding: calc(1 * var(--fp)) calc(10 * var(--fp));
+  color: #fff;
+  background: #0b0b0b;
+  transform: rotate(-4deg) skewX(-14deg);
+  box-shadow: calc(2 * var(--fp)) calc(2 * var(--fp)) 0 #ff5a1f;
+  animation: cq-intro-slide 0.45s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes cq-intro-life {
+  0%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes cq-intro-slam {
+  0% {
+    transform: rotate(-4deg) skewX(-8deg) scale(3);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-4deg) skewX(-8deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes cq-intro-flash {
+  0% {
+    color: #ffe23d;
+  }
+  50% {
+    color: #fff;
+  }
+}
+@keyframes cq-intro-slide {
+  0% {
+    transform: rotate(-4deg) skewX(-14deg) translateX(-120%);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-4deg) skewX(-14deg) translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Victory screen: a results window over the battlefield where the enemies stood. */
+#cq-preview .cq-fld-results {
+  position: absolute;
+  left: calc(118 * var(--fp));
+  right: calc(14 * var(--fp));
+  top: calc(8 * var(--fp));
+  bottom: calc(8 * var(--fp));
+  z-index: 4;
+  box-sizing: border-box;
+  padding: calc(4 * var(--fp)) calc(10 * var(--fp));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--fp));
+  background: linear-gradient(#24398f, #0f1d5a);
+  border: calc(0.8 * var(--fp)) solid #e6ecff;
+  border-radius: calc(2 * var(--fp));
+  box-shadow: inset 0 0 0 calc(0.8 * var(--fp)) #0a1640;
+  color: #fff;
+}
+#cq-preview .cq-fld-results h3 {
+  margin: 0;
+  font-size: calc(13 * var(--fp));
+  font-weight: 400;
+  line-height: 1;
+  color: #ffe777;
+  text-align: center;
+}
+#cq-preview .cq-fld-results dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--fp));
+  font-size: calc(8 * var(--fp));
+  line-height: 1.05;
+}
+#cq-preview .cq-fld-results dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--fp));
+}
+#cq-preview .cq-fld-results dt {
+  color: #c9d5f5;
+}
+#cq-preview .cq-fld-results dd {
+  margin: 0;
+}
+#cq-preview .cq-fld-results .cq-fld-xprow {
+  align-items: center;
+  font-size: calc(6 * var(--fp));
+  color: #ffe777;
+}
+#cq-preview .cq-fld-xpbar {
+  flex: 1;
+  height: calc(4 * var(--fp));
+  background: #1a2f6b;
+  border: calc(0.5 * var(--fp)) solid #6b86c3;
+}
+#cq-preview .cq-fld-xpbar i {
+  display: block;
+  height: 100%;
+  width: var(--xp-to);
+  background: #b49cff;
+  animation: cq-xp-fill 1.8s 0.4s ease-out both;
+}
+@keyframes cq-xp-fill {
+  from {
+    width: var(--xp-from);
+  }
+  to {
+    width: var(--xp-to);
+  }
+}
+#cq-preview .cq-fld-xprow b {
+  font-weight: 400;
+  color: #5cf08a;
+  animation: cq-fld-blink 0.5s 2.2s steps(1) infinite both;
+}
+#cq-preview .cq-fld-bonus {
+  margin-top: auto;
+  display: flex;
+  gap: calc(4 * var(--fp));
+}
+#cq-preview .cq-hud .cq-fld-bonus button {
+  flex: 1;
+  height: calc(11 * var(--fp));
+  font-size: calc(6.5 * var(--fp));
+  white-space: nowrap;
+  border-radius: calc(1 * var(--fp));
+}
+#cq-preview .cq-hud .cq-fld-bonus button.cq-reward-selected {
+  background: #ffe777;
+  border-color: #fff;
+  color: #06112f;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead small {
+  font-size: 28px;
+  letter-spacing: 0.06em;
+}
+#cq-preview .cq-hud.cq-hud-field-on[data-mode='cockpit'] .cq-hud-heroes .cq-hud-tilebody .cq-hud-hero {
+  font-size: 76px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  font-size: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-prompt:has(.cq-hud-countdown:empty) .cq-hud-promptbig {
+  max-width: 100%;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead span {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+/* Summit hordes share one HP bar in the top right of the field instead of one per monster. */
+#cq-preview .cq-fld:has(.cq-fld-hordebar) .cq-fld-hp {
+  display: none;
+}
+#cq-preview .cq-fld-hordebar {
+  position: absolute;
+  right: calc(10 * var(--fp));
+  top: calc(5 * var(--fp));
+  z-index: 3;
+  width: calc(134 * var(--fp));
+  height: calc(5 * var(--fp));
+  box-sizing: border-box;
+  background: #1a2f6b;
+  border: calc(1 * var(--fp)) solid #07132f;
+  outline: calc(0.5 * var(--fp)) solid #e6ecff;
+}
+#cq-preview .cq-fld-hordebar i {
+  display: block;
+  height: 100%;
+  background: #2ee058;
+  transition: width 0.4s steps(6);
+}
