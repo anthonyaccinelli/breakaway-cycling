@@ -1227,6 +1227,7 @@ function syncIntro() {
         render();
       }
     });
+    render();
   }
   introView?.setPedaling(running && power > 0 && live.cadence > 0);
 }
@@ -2238,6 +2239,7 @@ function render() {
     battle: !!s.battle,
     rest: summaryDialog.open && !!s.session?.completed,
     levelUp: !!levelUp,
+    intro: !!introView,
     paused: !running
   });
   syncBossGrade();

@@ -8,9 +8,10 @@ export const STORY_INTRO = Object.freeze({
   title: 'CYCLE QUEST',
   lines: [
     "It's been eons since the Calamity. Since the time when monsters roamed the Wilds, ravenous with hunger, unsatiated from their hunts.",
-    "Recently, the kingdom's couriers have noticed a change. Safe routes between the salt coast and the high mountains have now become rife with danger. Wolves walk the coast road in daylight. Bandits wait at every pass. In the capital, the bells ring for a new decree from the King, and no one knows what it is.",
+    "Recently, the kingdom's couriers have noticed a change. Safe routes between the salt coast and the high mountains have now become rife with danger.",
+    'Wolves walk the coast road in daylight. Bandits wait at every pass. In the capital, the bells ring for a new decree from the King, and no one knows what it is.',
     "Beyond the farthest mountains, the Healer's tower has gone dark.",
-    'You come across an overturned wagon. There, lying next to it, a dying woman. She presses a glass vial filled with an iridescent liquid into your hand.',
+    'You come across an overturned wagon. There, lying next to it, a dying woman. She presses a glass vial filled with a silver liquid into your hand.',
     '"Deliver this to the Healer," she whispers. "... and no one else."',
     'Far behind you, the bells begin to toll.'
   ],
@@ -27,7 +28,7 @@ export const STORY_SCENES = Object.freeze([
       '"Deliver it to the Healer." Then she was gone.'
     ],
     text: [
-      'A dying woman has pressed a glass vial of iridescent liquid into your hand. "Deliver this to the Healer," she whispered, "... and no one else." Then her hand fell still.',
+      'A dying woman has pressed a glass vial of silver liquid into your hand. "Deliver this to the Healer," she whispered, "... and no one else." Then her hand fell still.',
       'Salt hangs heavy in the morning air, and the coastal road bends inland into fog.',
       "The vial is cold, and heavier than glass should be. The torn courier insignia on her coat bears the King's seal.",
       'Somewhere beyond the fog, the bells keep tolling. Whoever did this is still on the road.'
@@ -36,7 +37,7 @@ export const STORY_SCENES = Object.freeze([
       {
         id: 'examine',
         label: 'EXAMINE THE VIAL',
-        result: 'The iridescent liquid moves as though it can hear your heartbeat.'
+        result: 'The silver liquid moves as though it can hear your heartbeat.'
       },
       {
         id: 'conceal',

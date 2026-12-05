@@ -21,17 +21,19 @@ export function createQuestMusic({
     /* storage blocked: default to music on */
   }
   const tracks = Object.fromEntries(
-    ['battle', 'victory', 'rest', 'level', 'death'].map(name => {
+    ['battle', 'victory', 'rest', 'level', 'death', 'intro'].map(name => {
       const file = {
           battle: 'do-or-die-loop.mp3',
           victory: 'victory-opening-0-10.mp3',
           rest: 'rest.mp3',
           level: 'take-flight.mp3',
-          death: 'game-over.mp3'
+          death: 'game-over.mp3',
+          // The opening crawl (intro.js), the same Largo as the app's Cycle Quest title.
+          intro: 'largo.mp3'
         }[name],
         audio = makeAudio('/audio/cycle-quest/' + file);
       audio.preload = 'none';
-      audio.loop = ['battle', 'rest'].includes(name);
+      audio.loop = ['battle', 'rest', 'intro'].includes(name);
       audio.volume = 0.6;
       return [name, audio];
     })
@@ -176,6 +178,28 @@ export function createQuestMusic({
 
   let crossfadeBattle = false;
   function select(next) {
+    // The intro's music fades out under the crawl's fade to black instead of cutting off.
+    if (scene === 'intro' && next !== 'intro' && playing) {
+      const audio = tracks.intro;
+      generation++;
+      clearTimer();
+      clearFades();
+      playing = false;
+      fade(audio, 0, 1500, () => {
+        audio.pause();
+        audio.volume = volume;
+        try {
+          audio.currentTime = 0;
+        } catch {
+          /* not seekable before metadata loads */
+        }
+      });
+      scene = next;
+      blocked = false;
+      play();
+      notify();
+      return;
+    }
     if (scene !== next) {
       const crossfade =
         scene === 'battle' && next === 'victory' && playing && enabled && !suspended && !paused;
@@ -198,7 +222,13 @@ export function createQuestMusic({
     tracks[name].addEventListener('ended', () => {
       if (scene === name) select('silent');
     });
-  function sync({ battle = false, rest = false, levelUp = false, paused: battlePaused = false } = {}) {
+  function sync({
+    battle = false,
+    rest = false,
+    levelUp = false,
+    intro = false,
+    paused: battlePaused = false
+  } = {}) {
     const nextPaused = !!battle && !!battlePaused && !rest;
     if (paused !== nextPaused) {
       paused = nextPaused;
@@ -210,11 +240,12 @@ export function createQuestMusic({
     }
     if (rest) select('rest');
     else if (battle) select('battle');
+    else if (intro) select('intro');
     else if (wasBattle) {
       select(outcome === 'death' ? 'death' : outcome === 'flee' ? 'silent' : 'victory');
       outcome = null;
     } else if (levelUp) select('level');
-    else if (['battle', 'rest', 'level'].includes(scene)) select('silent');
+    else if (['battle', 'rest', 'level', 'intro'].includes(scene)) select('silent');
     wasBattle = !!battle;
   }
   return {
