@@ -40,6 +40,7 @@ export const QUEST_ASSETS = Object.freeze({
       'fit-decoder',
       'summary-capture',
       'highlights',
+      'intro',
       'road-view'
     ].map(name => [name + '.js', 'text/javascript; charset=utf-8'])
   ),

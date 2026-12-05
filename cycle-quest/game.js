@@ -125,6 +125,8 @@ import {
 import { creditWorkout, dayAt, validLedger } from '/api/cycle-quest?asset=workouts.js';
 import { mountRideHud } from '/api/cycle-quest?asset=ride-hud.js';
 import { createHighlights, galleryElement } from '/api/cycle-quest?asset=highlights.js';
+import { mountIntro } from '/api/cycle-quest?asset=intro.js';
+import { STORY_INTRO } from '/api/cycle-quest?asset=story-text.js';
 let questBaseline = null;
 const root = document.getElementById('cq-preview'),
   $ = s => root.querySelector(s),
@@ -915,7 +917,7 @@ function hpReadyForBattle() {
   return s.hp >= (maxHP() * HEALING.encounterMinPercent) / 100;
 }
 function encounter(kind, forcedCount = null) {
-  if (externalSaveChanged || !live.connected) return;
+  if (externalSaveChanged || !live.connected || introView) return;
   if (!hpReadyForBattle()) {
     if (kind === 'enemy') s.nextEncounter = 30;
     message =
@@ -1112,7 +1114,7 @@ function step(dt) {
     if (!s.battle && !s.reward)
       s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt);
   }
-  if (s.reward) return;
+  if (s.reward || introView) return;
   if (warmupSeconds > 0) {
     if (power > 0 && live.cadence > 0) warmupSeconds = Math.max(0, warmupSeconds - dt);
     if (warmupSeconds <= 0) s.bossWarmupReady = true;
@@ -1198,6 +1200,35 @@ function step(dt) {
     if (out.outcome === 'flee') fleeSummit();
     else if (out.outcome) finish(out.outcome === 'win');
   }
+}
+// ---- Opening crawl (intro.js) ----------------------------------------------------------
+// A new game's first ride opens with the prologue. It scrolls while the rider pedals; the
+// route waits (held flat) and nothing else happens until it ends or is skipped.
+let introView = null;
+function introDue() {
+  const st = storyFor(s);
+  return (
+    s.mode === 'adventure' &&
+    (s.chapter || 1) === 1 &&
+    (s.miles || 0) < 0.05 &&
+    !s.battle &&
+    !st.seen['0-intro'] &&
+    !st.seen['1-fallen-courier']
+  );
+}
+function syncIntro() {
+  if (!introView && running && introDue()) {
+    introView = mountIntro(document.body, STORY_INTRO, {
+      escape: safeText,
+      onDone: () => {
+        storyFor(s).seen['0-intro'] = true;
+        introView = null;
+        save();
+        render();
+      }
+    });
+  }
+  introView?.setPedaling(running && power > 0 && live.cadence > 0);
 }
 // ---- Story: scenes, quiet-stretch lines and downhill lines (story.js) -----------------
 // A scene stays on screen while the rider keeps riding; random encounters wait for it.
@@ -2210,11 +2241,11 @@ function render() {
     paused: !running
   });
   syncBossGrade();
-  const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0;
+  const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || !!introView;
   // While held the rider stops on the route: the grade locks where the fight began, and a
   // summit boss (with its reward) is ridden flat.
   if (s.battle) lastFightKind = s.battle.kind;
-  const flat = holding && lastFightKind === 'summit' && !warmupSeconds;
+  const flat = (holding && lastFightKind === 'summit' && !warmupSeconds) || !!introView;
   const holdKey = holding ? (flat ? 'flat' : 'hold') : 'free';
   if (lastHold !== holdKey) {
     if (lastHold === null || (lastHold === 'free') === holding) clickArmed = false;
@@ -2371,7 +2402,11 @@ const hud = mountRideHud(root, {
   onStart: () => parentSend({ type: live.connected ? 'start' : 'toggle' }),
   onOverlay: () => openFloating(),
   // SAVE & QUIT ends the ride and opens the ride summary (same as the classic button).
-  onQuit: () => parentSend({ type: 'finish' })
+  onQuit: () => {
+    introView?.close();
+    introView = null;
+    parentSend({ type: 'finish' });
+  }
 });
 // Ride highlights: screenshots of the ride display at the ride's big moments (highlights.js).
 const highlights = createHighlights({
@@ -3993,6 +4028,7 @@ window.addEventListener('message', e => {
     if (m.buttonsReleased) clickArmed = true;
     power = Math.max(0, Math.round(m.power));
     running = !!m.running && !!m.connected;
+    syncIntro();
     const previousDistance = lastLiveDistance;
     const delta = Math.max(0, m.distanceM - lastLiveDistance);
     lastLiveDistance = m.distanceM;

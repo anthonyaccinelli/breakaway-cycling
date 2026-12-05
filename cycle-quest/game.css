@@ -2563,3 +2563,154 @@ body {
 .cq-highlights-grid a:focus-visible img {
   border-color: #ffe777;
 }
+
+/* Opening crawl (intro.js): the prologue scrolls up over the coast at night. */
+.cq-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  background: #050a1c;
+  color: #f5e9c4;
+  font-family: 'VT323', monospace;
+  image-rendering: pixelated;
+}
+.cq-intro-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#fff, #fff) 12% 18% / 4px 4px no-repeat,
+    linear-gradient(#cfe3ff, #cfe3ff) 31% 9% / 4px 4px no-repeat,
+    linear-gradient(#fff, #fff) 47% 27% / 4px 4px no-repeat,
+    linear-gradient(#ffe9b0, #ffe9b0) 63% 13% / 4px 4px no-repeat,
+    linear-gradient(#fff, #fff) 78% 31% / 4px 4px no-repeat,
+    linear-gradient(#cfe3ff, #cfe3ff) 88% 7% / 4px 4px no-repeat,
+    linear-gradient(#fff, #fff) 22% 38% / 4px 4px no-repeat,
+    linear-gradient(#cfe3ff, #cfe3ff) 56% 42% / 4px 4px no-repeat,
+    linear-gradient(#fff, #fff) 93% 44% / 4px 4px no-repeat,
+    linear-gradient(#ffe9b0, #ffe9b0) 5% 47% / 4px 4px no-repeat,
+    linear-gradient(#050a1c 0%, #0c1840 55%, #1b2a5c 72%);
+}
+/* The chapter 1 coast along the bottom, darkened to night. */
+.cq-intro-land {
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  background: url('/api/cycle-quest?asset=battle-bg-ch1.png') center bottom / auto 100% repeat-x;
+  filter: brightness(0.38) saturate(0.55) sepia(0.2) hue-rotate(185deg);
+}
+.cq-intro-land::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40%;
+  background: linear-gradient(#1b2a5c, transparent);
+}
+.cq-intro-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent 4%, #000 20%, #000 70%, transparent 86%);
+  mask-image: linear-gradient(transparent 4%, #000 20%, #000 70%, transparent 86%);
+}
+.cq-intro-crawl {
+  width: min(92vw, 30em);
+  margin: 0 auto;
+  font-size: clamp(24px, 4.4vh, 48px);
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0.08em 0.08em 0 #000;
+  will-change: transform;
+}
+.cq-intro-crawl p {
+  margin: 0 0 1.3em;
+}
+.cq-intro-title {
+  margin: 0 0 1.6em;
+  font:
+    700 clamp(40px, 10vh, 112px) / 1 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #ffe777;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0.05em 0.05em 0 #b8432e,
+    0.1em 0.1em 0 #000;
+}
+.cq-intro-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  margin: 2.2em 0 0;
+  font:
+    400 clamp(22px, 4vh, 44px) / 1.1 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #ffe777;
+}
+.cq-intro-chapter span:last-child {
+  font-size: 1.4em;
+  color: #fff;
+}
+.cq-intro-hint {
+  position: absolute;
+  inset: auto 0 6vh;
+  margin: 0;
+  text-align: center;
+  font:
+    400 clamp(16px, 2.6vh, 28px) 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #7ee0ff;
+  text-shadow: 0.1em 0.1em 0 #000;
+  animation: cq-intro-blink 1.2s steps(2) infinite;
+}
+.cq-intro-skip {
+  position: absolute;
+  right: 3vw;
+  bottom: 4vh;
+  padding: 0.35em 0.8em;
+  font:
+    400 clamp(14px, 2.2vh, 24px) 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #fff;
+  background: #101c49;
+  border: 2px solid #f5f1df;
+  border-radius: 0;
+  cursor: pointer;
+}
+.cq-intro-skip:hover,
+.cq-intro-skip:focus-visible {
+  background: #25366f;
+}
+/* The 16-step fade to black as the crawl ends. */
+.cq-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+.cq-intro.is-leaving::after {
+  animation: cq-intro-fade 0.9s steps(16) forwards;
+}
+.cq-intro.is-leaving {
+  pointer-events: none;
+}
+@keyframes cq-intro-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cq-intro-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cq-intro-hint {
+    animation: none;
+  }
+}

@@ -3,6 +3,21 @@
 // A scene plays at `share` of the chapter (0, 0.25, 0.5, 0.75), at a fixed `mile`, or `at`
 // the boss ('boss', during the warmup), after the boss ('after') or at the very end ('end').
 // Quiet lines come in four bands, one per quarter of the chapter; Spindle's lines likewise.
+// The opening crawl (intro.js): plays once, when a new game's first ride starts.
+export const STORY_INTRO = Object.freeze({
+  title: 'CYCLE QUEST',
+  lines: [
+    'There was a time when the roads were safe.',
+    "Couriers on bicycles carried the kingdom's letters from the salt coast to the far mountains, and the Order of the Silver Drop kept the old dark things of the wilds asleep.",
+    'That time is ending.',
+    'Wolves walk the coast road in daylight. Bandits wait at every pass. In the capital, the bells ring for a new decree from the King, and no one will say what it is.',
+    "Beyond the farthest mountains, the Healer's tower has gone dark.",
+    'No courier has crossed the wilds in a year. Most have stopped trying.',
+    'You have never ridden farther than the next village.',
+    'This morning, that changes.'
+  ],
+  chapter: ['CHAPTER 1', 'COASTAL BEGINNINGS']
+});
 export const STORY_SCENES = Object.freeze([
   {
     id: '1-fallen-courier',
