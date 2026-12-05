@@ -24,8 +24,8 @@ export const STORY_SCENES = Object.freeze([
     share: 0,
     title: 'THE FALLEN COURIER',
     overlay: [
-      'A dying courier pressed a vial into your hand.',
-      '"Deliver it to the Healer." Then she was gone.'
+      'A dying woman pressed a vial into your hand.',
+      '"Deliver this to the Healer... and no one else."'
     ],
     text: [
       'A dying woman has pressed a glass vial of silver liquid into your hand. "Deliver this to the Healer," she whispered, "... and no one else." Then her hand fell still.',
