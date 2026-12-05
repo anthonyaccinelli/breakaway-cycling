@@ -276,7 +276,7 @@ character into Slot 1. The title screen can be reopened from the Character menu.
 A new game opens with a prologue crawl (`intro.js`, words in `story-text.js` → `STORY_INTRO`):
 when the first ride of Chapter 1 starts, the text scrolls up over the coast at night while the
 rider pedals and stops when they stop ("PEDAL TO READ ON"). The route is held flat until it ends
-(about a minute) or the rider presses SKIP, Enter or Escape; it plays once (`story.seen['0-intro']`)
+(about a minute and a half) or the rider presses SKIP, Enter or Escape; it plays once (`story.seen['0-intro']`)
 and The Fallen Courier follows.
 
 The story text lives in `story-text.js` (generated from the story outline; edit freely) and its

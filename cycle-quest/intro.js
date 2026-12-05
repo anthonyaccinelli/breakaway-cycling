@@ -4,8 +4,8 @@
 // Enter / Escape) ends it at once. The words live in story-text.js (STORY_INTRO).
 
 export const INTRO_TIMING = Object.freeze({
-  // Screen heights scrolled per second of pedaling: about a minute for the whole prologue.
-  speed: 0.06,
+  // Screen heights scrolled per second of pedaling: about a minute and a half for the prologue.
+  speed: 0.03,
   // Seconds the chapter title holds in the middle of the screen before the fade.
   hold: 3.5,
   // The 16-step fade to black at the end, in milliseconds (matches the ride display's).
