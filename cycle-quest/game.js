@@ -2600,6 +2600,8 @@ function fieldFrame(t) {
   fieldWheel += (speed / 0.34) * dt;
   drawCyclist(canvas, fieldCrank, fieldWheel, undefined, riderHasPack());
 }
+// How many times faster than real life the explore road scrolls (looks only).
+const ROAD_SPEED_SCALE = 2.5;
 function roadFrame(t) {
   requestAnimationFrame(roadFrame);
   const el = hud.element;
@@ -2638,7 +2640,10 @@ function roadFrame(t) {
     cadenceRpm: running ? Number(live.cadence) || 0 : 0,
     speedMps: speed,
     verticalExaggeration: 5,
-    pack: riderHasPack()
+    pack: riderHasPack(),
+    // The road scrolls faster than real life so riding feels quick; miles, grade and the
+    // rider's place on the route stay exact (road-view.js → speedScale).
+    speedScale: ROAD_SPEED_SCALE
   });
 }
 requestAnimationFrame(roadFrame);

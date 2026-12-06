@@ -627,13 +627,18 @@ export class RoadRenderer {
   drawRider(jersey) {
     drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey, !!this.pack);
   }
-  // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration, pack }
+  // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration, pack, speedScale }
+  // speedScale (default 1) makes the road look faster without moving the rider: the world
+  // scrolls speedScale times as fast (scenery, props and wheels), while the road's shape and
+  // grade still come from the rider's real position on the route, and the hills keep the
+  // same on-screen steepness.
   render(f) {
     this.pack = !!f.pack;
     const ctx = this.ctx;
     this.time += f.dt;
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * f.dt;
-    this.wheel += (Math.max(0, f.speedMps) / 0.34) * f.dt;
+    const scale = Math.max(1, Number(f.speedScale) || 1);
+    this.wheel += ((Math.max(0, f.speedMps) * scale) / 0.34) * f.dt;
     const biome = biomeAt(f.route);
     if (!this.art[biome]) {
       this.load(biome).catch(() => {});
@@ -647,9 +652,12 @@ export class RoadRenderer {
     const buf = this.buf,
       ry = this.ry,
       rT = this.rT,
-      VEX = f.verticalExaggeration;
-    const camPx = Math.floor(riderM / MPP) - RX,
-      camM = camPx * MPP;
+      VEX = f.verticalExaggeration * scale;
+    // camPx and camM are in "scenery metres" (real metres × scale); `real` turns a scenery position
+    // back into the real route position for elevation, grade and mile markers.
+    const camPx = Math.floor((riderM * scale) / MPP) - RX,
+      camM = camPx * MPP,
+      real = m => m / scale;
     const target = elevationAt(route, riderM);
     this.camElev =
       this.camElev === null || Math.abs(this.camElev - target) > 80
@@ -657,7 +665,7 @@ export class RoadRenderer {
         : this.camElev + (target - this.camElev) * Math.min(1, f.dt * 3);
     const camElev = this.camElev;
     for (let x = 0; x < W; x++) {
-      const m = (camPx + x) * MPP;
+      const m = real((camPx + x) * MPP);
       rT[x] = 15;
       ry[x] = Math.round(BASE_ROW - (elevationAt(route, Math.max(0, m)) - camElev) * VEX);
     }
@@ -670,7 +678,10 @@ export class RoadRenderer {
       const sh = Math.floor(Math.min(this.lift, off));
       if (sh) for (let x = 0; x < W; x++) ry[x] += sh;
     }
-    const es = Math.max(-120, Math.min(120, -(camElev - elevationAt(route, 0)) * VEX * 0.25));
+    const es = Math.max(
+      -120,
+      Math.min(120, -(camElev - elevationAt(route, 0)) * f.verticalExaggeration * 0.25)
+    );
     this.background(buf, biome, camPx, es);
     const art = this.biomeArt(biome),
       shades = g => gradeShades(ROAD_GRADE_PALETTES[biome][g]);
@@ -692,7 +703,9 @@ export class RoadRenderer {
       const x = Math.round(m / MPP) - camPx,
         xc = Math.max(0, Math.min(W - 1, x));
       const isMarker =
-        k > 0 && this.marker && Math.floor((k * 5) / (MILE / 2)) !== Math.floor((k * 5 + 5) / (MILE / 2));
+        k > 0 &&
+        this.marker &&
+        Math.floor(real(k * 5) / (MILE / 2)) !== Math.floor(real(k * 5 + 5) / (MILE / 2));
       const entry = isMarker ? null : this.pickEntry(art.back, hash2(k, 2, this.seed + 11));
       if (entry?.cluster) {
         const [lo, hi] = entry.cluster,
@@ -719,7 +732,7 @@ export class RoadRenderer {
       const wx = camPx + x,
         tx = ((wx % 64) + 64) % 64,
         y0 = ry[x];
-      const mg = (Math.floor(wx / 4) * 4 + 2) * MPP,
+      const mg = real((Math.floor(wx / 4) * 4 + 2) * MPP),
         gg = mg >= 0 ? gradeBucket(gradeAt(route, mg)) : 1,
         edge = ((wx % 4) + 4) % 4 === 3;
       const sh = shades(gg),
