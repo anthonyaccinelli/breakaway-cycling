@@ -2674,7 +2674,7 @@ export const MONSTERS = Object.freeze([
 
 // The URL of a Cycle Quest asset, next to this module: through the beta endpoint
 // (/api/cycle-quest?asset=…) in the app, or a plain file in the autoplay demo.
-function questAssetUrl(file) {
+export function questAssetUrl(file) {
   try {
     const here = new URL(import.meta.url);
     if (here.searchParams.has('asset')) {

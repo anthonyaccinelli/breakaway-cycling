@@ -279,6 +279,14 @@ rider pedals and stops when they stop ("PEDAL TO READ ON"). The route is held fl
 (about a minute and a half, with the Largo playing) or the rider presses SKIP, Enter or Escape; it plays once (`story.seen['0-intro']`)
 and The Fallen Courier follows.
 
+Tips and the manual (`tips.js`, `manual.js`, words in `guide-text.js`). The first time a
+mechanic comes up in a ride, a tip box explains it over the battlefield: watts as damage, crits,
+stamina, HP, the heal-or-coins bonus, and each boss phase (phases, wind-up, brace, counter,
+enrage). The fight is frozen while it is up; it closes after 12 seconds, with Click + (the app
+does not shift a gear for that press), Enter, Escape or a tap. Each tip shows once per save
+(`s.tips.seen`); the Tips switch on 01 SETUP turns them off on this device. The MANUAL (title
+screen, no devices needed, and 01 SETUP) has one page per section of `MANUAL`.
+
 The story text lives in `story-text.js` (generated from the story outline; edit freely) and its
 pacing in `story.js` (`STORY_TIMING`). Story plays only in Adventure; nothing in it pauses the
 trainer or the ride.

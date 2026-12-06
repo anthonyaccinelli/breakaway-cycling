@@ -6,7 +6,15 @@ import { listSlots, newGame, loadGame, mirrorActive } from '/api/cycle-quest?ass
 
 const SKIP_KEY = 'cycle-quest-skip-title';
 
-export function mountTitleScreen({ root, storage, summarize, isRiding, onClose, skip: skipAlways = false }) {
+export function mountTitleScreen({
+  root,
+  storage,
+  summarize,
+  isRiding,
+  onClose,
+  onManual,
+  skip: skipAlways = false
+}) {
   const layer = document.createElement('div');
   layer.className = 'cq-title';
   layer.setAttribute('role', 'dialog');
@@ -38,7 +46,10 @@ export function mountTitleScreen({ root, storage, summarize, isRiding, onClose, 
       '<button type="button" data-title="new">NEW GAME</button>' +
       '<button type="button" data-title="load"' +
       (slots.some(s => s.occupied) ? '' : ' disabled') +
-      '>LOAD GAME</button></div>'
+      '>LOAD GAME</button>' +
+      // The manual needs no devices and no save (manual.js).
+      (onManual ? '<button type="button" data-title="manual">MANUAL</button>' : '') +
+      '</div>'
     );
   }
 
@@ -147,6 +158,7 @@ export function mountTitleScreen({ root, storage, summarize, isRiding, onClose, 
     if (!b) return;
     try {
       if (b.dataset.title === 'continue') return close();
+      if (b.dataset.title === 'manual') return onManual?.();
       if (b.dataset.title === 'home') view = { screen: 'home' };
       if (b.dataset.title === 'new') view = { screen: 'slots', mode: 'new' };
       if (b.dataset.title === 'load') view = { screen: 'slots', mode: 'load' };
@@ -185,5 +197,10 @@ export function mountTitleScreen({ root, storage, summarize, isRiding, onClose, 
   } catch {}
   if (skip || skipAlways) layer.hidden = true;
   else open();
-  return { open, close, isOpen: () => !layer.hidden };
+  return {
+    open,
+    close,
+    isOpen: () => !layer.hidden,
+    focus: () => layer.querySelector('[data-title="manual"]')?.focus()
+  };
 }

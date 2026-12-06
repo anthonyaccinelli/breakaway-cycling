@@ -126,6 +126,9 @@ import { creditWorkout, dayAt, validLedger } from '/api/cycle-quest?asset=workou
 import { mountRideHud } from '/api/cycle-quest?asset=ride-hud.js';
 import { createHighlights, galleryElement } from '/api/cycle-quest?asset=highlights.js';
 import { mountIntro } from '/api/cycle-quest?asset=intro.js';
+import { mountTip, dueTip } from '/api/cycle-quest?asset=tips.js';
+import { TIPS } from '/api/cycle-quest?asset=guide-text.js';
+import { mountManual } from '/api/cycle-quest?asset=manual.js';
 import { STORY_INTRO } from '/api/cycle-quest?asset=story-text.js';
 let questBaseline = null;
 const root = document.getElementById('cq-preview'),
@@ -1114,7 +1117,8 @@ function step(dt) {
     if (!s.battle && !s.reward)
       s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt);
   }
-  if (s.reward || introView) return;
+  tipTick(dt);
+  if (s.reward || introView || tipView) return;
   if (warmupSeconds > 0) {
     if (power > 0 && live.cadence > 0) warmupSeconds = Math.max(0, warmupSeconds - dt);
     if (warmupSeconds <= 0) s.bossWarmupReady = true;
@@ -1230,6 +1234,56 @@ function syncIntro() {
     render();
   }
   introView?.setPedaling(running && power > 0 && live.cadence > 0);
+}
+// ---- Tips (tips.js, words in guide-text.js) --------------------------------------------
+// The first time a mechanic comes up, a tip explains it over the battlefield. The fight is
+// frozen while it is up (step() returns early). Each tip shows once per save (s.tips.seen);
+// the Tips switch on the setup screen turns them off on this device.
+const TIPS_KEY = 'cycle-quest-tips';
+let tipView = null,
+  tipSince = Infinity; // seconds since the last tip closed
+function tipsEnabled() {
+  try {
+    return localStorage.getItem(TIPS_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+function tipsFor(state) {
+  if (!state.tips || typeof state.tips !== 'object') state.tips = { seen: {} };
+  if (!state.tips.seen || typeof state.tips.seen !== 'object') state.tips.seen = {};
+  return state.tips;
+}
+function tipTick(dt) {
+  tipSince += dt;
+  if (tipView || introView || !tipsEnabled() || hud.element.hidden) return;
+  const b = s.battle;
+  const id = dueTip(
+    {
+      battle: b?.kind || '',
+      tone: b && b.kind !== 'enemy' ? phaseTone(b) : '',
+      effort: effortShare(power, riderFTP(s)),
+      stamina: Number.isFinite(s.stamina) ? s.stamina : 100,
+      hpShare: s.hp / maxHP(),
+      reward: !!s.reward,
+      sinceLast: tipSince
+    },
+    tipsFor(s).seen
+  );
+  const stage = hud.element.querySelector('.cq-hud-stage');
+  if (!id || !TIPS[id] || !stage) return;
+  tipsFor(s).seen[id] = true;
+  save();
+  tipView = mountTip(stage, TIPS[id], {
+    escape: safeText,
+    paused: !!b,
+    onClose: () => {
+      tipView = null;
+      tipSince = 0;
+      render();
+    }
+  });
+  render();
 }
 // ---- Story: scenes, quiet-stretch lines and downhill lines (story.js) -----------------
 // A scene stays on screen while the rider keeps riding; random encounters wait for it.
@@ -2252,11 +2306,11 @@ function render() {
   if (lastHold !== holdKey) {
     if (lastHold === null || (lastHold === 'free') === holding) clickArmed = false;
     lastHold = holdKey;
-    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || storyChoiceOpen() });
+    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || storyChoiceOpen() || !!tipView });
   }
   if (!holding) lastFightKind = '';
-  // While a reward or story choice is open the Click's −/+ pick it instead of shifting.
-  const choosing = !!s.reward || storyChoiceOpen();
+  // While a reward, story choice or tip is open the Click's −/+ answer it instead of shifting.
+  const choosing = !!s.reward || storyChoiceOpen() || !!tipView;
   if (lastRewardState !== choosing) {
     lastRewardState = choosing;
     parentSend({ type: 'reward-state', reward: choosing });
@@ -2915,7 +2969,7 @@ function hudField(b) {
       Math.max(0, Math.min(100, (b.hp / b.max) * 100)).toFixed(1) +
       '%"></i></div>'
     : '';
-  // Boss phase on the field (the enemies glow red while bracing, yellow while staggered).
+  // Boss phase on the field (a flashing red outline while bracing, yellow while staggered).
   const phase = boss ? ' data-phase="' + safeText(phaseTone(b)) + '"' : '';
   return (
     (bg
@@ -2995,8 +3049,7 @@ function hudVictoryField(r) {
   const st = r.stats,
     bg = BATTLE_BACKGROUNDS[battleChapter()];
   const row = (label, value) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
-  // Boss phase on the field (the enemies glow red while bracing, yellow while staggered).
-  const phase = boss ? ' data-phase="' + safeText(phaseTone(b)) + '"' : '';
+  const phase = ''; // the fight is over: no phase outline on the victory screen
   return (
     (bg
       ? '<div class="cq-fld cq-fld-art"' +
@@ -3748,8 +3801,10 @@ if (!s.story) {
   storyFor(s);
   if (s.mode === 'adventure' && s.chapter <= 10) skipPastScenes(s.story, s.chapter, s.miles, chapterLength());
 }
+const manual = mountManual(root);
 const title = mountTitleScreen({
   root,
+  onManual: () => manual.open(() => title.focus?.()),
   storage: localStorage,
   summarize: c => ({
     level: level(c.xp || 0),
@@ -4173,7 +4228,11 @@ window.addEventListener('message', e => {
       clickArmed = true;
       return;
     }
-    if (s.reward && clickArmed) {
+    if (tipView && clickArmed) {
+      // + closes the tip; − does nothing, so a reward under it is never picked by accident.
+      clickArmed = false;
+      if (m.plus) tipView.close();
+    } else if (s.reward && clickArmed) {
       clickArmed = false;
       choose(m.plus ? 'coins' : 'heal');
     } else if (storyChoiceOpen() && clickArmed) {
@@ -4209,9 +4268,14 @@ function rewardLabel() {
   );
 }
 
+let rewardTickAt = performance.now();
 setInterval(() => {
   if (externalSaveChanged) return;
-  if (s.reward && rewardChoice && performance.now() >= rewardChoice.end) {
+  // A tip over the reward screen holds the reward's countdown.
+  const now = performance.now();
+  if (tipView && rewardChoice) rewardChoice.end += now - rewardTickAt;
+  rewardTickAt = now;
+  if (s.reward && rewardChoice && !tipView && performance.now() >= rewardChoice.end) {
     choose(rewardChoice.selected);
     return;
   }
@@ -4221,6 +4285,29 @@ const routeMusicButton = musicButton.cloneNode(true);
 routeMusicButton.id = 'quest-route-music';
 routeMusicButton.onclick = () => music.toggle();
 root.querySelector('.cq-workflow-overview')?.append(routeMusicButton);
+// Tips on/off (this device) and the manual, next to the music switch.
+const tipsButton = document.createElement('button');
+tipsButton.type = 'button';
+tipsButton.id = 'quest-route-tips';
+function updateTipsButton() {
+  const on = tipsEnabled();
+  tipsButton.textContent = on ? 'Tips: On' : 'Tips: Off';
+  tipsButton.setAttribute('aria-pressed', String(on));
+}
+tipsButton.onclick = () => {
+  try {
+    localStorage.setItem(TIPS_KEY, tipsEnabled() ? 'off' : 'on');
+  } catch {}
+  if (!tipsEnabled()) tipView?.close();
+  updateTipsButton();
+};
+updateTipsButton();
+const manualButton = document.createElement('button');
+manualButton.type = 'button';
+manualButton.id = 'quest-route-manual';
+manualButton.textContent = 'Manual';
+manualButton.onclick = () => manual.open(() => manualButton.focus());
+root.querySelector('.cq-setup-extras')?.append(tipsButton, manualButton);
 lastLiveDistance = (s.routeMiles || 0) * METERS_PER_MILE;
 if (!invalidStoredSave) render();
 if (!invalidStoredSave) parentSend({ type: 'route', route: s.route, restoreMiles: s.routeMiles || 0 });

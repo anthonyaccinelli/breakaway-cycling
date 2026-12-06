@@ -2267,3 +2267,112 @@
   background: #2ee058;
   transition: width 0.4s steps(6);
 }
+
+/* In-ride tips (tips.js): a dialog box over the top left of the battlefield, in stage pixels. */
+#cq-preview .cq-tip {
+  position: absolute;
+  left: 3%;
+  top: 6%;
+  width: 46%;
+  z-index: 40;
+  box-sizing: border-box;
+  padding: 30px 38px 22px;
+  color: #fff;
+  font-family: 'VT323', monospace;
+  background: linear-gradient(#1c2d78, #0b1440);
+  border: 5px solid #f5f1df;
+  box-shadow:
+    0 0 0 5px #0b1440,
+    10px 10px 0 5px rgb(0 0 0 / 45%);
+  cursor: pointer;
+}
+#cq-preview .cq-tip-tag {
+  position: absolute;
+  top: -22px;
+  left: 28px;
+  padding: 2px 14px;
+  font:
+    400 22px 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #ffe777;
+  background: #0b1440;
+  border: 4px solid #f5f1df;
+}
+#cq-preview .cq-tip h3 {
+  margin: 0 0 12px;
+  font:
+    700 50px/1 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #ffe777;
+  text-shadow: 5px 5px 0 #000;
+}
+#cq-preview .cq-tip-red h3 {
+  color: #ff3b3b;
+}
+#cq-preview .cq-tip-yellow h3 {
+  color: #ffe14d;
+}
+#cq-preview .cq-tip-cyan h3 {
+  color: #7ee0ff;
+}
+#cq-preview .cq-tip p {
+  margin: 0 0 10px;
+  font:
+    400 36px/1.05 'VT323',
+    monospace;
+  letter-spacing: 0;
+  color: #fff;
+  text-shadow: 3px 3px 0 #000;
+}
+#cq-preview .cq-tip b {
+  font-weight: 400;
+}
+#cq-preview .cq-tip .cq-tip-cyan {
+  color: #7ee0ff;
+}
+#cq-preview .cq-tip .cq-tip-yellow {
+  color: #ffe777;
+}
+#cq-preview .cq-tip-foot {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 14px;
+  font:
+    400 22px 'Silkscreen',
+    'VT323',
+    monospace;
+  color: #c8d0f0;
+}
+#cq-preview .cq-tip-left {
+  min-width: 1.5em;
+}
+#cq-preview .cq-tip-bar {
+  flex: 1;
+  height: 12px;
+  background: #0b1440;
+  border: 3px solid #f5f1df;
+}
+#cq-preview .cq-tip-bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #ffe777;
+}
+#cq-preview .cq-tip-close {
+  font: inherit;
+  color: #fff;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+#cq-preview .cq-tip-key {
+  margin-right: 10px;
+  padding: 0 10px;
+  color: #fff;
+  background: #25366f;
+  border: 3px solid #f5f1df;
+}
