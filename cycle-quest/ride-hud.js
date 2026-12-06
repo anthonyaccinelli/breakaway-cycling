@@ -424,9 +424,11 @@ export function mountRideHud(
     span.style.top =
       ((r.top + r.height * (art === card && !foe ? 0.22 : 0.5) - s.top) / scale).toFixed(0) + 'px';
     span.innerHTML =
-      (tag ? '<small>' + tag + '</small>' : '') +
-      (kind === 'heal' ? '+' : '') +
-      Math.round(amount).toLocaleString('en-US');
+      kind === 'stagger'
+        ? tag
+        : (tag ? '<small>' + tag + '</small>' : '') +
+          (kind === 'heal' ? '+' : '') +
+          Math.round(amount).toLocaleString('en-US');
     pops.append(span);
     win.setTimeout(() => span.remove(), 1400);
     if (pops.childElementCount > 14) pops.firstElementChild.remove();

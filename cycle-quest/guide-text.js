@@ -19,6 +19,14 @@ export const TIPS = Object.freeze({
       '110% of FTP is a +10% crit. 150% is +50%. It costs stamina fast, though.'
     ]
   },
+  stagger: {
+    title: 'STAGGERED!',
+    color: 'gold',
+    lines: [
+      'Riding over FTP drains the *yellow stagger bar* under an enemy. Empty it and the enemy is _STAGGERED_.',
+      'For 8 seconds it cannot attack and takes *double damage*. Each stagger in a fight takes a bit more.'
+    ]
+  },
   stamina: {
     title: 'STAMINA',
     color: 'cyan',
@@ -174,6 +182,11 @@ export const MANUAL = Object.freeze([
     title: 'COMBAT',
     lede: 'There are no buttons to press in a fight. You fight by pedaling.',
     cards: [
+      {
+        title: 'STAGGER',
+        text: 'Over FTP, the yellow bar under an enemy drains (120% FTP empties it in 10 s). Empty it: 8 s of double damage and no attacks.',
+        tag: 'SURGE'
+      },
       {
         title: 'WATTS ARE DAMAGE',
         art: 'rider',

@@ -67,7 +67,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
         stamina.staminaDamageMultiplier(s.stamina);
       const out =
         battle.kind === 'enemy'
-          ? combat.advanceBattle(battle, s.hp, damage, 1)
+          ? combat.advanceBattle(battle, s.hp, damage, 1, { effort: w / FTP })
           : battle.kind === 'boss'
             ? mechanics.advanceChapterBoss(
                 battle,

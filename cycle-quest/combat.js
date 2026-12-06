@@ -354,7 +354,55 @@ export function enemyGroup(battles) {
 // Resolve kills within the tick. Groups fight one enemy at a time: the first living enemy
 // takes your damage and is the only one attacking; the rest wait their turn.
 // Reaching 1 HP is a loss.
-export function advanceBattle(battle, playerHP, damagePerSecond, dt) {
+// ---- Stagger ----------------------------------------------------------------------
+// Every random enemy and summit boss has a stagger bar (100 = full). It only drops while the
+// rider is over FTP, faster the further over: 50 points a second per 100% of FTP above
+// threshold, so 120% FTP empties it in 10 s and 150% in 4 s. After 3 s back at or under FTP it
+// refills at 5 a second, so it takes a real surge, not scattered spikes. At 0 the enemy is
+// STAGGERED for 8 s: it cannot attack and takes double damage. Then the bar refills, and each
+// later stagger in the fight needs 50% more. Large monsters have twice the bar, summit bosses
+// four times. Chapter bosses keep their own mechanics and never stagger this way.
+export const STAGGER = Object.freeze({
+  drainPerEffort: 50,
+  refillDelay: 3,
+  refillPerSecond: 5,
+  seconds: 8,
+  damage: 2,
+  growth: 1.5,
+  large: 2,
+  summit: 4
+});
+export function staggerToughness(target, kind = 'enemy') {
+  const [w, h] = monsterSize(target.monsterId || target.id);
+  const size = kind === 'summit' ? STAGGER.summit : Math.max(w, h) > 48 ? STAGGER.large : 1;
+  return size * STAGGER.growth ** (target.stagger?.count || 0);
+}
+export const isStaggered = target => (target?.stagger?.left || 0) > 0;
+// Advance one target's bar by dt at this effort (watts ÷ FTP). Returns 'stagger' when it breaks.
+export function tickStagger(target, effort, dt, kind = 'enemy') {
+  const st = { bar: 100, left: 0, calm: 0, count: 0, ...target.stagger };
+  let event = null;
+  if (st.left > 0) st.left = Math.max(0, st.left - dt);
+  else if (effort > 1) {
+    st.calm = 0;
+    st.bar -= (STAGGER.drainPerEffort * (effort - 1) * dt) / staggerToughness(target, kind);
+    if (st.bar <= 1e-6) {
+      st.bar = 100;
+      st.left = STAGGER.seconds;
+      st.count++;
+      event = 'stagger';
+    }
+  } else {
+    st.calm += dt;
+    if (st.calm > STAGGER.refillDelay) st.bar = Math.min(100, st.bar + STAGGER.refillPerSecond * dt);
+  }
+  target.stagger = st;
+  return event;
+}
+
+// `effort` (watts ÷ FTP) drives the stagger bar of the enemy being fought; leave it out (as
+// chapter bosses do) and nothing staggers.
+export function advanceBattle(battle, playerHP, damagePerSecond, dt, { effort = null } = {}) {
   const b = { ...battle, enemies: battle.enemies?.map(e => ({ ...e })) };
   let hp = Math.max(1, playerHP),
     remaining = Math.max(0, dt),
@@ -363,17 +411,25 @@ export function advanceBattle(battle, playerHP, damagePerSecond, dt) {
   const outgoing = Math.max(0, Number(damagePerSecond) || 0),
     group = Array.isArray(b.enemies),
     targets = group ? b.enemies : [b];
+  let staggerEvent = null;
+  if (Number.isFinite(effort)) {
+    const current = targets.find(e => e.hp > 1e-7);
+    if (current) staggerEvent = tickStagger(current, effort, remaining, group ? 'enemy' : b.kind);
+  }
   while (remaining > 1e-9) {
     const target = targets.find(e => e.hp > 1e-7);
     if (!target) {
       outcome = hp <= 1 ? 'loss' : 'win';
       break;
     }
-    const incoming = group ? target.dps : b.dps;
+    // A staggered enemy cannot attack and takes double damage.
+    const staggered = isStaggered(target);
+    const incoming = staggered ? 0 : group ? target.dps : b.dps,
+      out = staggered ? outgoing * STAGGER.damage : outgoing;
     const death = incoming > 0 ? (hp - 1) / incoming : Infinity,
-      kill = outgoing > 0 ? target.hp / outgoing : Infinity,
+      kill = out > 0 ? target.hp / out : Infinity,
       elapsed = Math.min(remaining, death, kill);
-    if (outgoing > 0) target.hp = Math.max(0, target.hp - outgoing * elapsed);
+    if (out > 0) target.hp = Math.max(0, target.hp - out * elapsed);
     hp = Math.max(1, hp - incoming * elapsed);
     remaining -= elapsed;
     if (kill <= elapsed + 1e-9) {
@@ -394,7 +450,7 @@ export function advanceBattle(battle, playerHP, damagePerSecond, dt) {
     b.hp = targets.reduce((n, e) => n + e.hp, 0);
     b.dps = targets.find(e => e.hp > 1e-7)?.dps || 0;
   }
-  return { battle: b, hp, killed, outcome };
+  return { battle: b, hp, killed, outcome, stagger: staggerEvent };
 }
 
 // ---- Boss fights -----------------------------------------------------------------
@@ -501,7 +557,9 @@ export function advanceBossBattle(
     if (b.kind === 'summit' && b.phase !== 'brace') {
       const escapeLeft = Math.max(0, BALANCE.summitEscapeSeconds - (b.stopped || 0));
       if (stopped && slice >= escapeLeft) {
-        const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), escapeLeft);
+        const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), escapeLeft, {
+          effort: b.kind === 'summit' ? effort : null
+        });
         b = { ...keepGroup(b, r.battle), stopped: BALANCE.summitEscapeSeconds };
         if (r.outcome) return { battle: b, hp: r.hp, killed: 0, outcome: r.outcome, events };
         return { battle: b, hp: r.hp, killed: 0, outcome: 'flee', events };
@@ -514,7 +572,10 @@ export function advanceBossBattle(
       effort <= BOSS_FIGHT.braceEffort
     )
       b.bracedSeconds += Math.min(slice, b.phaseTime + slice - BOSS_FIGHT.braceGraceSeconds);
-    const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), slice);
+    const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), slice, {
+      effort: b.kind === 'summit' ? effort : null
+    });
+    if (r.stagger) events.push('stagger');
     b = keepGroup(b, r.battle);
     killed += r.killed || 0;
     hp = r.hp;
@@ -566,7 +627,7 @@ function phaseStats(b, dps) {
 }
 // After a step: a horde keeps its members' HP but not the phase-scaled attack.
 function keepGroup(b, after) {
-  if (!Array.isArray(b.enemies)) return { ...b, hp: after.hp };
+  if (!Array.isArray(b.enemies)) return { ...b, hp: after.hp, stagger: after.stagger };
   const enemies = after.enemies.map((e, i) => ({ ...e, dps: b.enemies[i].dps }));
   return { ...b, enemies, hp: enemies.reduce((n, e) => n + e.hp, 0) };
 }

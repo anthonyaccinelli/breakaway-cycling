@@ -2430,3 +2430,50 @@
   top: 128px;
   bottom: auto;
 }
+
+/* Stagger: a yellow bar under the HP of the enemy being fought. It drains while the rider is
+   over FTP; at empty the enemy is STAGGERED (yellow outline, the bar becomes its countdown). */
+#cq-preview .cq-fld-stag {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7 * var(--fp));
+  width: max(calc(24 * var(--fp)), 100%);
+  height: calc(2 * var(--fp));
+  background: #000;
+  outline: calc(1 * var(--fp)) solid #000;
+  transform: translateX(-50%);
+}
+#cq-preview .cq-fld-stag i {
+  display: block;
+  height: 100%;
+  background: #c9a400;
+}
+#cq-preview .cq-fld-stag.cq-fld-stag-on i {
+  background: #ffe14d;
+  animation: cq-stag-blink 0.5s steps(1) infinite;
+}
+@keyframes cq-stag-blink {
+  50% {
+    background: #fff;
+  }
+}
+#cq-preview .cq-fld-foe.cq-fld-staggered .cq-fld-body img {
+  --glow: #ffe14d;
+  --glow-faint: rgb(255 225 77 / 45%);
+  filter: drop-shadow(var(--fp) 0 0 var(--glow)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow))
+    drop-shadow(0 var(--fp) 0 var(--glow)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow))
+    drop-shadow(var(--fp) 0 0 var(--glow-faint)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint))
+    drop-shadow(0 var(--fp) 0 var(--glow-faint)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
+}
+#cq-preview .cq-pop-stagger {
+  font-size: 64px;
+  color: #ffe14d;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 20px #ffb800;
+}
+@media (prefers-reduced-motion: reduce) {
+  #cq-preview .cq-fld-stag.cq-fld-stag-on i {
+    animation: none;
+  }
+}

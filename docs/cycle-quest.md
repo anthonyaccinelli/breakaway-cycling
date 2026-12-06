@@ -46,6 +46,19 @@ real climbs. Each summit fights once per route (`summitsDone` in the save).
 and scaled to the rider's FTP when the fight starts (`enemyHPScale`), so every rider's fight
 lasts the same at the same effort. See `combat.js` → `riderDamagePerSecond`.
 
+## Stagger
+
+Random enemies and summit bosses have a yellow stagger bar under their HP on the battlefield
+(`combat.js` → `STAGGER`, `tickStagger`). It only drains while the rider is over FTP: 50 points a
+second per 100% of FTP above threshold (120% FTP empties it in 10 s, 150% in 4 s). After 3 s at
+or under FTP it refills at 5 a second. At empty the enemy is STAGGERED for 8 s: it cannot attack
+and takes double damage (yellow outline, the bar becomes the countdown, the prompt band says
+STAGGERED!). Each later stagger in the same fight needs 50% more. Large monsters (over 48 px)
+have twice the bar, summit bosses four times; in a pack only the enemy being fought drains.
+Chapter bosses keep their own mechanics and never stagger this way (`advanceChapterBoss` passes
+no effort). Steady riders under FTP see no change; in the simulator the interval rider's random
+fights drop from about 13 s to 12 s and every rider still finishes, so heals were left alone.
+
 ## Setup screen (01 Setup)
 
 One Final Fantasy VI "party menu" screen (`shared-ui.js`, `setup-ui.css`) replaces the old

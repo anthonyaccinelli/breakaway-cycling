@@ -54,6 +54,8 @@ import {
   chapterBossLevel,
   chapterMonsters,
   riderDamagePerSecond,
+  STAGGER,
+  isStaggered,
   encounterAllowedOnGrade,
   effortShare,
   critBonus,
@@ -1012,7 +1014,7 @@ function step(dt) {
       shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
     const out =
       s.battle.kind === 'enemy'
-        ? advanceBattle(s.battle, s.hp, damage, dt)
+        ? advanceBattle(s.battle, s.hp, damage, dt, { effort: effortShare(power, riderFTP(s)) })
         : chapterBoss
           ? advanceChapterBoss(
               s.battle,
@@ -1040,6 +1042,10 @@ function step(dt) {
     if (healed > 0) {
       s.hp += healed;
       notice('You drink a healing potion · +' + fmt(healed) + ' HP · ' + spindle.potions + ' left', 4000);
+    }
+    if (!out.outcome && (out.stagger || out.events?.includes('stagger'))) {
+      notice('STAGGERED! ' + STAGGER.seconds + ' s of double damage, and it cannot attack.', 4000);
+      hud.pop?.({ amount: 0, kind: 'stagger', tag: 'STAGGERED!' });
     }
     if (before && !out.outcome) announceBossPhase(before, out);
     if (chapterBoss) announceChapterBoss(out.events);
@@ -1109,6 +1115,7 @@ function tipTick(dt) {
       stamina: Number.isFinite(s.stamina) ? s.stamina : 100,
       hpShare: s.hp / maxHP(),
       reward: !!s.reward,
+      staggered: isStaggered(staggerTarget(b)),
       workout: s.mode === 'workout',
       sinceLast: tipSince
     },
@@ -2739,10 +2746,15 @@ function hudField(b) {
       feet = Math.max(feet, h + lift + 2);
       const label = e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '');
       const pct = Math.max(0, Math.min(100, (e.hp / e.max) * 100));
+      // Stagger bar under the HP of the enemy being fought (yellow, drains over FTP).
+      const canStagger = b.kind !== 'boss' && i === active,
+        stag = e.stagger || { bar: 100, left: 0 },
+        stagPct = stag.left > 0 ? (stag.left / STAGGER.seconds) * 100 : stag.bar;
       return [
         feet,
         '<div class="cq-fld-foe' +
           (i === active ? ' cq-fld-active' : '') +
+          (canStagger && stag.left > 0 ? ' cq-fld-staggered' : '') +
           (flies ? ' cq-fld-fly' : '') +
           '" style="--x:' +
           x +
@@ -2787,7 +2799,17 @@ function hudField(b) {
           Math.round(pct) +
           ' percent"><i style="width:' +
           pct.toFixed(1) +
-          '%"></i></div></div>'
+          '%"></i></div>' +
+          (canStagger
+            ? '<div class="cq-fld-stag' +
+              (stag.left > 0 ? ' cq-fld-stag-on' : '') +
+              '" role="img" aria-label="Stagger ' +
+              Math.round(stagPct) +
+              ' percent"><i style="width:' +
+              Math.max(0, Math.min(100, stagPct)).toFixed(1) +
+              '%"></i></div>'
+            : '') +
+          '</div>'
       ];
     })
     .filter(Boolean)
@@ -2935,7 +2957,22 @@ function hudEffortNotes(effort) {
       : '')
   );
 }
+// The enemy being fought, if it can be staggered (random enemies and summit bosses).
+function staggerTarget(b) {
+  if (!b || b.kind === 'boss') return null;
+  return Array.isArray(b.enemies) ? b.enemies.find(e => e.hp > 0) || null : b;
+}
 function hudPrompt(b) {
+  const foe = staggerTarget(b);
+  if (isStaggered(foe)) {
+    // The countdown leaves no room for the word, so it goes in the small line instead.
+    return {
+      big: 'STAGGERED!',
+      small: Math.ceil(foe.stagger.left) + 's \xB7 \xD7' + STAGGER.damage + ' DMG \xB7 NO HITS',
+      countdown: '',
+      state: 'counter'
+    };
+  }
   const watts = displayedPower(),
     effort = effortShare(watts, riderFTP(s)),
     damage = fmt(

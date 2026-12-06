@@ -10,7 +10,17 @@ export const TIP_TIMING = Object.freeze({
 });
 
 // Tips that must show the moment they happen; the rest wait for TIP_TIMING.gap.
-const URGENT = new Set(['reward', 'phases', 'chapterboss', 'windup', 'brace', 'counter', 'enrage', 'watts']);
+const URGENT = new Set([
+  'reward',
+  'phases',
+  'chapterboss',
+  'windup',
+  'brace',
+  'counter',
+  'enrage',
+  'stagger',
+  'watts'
+]);
 
 // Which tip (if any) is due now. ctx: { battle: 'enemy' | 'summit' | 'boss' | '', tone,
 // effort (watts ÷ FTP), stamina (0–100), hpShare (HP ÷ max), reward, sinceLast (s) }.
@@ -29,6 +39,7 @@ export function dueTip(ctx, seen = {}) {
     if (want('chapterboss')) return 'chapterboss';
     if (ctx.tone === 'enrage' && want('enrage')) return 'enrage';
   }
+  if (ctx.staggered && want('stagger')) return 'stagger';
   if (want('watts')) return 'watts';
   if (ctx.effort > 1 && want('crit')) return 'crit';
   if (ctx.stamina < 50 && want('stamina')) return 'stamina';
