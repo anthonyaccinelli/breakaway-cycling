@@ -35,6 +35,14 @@ export const TIPS = Object.freeze({
       'Every level adds HP. Wins heal a little, level-ups heal fully, and HP slowly returns as you ride.'
     ]
   },
+  workout: {
+    title: 'WORKOUT MODE',
+    color: 'cyan',
+    lines: [
+      'No monsters on this road. *Ride each interval at its target* and watch the chart in the corner.',
+      'STRUCTURED lets your trainer hold the watts; GUIDED leaves them to you. Every second pedaled still earns XP.'
+    ]
+  },
   reward: {
     title: 'VICTORY!',
     color: 'gold',
@@ -137,6 +145,28 @@ export const MANUAL = Object.freeze([
       {
         title: 'SUMMITS AND BOSSES',
         text: 'Big climbs end in a summit boss. Each chapter ends with a chapter boss you must beat to move on.'
+      }
+    ]
+  },
+  {
+    title: 'WORKOUTS',
+    lede: 'Train with Coach without leaving the world. No monsters, no chapter miles: just intervals, XP and levels.',
+    cards: [
+      {
+        title: "COACH'S PICK",
+        text: "Pick WORKOUT on 01 SETUP. Today's workout from Coach sits at the top, and the whole library below it."
+      },
+      {
+        title: 'STRUCTURED OR GUIDED',
+        text: 'Structured: your trainer holds each target (ERG). Guided: the trainer follows the road and you match the target.'
+      },
+      {
+        title: 'ON THE ROAD',
+        text: 'The card on the road shows the interval, time left, the target and what comes next. The chart replaces the route profile.'
+      },
+      {
+        title: 'XP AND LEVELS',
+        text: 'Every second pedaled earns XP, like any ride. Levels earned here count everywhere. Chapter progress waits in Adventure.'
       }
     ]
   },

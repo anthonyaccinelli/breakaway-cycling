@@ -63,13 +63,15 @@ const MARKUP =
   bar('cq-hud-stamina', 'STAMINA') +
   // The whole route's elevation beside STAMINA, zooming in on categorized climbs.
   `<div class="cq-hud-routebox cq-hud-window"><div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
+  // Workout mode: the interval chart takes the profile's place.
+  `<div class="cq-hud-workoutchart" data-h-block="workout"></div>` +
   `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +
   `</section>` +
   `<section class="cq-hud-stats">` +
   stat('time', 'TIME') +
   stat('distance', 'DISTANCE') +
   stat('gear', 'GEAR') +
-  `<div class="cq-hud-stat cq-hud-window cq-hud-powerstat"><small>POWER<span class="cq-hud-sub" data-h="power-sub"></span></small>` +
+  `<div class="cq-hud-stat cq-hud-window cq-hud-powerstat" data-h-class="power-stat"><small>POWER<span class="cq-hud-sub" data-h="power-sub"></span></small>` +
   `<strong data-h="power" data-h-html></strong></div>` +
   `<div class="cq-hud-stat cq-hud-window"><small>HEART RATE</small><strong data-h="hr" data-h-html></strong></div>` +
   `</section>` +

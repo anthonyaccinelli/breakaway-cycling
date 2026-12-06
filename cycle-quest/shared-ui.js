@@ -1,5 +1,6 @@
 /* Shared Cycle Quest workflow; gameplay, routes and live BLE stay original. */
 import { mountQuestDevices } from '/api/cycle-quest?asset=devices-ui.js';
+import { intervalChart, workoutAt, workoutSeconds, clockText } from '/api/cycle-quest?asset=quest-workout.js';
 export function mountQuestBaseline({
   root,
   getState,
@@ -10,7 +11,9 @@ export function mountQuestBaseline({
   routeSVG,
   parentSend,
   getCharacter = () => null,
-  getRouteSummits = () => []
+  getRouteSummits = () => [],
+  openWorkouts = () => {},
+  setWorkoutControl = () => {}
 }) {
   const game = root.querySelector('.cq-game');
   if (!game) return { sync() {}, setPage() {} };
@@ -48,6 +51,7 @@ export function mountQuestBaseline({
     '<div class="cq-setup-routehead"><h2>ROUTE</h2><div class="cq-setup-modes">' +
     '<button type="button" class="cq-setup-tab" data-mode="adventure">ADVENTURE</button>' +
     '<button type="button" class="cq-setup-tab" data-mode="training">FREEROAM</button>' +
+    '<button type="button" class="cq-setup-tab" data-mode="workout">WORKOUT</button>' +
     '<label class="cq-setup-freeroam" hidden><span>ENEMIES</span><select data-setup-freeroam></select></label></div></div>' +
     '<div class="cq-setup-routeinfo"><strong class="cq-route-name">—</strong><span class="cq-setup-routestats"></span></div>' +
     '<div class="cq-setup-profile"><div class="cq-route-actual-profile" role="img" aria-label="Route elevation profile"></div><span class="cq-setup-profilenote"></span></div>' +
@@ -59,6 +63,12 @@ export function mountQuestBaseline({
     pill('data-cq-action="rolling"', 'ROLLING 45') +
     pill('data-cq-action="climbing"', 'CLIMBING 60') +
     pill('data-cq-action="gpx" aria-label="Upload a GPX route"', 'GPX') +
+    pill('data-cq-action="workouts" data-workout-pill', 'CHOOSE WORKOUT') +
+    pill(
+      'data-cq-action="structured" data-workout-pill data-workout-control="structured"',
+      'STRUCTURED · ERG'
+    ) +
+    pill('data-cq-action="guided" data-workout-pill data-workout-control="guided"', 'GUIDED · SIM') +
     '</div></section>' +
     '<section class="cq-setup-party cq-setup-window">' +
     '<h2>PARTY</h2>' +
@@ -150,6 +160,14 @@ export function mountQuestBaseline({
       return;
     }
     switch (button.dataset.cqAction) {
+      case 'workouts':
+        openWorkouts();
+        return;
+      case 'structured':
+      case 'guided':
+        setWorkoutControl(button.dataset.cqAction);
+        sync();
+        return;
       case 'custom':
         oldAction('create-route');
         break;
@@ -299,6 +317,46 @@ export function mountQuestBaseline({
       section
         .querySelector('[data-setup-aria="hp"]')
         .setAttribute('aria-label', 'Health ' + c.hp + ' of ' + c.maxHP);
+    }
+    const routeWindow = section.querySelector('.cq-setup-route'),
+      run = s.mode === 'workout' ? s.workoutRun : null;
+    if (routeWindow.dataset.mode !== s.mode) routeWindow.dataset.mode = s.mode;
+    if (run) {
+      // Workout mode: the window shows the workout and its intervals instead of the route.
+      const at = workoutAt(run, run.elapsed);
+      setText('.cq-route-name', run.name.toUpperCase());
+      setText(
+        '.cq-setup-routestats',
+        [
+          Math.round(workoutSeconds(run) / 60) + ' MIN',
+          (run.category || 'WORKOUT').toUpperCase(),
+          run.segments.length + ' INTERVALS',
+          run.from === 'coach' ? "COACH'S PICK" : '',
+          run.done ? 'COMPLETE' : run.elapsed > 0 ? clockText(at.left) + ' LEFT' : ''
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      );
+      const key = 'workout:' + run.id + ':' + run.segments.length + ':' + Math.floor(run.elapsed / 10);
+      if (key !== routeKey) {
+        routeKey = key;
+        section.querySelector('.cq-route-actual-profile').innerHTML = intervalChart(run, {
+          at: run.elapsed > 0 ? run.elapsed / (workoutSeconds(run) || 1) : null,
+          current: at.index
+        });
+      }
+      section.querySelectorAll('[data-workout-control]').forEach(b => {
+        const on = b.dataset.workoutControl === run.control;
+        b.classList.toggle('cq-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      setText(
+        '.cq-setup-profilenote',
+        run.control === 'structured'
+          ? 'STRUCTURED: YOUR TRAINER HOLDS EACH TARGET (ERG). NO MONSTERS, JUST XP.'
+          : 'GUIDED: MATCH EACH TARGET YOURSELF (SIM). NO MONSTERS, JUST XP.'
+      );
+      return;
     }
     if (!r) {
       setText('.cq-route-name', 'NO ROUTE SELECTED');

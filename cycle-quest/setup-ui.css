@@ -446,3 +446,19 @@
 #cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div button:hover {
   border-color: #ffe777;
 }
+
+/* Workout mode: the route window shows the workout; its own pills replace the route generators. */
+#cq-preview .cq-setup-route:not([data-mode='workout']) [data-workout-pill],
+#cq-preview .cq-setup-route[data-mode='workout'] .cq-setup-generators > :not([data-workout-pill]) {
+  display: none !important;
+}
+#cq-preview .cq-setup .cq-setup-pill.cq-on {
+  background: #ffe777 !important;
+  color: #06112f !important;
+  border-color: #fff2a6 !important;
+}
+#cq-preview .cq-setup-profile .cq-workout-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

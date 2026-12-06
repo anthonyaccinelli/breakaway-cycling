@@ -5,6 +5,7 @@ import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,va
 import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
 import {coachRouteMiles} from './coach-route';
+import {questCoachWorkouts} from './quest-coach-bridge';
 import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
 import './vendor/breakaway-coach/breakaway-coach.css';
 import './style.css';
@@ -1447,15 +1448,34 @@ for(const id of savedSettingIds){
  el?.addEventListener('change',saveRideSettings);
 }
 
-// Cycle Quest never uses ERG or a fixed power target: the rider always controls their own power
-// and the trainer follows the route grade (SIM). The rider's own choice comes back on leaving.
+// Cycle Quest rides in SIM: the rider controls their own power and the trainer follows the
+// route grade. The one exception is a STRUCTURED workout in Workout mode, where the game asks
+// for ERG at each interval's target ('workout-target'). The rider's own choice comes back on leaving.
 let questSavedTrainerMode:'sim'|'erg'|'target'|null=null;
+let questWorkoutTarget:number|null=null;let questSavedErgWatts:number|null=null;
+function applyQuestWorkoutTarget(raw:unknown){
+ if(document.body.dataset.rideExperience!=='cyclequest')return;
+ const n=Number(raw);
+ const watts=raw===null||raw===undefined||!Number.isFinite(n)?null:Math.round(Math.max(30,Math.min(1000,n)));
+ const next=watts===null?'sim':'target';
+ if(watts===questWorkoutTarget&&trainerMode===next)return;
+ if(watts!==null&&questSavedErgWatts===null)questSavedErgWatts=targetErgWatts;
+ questWorkoutTarget=watts;
+ if(watts!==null){targetErgWatts=watts;($('fixedErgWatts') as HTMLInputElement).value=String(watts);}
+ else if(questSavedErgWatts!==null){targetErgWatts=questSavedErgWatts;($('fixedErgWatts') as HTMLInputElement).value=String(questSavedErgWatts);questSavedErgWatts=null;}
+ if(trainerMode!==next){trainerMode=next;($('trainerMode') as HTMLSelectElement).value=next;($('fixedErgSettings') as HTMLElement).hidden=true;resetSimController();lastTarget=0;}
+ if(connected&&controlGranted&&running){if(next==='target')void setFixedErgPower(true);else void updateSimResistance(performance.now(),true);}
+}
 function syncQuestTrainerMode(){
  const select=$('trainerMode') as HTMLSelectElement;
  const quest=document.body.dataset.rideExperience==='cyclequest';
  let next:'sim'|'erg'|'target'|null=null;
  if(quest&&questSavedTrainerMode===null){questSavedTrainerMode=trainerMode;if(trainerMode!=='sim')next='sim';}
- else if(!quest&&questSavedTrainerMode!==null){if(questSavedTrainerMode!=='sim')next=questSavedTrainerMode;questSavedTrainerMode=null;}
+ else if(!quest&&questSavedTrainerMode!==null){
+  if(questSavedTrainerMode!==trainerMode)next=questSavedTrainerMode;
+  if(questSavedErgWatts!==null){targetErgWatts=questSavedErgWatts;($('fixedErgWatts') as HTMLInputElement).value=String(questSavedErgWatts);}
+  questSavedTrainerMode=null;questWorkoutTarget=null;questSavedErgWatts=null;
+ }
  if(!next)return;
  trainerMode=next;select.value=next;
  ($('fixedErgSettings') as HTMLElement).hidden=trainerMode!=='target';
@@ -3386,8 +3406,11 @@ window.addEventListener('message',event=>{
    questSend({type:'recover-ride',distanceM:distance,route:{name:routeName,distance:visible.at(-1)!.distance-start,windowStart:start,endless,hasElevation:true,storyChapter:questStoryChapter||undefined,points:visible.map(p=>({d:p.distance-start,e:p.elevation}))}});
    questSend({type:'navigate',page:'ride'});
   }
-  void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});}
+  void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});
+  questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
+ else if(data.type==='coach-request'){questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
+ else if(data.type==='workout-target'){applyQuestWorkoutTarget(data.watts);}
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
  else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;

@@ -115,6 +115,19 @@ import { mountTip, dueTip } from '/api/cycle-quest?asset=tips.js';
 import { TIPS } from '/api/cycle-quest?asset=guide-text.js';
 import { mountManual } from '/api/cycle-quest?asset=manual.js';
 import { STORY_INTRO } from '/api/cycle-quest?asset=story-text.js';
+import {
+  advanceWorkout,
+  cleanLibrary,
+  cleanToday,
+  clockText,
+  intervalChart,
+  startWorkout,
+  targetRange,
+  targetState,
+  targetWatts,
+  workoutAt,
+  workoutSeconds
+} from '/api/cycle-quest?asset=quest-workout.js';
 let questBaseline = null;
 const root = document.getElementById('cq-preview'),
   $ = s => root.querySelector(s),
@@ -365,6 +378,19 @@ async function finishQuestSummary(retry = false) {
     'SUMMIT / CHAPTER BOSSES DEFEATED  ' + q.bosses,
     'MAX HP  ' + fmt(maxHP())
   ];
+  const run = s.mode === 'workout' ? s.workoutRun : null;
+  if (run)
+    lines.splice(
+      7,
+      2,
+      'WORKOUT  ' +
+        run.name.toUpperCase() +
+        ' \xB7 ' +
+        clockText(run.elapsed) +
+        ' / ' +
+        clockText(workoutSeconds(run)) +
+        (run.measured ? ' \xB7 ' + Math.round((run.inRange / run.measured) * 100) + '% IN RANGE' : '')
+    );
   const card = shareCard('RIDE COMPLETE', lines, false),
     body = summaryDialog.querySelector('#cq-summary-content');
   body.replaceChildren();
@@ -743,7 +769,7 @@ function hpReadyForBattle() {
   return s.hp >= (maxHP() * HEALING.encounterMinPercent) / 100;
 }
 function encounter(kind, forcedCount = null) {
-  if (externalSaveChanged || !live.connected || introView) return;
+  if (externalSaveChanged || !live.connected || introView || s.mode === 'workout') return;
   if (!hpReadyForBattle()) {
     if (kind === 'enemy') s.nextEncounter = 30;
     message =
@@ -924,6 +950,11 @@ function step(dt) {
       s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt);
   }
   tipTick(dt);
+  // Workout mode: the interval clock runs; no monsters, no finds, no story.
+  if (s.mode === 'workout') {
+    workoutTick(dt);
+    return;
+  }
   if (s.reward || introView || tipView) return;
   if (warmupSeconds > 0) {
     if (power > 0 && live.cadence > 0) warmupSeconds = Math.max(0, warmupSeconds - dt);
@@ -1073,6 +1104,7 @@ function tipTick(dt) {
       stamina: Number.isFinite(s.stamina) ? s.stamina : 100,
       hpShare: s.hp / maxHP(),
       reward: !!s.reward,
+      workout: s.mode === 'workout',
       sinceLast: tipSince
     },
     tipsFor(s).seen
@@ -2077,6 +2109,7 @@ function render() {
     paused: !running
   });
   syncBossGrade();
+  syncWorkoutTrainer();
   const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || !!introView;
   // While held the rider stops on the route: the grade locks where the fight began, and a
   // summit boss (with its reward) is ridden flat.
@@ -2173,11 +2206,11 @@ function render() {
   setStat('ftp', riderFTP(s) + ' W' + (s.rider ? '' : ' · SET UP'));
   setStat('wkg', s.rider?.weightKg ? (riderFTP(s) / s.rider.weightKg).toFixed(1) + ' W/KG' : '— W/KG');
   setStat('save-location', cloud?.enabled ? 'THIS DEVICE + CLOUD' : 'THIS DEVICE');
-  setText($('.cq-statuslabel'), s.mode === 'training' ? 'FREEROAM' : 'ADVENTURE');
+  setText($('.cq-statuslabel'), modeName());
   setHTML(
     $('.cq-topline>span'),
     '<span class="cq-gold">' +
-      (s.mode === 'training' ? 'FREEROAM' : 'CHAPTER ' + s.chapter) +
+      (s.mode !== 'adventure' ? modeName() : 'CHAPTER ' + s.chapter) +
       '</span> &nbsp; ' +
       (chapterInfo(Math.min(s.chapter, 10))?.title || 'ALL CHAPTERS CLEARED')
   );
@@ -2186,24 +2219,26 @@ function render() {
   $('.cq-chaptermeter i').style.width = s.miles + '%';
   setText(
     $('.cq-chapterhint'),
-    s.mode === 'training'
-      ? 'Freeroam: chapter progress paused.'
+    s.mode !== 'adventure'
+      ? modeName().charAt(0) + modeName().slice(1).toLowerCase() + ': chapter progress paused.'
       : (chapterLength() - s.miles).toFixed(1) + ' miles to the chapter boss.'
   );
   setText($('.cq-bossname>b'), s.boss?.name || makeBattle('boss', { chapter: Math.min(s.chapter, 10) }).name);
   setText(
     $('.cq-bossname>span'),
-    s.mode === 'training'
+    s.mode !== 'adventure'
       ? 'Adventure only'
       : s.miles >= chapterLength()
         ? 'Ready to challenge'
         : 'Not yet reached'
   );
-  $('.cq-bossname').hidden = s.mode === 'training' || s.chapter > 10;
+  $('.cq-bossname').hidden = s.mode !== 'adventure' || s.chapter > 10;
   setText(
     $('.cq-modehint'),
-    s.mode === 'training'
-      ? 'FREEROAM · Earn XP and levels without chapter progression.'
+    s.mode !== 'adventure'
+      ? s.mode === 'workout'
+        ? 'WORKOUT · Ride the intervals for XP. No monsters.'
+        : 'FREEROAM · Earn XP and levels without chapter progression.'
       : 'ADVENTURE · Complete the chapter route.'
   );
   all('[data-mode]').forEach(b => b.classList.toggle('cq-active', b.dataset.mode === s.mode));
@@ -2991,7 +3026,7 @@ function renderHud(session, L, remaining) {
     power: unit(watts, 'W'),
     'power-sub': effortPct + '% FTP',
     hr: unit(hr, 'BPM'),
-    level: (adventure ? 'CH ' + s.chapter : 'FREEROAM') + ' \xB7 LV ' + L,
+    level: (adventure ? 'CH ' + s.chapter : modeName()) + ' \xB7 LV ' + L,
     'xp-left': fmt(remaining) + ' XP TO GO',
     'route-label': 'ROUTE',
     toast: performance.now() < roadsideNoticeUntil ? roadsideNotice : '',
@@ -3054,6 +3089,7 @@ function renderHud(session, L, remaining) {
       storyMarkup(true) ||
       (line ? '<div class="cq-story cq-story-line"><p>' + safeText(line) + '</p></div>' : '');
     text.toast = '';
+    workoutHud(model, text);
   }
   if (encounter) {
     const b = s.battle;
@@ -3400,6 +3436,232 @@ function useRoute(route) {
   save();
   render();
 }
+
+// ---- Workout mode (quest-workout.js) -----------------------------------------------------
+// Coach's workouts in the Cycle Quest world: an endless flat road, no monsters, no chapter
+// progress. Pedaling earns XP as always. The app sends Coach's library and today's pick
+// ('coach-workouts'); the trainer holds each target in STRUCTURED (ERG) or follows the
+// road in GUIDED (SIM) while the rider matches the target.
+let coachLibrary = [],
+  coachToday = null,
+  coachLoaded = false;
+function modeName() {
+  return s.mode === 'workout' ? 'WORKOUT' : s.mode === 'training' ? 'FREEROAM' : 'ADVENTURE';
+}
+function isWorkoutRoute() {
+  return s.route?.workout === true;
+}
+function workoutTargetText(segment, control = s.workoutRun?.control) {
+  const ftp = riderFTP(s);
+  if (control === 'structured') return targetWatts(ftp, segment) + ' W';
+  const [lo, hi] = targetRange(ftp, segment);
+  return lo + '–' + hi + ' W';
+}
+function chooseWorkout(workout, from = 'library', control = s.workoutRun?.control || 'structured') {
+  if (!canPlan()) return false;
+  let run;
+  try {
+    run = startWorkout(workout, { control, from });
+  } catch (e) {
+    message = e.message;
+    render();
+    return false;
+  }
+  const route = generateRoute(5, 'flat');
+  route.endless = true;
+  route.windowStart = 0;
+  route.workout = true;
+  route.name = ('Workout \xB7 ' + run.name).slice(0, 80);
+  s.workoutRun = run;
+  useRoute(route);
+  s.mode = 'workout';
+  message =
+    run.name +
+    ' ready. ' +
+    (run.control === 'structured' ? 'Your trainer holds each target.' : 'Match each target yourself.') +
+    ' Start pedaling.';
+  if (workoutDialog.open) workoutDialog.close();
+  save();
+  render();
+  return true;
+}
+function setWorkoutControl(control) {
+  if (!s.workoutRun || !['structured', 'guided'].includes(control)) return;
+  s.workoutRun.control = control;
+  message =
+    control === 'structured'
+      ? 'STRUCTURED: your trainer holds each target (ERG).'
+      : 'GUIDED: match each target yourself. The trainer follows the road (SIM).';
+  save();
+  render();
+  renderWorkoutPicker();
+}
+function workoutTick(dt) {
+  const run = s.workoutRun;
+  if (!run || run.done) return;
+  const out = advanceWorkout(run, dt, power, riderFTP(s));
+  if (out.finished) {
+    const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0;
+    notice('WORKOUT COMPLETE! ' + run.name + ' \xB7 Keep riding for XP, or SAVE & QUIT.', 15000);
+    shareCard('WORKOUT COMPLETE', [
+      run.name,
+      Math.round(workoutSeconds(run) / 60) + ' MINUTES',
+      'IN RANGE  ' + pct + '%',
+      'LEVEL ' + level()
+    ]);
+    save();
+  } else if (out.segmentChanged) {
+    const at = workoutAt(run, run.elapsed);
+    notice(at.segment.name.toUpperCase() + ' \xB7 ' + workoutTargetText(at.segment), 6000);
+  }
+}
+// STRUCTURED asks the app for ERG at the interval's target; anything else hands back SIM.
+// Resent every 10 s so a reloaded app picks it up.
+let sentWorkoutTarget,
+  sentWorkoutAt = 0;
+function syncWorkoutTrainer() {
+  const run = s.workoutRun;
+  const want =
+    s.mode === 'workout' && run && !run.done && run.control === 'structured'
+      ? targetWatts(riderFTP(s), workoutAt(run, run.elapsed).segment)
+      : null;
+  const now = performance.now();
+  if (want === sentWorkoutTarget && (want === null || now - sentWorkoutAt < 10000)) return;
+  sentWorkoutTarget = want;
+  sentWorkoutAt = now;
+  parentSend({ type: 'workout-target', watts: want });
+}
+// The road view's workout card (in the story box) and interval chart (in the route box).
+function workoutHud(model, text) {
+  const run = s.workoutRun;
+  if (s.mode !== 'workout' || !run) return;
+  const at = workoutAt(run, run.elapsed),
+    ftp = riderFTP(s),
+    watts = displayedPower(),
+    state = targetState(watts, ftp, at.segment);
+  text['route-label'] = 'WORKOUT';
+  text['boss-in'] = run.done ? 'WORKOUT COMPLETE' : clockText(at.left) + ' LEFT';
+  model.blocks.workout = intervalChart(run, { at: run.elapsed / (at.total || 1), current: at.index });
+  const line = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
+  if (run.done) {
+    const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0;
+    model.blocks.story =
+      '<div class="cq-story cq-workout-card" data-state="done"><h3>WORKOUT COMPLETE</h3><p>' +
+      safeText(run.name.toUpperCase()) +
+      (run.measured ? ' \xB7 ' + pct + '% IN RANGE' : '') +
+      '</p><p>KEEP RIDING FOR XP, OR SAVE &amp; QUIT</p></div>';
+    return;
+  }
+  text['power-sub'] = 'TARGET ' + workoutTargetText(at.segment);
+  model.classes['power-stat'] = state;
+  const cue =
+    run.control === 'structured'
+      ? 'ERG HOLDS ' + targetWatts(ftp, at.segment) + ' W'
+      : state === 'in'
+        ? 'IN RANGE ✓'
+        : state === 'low'
+          ? 'PUSH UP TO ' + workoutTargetText(at.segment)
+          : 'EASE OFF TO ' + workoutTargetText(at.segment);
+  model.blocks.story =
+    '<div class="cq-story cq-workout-card" data-state="' +
+    (run.control === 'structured' ? 'erg' : state) +
+    '"><h3>' +
+    safeText(at.segment.name.toUpperCase()) +
+    ' \xB7 ' +
+    clockText(at.remaining) +
+    '</h3><p>' +
+    safeText(line || cue) +
+    (at.next
+      ? ' \xB7 NEXT ' + safeText(at.next.name.toUpperCase()) + ' ' + workoutTargetText(at.next)
+      : ' \xB7 LAST INTERVAL') +
+    '</p></div>';
+}
+// The picker: Coach's pick for today on top, then the library.
+const workoutDialog = document.createElement('dialog');
+workoutDialog.className = 'cq-route-dialog cq-workout-dialog';
+workoutDialog.setAttribute('aria-labelledby', 'cq-workout-title');
+workoutDialog.innerHTML =
+  '<form method="dialog"><h2 id="cq-workout-title">WORKOUTS</h2>' +
+  '<p class="cq-workout-lede">No monsters: ride the intervals, earn XP and level up. Your FTP sets the targets.</p>' +
+  '<div class="cq-workout-control" role="group" aria-label="Trainer control">' +
+  '<button type="button" data-workout-control="structured">STRUCTURED \xB7 ERG</button>' +
+  '<button type="button" data-workout-control="guided">GUIDED \xB7 SIM</button></div>' +
+  '<div class="cq-workout-today"></div><div class="cq-workout-list"></div>' +
+  '<div class="cq-dialogactions"><button value="cancel">Close</button></div></form>';
+root.append(workoutDialog);
+let pickerControl = 'structured';
+function workoutItem(w, pick, extra = '') {
+  return (
+    '<button type="button" class="cq-workout-item" data-workout-pick="' +
+    safeText(pick) +
+    '"><span class="cq-workout-itemhead"><strong>' +
+    safeText(w.name) +
+    '</strong><small>' +
+    safeText((w.category || 'Workout').toUpperCase()) +
+    ' \xB7 ' +
+    Math.round(workoutSeconds(w) / 60) +
+    ' MIN</small></span>' +
+    intervalChart(w) +
+    (extra || (w.description ? '<span class="cq-workout-desc">' + safeText(w.description) + '</span>' : '')) +
+    '</button>'
+  );
+}
+function renderWorkoutPicker() {
+  if (!workoutDialog.open) return;
+  const control = s.workoutRun?.control || pickerControl;
+  workoutDialog.querySelectorAll('[data-workout-control]').forEach(b => {
+    const on = b.dataset.workoutControl === control;
+    b.classList.toggle('cq-on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const today = workoutDialog.querySelector('.cq-workout-today'),
+    list = workoutDialog.querySelector('.cq-workout-list');
+  const t = coachToday;
+  today.innerHTML = !coachLoaded
+    ? '<p class="cq-workout-note">Loading Coach’s workouts…</p>'
+    : t?.workout
+      ? '<h3>TODAY FROM COACH' +
+        (t.label ? ' \xB7 ' + safeText(t.label) : '') +
+        '</h3>' +
+        workoutItem(
+          t.workout,
+          'today',
+          t.reason ? '<span class="cq-workout-desc">' + safeText(t.reason) + '</span>' : ''
+        )
+      : t
+        ? '<h3>TODAY FROM COACH \xB7 ' +
+          safeText(t.label || (t.status === 'completed' ? 'RIDE DONE' : 'REST DAY')) +
+          '</h3><p class="cq-workout-note">' +
+          safeText(t.reason || 'Coach recommends rest today. You can still ride any workout below.') +
+          '</p>'
+        : '';
+  list.innerHTML = coachLibrary.length
+    ? '<h3>LIBRARY</h3>' + coachLibrary.map(w => workoutItem(w, w.id)).join('')
+    : coachLoaded
+      ? '<p class="cq-workout-note">No workouts found. Open Cycle Quest from Ride Breakaway to load Coach’s library.</p>'
+      : '';
+}
+function openWorkoutPicker() {
+  if (!canPlan()) return;
+  parentSend({ type: 'coach-request' });
+  if (!workoutDialog.open) workoutDialog.showModal();
+  renderWorkoutPicker();
+}
+workoutDialog.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.workoutControl) {
+    pickerControl = b.dataset.workoutControl;
+    if (s.workoutRun) setWorkoutControl(pickerControl);
+    else renderWorkoutPicker();
+    return;
+  }
+  const pick = b.dataset.workoutPick;
+  if (!pick) return;
+  const w = pick === 'today' ? coachToday?.workout : coachLibrary.find(x => x.id === pick);
+  if (!w) return;
+  chooseWorkout(w, pick === 'today' ? 'coach' : 'library', s.workoutRun?.control || pickerControl);
+});
 $('#surprise-route').onclick = () => {
   if (!canPlan()) return;
   const terrain = ['flat', 'rolling', 'climbing', 'punchy'][Math.floor(Math.random() * 4)],
@@ -3468,6 +3730,13 @@ root.addEventListener('click', e => {
       if (loadStoryRoute()) {
         render();
       }
+    } else if (b.dataset.mode === 'workout') {
+      // Back to the workout already loaded, or pick one (Coach's pick first).
+      if (s.mode !== 'workout' && s.workoutRun && !s.workoutRun.done && isWorkoutRoute()) {
+        s.mode = 'workout';
+        save();
+        render();
+      } else openWorkoutPicker();
     } else {
       s.mode = 'training';
       // The setup screen's FREEROAM tab only picks the mode; RIDE starts it.
@@ -3691,6 +3960,8 @@ questBaseline = mountQuestBaseline({
   openOverlay: openFloating,
   routeSVG: route => elevationSVG(route, sample, 1000, 250, 0, false),
   parentSend,
+  openWorkouts: openWorkoutPicker,
+  setWorkoutControl,
   getCharacter: () => ({
     name: $('.cq-player h2')?.textContent || 'RIDER',
     level: level(),
@@ -3792,6 +4063,13 @@ window.addEventListener('message', e => {
     render();
     return;
   }
+  if (m.type === 'coach-workouts') {
+    coachLibrary = cleanLibrary(m.library);
+    coachToday = cleanToday(m.today);
+    coachLoaded = true;
+    renderWorkoutPicker();
+    return;
+  }
   if (m.type === 'navigate') {
     if (['route', 'devices', 'ride', 'overlay', 'character'].includes(m.page)) {
       view = m.page === 'overlay' ? 'overlay' : m.page === 'character' ? 'character' : 'ride';
@@ -3889,7 +4167,7 @@ window.addEventListener('message', e => {
           save();
         }
       }
-    } else {
+    } else if (s.mode !== 'workout') {
       for (const c of Array.isArray(m.climbs) ? m.climbs : []) {
         const id = Math.round(c.end);
         if (!summitChoices.has(id)) summitChoices.set(id, Math.random() < 0.25);
@@ -3933,7 +4211,7 @@ window.addEventListener('message', e => {
       if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10) {
         // Chapter boss reached: wait for the rider to pick a warmup or fight now.
       } else if (power > 0 && m.cadence > 0 && warmupSeconds <= 0) {
-        if (!s.battle) {
+        if (!s.battle && s.mode !== 'workout') {
           s.nextEncounter = Math.max(0, s.nextEncounter - dt);
           if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');
           else if (delta > 0) {

@@ -2383,3 +2383,50 @@
   background: #25366f;
   border: 3px solid #f5f1df;
 }
+
+/* Workout mode: the interval chart replaces the route profile, and the power readout shows
+   whether the rider is in the target range (guided). */
+#cq-preview .cq-hud-workoutchart:empty {
+  display: none;
+}
+#cq-preview .cq-hud-workoutchart {
+  position: absolute;
+  inset: 36px 8px 6px;
+  z-index: 1;
+}
+#cq-preview .cq-hud-workoutchart .cq-workout-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#cq-preview .cq-hud-routebox:has(.cq-hud-workoutchart:not(:empty)) .cq-hudprofile,
+#cq-preview .cq-hud-routebox:has(.cq-hud-workoutchart:not(:empty)) .cq-climb-hud {
+  display: none;
+}
+#cq-preview .cq-hud .cq-hud-powerstat[data-state='in'] {
+  border-color: #63d8bd;
+}
+#cq-preview .cq-hud .cq-hud-powerstat[data-state='low'] {
+  border-color: #7ee0ff;
+}
+#cq-preview .cq-hud .cq-hud-powerstat[data-state='high'] {
+  border-color: #ff5a6e;
+}
+#cq-preview .cq-hud-story .cq-workout-card {
+  border-color: #c9d5f5;
+}
+#cq-preview .cq-hud-story .cq-workout-card[data-state='in'],
+#cq-preview .cq-hud-story .cq-workout-card[data-state='done'] {
+  border-color: #63d8bd;
+}
+#cq-preview .cq-hud-story .cq-workout-card[data-state='low'] {
+  border-color: #7ee0ff;
+}
+#cq-preview .cq-hud-story .cq-workout-card[data-state='high'] {
+  border-color: #ff5a6e;
+}
+/* The workout card sits up in the sky, clear of the rider on the road. */
+#cq-preview .cq-hud-story:has(.cq-workout-card) {
+  top: 128px;
+  bottom: auto;
+}

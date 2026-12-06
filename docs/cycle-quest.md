@@ -200,6 +200,34 @@ lettered (WOLF A, WOLF B). The beta endpoint serves images as bytes, and the aut
 copies them (its "1 wolf / 2 wolves / 3 wolves / Wolf + Jackal + Hawk" buttons preview the art).
 So far: Wolf (145×86).
 
+## Workout mode
+
+The third tab on 01 SETUP (ADVENTURE / FREEROAM / WORKOUT). Coach's structured workouts ridden
+in the Cycle Quest world: no monsters, no summit or chapter bosses, no finds, no story and no
+chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywhere else.
+
+* **Picker.** WORKOUT opens a list: Coach's pick for today on top, then the library (Recovery
+  Spin, Aerobic Builder, Tempo, Sweet Spot, VO2; not Coach's test ride). The app builds the
+  library from the Coach profile (`breakaway.coach.profile.v1`) with `src/coach-engine.ts`, and
+  reads today's pick from the Coach panel itself (`src/quest-coach-bridge.ts`), so it always
+  matches Coach, including adaptive-week changes and shortened sessions. On a rest day the card
+  says so and any workout can still be ridden. Message: `coach-workouts` (on `ready` and on the
+  game's `coach-request`).
+* **Control.** STRUCTURED (ERG): the game sends `workout-target` with the interval's target
+  watts and the app switches the trainer to a fixed ERG target. GUIDED (SIM): the trainer
+  follows the (flat) road and the rider matches the target. Targets use Coach's math (middle of
+  the range, 5% grace either side for "in range") and Cycle Quest's own FTP. When the workout
+  ends, or the rider leaves Workout mode, the game sends `watts: null` and the app goes back to
+  SIM; leaving Cycle Quest restores the rider's own trainer mode and ERG watts.
+* **Ride.** An endless flat road. The card in the sky shows the interval, its time left, the
+  target (or IN RANGE / PUSH / EASE OFF in guided) and what comes next. The interval chart
+  replaces the route profile, the power readout's border shows in/low/high, and the top right
+  counts down the whole workout. After the last interval: WORKOUT COMPLETE, a share card, and
+  the ride carries on (XP still counts) until SAVE & QUIT.
+* **Save.** `s.workoutRun` (plan, control, elapsed, time in range) resumes after a reload. A run
+  that no longer validates falls back to Freeroam. The summary lists the workout and % in range.
+* Rules: `cycle-quest/quest-workout.js`. Tests: `tests/cycle-quest-workout-mode.test.mjs`.
+
 ## Rewards and healing
 
 * Every win pays XP and heals 20% of max HP (`WIN_HEAL_PERCENT`). The victory screen shows
