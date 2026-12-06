@@ -121,6 +121,9 @@ import {
   cleanToday,
   clockText,
   intervalChart,
+  cleanFTP,
+  nudgeText,
+  nudgeWorkout,
   startWorkout,
   targetRange,
   targetState,
@@ -3444,7 +3447,13 @@ function useRoute(route) {
 // road in GUIDED (SIM) while the rider matches the target.
 let coachLibrary = [],
   coachToday = null,
-  coachLoaded = false;
+  coachLoaded = false,
+  coachFTP = null; // Coach's FTP, when the rider has set one in Coach
+// Workout targets use Coach's FTP; without one, the run's saved FTP, then Cycle Quest's own.
+function workoutFTP() {
+  return coachFTP || s.workoutRun?.ftp || riderFTP(s);
+}
+const workoutAdjust = () => s.workoutRun?.adjust ?? 1;
 function modeName() {
   return s.mode === 'workout' ? 'WORKOUT' : s.mode === 'training' ? 'FREEROAM' : 'ADVENTURE';
 }
@@ -3452,16 +3461,17 @@ function isWorkoutRoute() {
   return s.route?.workout === true;
 }
 function workoutTargetText(segment, control = s.workoutRun?.control) {
-  const ftp = riderFTP(s);
-  if (control === 'structured') return targetWatts(ftp, segment) + ' W';
-  const [lo, hi] = targetRange(ftp, segment);
+  const ftp = workoutFTP(),
+    k = workoutAdjust();
+  if (control === 'structured') return targetWatts(ftp, segment, k) + ' W';
+  const [lo, hi] = targetRange(ftp, segment, k);
   return lo + '–' + hi + ' W';
 }
 function chooseWorkout(workout, from = 'library', control = s.workoutRun?.control || 'structured') {
   if (!canPlan()) return false;
   let run;
   try {
-    run = startWorkout(workout, { control, from });
+    run = startWorkout(workout, { control, from, ftp: workoutFTP() });
   } catch (e) {
     message = e.message;
     render();
@@ -3496,10 +3506,33 @@ function setWorkoutControl(control) {
   render();
   renderWorkoutPicker();
 }
+// Click + / − (or the + and − keys) in a structured workout: every target 5% harder or easier.
+function canNudgeWorkout() {
+  const run = s.workoutRun;
+  return s.mode === 'workout' && !!run && !run.done && run.control === 'structured';
+}
+function nudge(direction) {
+  if (!canNudgeWorkout()) return false;
+  const k = nudgeWorkout(s.workoutRun, direction),
+    at = workoutAt(s.workoutRun, s.workoutRun.elapsed);
+  notice(
+    'TARGETS ' +
+      (nudgeText(k) || 'BACK TO PLAN') +
+      ' \xB7 ' +
+      at.segment.name.toUpperCase() +
+      ' ' +
+      targetWatts(workoutFTP(), at.segment, k) +
+      ' W',
+    4000
+  );
+  save();
+  render();
+  return true;
+}
 function workoutTick(dt) {
   const run = s.workoutRun;
   if (!run || run.done) return;
-  const out = advanceWorkout(run, dt, power, riderFTP(s));
+  const out = advanceWorkout(run, dt, power, workoutFTP());
   if (out.finished) {
     const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0;
     notice('WORKOUT COMPLETE! ' + run.name + ' \xB7 Keep riding for XP, or SAVE & QUIT.', 15000);
@@ -3523,7 +3556,7 @@ function syncWorkoutTrainer() {
   const run = s.workoutRun;
   const want =
     s.mode === 'workout' && run && !run.done && run.control === 'structured'
-      ? targetWatts(riderFTP(s), workoutAt(run, run.elapsed).segment)
+      ? targetWatts(workoutFTP(), workoutAt(run, run.elapsed).segment, workoutAdjust())
       : null;
   const now = performance.now();
   if (want === sentWorkoutTarget && (want === null || now - sentWorkoutAt < 10000)) return;
@@ -3536,9 +3569,10 @@ function workoutHud(model, text) {
   const run = s.workoutRun;
   if (s.mode !== 'workout' || !run) return;
   const at = workoutAt(run, run.elapsed),
-    ftp = riderFTP(s),
+    ftp = workoutFTP(),
+    k = workoutAdjust(),
     watts = displayedPower(),
-    state = targetState(watts, ftp, at.segment);
+    state = targetState(watts, ftp, at.segment, k);
   text['route-label'] = 'WORKOUT';
   text['boss-in'] = run.done ? 'WORKOUT COMPLETE' : clockText(at.left) + ' LEFT';
   model.blocks.workout = intervalChart(run, { at: run.elapsed / (at.total || 1), current: at.index });
@@ -3556,7 +3590,10 @@ function workoutHud(model, text) {
   model.classes['power-stat'] = state;
   const cue =
     run.control === 'structured'
-      ? 'ERG HOLDS ' + targetWatts(ftp, at.segment) + ' W'
+      ? 'ERG HOLDS ' +
+        targetWatts(ftp, at.segment, k) +
+        ' W' +
+        (nudgeText(k) ? ' (' + nudgeText(k) + ')' : '')
       : state === 'in'
         ? 'IN RANGE ✓'
         : state === 'low'
@@ -3586,10 +3623,13 @@ workoutDialog.innerHTML =
   '<div class="cq-workout-control" role="group" aria-label="Trainer control">' +
   '<button type="button" data-workout-control="structured">STRUCTURED \xB7 ERG</button>' +
   '<button type="button" data-workout-control="guided">GUIDED \xB7 SIM</button></div>' +
+  '<div class="cq-workout-ftp"><label>COACH FTP <input type="number" min="75" max="550" step="1" data-coach-ftp> W</label>' +
+  '<button type="button" data-coach-ftp-save>SAVE FTP</button><span class="cq-workout-note" data-coach-ftp-note></span></div>' +
   '<div class="cq-workout-today"></div><div class="cq-workout-list"></div>' +
   '<div class="cq-dialogactions"><button value="cancel">Close</button></div></form>';
 root.append(workoutDialog);
-let pickerControl = 'structured';
+let pickerControl = 'structured',
+  ftpNote = '';
 function workoutItem(w, pick, extra = '') {
   return (
     '<button type="button" class="cq-workout-item" data-workout-pick="' +
@@ -3614,6 +3654,16 @@ function renderWorkoutPicker() {
     b.classList.toggle('cq-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  // FTP: Coach's, editable here (saved to Coach's My Setup) or in Coach itself.
+  const ftpInput = workoutDialog.querySelector('[data-coach-ftp]');
+  if (document.activeElement !== ftpInput) ftpInput.value = String(coachFTP || riderFTP(s));
+  workoutDialog.querySelector('[data-coach-ftp-note]').textContent =
+    ftpNote ||
+    (coachFTP
+      ? 'Targets use your Coach FTP. Change it here or in Coach \u203A My Setup.'
+      : 'Coach has no FTP yet, so targets use your Cycle Quest FTP (' +
+        riderFTP(s) +
+        ' W). Save one here to share it with Coach.');
   const today = workoutDialog.querySelector('.cq-workout-today'),
     list = workoutDialog.querySelector('.cq-workout-list');
   const t = coachToday;
@@ -3643,13 +3693,31 @@ function renderWorkoutPicker() {
 }
 function openWorkoutPicker() {
   if (!canPlan()) return;
+  ftpNote = '';
   parentSend({ type: 'coach-request' });
   if (!workoutDialog.open) workoutDialog.showModal();
   renderWorkoutPicker();
 }
+workoutDialog.querySelector('[data-coach-ftp]').addEventListener('keydown', e => {
+  // Enter saves the FTP instead of closing the dialog.
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  workoutDialog.querySelector('[data-coach-ftp-save]').click();
+});
 workoutDialog.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.hasAttribute('data-coach-ftp-save')) {
+    const watts = Math.round(Number(workoutDialog.querySelector('[data-coach-ftp]').value));
+    if (!(watts >= 75 && watts <= 550)) {
+      ftpNote = 'Enter an FTP between 75 and 550 W.';
+    } else {
+      ftpNote = 'Saving to Coach\u2026';
+      parentSend({ type: 'coach-ftp', ftp: watts });
+    }
+    renderWorkoutPicker();
+    return;
+  }
   if (b.dataset.workoutControl) {
     pickerControl = b.dataset.workoutControl;
     if (s.workoutRun) setWorkoutControl(pickerControl);
@@ -4067,6 +4135,13 @@ window.addEventListener('message', e => {
     coachLibrary = cleanLibrary(m.library);
     coachToday = cleanToday(m.today);
     coachLoaded = true;
+    coachFTP = m.ftp?.known ? cleanFTP(m.ftp.watts) : null;
+    if (coachFTP && s.workoutRun && s.workoutRun.ftp !== coachFTP) {
+      s.workoutRun.ftp = coachFTP;
+      save();
+    }
+    if (typeof m.ftpMessage === 'string') ftpNote = m.ftpMessage.slice(0, 160);
+    render();
     renderWorkoutPicker();
     return;
   }
@@ -4297,6 +4372,9 @@ window.addEventListener('message', e => {
       clickArmed = false;
       pickStoryByButton(!!m.plus);
       render();
+    } else if (canNudgeWorkout() && clickArmed) {
+      clickArmed = false;
+      nudge(m.plus ? 1 : -1);
     }
   }
 });
@@ -4308,6 +4386,9 @@ function rewardKey(e) {
   } else if (storyChoiceOpen() && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     pickStoryByButton(e.key !== '-');
+  } else if (canNudgeWorkout() && ['-', '+', '='].includes(e.key)) {
+    e.preventDefault();
+    nudge(e.key === '-' ? -1 : 1);
   }
 }
 function rewardLabel() {

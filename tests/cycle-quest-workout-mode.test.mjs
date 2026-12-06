@@ -132,9 +132,15 @@ const bridgeSource = readFileSync(new URL('../src/quest-coach-bridge.ts', import
 const engineSource = readFileSync(new URL('../src/coach-engine.ts', import.meta.url), 'utf8');
 const js = src => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
 const engineURL = 'data:text/javascript;base64,' + Buffer.from(js(engineSource)).toString('base64');
+const readinessSource = readFileSync(new URL('../src/coach-readiness.ts', import.meta.url), 'utf8');
+const readinessURL = 'data:text/javascript;base64,' + Buffer.from(js(readinessSource)).toString('base64');
 const bridge = await import(
   'data:text/javascript;base64,' +
-    Buffer.from(js(bridgeSource).replace("from './coach-engine'", "from '" + engineURL + "'")).toString('base64')
+    Buffer.from(
+      js(bridgeSource)
+        .replace("from './coach-engine'", "from '" + engineURL + "'")
+        .replace("from './coach-readiness'", "from '" + readinessURL + "'")
+    ).toString('base64')
 );
 const panel = values => id => (id in values ? { text: values[id], hidden: false, ...(values[id + ':hidden'] !== undefined ? { hidden: values[id + ':hidden'] } : {}) } : null);
 
@@ -190,4 +196,51 @@ test('the library follows the Coach profile and leaves out the test ride', () =>
   assert.equal(today, null);
   const cq = wk.cleanLibrary(library);
   assert.equal(cq.length, library.length, 'every Coach workout passes the game check');
+});
+
+test('Click + / − nudge every target 5% in a structured workout, between 50% and 150%', () => {
+  const run = wk.startWorkout(sweet, { ftp: 280 });
+  assert.equal(run.ftp, 280);
+  assert.equal(run.adjust, 1);
+  assert.equal(wk.nudgeWorkout(run, 1), 1.05);
+  assert.equal(wk.nudgeText(run.adjust), '+5%');
+  assert.equal(wk.targetWatts(280, sweet.segments[1], run.adjust), Math.round(280 * 0.91 * 1.05));
+  for (let i = 0; i < 30; i++) wk.nudgeWorkout(run, -1);
+  assert.equal(run.adjust, 0.5);
+  assert.equal(wk.nudgeText(0.9), '\u221210%');
+  assert(wk.validWorkoutRun(run));
+  assert(!wk.validWorkoutRun({ ...run, adjust: 3 }));
+  assert(!wk.validWorkoutRun({ ...run, ftp: 5 }));
+  const game = readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
+  assert.match(game, /canNudgeWorkout\(\) && clickArmed/);
+  assert.match(game, /run\.control === 'structured'/);
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /if\(questReward\|\|questWorkoutTarget!==null\)\{questButtonLatch=plus\|\|minus;return true;\}/, 'ERG presses never shift gears');
+});
+
+test("targets use Coach's FTP once the rider has set one, and it can be changed from the game", () => {
+  const store = values => ({ getItem: k => values[k] ?? null });
+  assert.deepEqual(bridge.coachFTPFromStorage(store({})), { watts: 200, known: false });
+  assert.deepEqual(
+    bridge.coachFTPFromStorage(
+      store({ 'breakaway.coach.profile.v1': JSON.stringify({ ftp: 280 }), 'breakaway.coach.ftp-known.v1': 'true' })
+    ),
+    { watts: 280, known: true }
+  );
+  // Saving drives Coach's own My Setup form, so Coach stays the one source of truth.
+  const els = {
+    coachFtpKnown: { value: 'no', dispatchEvent() {} },
+    coachFtp: { value: '200', disabled: true },
+    coachSettingsFeedback: { textContent: '' },
+    coachSaveProfile: { click: () => (els.coachSettingsFeedback.textContent = '\u2713 Saved! Your plan is updated.') }
+  };
+  const doc = { getElementById: id => els[id] || null };
+  assert.deepEqual(bridge.saveCoachFTP(doc, 285), { ok: true, message: 'Saved: Coach FTP is now 285 W.' });
+  assert.equal(els.coachFtp.value, '285');
+  assert.equal(els.coachFtpKnown.value, 'yes');
+  assert.equal(bridge.saveCoachFTP(doc, 20).ok, false);
+  assert.equal(bridge.saveCoachFTP({ getElementById: () => null }, 285).ok, false);
+  const game = readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
+  assert.match(game, /return coachFTP \|\| s\.workoutRun\?\.ftp \|\| riderFTP\(s\);/);
+  assert.match(game, /type: 'coach-ftp', ftp: watts/);
 });

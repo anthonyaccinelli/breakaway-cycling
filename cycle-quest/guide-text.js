@@ -40,7 +40,7 @@ export const TIPS = Object.freeze({
     color: 'cyan',
     lines: [
       'No monsters on this road. *Ride each interval at its target* and watch the chart in the corner.',
-      'STRUCTURED lets your trainer hold the watts; GUIDED leaves them to you. Every second pedaled still earns XP.'
+      'STRUCTURED lets your trainer hold the watts (*Click + and −* nudge them 5%); GUIDED leaves them to you. Pedaling still earns XP.'
     ]
   },
   reward: {
@@ -154,11 +154,11 @@ export const MANUAL = Object.freeze([
     cards: [
       {
         title: "COACH'S PICK",
-        text: "Pick WORKOUT on 01 SETUP. Today's workout from Coach sits at the top, and the whole library below it."
+        text: "Pick WORKOUT on 01 SETUP. Today's workout from Coach sits on top. Targets use your Coach FTP, which you can change right there."
       },
       {
         title: 'STRUCTURED OR GUIDED',
-        text: 'Structured: your trainer holds each target (ERG). Guided: the trainer follows the road and you match the target.'
+        text: 'Structured: your trainer holds each target (ERG); Click + and − make every target 5% harder or easier. Guided: you match the target.'
       },
       {
         title: 'ON THE ROAD',

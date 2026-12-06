@@ -3037,3 +3037,24 @@ body {
 .cq-workout-today .cq-workout-item {
   border: 2px solid #ffe777;
 }
+.cq-workout-ftp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+}
+.cq-route-dialog .cq-workout-ftp label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: #ffe777;
+}
+.cq-route-dialog .cq-workout-ftp input {
+  width: 90px;
+}
+.cq-workout-ftp .cq-workout-note {
+  flex-basis: 100%;
+  margin: 0;
+}

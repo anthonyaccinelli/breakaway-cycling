@@ -216,7 +216,15 @@ chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywher
 * **Control.** STRUCTURED (ERG): the game sends `workout-target` with the interval's target
   watts and the app switches the trainer to a fixed ERG target. GUIDED (SIM): the trainer
   follows the (flat) road and the rider matches the target. Targets use Coach's math (middle of
-  the range, 5% grace either side for "in range") and Cycle Quest's own FTP. When the workout
+  the range, 5% grace either side for "in range").
+* **FTP.** Targets use Coach's FTP once the rider has set one in Coach (`breakaway.coach.ftp-known.v1`);
+  until then, Cycle Quest's own FTP. The picker has a COACH FTP field: SAVE FTP sends `coach-ftp`,
+  and the app saves it through Coach's own My Setup form (`saveCoachFTP`), so Coach's plan and
+  stored profile update too. It can also be changed in Coach › My Setup. Battles still use
+  Cycle Quest's FTP (FTP & WEIGHT).
+* **Nudge.** In STRUCTURED, Click + / − (or the + and − keys) make every target 5% harder or
+  easier (50–150%, saved as `adjust`); the app does not shift gears for those presses. In GUIDED
+  the buttons shift gears as usual. When the workout
   ends, or the rider leaves Workout mode, the game sends `watts: null` and the app goes back to
   SIM; leaving Cycle Quest restores the rider's own trainer mode and ERG watts.
 * **Ride.** An endless flat road. The card in the sky shows the interval, its time left, the

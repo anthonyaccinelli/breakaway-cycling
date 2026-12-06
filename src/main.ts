@@ -5,7 +5,7 @@ import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,va
 import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
 import {coachRouteMiles} from './coach-route';
-import {questCoachWorkouts} from './quest-coach-bridge';
+import {questCoachWorkouts,saveCoachFTP} from './quest-coach-bridge';
 import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
 import './vendor/breakaway-coach/breakaway-coach.css';
 import './style.css';
@@ -3411,6 +3411,7 @@ window.addEventListener('message',event=>{
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
  else if(data.type==='coach-request'){questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
  else if(data.type==='workout-target'){applyQuestWorkoutTarget(data.watts);}
+ else if(data.type==='coach-ftp'){const saved=saveCoachFTP(document,Number(data.ftp));questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage),ftpMessage:saved.message});}
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
  else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;
@@ -3426,7 +3427,8 @@ function routeQuestClick(plus:boolean,minus:boolean){
  if(rideExperience!=='cyclequest')return false;
  if(!plus&&!minus)questButtonLatch=false;
  questSend({type:'click',plus,minus});
- if(questReward){questButtonLatch=plus||minus;return true;}
+ // A structured workout (ERG) uses Click + / − to nudge its targets, not to shift.
+ if(questReward||questWorkoutTarget!==null){questButtonLatch=plus||minus;return true;}
  // A reward-selection press must be released before shifting resumes.
  return questButtonLatch;
 }

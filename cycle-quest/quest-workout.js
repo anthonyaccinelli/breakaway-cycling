@@ -88,28 +88,49 @@ export function workoutAt(w, seconds) {
 }
 
 // Same targets as Coach: the middle of the range, clamped to what a trainer can hold.
-export function targetWatts(ftp, segment) {
-  return Math.max(30, Math.min(1000, Math.round(ftp * ((segment.low + segment.high) / 2))));
+// `adjust` is the rider's nudge (Click + / −): 1.05 is every target 5% harder.
+export function targetWatts(ftp, segment, adjust = 1) {
+  return Math.max(30, Math.min(1000, Math.round(ftp * ((segment.low + segment.high) / 2) * adjust)));
 }
-export function targetRange(ftp, segment) {
-  return [Math.round(ftp * segment.low), Math.round(ftp * segment.high)];
+export function targetRange(ftp, segment, adjust = 1) {
+  return [Math.round(ftp * segment.low * adjust), Math.round(ftp * segment.high * adjust)];
 }
 // 'in', 'low' or 'high', with Coach's 5% grace either side.
-export function targetState(watts, ftp, segment) {
+export function targetState(watts, ftp, segment, adjust = 1) {
   if (!(watts > 0)) return 'low';
-  if (watts < ftp * segment.low * 0.95) return 'low';
-  if (watts > ftp * segment.high * 1.05) return 'high';
+  if (watts < ftp * segment.low * adjust * 0.95) return 'low';
+  if (watts > ftp * segment.high * adjust * 1.05) return 'high';
   return 'in';
 }
 
+// Click + / − in a structured workout: every target 5% harder or easier, from 50% to 150%.
+export const NUDGE_STEP = 0.05;
+export function nudgeWorkout(run, direction) {
+  const next = Math.round(((run.adjust ?? 1) + Math.sign(direction) * NUDGE_STEP) * 100) / 100;
+  run.adjust = Math.max(0.5, Math.min(1.5, next));
+  return run.adjust;
+}
+export function nudgeText(adjust = 1) {
+  const pct = Math.round((adjust - 1) * 100);
+  return pct ? (pct > 0 ? '+' : '\u2212') + Math.abs(pct) + '%' : '';
+}
+
+// Targets use Coach's FTP when Coach has one; otherwise the rider's Cycle Quest FTP.
+export function cleanFTP(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n >= 50 && n <= 2000 ? n : null;
+}
+
 // The ride's workout: the plan plus its clock. Saved with the character.
-export function startWorkout(w, { control = 'structured', from = 'library' } = {}) {
+export function startWorkout(w, { control = 'structured', from = 'library', ftp = null } = {}) {
   const plan = cleanWorkout(w);
   if (!plan) throw Error('That workout could not be loaded.');
   return {
     ...plan,
     control: WORKOUT_CONTROLS.includes(control) ? control : 'structured',
     from: from === 'coach' ? 'coach' : 'library',
+    ftp: cleanFTP(ftp),
+    adjust: 1,
     elapsed: 0,
     inRange: 0,
     measured: 0,
@@ -124,7 +145,7 @@ export function advanceWorkout(run, dt, watts, ftp) {
   run.elapsed = Math.min(workoutSeconds(run), run.elapsed + dt);
   if (Number.isFinite(watts)) {
     run.measured += dt;
-    if (targetState(watts, ftp, before.segment) === 'in') run.inRange += dt;
+    if (targetState(watts, ftp, before.segment, run.adjust ?? 1) === 'in') run.inRange += dt;
   }
   const after = workoutAt(run, run.elapsed);
   run.done = after.done;
@@ -140,6 +161,8 @@ export function validWorkoutRun(run) {
     finite(run.elapsed, 0, workoutSeconds(plan)) &&
     finite(run.inRange ?? 0, 0, 1e6) &&
     finite(run.measured ?? 0, 0, 1e6) &&
+    finite(run.adjust ?? 1, 0.5, 1.5) &&
+    (run.ftp === undefined || run.ftp === null || cleanFTP(run.ftp) === run.ftp) &&
     typeof run.done === 'boolean'
   );
 }
