@@ -430,6 +430,7 @@ async function finishQuestSummary(retry = false) {
     accept.onclick = () => {
       if (externalSaveChanged) return;
       s.rider = { ...(s.rider || {}), ftp: offer, source: 'ride' };
+      shareFTP(offer);
       text.textContent = 'FTP raised to ' + offer + ' W.';
       accept.remove();
       keep.remove();
@@ -703,6 +704,7 @@ const riderProfile = mountRiderProfile({
     if (externalSaveChanged) return;
     s.rider = rider;
     message = 'Rider profile saved · FTP ' + rider.ftp + ' W.';
+    shareFTP(rider.ftp);
     save();
     render();
   }
@@ -3448,10 +3450,32 @@ function useRoute(route) {
 let coachLibrary = [],
   coachToday = null,
   coachLoaded = false,
-  coachFTP = null; // Coach's FTP, when the rider has set one in Coach
-// Workout targets use Coach's FTP; without one, the run's saved FTP, then Cycle Quest's own.
+  coachFTP = null, // Coach's FTP, when the rider has set one in Coach
+  coachFTPHeld = null; // a Coach FTP not to adopt: the game's own change could not reach Coach
+// One FTP everywhere: battles, workouts and Coach. Coach's FTP (once the rider has set one)
+// comes in with 'coach-workouts' and becomes Cycle Quest's; every FTP change made in Cycle
+// Quest (FTP & WEIGHT, the post-ride offer, the workout list) is saved to Coach too.
 function workoutFTP() {
-  return coachFTP || s.workoutRun?.ftp || riderFTP(s);
+  return riderFTP(s);
+}
+function adoptCoachFTP(watts) {
+  const ftp = cleanFTP(watts);
+  if (!ftp || externalSaveChanged || ftp === s.rider?.ftp) return;
+  const before = riderFTP(s),
+    first = !s.rider;
+  s.rider = { ...(s.rider || {}), ftp, source: s.rider?.source || 'manual' };
+  if (first) riderProfile.closeIfEmpty();
+  if (s.workoutRun) s.workoutRun.ftp = ftp;
+  if (before !== ftp) notice('FTP ' + ftp + ' W from Coach.', 5000);
+  save();
+}
+function shareFTP(watts) {
+  if (watts >= 75 && watts <= 550) parentSend({ type: 'coach-ftp', ftp: Math.round(watts) });
+  else {
+    // Coach takes 75–550 W. Keep the game's value rather than letting Coach's overwrite it.
+    coachFTPHeld = coachFTP;
+    notice('FTP saved in Cycle Quest. Coach only takes 75\u2013550 W, so Coach keeps its own.', 8000);
+  }
 }
 const workoutAdjust = () => s.workoutRun?.adjust ?? 1;
 function modeName() {
@@ -3623,7 +3647,7 @@ workoutDialog.innerHTML =
   '<div class="cq-workout-control" role="group" aria-label="Trainer control">' +
   '<button type="button" data-workout-control="structured">STRUCTURED \xB7 ERG</button>' +
   '<button type="button" data-workout-control="guided">GUIDED \xB7 SIM</button></div>' +
-  '<div class="cq-workout-ftp"><label>COACH FTP <input type="number" min="75" max="550" step="1" data-coach-ftp> W</label>' +
+  '<div class="cq-workout-ftp"><label>FTP <input type="number" min="75" max="550" step="1" data-coach-ftp> W</label>' +
   '<button type="button" data-coach-ftp-save>SAVE FTP</button><span class="cq-workout-note" data-coach-ftp-note></span></div>' +
   '<div class="cq-workout-today"></div><div class="cq-workout-list"></div>' +
   '<div class="cq-dialogactions"><button value="cancel">Close</button></div></form>';
@@ -3656,14 +3680,10 @@ function renderWorkoutPicker() {
   });
   // FTP: Coach's, editable here (saved to Coach's My Setup) or in Coach itself.
   const ftpInput = workoutDialog.querySelector('[data-coach-ftp]');
-  if (document.activeElement !== ftpInput) ftpInput.value = String(coachFTP || riderFTP(s));
+  if (document.activeElement !== ftpInput) ftpInput.value = String(riderFTP(s));
   workoutDialog.querySelector('[data-coach-ftp-note]').textContent =
     ftpNote ||
-    (coachFTP
-      ? 'Targets use your Coach FTP. Change it here or in Coach \u203A My Setup.'
-      : 'Coach has no FTP yet, so targets use your Cycle Quest FTP (' +
-        riderFTP(s) +
-        ' W). Save one here to share it with Coach.');
+    'One FTP for battles, workouts and Coach. Change it here, in FTP & WEIGHT, or in Coach \u203A My Setup.';
   const today = workoutDialog.querySelector('.cq-workout-today'),
     list = workoutDialog.querySelector('.cq-workout-list');
   const t = coachToday;
@@ -3712,8 +3732,13 @@ workoutDialog.addEventListener('click', e => {
     if (!(watts >= 75 && watts <= 550)) {
       ftpNote = 'Enter an FTP between 75 and 550 W.';
     } else {
-      ftpNote = 'Saving to Coach\u2026';
-      parentSend({ type: 'coach-ftp', ftp: watts });
+      ftpNote = 'Saving\u2026';
+      if (!externalSaveChanged) {
+        s.rider = { ...(s.rider || {}), ftp: watts, source: 'manual' };
+        save();
+        render();
+      }
+      shareFTP(watts);
     }
     renderWorkoutPicker();
     return;
@@ -4120,6 +4145,8 @@ window.addEventListener('message', e => {
   }
   if (m.type === 'quest-audio-visibility') {
     music.suspend(!m.active);
+    // Coming back to the game (maybe from Coach): pick up Coach's FTP and today's pick.
+    if (m.active) parentSend({ type: 'coach-request' });
     if (m.active) parentSend({ type: 'quest-page', page: questBaseline?.getPage?.() || 'route' });
     return;
   }
@@ -4136,11 +4163,16 @@ window.addEventListener('message', e => {
     coachToday = cleanToday(m.today);
     coachLoaded = true;
     coachFTP = m.ftp?.known ? cleanFTP(m.ftp.watts) : null;
-    if (coachFTP && s.workoutRun && s.workoutRun.ftp !== coachFTP) {
-      s.workoutRun.ftp = coachFTP;
-      save();
+    if (typeof m.ftpMessage === 'string') {
+      ftpNote = m.ftpMessage.slice(0, 160);
+      // Coach could not take the game's FTP: keep the game's until Coach's FTP next changes.
+      if (m.ftpOK) coachFTPHeld = null;
+      else {
+        coachFTPHeld = coachFTP;
+        notice(ftpNote, 8000);
+      }
     }
-    if (typeof m.ftpMessage === 'string') ftpNote = m.ftpMessage.slice(0, 160);
+    if (coachFTP && coachFTP !== coachFTPHeld) adoptCoachFTP(coachFTP);
     render();
     renderWorkoutPicker();
     return;

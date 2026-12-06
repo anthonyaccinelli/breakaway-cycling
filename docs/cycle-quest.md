@@ -217,11 +217,13 @@ chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywher
   watts and the app switches the trainer to a fixed ERG target. GUIDED (SIM): the trainer
   follows the (flat) road and the rider matches the target. Targets use Coach's math (middle of
   the range, 5% grace either side for "in range").
-* **FTP.** Targets use Coach's FTP once the rider has set one in Coach (`breakaway.coach.ftp-known.v1`);
-  until then, Cycle Quest's own FTP. The picker has a COACH FTP field: SAVE FTP sends `coach-ftp`,
-  and the app saves it through Coach's own My Setup form (`saveCoachFTP`), so Coach's plan and
-  stored profile update too. It can also be changed in Coach › My Setup. Battles still use
-  Cycle Quest's FTP (FTP & WEIGHT).
+* **FTP: one everywhere.** Battles, workouts and Coach share one FTP. When Coach has an FTP the
+  rider set (`breakaway.coach.ftp-known.v1`), it arrives with `coach-workouts` (on `ready`, when
+  the game is shown again, and on each workout-list open) and becomes the game's (`s.rider.ftp`).
+  Every FTP change made in the game (FTP & WEIGHT, the post-ride FTP offer, the workout list's FTP
+  field) is sent as `coach-ftp`, and the app saves it through Coach's own My Setup form
+  (`saveCoachFTP`). If Coach refuses (outside 75–550 W, or its setup form won't save), the game
+  keeps its own value and says why, until Coach's FTP next changes.
 * **Nudge.** In STRUCTURED, Click + / − (or the + and − keys) make every target 5% harder or
   easier (50–150%, saved as `adjust`); the app does not shift gears for those presses. In GUIDED
   the buttons shift gears as usual. When the workout

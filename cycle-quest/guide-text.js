@@ -154,7 +154,7 @@ export const MANUAL = Object.freeze([
     cards: [
       {
         title: "COACH'S PICK",
-        text: "Pick WORKOUT on 01 SETUP. Today's workout from Coach sits on top. Targets use your Coach FTP, which you can change right there."
+        text: "Pick WORKOUT on 01 SETUP. Today's workout from Coach sits on top. Your FTP sets the targets; change it right there."
       },
       {
         title: 'STRUCTURED OR GUIDED',

@@ -218,7 +218,7 @@ test('Click + / − nudge every target 5% in a structured workout, between 50% a
   assert.match(main, /if\(questReward\|\|questWorkoutTarget!==null\)\{questButtonLatch=plus\|\|minus;return true;\}/, 'ERG presses never shift gears');
 });
 
-test("targets use Coach's FTP once the rider has set one, and it can be changed from the game", () => {
+test('one FTP everywhere: Coach and Cycle Quest share it, and it can be changed from either', () => {
   const store = values => ({ getItem: k => values[k] ?? null });
   assert.deepEqual(bridge.coachFTPFromStorage(store({})), { watts: 200, known: false });
   assert.deepEqual(
@@ -241,6 +241,11 @@ test("targets use Coach's FTP once the rider has set one, and it can be changed 
   assert.equal(bridge.saveCoachFTP(doc, 20).ok, false);
   assert.equal(bridge.saveCoachFTP({ getElementById: () => null }, 285).ok, false);
   const game = readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
-  assert.match(game, /return coachFTP \|\| s\.workoutRun\?\.ftp \|\| riderFTP\(s\);/);
-  assert.match(game, /type: 'coach-ftp', ftp: watts/);
+  // One FTP everywhere: workouts use the game's FTP, which follows Coach's and is shared back.
+  assert.match(game, /function workoutFTP\(\) \{\s+return riderFTP\(s\);/);
+  assert.match(game, /if \(coachFTP && coachFTP !== coachFTPHeld\) adoptCoachFTP\(coachFTP\);/);
+  assert.match(game, /parentSend\(\{ type: 'coach-ftp', ftp: Math\.round\(watts\) \}\)/);
+  for (const where of ['shareFTP(rider.ftp);', 'shareFTP(offer);', 'shareFTP(watts);'])
+    assert(game.includes(where), 'shared from ' + where);
+  assert.match(game, /if \(m\.active\) parentSend\(\{ type: 'coach-request' \}\);/, 'refreshed on returning from Coach');
 });
