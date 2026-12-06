@@ -1,7 +1,7 @@
 // Spindle the raven: Cycle Quest's one companion. A messenger raven of the Order of Stillwater
 // who joins at mile 12 of Chapter 2. Pure rules (no DOM or saving), so they can be tested.
-//  - Finds: about every 10 minutes of riding between battles, Spindle brings coins, sometimes a
-//    healing potion, now and then a silver trinket worth a pile of coins.
+//  - Finds: about every 10 minutes of riding between battles, Spindle brings something shiny
+//    (a little XP), sometimes a healing potion, now and then a silver trinket (a lot of XP).
 //  - Potions heal 30% of max HP. Up to 3 are carried; in a battle one is drunk automatically
 //    when HP drops below 25%, so the rider never has to let go of the bars.
 //  - Dives: in every battle, bosses included, Spindle dives about every 10 seconds for one
@@ -55,17 +55,15 @@ export function advanceSpindleFind(rider, dt, chapter = 1, random = Math.random)
   const r = roll(random);
   sp.findIn = nextFind(random);
   if (r < SPINDLE.trinketChance) {
-    const coins = 150 + 50 * c;
-    rider.coins = (rider.coins || 0) + coins;
-    return { kind: 'trinket', coins, text: 'Spindle brings a silver trinket · +' + coins + ' coins' };
+    const xp = 300 + 100 * c;
+    return { kind: 'trinket', xp, text: 'Spindle brings a silver trinket · +' + xp + ' XP' };
   }
   if (r < SPINDLE.trinketChance + SPINDLE.potionChance && sp.potions < SPINDLE.maxPotions) {
     sp.potions++;
     return { kind: 'potion', text: 'Spindle brings a healing potion · ' + sp.potions + ' carried' };
   }
-  const coins = Math.round((20 + 10 * c) * (1 + roll(random)));
-  rider.coins = (rider.coins || 0) + coins;
-  return { kind: 'coins', coins, text: 'Spindle drops ' + coins + ' coins in your hand' };
+  const xp = Math.round((30 + 15 * c) * (1 + roll(random)));
+  return { kind: 'shiny', xp, text: 'Spindle drops something shiny in your hand · +' + xp + ' XP' };
 }
 
 // In a battle: the extra damage Spindle's dive deals during this step (0 when no dive is due).

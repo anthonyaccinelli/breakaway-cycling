@@ -39,11 +39,12 @@ dips under 250 m allowed): about one per 12 miles (one per 8 miles on short rout
 5), spaced out, never in the first or last mile. Flat routes fall back to their gentlest
 real climbs. Each summit fights once per route (`summitsDone` in the save).
 
-## Damage: effort, not watts
+## Damage: your watts
 
-`damage/sec = attack × (watts ÷ FTP) × (1 + crit)`, where crit is the share above FTP
-(110% FTP → +10%, 200% FTP → +100%). Riders with different FTPs deal the same damage at the
-same effort. Attack comes from rider level and bike parts. See `combat.js` → `riderDamagePerSecond`.
+`damage/sec = watts × (1 + crit)`, where crit is the share above FTP (110% FTP → +10%,
+200% FTP → +100%). There is no attack stat and no gear. Enemy HP is written for a 250 W FTP
+and scaled to the rider's FTP when the fight starts (`enemyHPScale`), so every rider's fight
+lasts the same at the same effort. See `combat.js` → `riderDamagePerSecond`.
 
 ## Setup screen (01 Setup)
 
@@ -51,8 +52,8 @@ One Final Fantasy VI "party menu" screen (`shared-ui.js`, `setup-ui.css`) replac
 Route and Devices pages: the ROUTE window (Adventure/Freeroam tabs, chapter or route stats
 with the summit count, elevation profile, route generators and GPX upload in one row), the PARTY
 window (three big square tiles for trainer, heart rate and shifters that show READY, CONNECTING or TAP TO CONNECT; trainer settings; the character's HP, FTP and
-coins, a gold Bike Shop button, FTP & Weight, Save Code and Status) and a big RIDE button (CONNECT
-TRAINER until a trainer is ready). The shop is reachable here without riding.
+stamina bonus, a MANUAL button, FTP & Weight, Save Code and Status) and a big RIDE button (CONNECT
+TRAINER until a trainer is ready).
 
 ## Ride display (HUD)
 
@@ -60,16 +61,16 @@ The 02 Ride page is a big-number display (`ride-hud.js`,
 `ride-hud.css`) sized to read from about 6 feet on a 13" laptop. It is one 1440×900 stage
 that scales to fit the window, so nothing reflows or clips.
 
-* **Road** (exploring): power with % FTP and gear, heart rate with coins, level with the
+* **Road** (exploring): power with % FTP and gear, heart rate, level with the
   exact XP to go, chapter miles and progress, the elevation profile with grade and miles to
   the boss, HP and stamina bars, then time, distance, ascent, cadence and speed. The
   profile shows the next 10 miles by default with the rider 2 miles in and the road
   scrolling; tapping it cycles 10 mi / 5 mi / whole route (remembered per browser).
   MENU, OVERLAY and SAVE & QUIT (tap twice to confirm) sit in the middle.
-* **Cockpit** (encounters, boss fights, rewards, level-ups, boss warmup), top to bottom:
+* **Cockpit** (encounters, boss fights, victory screens, level-ups, boss warmup), top to bottom:
   power and heart rate tiles, enemy cards with the fight time (the one attacking is marked
   FIGHTING, the rest NEXT), the prompt band (damage per second, or the boss phase with its
-  countdown and brace target), then HP and stamina bars. Reward and warmup buttons appear
+  countdown and brace target), then HP and stamina bars. The CONTINUE and warmup buttons appear
   in the prompt band.
 * Switching between Road and Cockpit plays an iris wipe that closes on the rider.
 * **Before the ride** the Road view shows START RIDE over the road (RESUME RIDE when paused,
@@ -129,11 +130,12 @@ needs several tries (`npm run simulate:quest`, and `-- --ignore-boss-mechanics` 
 
 ## Stamina
 
-Stamina (`stamina.js`) is the reserve for hard riding, modeled on W′. It drains from 85%
+Stamina (`stamina.js`) is the reserve for hard riding, modeled on W′. It drains from 90%
 FTP, in battles and on climbs alike: slowly up to FTP (a full bar lasts about 10 minutes at
 FTP), then faster, adding 1.95% per second for each 100% of FTP above threshold (150% FTP
 empties a full bar in about 1.5 minutes and exhausts the rider in about 1 minute). It refills at 0.6% per second at or below 70% FTP
-and holds steady between 70% and 85%. Below 25%
+and holds steady between 70% and 90%. Each rider level makes stamina last 2% longer
+(drain divided, refill multiplied by `staminaEfficiency(level)` in `progression.js`). Below 25%
 the rider is **exhausted** and deals 40% less damage (`staminaDamageMultiplier`). Riders
 who stay under FTP never lose any, so casual riders are unaffected. Stamina starts full each
 ride. It shows as a bar under the route on the full screen and in the overlay's right column,
@@ -148,24 +150,26 @@ best 20 minutes is higher than the current FTP. Until set, the game uses 200 W.
 
 ## Difficulty and progression
 
-* Adventure: fixed difficulty per chapter. Enemy levels start at `1 + 4.5 × (chapter − 1)`
-  and rise 1 level every 25 miles. Rider level is never an input for random enemies or
-  summit bosses, so out-leveling a chapter makes them easier: regular fights are meant to
-  be won.
-* Chapter bosses are meant to be hard. They meet the rider at the rider's level, never below
-  the chapter's own boss level (`chapterBossLevel`), so only gear and effort decide the fight.
-  Each loss lowers that boss 2 levels (`BALANCE.bossRetryLevels`, counted in `bossLosses`),
-  down to the chapter's own level, so nobody is stuck. In the simulator, riders who follow
-  each boss's mechanic usually win first try; riders who ignore it need 2–6 tries.
+The loop: ride, fight, level up, save and quit. XP is the only reward, and levels are the
+only progression: each adds 6% max HP and 2% stamina efficiency. Levels never add damage, so
+grinding makes a rider tougher, not stronger.
+
+* Adventure: fixed difficulty per chapter. A chapter's base enemy level follows the Adventure
+  miles ridden before it (`BALANCE.levelsPerMile`, about 1 level per 10 miles, the pace a
+  typical rider levels at), and enemies climb more levels through the chapter.
+* Chapter bosses have a fixed level, the top of the chapter's band (`chapterBossLevel`):
+  6, 9, 14, 18, 23, 27, 32, 38, 44, 50. A rider who plays straight through arrives at about
+  that level. A rider who keeps losing grinds a few levels in Freeroam and comes back with
+  more HP and stamina; the boss stays the same.
 * Freeroam, "Scaled to me" (the default): enemies come in at the rider's level minus 0–2
   (`BALANCE.scaledLevelsBelow`), drawn from the highest chapter reached; summit bosses use
-  the rider's level. XP and coins grow with enemy level, so rewards keep pace. XP and levels
-  count; chapter miles and bosses do not.
-* Freeroam, a chosen chapter: that chapter's fixed levels, for going back and feeling the
-  power creep.
-* Enemy HP grows 8% per level (same as rider attack); enemy attack grows 6% per level
-  (same as rider HP). Equal-level fights feel the same in every chapter.
-* XP per level: 5,000 + 300 per level (about one level per hour of riding).
+  the rider's level. XP grows with enemy level. XP and levels count; chapter miles and
+  bosses do not.
+* Freeroam, a chosen chapter: that chapter's fixed levels.
+* Enemy HP is flat across levels (your watts don't grow either); enemy attack grows 6% per
+  level, the same as rider HP. Equal-level fights feel the same in every chapter, and being
+  over-leveled means taking the same hits with more HP.
+* XP: 1.5 XP per second of riding (`RIDING_XP_PER_SECOND`), plus each win's XP.
 * All tuning numbers are in `combat.js` → `BALANCE` and `progression.js`.
 * `npm run simulate:quest` plays all ten chapters with the real rules for casual,
   typical, strong and interval riders, and lists each chapter boss attempt (level, win or
@@ -198,28 +202,19 @@ So far: Wolf (145×86).
 
 ## Rewards and healing
 
-* Every win pays XP and coins (30 + 5 per enemy level above 1), then one choice for 10
-  seconds: heal 35% of max HP per enemy, or bonus coins (half the win's coins). Smart
-  default: below 60% HP, pedaling picks heal; otherwise pedaling picks bonus coins. Stop
-  pedaling for 2 s to pick the other; the − / + keys or trainer buttons confirm.
+* Every win pays XP and heals 20% of max HP (`WIN_HEAL_PERCENT`). The victory screen shows
+  fight time, enemies, the XP bar and HP restored, and carries on by itself after 8 s
+  (CONTINUE, Click + or a key goes now). There are no coins, no shop and no bonus choice.
 * Level-ups fully heal.
 * Pedaling between fights heals 2% of max HP per minute, 3% at ≤55% FTP.
-* Roadside mechanic: an occasional repair stop on the road adds 25% of max HP, with a message.
+* Roadside rests every 4–8 miles of exploring heal 25% of max HP (`roadsideFind`).
 * Groups: only the first living enemy attacks; the others wait their turn. Two-enemy packs
   have 80% HP each, three-enemy packs 70%.
 * Random encounters wait until HP is back to 20%.
-* A loss gives no XP, drops 10% of coins and leaves the rider at 50% HP.
+* A loss gives no XP and leaves the rider at 50% HP.
 * Summit bosses are optional: stop pedaling for 15 s to ride away.
-* Constants: `rewards.js` → `HEALING`, `HEAL_PERCENT_PER_ENEMY`.
-
-## Bike shop
-
-Five slots: Frame and Seat add HP, Pedals and Wheels add attack, and Tires make stamina
-last longer. Tires count half: stamina drain is divided, and refill multiplied, by
-1 + bonus × 0.5 (`staminaEfficiency`), so Gold tires (+30%) give +15% and fully upgraded
-Platinum tires +82%. Bikes saved with four slots load as before and get stock tires. Grades unlock by
-chapter (+10% each); upgrades add +2.5% each, capped by rider level (max 50) and cost
-100 × (tier + 1) coins. See `bike-parts.js`.
+* Constants: `rewards.js` → `HEALING`, `WIN_HEAL_PERCENT`, `ROADSIDE_HEAL_PERCENT`.
+* Older saves load fine: coins, bike parts and pending bonus choices are ignored.
 
 ## Saves
 
@@ -283,7 +278,7 @@ and The Fallen Courier follows.
 
 Tips and the manual (`tips.js`, `manual.js`, words in `guide-text.js`). The first time a
 mechanic comes up in a ride, a tip box explains it over the battlefield: watts as damage, crits,
-stamina, HP, the heal-or-coins bonus, and each boss phase (phases, wind-up, brace, counter,
+stamina, HP, the victory screen, and each boss phase (phases, wind-up, brace, counter,
 enrage). The fight is frozen while it is up; it closes after 12 seconds, with Click + (the app
 does not shift a gear for that press), Enter, Escape or a tap. Each tip shows once per save
 (`s.tips.seen`); the Tips switch on 01 SETUP turns them off on this device. The MANUAL (title
@@ -297,7 +292,7 @@ trainer or the ride.
   25%, 50% and 75% of the chapter, plus a few fixed-mile beats (Chapter 1's early road, and
   Spindle joining at Chapter 2, mile 12). The boss scene plays at the chapter end, before the
   warmup choice; the after-boss scene (and, after Chapter 10, the ending) once the victory
-  reward is chosen. A scene stays up for at least 25 s or reading time (3 words a second),
+  screen closes. A scene stays up for at least 25 s or reading time (3 words a second),
   or until KEEP RIDING; random encounters wait while it is open. Some scenes offer two
   choices: they only change the words that follow and are saved in `story.choices`.
 * **Quiet-stretch lines** appear every 150–240 s of pedaling while exploring, from four bands
@@ -313,7 +308,7 @@ trainer or the ride.
 ## Spindle the raven
 
 The one companion (`companion.js`). Joins at Chapter 2, mile 12. About every 8–12 minutes of
-riding between battles it brings coins, sometimes a healing potion (up to 3; heals 30%), now
+riding between battles it brings something shiny (XP), sometimes a healing potion (up to 3; heals 30%), now
 and then a silver trinket. In every battle it dives about every 10 s for one second of the
 rider's current damage. A potion is drunk automatically below 25% HP in battle, or from the
 Character screen between rides.

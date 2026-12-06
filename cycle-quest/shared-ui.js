@@ -71,9 +71,9 @@ export function mountQuestBaseline({
     '<hr>' +
     '<div class="cq-setup-hero"><strong data-setup="name">RIDER</strong><span class="cq-gold" data-setup="level">LV 1</span></div>' +
     '<div class="cq-setup-hp" role="img" data-setup-aria="hp"><i></i><span data-setup="hp"></span></div>' +
-    '<div class="cq-setup-hero2"><span data-setup="ftp">FTP —</span><span class="cq-gold" data-setup="coins">0 COINS</span></div>' +
+    '<div class="cq-setup-hero2"><span data-setup="ftp">FTP —</span><span class="cq-gold" data-setup="stamina">STAMINA +0%</span></div>' +
     '<div class="cq-setup-charbuttons">' +
-    pill('data-setup-open="shop"', 'BIKE SHOP').replace('cq-setup-pill', 'cq-setup-pill cq-setup-shop') +
+    pill('data-setup-open="manual"', 'MANUAL') +
     pill('data-setup-open="rider"', 'FTP &amp; WEIGHT') +
     pill('data-setup-open="cloud"', 'SAVE CODE') +
     pill('data-state="character"', 'STATUS') +
@@ -292,7 +292,7 @@ export function mountQuestBaseline({
       setText('[data-setup="level"]', 'LV ' + c.level);
       setText('[data-setup="hp"]', 'HP ' + c.hp + ' / ' + c.maxHP);
       setText('[data-setup="ftp"]', 'FTP ' + c.ftp + ' W');
-      setText('[data-setup="coins"]', c.coins.toLocaleString('en-US') + ' COINS');
+      setText('[data-setup="stamina"]', 'STAMINA +' + (c.staminaBonus || 0) + '%');
       const fill = section.querySelector('.cq-setup-hp i'),
         width = Math.max(0, Math.min(100, (c.hp / c.maxHP) * 100)).toFixed(1) + '%';
       if (fill.style.width !== width) fill.style.width = width;

@@ -8,7 +8,8 @@ const {
   makeBattle,
   enemyGroup,
   enemyXP,
-  enemyCoins,
+  enemyHPScale,
+  chapterBossLevel,
   chapterLevels,
   chapterBaseLevel,
   chapterMonsters,
@@ -26,61 +27,63 @@ const { BOSS_RULES } = await loadQuestModule('boss-mechanics.js');
 const species = id => MONSTERS.find(m => m.id === id);
 const close = (a, b, eps = 1e-9) => assert(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
-test('damage is attack × effort, plus a critical-hit bonus of 1% per 1% above FTP', () => {
-  close(riderDamagePerSecond(100, 250, 250), 250);
-  close(riderDamagePerSecond(100, 0, 250), 0);
-  close(riderDamagePerSecond(100, 125, 250), 125);
-  close(riderDamagePerSecond(100, 275, 250), 250 * 1.1 * 1.1);
-  close(riderDamagePerSecond(100, 500, 250), 250 * 2 * 2);
+test('damage is your watts, plus a critical-hit bonus of 1% per 1% above FTP', () => {
+  close(riderDamagePerSecond(250, 250), 250);
+  close(riderDamagePerSecond(0, 250), 0);
+  close(riderDamagePerSecond(125, 250), 125);
+  close(riderDamagePerSecond(275, 250), 275 * 1.1);
+  close(riderDamagePerSecond(500, 250), 500 * 2);
   close(critBonus(1.0), 0);
   close(critBonus(1.01), 0.01, 1e-12);
   close(critBonus(2), 1);
-  close(riderDamagePerSecond(200, 250, 250), 500);
 });
-test('riders with different FTPs deal identical damage at the same effort', () => {
+test('riders with different FTPs win fights in the same time at the same effort', () => {
   for (const effort of [0.5, 0.75, 1, 1.1, 1.5]) {
-    const results = [180, 250, 320].map(ftp => riderDamagePerSecond(100, ftp * effort, ftp));
-    for (const r of results) close(r, results[0], 1e-9);
+    const times = [180, 250, 320].map(ftp => {
+      const e = makeBattle('enemy', { monsterId: 'bat', level: 5, ftp });
+      return e.hp / riderDamagePerSecond(ftp * effort, ftp);
+    });
+    for (const t of times) close(t, times[0], 0.02);
   }
   assert.equal(effortShare(300, 0), 300);
+  close(enemyHPScale(250), 1);
+  close(enemyHPScale(125), 0.5);
+  close(enemyHPScale(undefined), 1);
 });
-test('enemy stats follow BALANCE and depend only on the enemy level and species', () => {
+test('enemy stats follow BALANCE: HP is flat across levels, attack and XP grow', () => {
   const m = species('bat'),
     one = makeBattle('enemy', { monsterId: 'bat', level: 1 }),
     ten = makeBattle('enemy', { monsterId: 'bat', level: 10 });
   assert.equal(one.hp, Math.round(((BALANCE.enemyHPBase * m.baseHP) / 9000) * BALANCE.enemy.hp));
   assert.equal(one.dps, Math.round(((BALANCE.enemyAttackBase * m.baseAttack) / 0.2) * 100) / 100);
-  assert.equal(
-    ten.hp,
-    Math.round(((BALANCE.enemyHPBase * m.baseHP) / 9000) * BALANCE.enemyHPGrowth ** 9 * BALANCE.enemy.hp)
-  );
+  assert.equal(ten.hp, one.hp);
   assert.equal(one.reward, enemyXP(1));
   assert.equal(ten.reward, enemyXP(10));
-  assert.equal(one.coins, enemyCoins(1));
-  assert.equal(ten.coins, enemyCoins(10));
-  assert(ten.hp > one.hp && ten.dps > one.dps && ten.reward > one.reward);
+  assert.equal(one.coins, undefined, 'there are no coins');
+  assert(ten.dps > one.dps && ten.reward > one.reward);
 });
 test('a fight between equal levels takes the same time in every chapter', () => {
   const times = [1, 20, 45].map(L => {
-    const e = makeBattle('enemy', { monsterId: 'bat', level: L });
-    const attack = 100 * 1.08 ** (L - 1);
-    return e.hp / riderDamagePerSecond(attack, 187.5, 250);
+    const e = makeBattle('enemy', { monsterId: 'bat', level: L, ftp: 250 });
+    return e.hp / riderDamagePerSecond(187.5, 250);
   });
-  for (const t of times) close(t, times[0], 0.05);
+  for (const t of times) close(t, times[0], 1e-9);
 });
-test('chapter levels are fixed per chapter and rise one level each quarter of the chapter', () => {
-  // Chapter 1 is 30 miles: enemies rise 1 level across it, boss at the top of the band.
-  assert.deepEqual(chapterLevels(1, 0), { min: 1, max: 3, boss: 4 });
-  assert.deepEqual(chapterLevels(1, 29.9), { min: 2, max: 4, boss: 4 });
-  assert.deepEqual(chapterLevels(1, null), { min: 1, max: 4, boss: 4 });
-  // Chapter 10 is 60 miles: 3 levels across it.
-  assert.equal(chapterLevels(10, 59).min - chapterLevels(10, 0).min, 3);
+test('chapter levels are fixed per chapter and rise through the chapter', () => {
+  assert.deepEqual(chapterLevels(1, 0), { min: 1, max: 3, boss: 6 });
+  assert.deepEqual(chapterLevels(1, 29.9), { min: 4, max: 6, boss: 6 });
+  assert.deepEqual(chapterLevels(1, null), { min: 1, max: 6, boss: 6 });
   for (let c = 2; c <= 10; c++) {
     assert(chapterBaseLevel(c) > chapterBaseLevel(c - 1));
     assert.equal(chapterLevels(c, 0).min, chapterBaseLevel(c));
   }
   // Chapter 10 starts after 390 Adventure miles.
   assert.equal(chapterBaseLevel(10), 1 + Math.round(BALANCE.levelsPerMile * 390));
+  // Chapter bosses never move: grinding levels is how a stuck rider gets through.
+  assert.deepEqual(
+    CHAPTERS.map(c => chapterBossLevel(c.chapter)),
+    [6, 9, 14, 18, 23, 27, 32, 38, 44, 50]
+  );
 });
 test('rosters: 8 of its own per chapter (new or returning); 4 carry over from the last chapter for 12', () => {
   assert.equal(CHAPTERS.length, 10);
@@ -129,7 +132,7 @@ test('encounters draw every roster monster once before repeating, never twice in
     }
   }
 });
-test('packs fight one enemy at a time, with less HP each, and pay the summed XP and coins', () => {
+test('packs fight one enemy at a time, with less HP each, and pay the summed XP', () => {
   const parts = [1, 3, 5].map(level => makeBattle('enemy', { monsterId: 'bat', level }));
   const g = enemyGroup(parts);
   close(
@@ -142,10 +145,6 @@ test('packs fight one enemy at a time, with less HP each, and pay the summed XP 
   assert.equal(
     g.reward,
     parts.reduce((n, p) => n + p.reward, 0)
-  );
-  assert.equal(
-    g.coins,
-    parts.reduce((n, p) => n + p.coins, 0)
   );
   close(g.dps, parts[0].dps, 1e-9, 'only the enemy being fought attacks');
   const b = {
@@ -245,7 +244,7 @@ test('older saves migrate battles, bosses and pending rewards into the current r
   const paid = readCharacter(
     JSON.stringify({ ...fresh, reward: true, pendingReward: { count: 2, xp: 300, hp: 50, coins: 50 } })
   );
-  assert.deepEqual(paid.pendingReward, { count: 2, xp: 300, coins: 50, healPercent: 70 });
+  assert.deepEqual(paid.pendingReward, { count: 2, xp: 300, healPercent: 20 });
   const boss = readCharacter(
     JSON.stringify({
       ...fresh,
@@ -292,7 +291,7 @@ test('scaled Freeroam puts enemies at the rider level minus 0 to 2, never below 
   assert.equal(makeBattle('summit', { chapter: 1, level: 30 }).level, 30, 'scaled summit boss');
   assert.equal(
     makeBattle('summit', { chapter: 1 }).level,
-    4,
+    6,
     'chapter summit boss (top of the 30-mile Chapter 1 band)'
   );
 });

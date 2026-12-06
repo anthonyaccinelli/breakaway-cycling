@@ -11,9 +11,9 @@ const { readCharacter, validCharacter } = await loadQuestModule('save-state.js')
 const game = await readFile(new URL('game.js', base), 'utf8');
 function fn(name) {
   const start = game.indexOf('function ' + name + '('),
-    end = game.indexOf('\nfunction ', start + 1);
+    end = game.indexOf('\n}\n', start + 1);
   assert(start >= 0 && end > start);
-  return game.slice(start, end);
+  return game.slice(start, end + 2);
 }
 const fresh = () => ({
   version: 1,
@@ -142,11 +142,9 @@ test('text escaping, session clocks and shared reward buttons handle edge cases 
   assert.equal(formatClock(3600), '01:00:00');
   assert.equal(formatClock(-1), '00:00:00');
   for (const compact of [true, false]) {
-    const html = rewardButtons({ healPercent: 70, coins: 75, bonusCoins: 38, coinsPaid: true }, compact);
-    assert.match(html, /HEAL 70% HP/);
-    assert.match(html, /BONUS 38 COINS/);
-    assert.match(rewardButtons({ healPercent: 70, coins: 75 }, compact), /BONUS 75 COINS/);
-    assert.doesNotMatch(html, /data-reward="xp"/);
+    const html = rewardButtons({ healPercent: 20 }, compact);
+    assert.match(html, /data-reward="continue"/);
+    assert.doesNotMatch(html, /COINS|HEAL \d+%/);
   }
 });
 test('every protected asset and its local autoplay counterpart exist with no missing module dependencies', async () => {

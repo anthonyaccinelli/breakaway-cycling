@@ -1,5 +1,5 @@
 // Rider progression: the single source of truth for XP per level, HP and attack.
-// Everything that needs a rider level (HUD, bike shop limits, level-ups) imports from here.
+// Everything that needs a rider level (HUD, level-ups, stamina) imports from here.
 // Tuned with scripts/simulate-balance.mjs: about one level per hour of riding at any fitness.
 
 export const MAX_XP = 10_000_000;
@@ -8,10 +8,13 @@ export const MAX_XP = 10_000_000;
 const FIRST_LEVEL_COST = 5000;
 const COST_GROWTH = 300;
 
-// Rider attack and HP grow at the same rates as enemy HP and attack (see combat.js BALANCE),
-// so out-leveling a chapter makes it feel easier, and being under-leveled makes it harder.
-const ATTACK_GROWTH = 1.08;
+// Levels give HP (at the rate enemy attack grows, see combat.js BALANCE) and stamina. Your
+// damage is your watts, so out-leveling a chapter (grinding) means more HP against the same
+// hits and a bigger stamina tank for crits above FTP.
 const HP_GROWTH = 1.06;
+const STAMINA_PER_LEVEL = 0.02;
+// Riding XP per second of pedaling (battles pay their own XP in combat.js).
+export const RIDING_XP_PER_SECOND = 1.5;
 
 export function levelCost(level) {
   return FIRST_LEVEL_COST + COST_GROWTH * (level - 1);
@@ -36,11 +39,14 @@ export function levelFromXP(xp) {
   return level;
 }
 
-// Base stats before bike-part bonuses.
 export function baseMaxHP(level) {
   return Math.round(100 * HP_GROWTH ** (level - 1));
 }
 
-export function baseAttack(level) {
-  return 100 * ATTACK_GROWTH ** (level - 1);
+// Stamina efficiency (stamina.js → advanceStamina): drains this many times slower and refills
+// this many times faster. +2% per level: LV 11 is 1.2, LV 26 is 1.5.
+export function staminaEfficiency(level) {
+  return 1 + STAMINA_PER_LEVEL * (Math.max(1, Math.floor(Number(level) || 1)) - 1);
 }
+// The same as a whole-number bonus for screens: LV 11 → 20.
+export const staminaBonusPercent = level => Math.round((staminaEfficiency(level) - 1) * 100);

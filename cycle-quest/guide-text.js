@@ -7,8 +7,8 @@ export const TIPS = Object.freeze({
     title: 'WATTS ARE DAMAGE',
     color: 'gold',
     lines: [
-      'Your watts are your damage. *Pedal harder to hit harder.*',
-      'Every rider deals the same damage at the same share of their FTP, so a big engine has no head start.'
+      'Your watts are your damage. *200 watts hits for 200 a second.* Pedal harder to hit harder.',
+      'Enemy health is set for your FTP, so every rider fights the same fight at the same effort.'
     ]
   },
   crit: {
@@ -31,16 +31,16 @@ export const TIPS = Object.freeze({
     title: 'ENEMIES HIT BACK',
     color: 'red',
     lines: [
-      'That hurt. The green bar is your *HP*. If it runs out, you fall, lose some coins and limp on at half HP.',
-      'Finish fights fast to take less damage. HP slowly comes back while you ride between battles.'
+      'That hurt. The green bar is your *HP*. If it runs out, you fall and limp on at half HP.',
+      'Every level adds HP. Wins heal a little, level-ups heal fully, and HP slowly returns as you ride.'
     ]
   },
   reward: {
-    title: 'VICTORY! PICK A BONUS',
+    title: 'VICTORY!',
     color: 'gold',
     lines: [
-      'You already earned the XP and coins. Now take *HEAL* (HP back now) or _BONUS COINS_ (half the coins again) for the shop.',
-      'Click *−* heals, Click _+_ takes coins. Or just keep pedaling: it heals you when you are low and takes coins when you are not.'
+      'Every win pays *XP* and heals _20% of your HP_. XP is everything: each level adds HP and stamina.',
+      'Keep pedaling and the ride carries on by itself, or press Click + to go now.'
     ]
   },
   chapterboss: {
@@ -147,7 +147,7 @@ export const MANUAL = Object.freeze([
       {
         title: 'WATTS ARE DAMAGE',
         art: 'rider',
-        text: 'Pedal harder, hit harder. Damage is a share of your FTP, so every rider is equal.'
+        text: 'Your watts are your damage: 200 W hits for 200 a second. Enemy HP is set for your FTP.'
       },
       {
         title: 'CRITICAL HITS',
@@ -161,7 +161,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'HP',
-        text: 'Enemies hit back. If HP runs out you fall: you keep riding at half HP and drop 10% of your coins.',
+        text: 'Enemies hit back. If HP runs out you fall and keep riding at half HP. Levels add HP.',
         tag: 'GREEN BAR'
       }
     ]
@@ -216,36 +216,46 @@ export const MANUAL = Object.freeze([
     ]
   },
   {
-    title: 'AFTER A BATTLE',
-    lede: 'Every win pays XP and coins right away. Then you pick one bonus.',
+    title: 'XP AND LEVELS',
+    lede: 'There is no shop and no gear. Your reward is XP, and XP is your rider.',
     cards: [
-      { title: 'HEAL', text: 'Get HP back now: 35% of your max HP for each enemy you beat.', tag: 'CLICK −' },
       {
-        title: 'BONUS COINS',
-        text: 'Take half the coins again, to spend in the bike shop.',
-        tag: 'CLICK +'
+        title: 'EARNING XP',
+        text: '1.5 XP every second you pedal, plus XP for every win. Bosses pay the most.',
+        tag: 'ALWAYS'
       },
       {
-        title: 'OR JUST PEDAL',
-        text: 'Keep pedaling and the game picks for you: heal when you are under 60% HP, coins when you are not.'
+        title: 'LEVEL UP',
+        art: 'rider',
+        text: 'Every level adds 6% HP and 2% stamina, and heals you fully.',
+        tag: '+HP · +STAMINA'
       },
-      { title: 'LEVEL UP', text: 'XP raises your level, and every level adds HP and attack.' }
+      {
+        title: 'HEALING',
+        text: 'Wins heal 20%. Riding heals slowly, faster on easy spins. Roadside rests heal 25%.'
+      },
+      {
+        title: 'GRINDING',
+        text: 'Chapter enemies and bosses have fixed levels. Stuck on a boss? Ride Freeroam, level up and come back tougher.'
+      }
     ]
   },
   {
-    title: 'YOUR RIDER AND BIKE',
-    lede: 'Your rider grows with XP. Your bike grows with coins.',
+    title: 'YOUR RIDER',
+    lede: 'No gear, no shop. You, your trainer and a raven.',
     cards: [
       {
-        title: 'LEVELS',
+        title: 'YOUR FTP',
         art: 'rider',
-        text: 'Each level adds max HP and attack. Your FTP is yours: the game never changes it.'
+        text: 'Your FTP is yours: the game never changes it. Enemies are built around it.'
       },
-      { title: 'THE BIKE SHOP', text: 'Spend coins on parts: frames, seats, pedals, wheels and tires.' },
-      { title: 'TIRES', text: 'Better tires make stamina last longer and refill faster.' },
       {
         title: 'SPINDLE',
-        text: 'From chapter 2 a raven rides with you. It dives at enemies and brings back potions and trinkets.'
+        text: 'From chapter 2 a raven rides with you. It dives at enemies and brings potions and shiny XP.'
+      },
+      {
+        title: 'SAVE AND QUIT',
+        text: 'Progress saves as you ride. Stop pedaling, end the ride, and pick up where you left off.'
       }
     ]
   },
@@ -274,12 +284,12 @@ export const MANUAL = Object.freeze([
     cards: [
       {
         title: 'ZWIFT CLICK',
-        text: '+ and − shift gears. On a tip, + closes it. On a choice, − and + pick.'
+        text: '+ and − shift gears. On a tip or victory screen, + carries on. On a story choice, − and + pick.'
       },
       { title: 'KEYBOARD', text: '↑ ↓ shift gears. − and + pick choices. Enter or Escape closes a tip.' },
       {
         title: 'MENU',
-        text: 'Opens setup without ending the ride: music, tips, the shop and your character.'
+        text: 'Opens setup without ending the ride: music, tips, the manual and your character.'
       },
       { title: 'SAVE & QUIT', text: 'Ends the ride, saves your courier and opens the ride summary.' }
     ]

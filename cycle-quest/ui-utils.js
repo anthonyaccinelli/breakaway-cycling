@@ -10,8 +10,8 @@ export function formatClock(seconds) {
     .map(n => String(n).padStart(2, '0'))
     .join(':');
 }
+// The victory screen's one button: carry on now instead of waiting out the countdown.
 export function rewardButtons(reward, compact = false) {
-  const key = value => (compact ? '' : `<span class="cq-rewardkey">${value}</span> `);
-  const bonus = reward.coinsPaid ? reward.bonusCoins || 0 : reward.coins;
-  return `<div class="cq-eventactions"><button data-reward="heal">${key('−')}HEAL ${reward.healPercent}% HP</button><button data-reward="coins">${key('+')}BONUS ${bonus} COINS</button></div>`;
+  const key = compact ? '' : '<span class="cq-rewardkey">+</span> ';
+  return `<div class="cq-eventactions"><button data-reward="continue">${key}CONTINUE</button></div>`;
 }

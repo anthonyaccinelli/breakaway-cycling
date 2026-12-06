@@ -31,8 +31,8 @@ export function createLevelUpQueue(duration = 10000) {
 export function levelUpMarkup(event, stats, compact = false, now = performance.now()) {
   const beforeHP = stats.hp(event.before),
     afterHP = stats.hp(event.after),
-    beforeAttack = Math.round(stats.attack(event.before)),
-    afterAttack = Math.round(stats.attack(event.after));
+    beforeStamina = stats.stamina(event.before),
+    afterStamina = stats.stamina(event.after);
   const seconds = Math.max(1, Math.ceil((event.until - now) / 1000));
   return (
     '<section class="cq-levelup' +
@@ -51,13 +51,13 @@ export function levelUpMarkup(event, stats, compact = false, now = performance.n
     beforeHP +
     ' <i>→</i> <b>' +
     afterHP +
-    '</b></small></div><div><span>ATTACK</span><strong>+' +
-    (afterAttack - beforeAttack) +
-    '</strong><small>' +
-    beforeAttack +
-    ' <i>→</i> <b>' +
-    afterAttack +
-    '</b></small></div></div><footer><span>HP FULLY RESTORED</span><span>RETURNING IN ' +
+    '</b></small></div><div><span>STAMINA</span><strong>+' +
+    (afterStamina - beforeStamina) +
+    '%</strong><small>+' +
+    beforeStamina +
+    '% <i>→</i> <b>+' +
+    afterStamina +
+    '%</b></small></div></div><footer><span>HP FULLY RESTORED</span><span>RETURNING IN ' +
     seconds +
     's</span></footer></section>'
   );

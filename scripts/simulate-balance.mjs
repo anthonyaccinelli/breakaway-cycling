@@ -1,9 +1,9 @@
 // Cycle Quest balance check: plays all ten chapters with the real game rules for three
 // kinds of riders and prints one row per chapter. Run: npm run simulate:quest
 // Exits non-zero if any rider cannot finish, so tuning mistakes are caught before release.
-// The rider model: steady effort with small wobbles, pedaling through every reward choice
-// (the game then heals below 60% HP and pays bonus coins above), and a chapter-boss retry after riding Freeroam for an hour on a loss.
-// Chapter bosses come in at the rider's level and drop 2 levels per loss (combat.chapterBossLevel).
+// The rider model: steady effort with small wobbles; every win heals 20% (rewards.js), level-ups
+// heal fully, and a lost chapter boss is retried after an hour of Freeroam grinding.
+// Chapter bosses have a fixed level per chapter (combat.chapterBossLevel).
 import { loadQuestModule } from '../tests/quest-loader.mjs';
 
 const progression = await loadQuestModule('progression.js');
@@ -26,14 +26,13 @@ export const RIDERS = {
     battleEffort: t => (Math.floor(t / 60) % 2 === 0 ? 1.25 : 0.6)
   }
 };
-const FTP = 250; // any value works: damage depends only on effort
+const FTP = 250; // any value works: enemy HP is scaled to the rider's FTP
 
 export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss = true } = {}) {
   let rng = seed;
   const random = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
   const s = {
     xp: 0,
-    coins: 0,
     hp: progression.baseMaxHP(1),
     stamina: stamina.STAMINA.max,
     chapterEncounter: null
@@ -61,10 +60,10 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       const w = watts(
         phase === 'brace' ? Math.min(base, 0.6) : phase === 'counter' ? base * 1.2 : advice.effort
       );
-      s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1);
+      s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1, progression.staminaEfficiency(level()));
       if (stamina.isExhausted(s.stamina)) exhaustedSeconds++;
       const damage =
-        combat.riderDamagePerSecond(progression.baseAttack(level()), w, FTP) *
+        combat.riderDamagePerSecond(w, FTP) *
         stamina.staminaDamageMultiplier(s.stamina);
       const out =
         battle.kind === 'enemy'
@@ -85,7 +84,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
               });
       battle = out.battle;
       s.hp = out.hp;
-      award(1);
+      award(progression.RIDING_XP_PER_SECOND);
       seconds++;
       if (out.outcome) return { won: out.outcome === 'win', seconds, battle };
     }
@@ -94,13 +93,8 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
     if (result.won) {
       const reward = rewards.battleRewards(battle);
       award(reward.xp);
-      s.coins += reward.coins;
-      // The rider pedals through the choice, which picks heal below 60% HP, bonus coins above.
-      if (s.hp < (rewards.SMART_HEAL_BELOW / 100) * maxHP())
-        s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * reward.healPercent) / 100));
-      else s.coins += reward.bonusCoins;
+      s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * reward.healPercent) / 100));
     } else {
-      s.coins -= Math.floor((s.coins * rewards.HEALING.lossCoinPercent) / 100);
       s.hp = Math.round((maxHP() * rewards.HEALING.lossHPPercent) / 100);
     }
   }
@@ -114,13 +108,12 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       losses = 0,
       fightSeconds = 0,
       lowHP = 0;
-    const startLevel = level(),
-      startCoins = s.coins;
+    const startLevel = level();
     while (miles < chapterMiles(chapter)) {
       seconds++;
       miles += rider.mph / 3600;
-      award(1);
-      s.stamina = stamina.advanceStamina(s.stamina, rider.effort, 1);
+      award(progression.RIDING_XP_PER_SECOND);
+      s.stamina = stamina.advanceStamina(s.stamina, rider.effort, 1, progression.staminaEfficiency(level()));
       s.hp = Math.min(maxHP(), s.hp + rewards.regenPerSecond(maxHP(), rider.effort));
       if (--next > 0) continue;
       if (s.hp < (maxHP() * rewards.HEALING.encounterMinPercent) / 100) {
@@ -157,9 +150,9 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       attempts++;
       const recover = Math.max(0, (0.9 * maxHP() - s.hp) / rewards.regenPerSecond(maxHP(), rider.effort));
       seconds += recover;
-      award(Math.round(recover));
+      award(Math.round(recover * progression.RIDING_XP_PER_SECOND));
       s.hp = Math.max(s.hp, 0.9 * maxHP());
-      const bossLevel = combat.chapterBossLevel(chapter, level(), attempts - 1),
+      const bossLevel = combat.chapterBossLevel(chapter),
         boss = combat.makeBattle('boss', { chapter, level: bossLevel }),
         result = fight(boss);
       seconds += result.seconds;
@@ -172,7 +165,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       beaten = result.won;
       if (!beaten) {
         seconds += 3600;
-        award(3600 * 1.5);
+        award(3600 * progression.RIDING_XP_PER_SECOND * 1.5);
       } // an hour of Freeroam grinding
     }
     rows.push({
@@ -184,7 +177,6 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       winRate: Math.round((100 * wins) / Math.max(1, wins + losses)) + '%',
       avgFight: Math.round(fightSeconds / Math.max(1, wins + losses)) + 's',
       lowHPMinutes: Math.round(lowHP / 60),
-      coins: s.coins - startCoins,
       exhaustedMin: Math.round(exhaustedSeconds / 60),
       bossTries: beaten ? attempts : 'FAILED',
       bossFights: bossLog.join(' → ')

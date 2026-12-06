@@ -87,21 +87,6 @@
   color: #ffe777;
   white-space: nowrap;
 }
-#cq-preview .cq-hud-coins {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 52px;
-  color: #ffe777;
-}
-#cq-preview .cq-hud-coins small {
-  font-size: 30px;
-  color: #c9d5f5;
-  letter-spacing: 0.06em;
-}
-#cq-preview .cq-hud-coins b {
-  font-weight: 400;
-}
 #cq-preview .cq-hud-center {
   display: flex;
   flex-direction: column;
@@ -1781,8 +1766,7 @@
 #cq-preview .cq-hud-top .cq-hud-hero {
   font-size: 150px;
 }
-#cq-preview .cq-hud-top .cq-hud-sub,
-#cq-preview .cq-hud-top .cq-hud-coins {
+#cq-preview .cq-hud-top .cq-hud-sub {
   font-size: 44px;
   margin-top: auto;
 }
@@ -1857,14 +1841,6 @@
   right: 0;
   top: 54px;
 }
-#cq-preview .cq-hud-top .cq-hud-coins {
-  margin: 0 0 0 6px;
-  font-size: 44px;
-  gap: 8px;
-}
-#cq-preview .cq-hud-top .cq-hud-coins small {
-  font-size: 26px;
-}
 #cq-preview .cq-hud-bars-row {
   height: 100px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
@@ -1925,15 +1901,6 @@
   font-size: 40px;
   line-height: 1;
   background: none;
-}
-#cq-preview .cq-hud-sidenotes .cq-hud-coins {
-  font-size: 40px;
-  line-height: 1;
-  gap: 8px;
-}
-#cq-preview .cq-hud-sidenotes .cq-hud-coins small {
-  font-size: 28px;
-  color: #fff;
 }
 #cq-preview .cq-hud-sidenotes > *,
 #cq-preview .cq-hud-xpstrip {

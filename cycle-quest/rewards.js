@@ -1,10 +1,6 @@
-// After a win the rider earns XP and coins right away, then picks ONE bonus: heal, or bonus
-// coins (half the win's coins again). Healing is a share of max HP per defeated enemy, so it
-// stays meaningful at every level. Pedaling through the choice picks heal below
-// SMART_HEAL_BELOW% HP and bonus coins above it; stopping picks the other one.
-export const HEAL_PERCENT_PER_ENEMY = 35;
-export const BONUS_COIN_PERCENT = 50;
-export const SMART_HEAL_BELOW = 60;
+// After a win the rider earns XP and heals WIN_HEAL_PERCENT of max HP. No coins, no choice:
+// the reward is the XP (level-ups heal fully).
+export const WIN_HEAL_PERCENT = 20;
 
 // Slow healing between fights while pedaling. Easy spinning heals twice as fast.
 export const HEALING = Object.freeze({
@@ -12,8 +8,7 @@ export const HEALING = Object.freeze({
   easyPercentPerMinute: 3,
   easyEffort: 0.55, // at or below 55% FTP counts as easy
   encounterMinPercent: 20, // random encounters wait until HP is back to 20%
-  lossHPPercent: 50, // losing a battle leaves you at half HP...
-  lossCoinPercent: 10 // ...and drops 10% of your coins
+  lossHPPercent: 50 // losing a battle leaves you at half HP
 });
 
 export function regenPerSecond(maxHP, effort) {
@@ -21,46 +16,45 @@ export function regenPerSecond(maxHP, effort) {
     effort > 0 && effort <= HEALING.easyEffort ? HEALING.easyPercentPerMinute : HEALING.percentPerMinute;
   return (maxHP * rate) / 100 / 60;
 }
-const healPercentFor = count => Math.min(100, HEAL_PERCENT_PER_ENEMY * count);
+// Between fights, every 4–8 miles, the road offers a rest: a spring, a farmhouse, a kind
+// traveller. It heals ROADSIDE_HEAL_PERCENT of max HP.
+export const ROADSIDE_HEAL_PERCENT = 25;
+const ROADSIDE = [
+  'A cold spring by the road',
+  'A farmhouse well and a slice of bread',
+  'A traveller shares her water',
+  'Wild berries along the fence',
+  'A shady rest stop'
+];
+export function roadsideFind(rider, miles, random = Math.random) {
+  if (!Number.isFinite(miles) || miles <= 0) return null;
+  rider.roadsideRemaining ??= 4 + 4 * random();
+  rider.roadsideRemaining = Math.max(0, rider.roadsideRemaining - miles);
+  if (rider.roadsideRemaining > 0) return null;
+  rider.roadsideRemaining = 4 + 4 * random();
+  const place = ROADSIDE[Math.floor(random() * ROADSIDE.length) % ROADSIDE.length];
+  return { healPercent: ROADSIDE_HEAL_PERCENT, text: place + ' · +' + ROADSIDE_HEAL_PERCENT + '% HP' };
+}
 
 export function battleRewards(battle) {
   const count =
     battle.kind === 'enemy' && Array.isArray(battle.enemies)
       ? Math.max(1, Math.min(3, battle.enemies.length))
       : 1;
-  const coins = Number.isSafeInteger(battle.coins) && battle.coins >= 0 ? battle.coins : 25 * count;
-  return {
-    count,
-    xp: Math.max(0, Number(battle.reward) || 0),
-    healPercent: healPercentFor(count),
-    coins,
-    bonusCoins: Math.round((coins * BONUS_COIN_PERCENT) / 100),
-    coinsPaid: true
-  };
+  return { count, xp: Math.max(0, Number(battle.reward) || 0), healPercent: WIN_HEAL_PERCENT };
 }
 
-// Older saves stored a flat `hp` heal. Convert so a pending choice survives the update.
+// The victory screen's details survive a reload. Older saves stored coins and a heal-or-coins
+// choice; those fields are simply ignored now.
 export function normalizePendingReward(value) {
   if (!value || typeof value !== 'object') return value;
-  if (value.healPercent === undefined && Number.isFinite(value.hp)) {
-    const next = { ...value, healPercent: healPercentFor(value.count) };
-    delete next.hp;
-    return next;
-  }
-  return value;
+  // eslint-disable-next-line no-unused-vars
+  const { coins, hp, bonusCoins, coinsPaid, ...kept } = value;
+  return { ...kept, healPercent: WIN_HEAL_PERCENT };
 }
 
 export function validPendingReward(value) {
-  return (
-    !!value &&
-    [1, 2, 3].includes(value.count) &&
-    value.healPercent === healPercentFor(value.count) &&
-    Number.isSafeInteger(value.coins) &&
-    value.coins >= 0 &&
-    Number.isFinite(value.xp) &&
-    value.xp >= 0 &&
-    (value.bonusCoins === undefined || (Number.isSafeInteger(value.bonusCoins) && value.bonusCoins >= 0))
-  );
+  return !!value && [1, 2, 3].includes(value.count) && Number.isFinite(value.xp) && value.xp >= 0;
 }
 export function sessionMetrics(state, live) {
   const seconds = Number.isFinite(live.sessionSeconds)

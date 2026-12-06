@@ -1,6 +1,8 @@
 // Combat rules: enemy stats, chapter difficulty, rider damage and battle resolution.
 // Random encounters are "ride until they die"; summit and chapter bosses fight in phases
-// (see BOSS_FIGHT). Riding above FTP lands critical hits. Every tuning number lives in BALANCE (see scripts/simulate-balance.mjs).
+// (see BOSS_FIGHT). Damage is your watts; riding above FTP lands critical hits. Enemy HP is
+// set for your FTP when a fight starts, so every rider's fights last the same at the same
+// effort. Every tuning number lives in BALANCE (see scripts/simulate-balance.mjs).
 import { MONSTERS, maxGroup, monsterArt, monsterSize } from '/api/cycle-quest?asset=monsters.js';
 import {
   CHAPTER_COUNT,
@@ -16,36 +18,33 @@ export const COMBAT_VERSION = 3;
 export const MAX_ENEMY_LEVEL = 1000;
 
 export const BALANCE = Object.freeze({
-  // Rider damage per second at 100% FTP with 100 attack (a level 1 rider on a stock bike).
+  // Enemy HP is written for a 250 W FTP rider and scaled to the rider's FTP (see enemyHPScale).
   referenceWatts: 250,
-  // Enemy HP grows at the same rate as rider attack, and enemy attack at the same rate as
-  // rider HP, so a fight between equal levels feels the same in Chapter 1 and Chapter 10.
+  // Enemy HP does not grow with level: your damage is your watts, which never grow either.
+  // Enemy attack grows at the same rate as rider HP, so levels decide survival: being over-
+  // leveled (grinding) means you take the same hits with more HP.
   enemyHPBase: 8400,
-  enemyHPGrowth: 1.08,
   enemyAttackBase: 0.4,
   enemyAttackGrowth: 1.06,
   // Fixed difficulty per chapter: a chapter's base enemy level follows the Adventure miles
-  // ridden before it (about 1 level per 22 miles, the pace riders level up at ~17 mph), and
-  // enemies climb 1 more level each quarter of the chapter.
-  levelsPerMile: 0.045,
+  // ridden before it (about 1 level per 10 miles, the pace a typical rider levels up at
+  // ~17 mph with 1.5 XP a second), and enemies climb more levels through the chapter.
+  levelsPerMile: 0.105,
   levelSpread: 2,
   // Random encounters: twice as many fights at half the HP each, so riding feels busier
   // without more time spent in battle. Bosses below keep their full HP.
   enemy: { hp: 0.5, attack: 1, xp: 1 },
   boss: { hp: 22, attack: 0.26, xp: 3 },
-  // Chapter bosses meet the rider at the rider's level (never below the chapter's own boss
-  // level), so out-leveling a chapter does not make its boss easy; gear and effort decide it.
-  // Each loss to the same boss lowers it this many levels, down to the chapter's own level.
-  bossRetryLevels: 2,
+  // Chapter bosses have a fixed level: the chapter's top enemy level plus this. A rider who
+  // plays straight through arrives at about the boss's level (a real fight); grinding pays off.
+  bossAboveChapter: 0,
   summit: { hp: 10.5, attack: 0.35, xp: 2 },
-  xp: { base: 65, perLevel: 10 },
-  // Coins are paid after every win: 25 + 5 × enemy level (50 at LV 5, 100 at LV 15, 250 at LV 45).
-  coins: { base: 30, perLevel: 5 },
+  xp: { base: 98, perLevel: 15 },
   // Packs: each enemy in a pair has 80% HP, in a pack of three 70%, so a 3-pack lasts about
   // twice a single fight rather than three times.
   packHP: [1, 0.8, 0.7],
-  // The heal reward restores this share of max HP per defeated enemy.
-  healPercentPerEnemy: 35,
+  // Every win heals this share of max HP.
+  winHealPercent: 20,
   // Random encounters: the gap between fights, and how soon the first one comes in a ride
   // (seconds of riding, min and max).
   encounterGap: [75, 120],
@@ -75,7 +74,7 @@ const clampChapter = chapter => clamp(Math.floor(Number(chapter) || 1), 1, CHAPT
 
 // ---- Rider damage ---------------------------------------------------------------
 
-// Effort is watts as a share of FTP, so every rider deals the same damage at the same effort.
+// Effort is watts as a share of FTP (crits come from riding above FTP).
 export function effortShare(watts, ftp) {
   const w = Math.max(0, Number(watts) || 0);
   const f = Math.max(1, Number(ftp) || 0);
@@ -87,9 +86,16 @@ export function critBonus(effort) {
   return Math.max(0, effort - 1);
 }
 
-export function riderDamagePerSecond(attack, watts, ftp) {
-  const effort = effortShare(watts, ftp);
-  return (attack / 100) * BALANCE.referenceWatts * effort * (1 + critBonus(effort));
+// Your damage is your watts, plus the crit bonus above FTP.
+export function riderDamagePerSecond(watts, ftp) {
+  const w = Math.max(0, Number(watts) || 0);
+  return w * (1 + critBonus(effortShare(w, ftp)));
+}
+
+// Enemy HP is written for a 250 W FTP; this scales it to the rider's FTP.
+export function enemyHPScale(ftp) {
+  const f = Number(ftp);
+  return Number.isFinite(f) && f > 0 ? Math.max(0.2, f / BALANCE.referenceWatts) : 1;
 }
 
 // ---- Chapter difficulty -----------------------------------------------------------
@@ -98,12 +104,12 @@ export function chapterBaseLevel(chapter) {
   return 1 + Math.round(BALANCE.levelsPerMile * milesBeforeChapter(clampChapter(chapter)));
 }
 
-// Content levels only. Rider level, FTP and watts are never inputs.
+// Content levels only. Rider level, FTP and watts are never inputs (FTP only scales enemy HP).
 // Pass miles = null for Freeroam, which uses the chapter's whole range.
 export function chapterLevels(chapter = 1, miles = 0) {
   const k = clampChapter(chapter);
   const base = chapterBaseLevel(k);
-  // Levels a typical rider gains across this chapter (1 in the 30-mile Chapter 1, 3 by Chapter 10).
+  // Levels a typical rider gains across this chapter (3 in the 30-mile Chapter 1, 6 by Chapter 10).
   const rise = Math.max(1, Math.round(BALANCE.levelsPerMile * chapterMiles(k)));
   const top = base + rise + BALANCE.levelSpread;
   if (miles === null) return { min: base, max: top, boss: top };
@@ -112,13 +118,10 @@ export function chapterLevels(chapter = 1, miles = 0) {
   return { min, max: min + BALANCE.levelSpread, boss: top };
 }
 
-// The chapter boss's level for this rider: the rider's level, lowered after each loss,
-// never below the chapter's own boss level.
-export function chapterBossLevel(chapter, riderLevel, losses = 0) {
-  const fixed = chapterLevels(chapter).boss;
-  if (!Number.isFinite(Number(riderLevel))) return fixed;
-  const tries = Math.max(0, Math.floor(Number(losses) || 0));
-  return Math.max(fixed, ownLevel(riderLevel) - BALANCE.bossRetryLevels * tries);
+// The chapter boss's level: fixed per chapter, like every classic RPG boss. Riders who are
+// stuck can grind levels in Freeroam (more HP and stamina) and come back.
+export function chapterBossLevel(chapter) {
+  return chapterLevels(chapter).boss + BALANCE.bossAboveChapter;
 }
 
 // Seconds of riding until the next random encounter: ~every 3 minutes, sooner at ride start.
@@ -139,7 +142,6 @@ export function encounterLevel(chapter, miles, random = Math.random) {
 }
 
 export const enemyXP = level => BALANCE.xp.base + BALANCE.xp.perLevel * (ownLevel(level) - 1);
-export const enemyCoins = level => BALANCE.coins.base + BALANCE.coins.perLevel * (ownLevel(level) - 1);
 
 export function chapterMonsters(chapter) {
   return chapterRoster(chapter).map(id => species.get(id));
@@ -217,23 +219,25 @@ export const SUMMIT_BOSSES = Object.freeze([
 
 // ---- Battles ---------------------------------------------------------------------
 
-// Single definition of HP, attack, XP and coins for every species/level pair.
+// Single definition of HP, attack and XP for every species/level pair. `ftp` sets enemy HP
+// for this rider (enemyHPScale), once, when the fight starts.
 export function makeBattle(
   kind,
-  { chapter = 1, level, monsterId, records, form, random = Math.random } = {}
+  { chapter = 1, level, monsterId, records, form, ftp, random = Math.random } = {}
 ) {
   if (!['enemy', 'boss', 'summit'].includes(kind)) throw Error('Unknown battle kind');
   const levels = chapterLevels(chapter, null);
   let monster, L, scale;
   if (kind === 'boss') {
-    L = level === undefined ? levels.boss : Math.max(levels.boss, ownLevel(level));
+    L = level === undefined ? chapterBossLevel(chapter) : ownLevel(level);
     monster = species.get(monsterId) || species.get(chapterInfo(clampChapter(chapter)).boss);
     scale = BALANCE.boss;
   } else if (kind === 'summit') {
     // Scaled Freeroam passes the rider's level; everywhere else a summit boss uses the
     // chapter boss level.
     L = level === undefined ? levels.boss : ownLevel(level);
-    if (!SUMMIT_BOSSES.includes(monsterId)) return makeSummitBattle(chapter, L, { random, form, monsterId });
+    if (!SUMMIT_BOSSES.includes(monsterId))
+      return makeSummitBattle(chapter, L, { random, form, monsterId, ftp });
     monster = species.get(monsterId);
     scale = BALANCE.summit;
   } else {
@@ -244,7 +248,7 @@ export function makeBattle(
   monster ||= { id: 'lifted-dually', name: 'Lifted Dually', baseHP: 9000, baseAttack: 0.2 };
   const healthFactor = monster.baseHP / 9000;
   const attackFactor = monster.baseAttack / 0.2;
-  const hp = Math.round(BALANCE.enemyHPBase * healthFactor * BALANCE.enemyHPGrowth ** (L - 1) * scale.hp);
+  const hp = Math.round(BALANCE.enemyHPBase * healthFactor * scale.hp * enemyHPScale(ftp));
   const dps = cents(
     BALANCE.enemyAttackBase * attackFactor * BALANCE.enemyAttackGrowth ** (L - 1) * scale.attack
   );
@@ -258,8 +262,7 @@ export function makeBattle(
     hp,
     max: hp,
     dps,
-    reward: Math.round(enemyXP(L) * scale.xp),
-    coins: enemyCoins(L)
+    reward: Math.round(enemyXP(L) * scale.xp)
   };
   // Chapter bosses each fight with their own win mechanic (boss-mechanics.js).
   return kind === 'boss' ? withBossMechanic(battle, clampChapter(chapter), { records }) : battle;
@@ -267,7 +270,7 @@ export function makeBattle(
 
 // A summit boss from the chapter's monsters: a horde or an alpha (see SUMMIT). Its strength is
 // the standard summit boss's at level L, whatever the monster.
-export function makeSummitBattle(chapter, L, { random = Math.random, form, monsterId } = {}) {
+export function makeSummitBattle(chapter, L, { random = Math.random, form, monsterId, ftp } = {}) {
   const ids = chapterRoster(clampChapter(chapter)),
     has = id => !!monsterArt(id);
   const prefer = list => (list.some(has) ? list.filter(has) : list);
@@ -284,10 +287,9 @@ export function makeSummitBattle(chapter, L, { random = Math.random, form, monst
   const id = pool.includes(monsterId) ? monsterId : pick(pool.length ? pool : ids, random);
   const monster = species.get(id) || { id, name: id, baseHP: 9000, baseAttack: 0.2 };
   const scale = BALANCE.summit;
-  const hp = Math.round(BALANCE.enemyHPBase * BALANCE.enemyHPGrowth ** (L - 1) * scale.hp);
+  const hp = Math.round(BALANCE.enemyHPBase * scale.hp * enemyHPScale(ftp));
   const dps = cents(BALANCE.enemyAttackBase * BALANCE.enemyAttackGrowth ** (L - 1) * scale.attack);
   const reward = Math.round(enemyXP(L) * scale.xp),
-    coins = enemyCoins(L),
     NAME = monster.name.toUpperCase();
   const base = {
     combatVersion: COMBAT_VERSION,
@@ -297,8 +299,7 @@ export function makeSummitBattle(chapter, L, { random = Math.random, form, monst
     hp,
     max: hp,
     dps,
-    reward,
-    coins
+    reward
   };
   if (alpha) {
     const colors = ALPHA_COLORS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % ALPHA_COLORS.length];
@@ -320,8 +321,7 @@ export function makeSummitBattle(chapter, L, { random = Math.random, form, monst
       hp: each,
       max: each,
       dps,
-      reward: reward / n,
-      coins: coins / n
+      reward: reward / n
     }))
   };
 }
@@ -337,8 +337,7 @@ export function enemyGroup(battles) {
     hp: b.hp * packHP,
     max: b.max * packHP,
     dps: b.dps,
-    reward: b.reward,
-    coins: b.coins
+    reward: b.reward
   }));
   return {
     ...battles[0],
@@ -348,8 +347,7 @@ export function enemyGroup(battles) {
     max: enemies.reduce((n, e) => n + e.max, 0),
     // Only the enemy you are fighting attacks; the rest wait their turn.
     dps: enemies.find(e => e.hp > 0)?.dps || 0,
-    reward: enemies.reduce((n, e) => n + e.reward, 0),
-    coins: enemies.reduce((n, e) => n + (e.coins || 0), 0)
+    reward: enemies.reduce((n, e) => n + e.reward, 0)
   };
 }
 

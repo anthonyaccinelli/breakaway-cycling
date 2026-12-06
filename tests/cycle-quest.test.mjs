@@ -13,11 +13,13 @@ test('canonical roster has one rat and no obsolete tabletop combat numbers',()=>
  assert.equal(MONSTERS.filter(m=>m.id==='rat').length,1);assert(!MONSTERS.some(m=>m.id==='giant-rat'));
  for(const m of MONSTERS){assert(m.baseHP>0&&m.baseAttack>0&&m.tier>=1);for(const key of ['hp','attack','damage','cr','level'])assert.equal(m[key],undefined);}
 });
-test('rider telemetry and rider progression cannot affect enemy or boss stats',()=>{
+test('rider telemetry and progression cannot affect enemy stats; FTP only scales HP',()=>{
  for(const kind of ['enemy','boss','summit']){
-  const options={chapter:2,monsterId:kind==='enemy'?'rat':kind==='summit'?'lifted-dually':'roper',level:6};
+  const options={chapter:2,monsterId:kind==='enemy'?'rat':kind==='summit'?'lifted-dually':'roper',level:6,ftp:250};
   const base=makeBattle(kind,options);
-  for(const riderLevel of [1,8,20,100])assert.deepEqual(makeBattle(kind,{...options,riderLevel,ftp:riderLevel*30,entryPower:riderLevel*20,ceilingPercent:150}),base);
+  for(const riderLevel of [1,8,20,100])assert.deepEqual(makeBattle(kind,{...options,riderLevel,entryPower:riderLevel*20,ceilingPercent:150}),base);
+  const strong=makeBattle(kind,{...options,ftp:375});
+  assert(Math.abs(strong.hp-base.hp*1.5)<=1);assert.equal(strong.dps,base.dps);assert.equal(strong.reward,base.reward);
   assert.equal(base.time,undefined);assert.equal(base.targetWatts,undefined);
  }
 });
@@ -26,8 +28,8 @@ test('combat has no timeout, coasting still takes damage, and simultaneous death
  r=advanceBattle(r.battle,r.hp,0,400);assert.equal(r.outcome,'loss');assert.equal(r.hp,1);
  assert.equal(advanceBattle({hp:990,max:990,dps:1},100,10,100).outcome,'loss');
 });
-test('all species-level variants are finite and higher own levels mean higher HP, attack and XP',()=>{
- for(const m of MONSTERS){let previous={hp:0,dps:0,reward:0};for(const level of [1,2,6,10,18,30,100,1000]){const b=makeBattle('enemy',{monsterId:m.id,level});assert(Number.isFinite(b.hp)&&Number.isFinite(b.dps));assert(b.hp>previous.hp&&b.dps>previous.dps&&b.reward>previous.reward);previous=b;}}
+test('all species-level variants are finite; HP is flat and higher levels mean more attack and XP',()=>{
+ for(const m of MONSTERS){let previous={hp:0,dps:0,reward:0};for(const level of [1,2,6,10,18,30,100,1000]){const b=makeBattle('enemy',{monsterId:m.id,level});assert(Number.isFinite(b.hp)&&Number.isFinite(b.dps));assert(b.hp>0&&(previous.hp===0||b.hp===previous.hp)&&b.dps>previous.dps&&b.reward>previous.reward);previous=b;}}
 });
 test('five supplied colors respect exact grade boundaries, including 0 and 9%',()=>{
  assert.deepEqual([-1,0,2.999,3,5.999,6,8.999,9,15].map(gradeColor),[GRADE_COLORS[0],GRADE_COLORS[1],GRADE_COLORS[1],GRADE_COLORS[2],GRADE_COLORS[2],GRADE_COLORS[3],GRADE_COLORS[3],GRADE_COLORS[4],GRADE_COLORS[4]]);

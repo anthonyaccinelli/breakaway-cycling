@@ -4,25 +4,19 @@ import { loadQuestModule } from './quest-loader.mjs';
 
 const combat = await loadQuestModule('combat.js');
 
-test('chapter bosses meet the rider at their level, never below the chapter boss level', () => {
+test('chapter bosses have a fixed level: the rider level never changes the boss', () => {
   const fixed = combat.chapterLevels(1).boss;
-  assert.equal(
-    combat.chapterBossLevel(1, 1),
-    fixed,
-    'an under-leveled rider meets the chapter boss as written'
-  );
-  assert.equal(combat.chapterBossLevel(1, fixed + 5), fixed + 5, 'out-leveling does not make the boss easy');
-  assert.equal(combat.chapterBossLevel(1, undefined), fixed);
-  const strong = combat.makeBattle('boss', { chapter: 1, level: fixed + 5 }),
-    written = combat.makeBattle('boss', { chapter: 1 });
-  assert.equal(strong.level, fixed + 5);
-  assert(strong.max > written.max && strong.dps > written.dps);
+  assert.equal(combat.chapterBossLevel(1), fixed);
+  assert.equal(combat.chapterBossLevel(1, 40), fixed, 'out-leveling makes the boss easier to survive');
+  const written = combat.makeBattle('boss', { chapter: 1 });
+  assert.equal(written.level, fixed);
+  assert.equal(combat.BALANCE.bossRetryLevels, undefined, 'losing does not lower the boss either');
 });
 
-test('each loss lowers the chapter boss 2 levels, down to the chapter boss level', () => {
-  const fixed = combat.chapterLevels(3).boss;
-  assert.equal(combat.BALANCE.bossRetryLevels, 2);
-  assert.equal(combat.chapterBossLevel(3, fixed + 5, 1), fixed + 3);
-  assert.equal(combat.chapterBossLevel(3, fixed + 5, 2), fixed + 1);
-  assert.equal(combat.chapterBossLevel(3, fixed + 5, 9), fixed);
+test('grinding levels pays off: the boss hits the same, the rider has more HP', async () => {
+  const { baseMaxHP } = await loadQuestModule('progression.js');
+  const boss = combat.makeBattle('boss', { chapter: 3 });
+  const L = boss.level;
+  assert(baseMaxHP(L + 5) / baseMaxHP(L) > 1.3, 'five extra levels: over 30% more HP');
+  assert.equal(combat.makeBattle('boss', { chapter: 3 }).dps, boss.dps);
 });

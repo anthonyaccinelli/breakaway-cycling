@@ -93,7 +93,7 @@ export function mountRiderProfile({ root, getRider, onSave }) {
   dialog.innerHTML =
     '<form method="dialog">' +
     '<h2 id="cq-rider-title">RIDER PROFILE</h2>' +
-    '<p>Cycle Quest measures effort as your watts compared with your FTP, so every rider deals the same damage at the same effort.</p>' +
+    '<p>Your watts are your damage. Enemies are sized to your FTP, so every rider&rsquo;s fights take the same effort.</p>' +
     '<label>FTP (watts)<input name="ftp" type="number" min="' +
     MIN_FTP +
     '" max="' +

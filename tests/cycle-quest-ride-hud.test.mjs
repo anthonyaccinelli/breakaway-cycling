@@ -37,8 +37,9 @@ test('the road layout shows every requested readout, in order along the bottom',
     order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])),
     order.join(',')
   );
-  for (const key of ['power', 'hr', 'coins', 'xp-left', 'grade'])
+  for (const key of ['power', 'hr', 'xp-left', 'grade'])
     assert.match(hud, new RegExp('data-h="' + key + '"'));
+  assert.doesNotMatch(hud, /data-h="coins"/, 'there are no coins');
 });
 
 test('the ride page shows the display before the ride, with START RIDE or pedal-to-start', async () => {

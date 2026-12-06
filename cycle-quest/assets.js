@@ -8,7 +8,6 @@ export const QUEST_ASSETS = Object.freeze({
   'setup-ui.css': 'text/css; charset=utf-8',
   ...Object.fromEntries(
     [
-      'bike-parts',
       'companion',
       'boss-mechanics',
       'story',
@@ -30,7 +29,6 @@ export const QUEST_ASSETS = Object.freeze({
       'profile',
       'routes',
       'level-up',
-      'reward-gesture',
       'rewards',
       'save-state',
       'combat-save',

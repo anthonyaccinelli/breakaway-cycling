@@ -1,4 +1,3 @@
-import { validBike } from '/api/cycle-quest?asset=bike-parts.js';
 import { COMBAT_VERSION, MAX_ENEMY_LEVEL } from '/api/cycle-quest?asset=combat.js';
 import { migrateCombatSave } from '/api/cycle-quest?asset=combat-save.js';
 import { validLedger } from '/api/cycle-quest?asset=workouts.js';
@@ -114,7 +113,8 @@ export function validCharacter(state) {
     state.miles <= 100 &&
     Number.isInteger(state.chapter) &&
     state.chapter >= 1 &&
-    optional(state.bike, validBike) &&
+    // Older saves carry a bike (parts and coins are gone now); it is kept but no longer used.
+    optional(state.bike, v => typeof v === 'object') &&
     ['adventure', 'training'].includes(state.mode) &&
     nonnegative(state.rideSeconds) &&
     nonnegative(state.rideMiles) &&

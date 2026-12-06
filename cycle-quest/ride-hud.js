@@ -1,7 +1,7 @@
 // Ride HUD: the full-screen view on the ride page, sized to read from about 6 feet on a 13"
 // laptop. Two layouts designed at 1440×900, scaled to the window and stretched to fill it:
 //   ROAD     (exploring)  the side-view pixel road with the rider, its sky up to the top of
-//                         the screen (grade, small buttons, BOSS IN, coins; an XP bar along
+//                         the screen (grade, small buttons, BOSS IN; an XP bar along
 //                         its bottom edge); then HP,
 //                         stamina and the whole route's elevation; then time, distance,
 //                         gear, power (with FTP %) and heart rate.
@@ -18,8 +18,6 @@ const STAGE_W = 1440,
 
 const menuIcon =
   '<svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 3h24M2 11h24M2 19h24"/></svg>';
-const coinIcon =
-  '<svg width="36" height="36" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#e0b52f" stroke="#fff2a6" stroke-width="3"/><path d="M15 9v12" stroke="#7a5a00" stroke-width="3"/></svg>';
 const bar = (cls, label) =>
   `<div class="cq-hud-bar ${cls}" role="img" data-h-aria="${cls}">` +
   `<i data-h-fill="${cls}"></i>` +
@@ -47,10 +45,9 @@ const MARKUP =
   `<section class="cq-hud-road-profile cq-hud-window">` +
   `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
   `<canvas class="cq-hud-roadsprites"></canvas></div>` +
-  // Grade in a window in the top left; BOSS IN and coins under the buttons on the right.
+  // Grade in a window in the top left; BOSS IN under the buttons on the right.
   `<span class="cq-hud-grade cq-hud-window" data-h="grade"></span>` +
-  `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span>` +
-  `<span class="cq-hud-coins">${coinIcon}<b data-h="coins"></b><small>COINS</small></span></div>` +
+  `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span></div>` +
   // RPG-style XP bar along the bottom edge of the scene: chapter and level, the bar, XP to go.
   `<div class="cq-hud-xpstrip"><span class="cq-hud-gold" data-h="level"></span>` +
   `<div class="cq-hud-xp" role="img" data-h-aria="xp"><i data-h-fill="xp"></i></div>` +

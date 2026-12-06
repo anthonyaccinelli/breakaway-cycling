@@ -16,18 +16,19 @@ test('Spindle joins at Chapter 2, mile 12, or at once for riders already past it
 });
 
 test('no finds, dives or potions before Spindle joins', () => {
-  const rider = { coins: 0 };
+  const rider = {};
   assert.equal(c.advanceSpindleFind(rider, 10000, 1, () => 0.5), null);
   assert.equal(c.spindleDive(rider, 20, 100), 0);
-  assert.equal(rider.coins, 0);
+  assert.equal(rider.spindle?.joined ?? false, false);
 });
 
-test('finds come every 8–12 minutes: coins, potions (up to 3) and rare trinkets', () => {
-  const rider = { coins: 0, spindle: { joined: true, potions: 0, findIn: 600, diveIn: 10 } };
+test('finds come every 8–12 minutes: shiny XP, potions (up to 3) and rare trinkets', () => {
+  const rider = { spindle: { joined: true, potions: 0, findIn: 600, diveIn: 10 } };
   assert.equal(c.advanceSpindleFind(rider, 599, 3, () => 0.5), null);
-  const coins = c.advanceSpindleFind(rider, 2, 3, seq([0.9, 0.5, 0.5]));
-  assert.equal(coins.kind, 'coins');
-  assert.equal(rider.coins, coins.coins);
+  const shiny = c.advanceSpindleFind(rider, 2, 3, seq([0.9, 0.5, 0.5]));
+  assert.equal(shiny.kind, 'shiny');
+  assert.equal(shiny.xp, Math.round((30 + 15 * 3) * 1.5));
+  assert.equal(rider.coins, undefined, 'there are no coins');
   assert(rider.spindle.findIn >= 480 && rider.spindle.findIn <= 720);
   for (let i = 0; i < 5; i++) {
     rider.spindle.findIn = 0;
@@ -37,7 +38,7 @@ test('finds come every 8–12 minutes: coins, potions (up to 3) and rare trinket
   rider.spindle.findIn = 0;
   const trinket = c.advanceSpindleFind(rider, 1, 10, seq([0.01, 0.5]));
   assert.equal(trinket.kind, 'trinket');
-  assert.equal(trinket.coins, 650);
+  assert.equal(trinket.xp, 1300);
 });
 
 test('Spindle dives every 10 s for one second of the rider damage (about +10%)', () => {

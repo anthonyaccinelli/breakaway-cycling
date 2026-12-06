@@ -1,20 +1,3 @@
-import {
-  slots,
-  catalog,
-  grades,
-  unlockedGrade,
-  riderLevel,
-  partBonus,
-  bikeFor,
-  multiplier,
-  partPrice,
-  changePart,
-  exploreRoadside,
-  GRADE_BONUS,
-  UPGRADE_BONUS,
-  SLOT_STATS,
-  staminaEfficiency
-} from '/api/cycle-quest?asset=bike-parts.js';
 import { createQuestMusic } from '/api/cycle-quest?asset=music.js';
 import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
 import {
@@ -23,7 +6,9 @@ import {
   xpForLevel,
   levelFromXP,
   baseMaxHP,
-  baseAttack
+  staminaEfficiency,
+  staminaBonusPercent,
+  RIDING_XP_PER_SECOND
 } from '/api/cycle-quest?asset=progression.js';
 import { escapeHTML as safeText, formatClock, rewardButtons } from '/api/cycle-quest?asset=ui-utils.js';
 import {
@@ -31,10 +16,9 @@ import {
   sessionMetrics,
   HEALING,
   regenPerSecond,
-  SMART_HEAL_BELOW
+  roadsideFind
 } from '/api/cycle-quest?asset=rewards.js';
 import { mountQuestBaseline } from '/api/cycle-quest?asset=shared-ui.js';
-import { createRewardGesture } from '/api/cycle-quest?asset=reward-gesture.js';
 import {
   generateRoute,
   parseGPX,
@@ -148,7 +132,8 @@ function setText(el, text) {
   if (el && el.textContent !== String(text)) el.textContent = text;
 }
 $('.cq-route').append($('.cq-event'));
-const rewardGesture = createRewardGesture();
+// Seconds the victory screen stays up before the ride carries on.
+const VICTORY_SECONDS = 8;
 const musicButton = document.createElement('button');
 musicButton.id = 'quest-music';
 musicButton.type = 'button';
@@ -207,7 +192,6 @@ const fresh = () => ({
   version: 1,
   xp: 0,
   hp: 100,
-  coins: 0,
   pendingReward: null,
   miles: 0,
   chapter: 1,
@@ -379,8 +363,7 @@ async function finishQuestSummary(retry = false) {
     'XP GAINED  +' + fmt(s.xp - q.startXP),
     'ENEMIES DEFEATED  ' + q.monsters,
     'SUMMIT / CHAPTER BOSSES DEFEATED  ' + q.bosses,
-    'COINS COLLECTED  +' + fmt((s.coins || 0) - (q.startCoins || 0)),
-    'ATTACK  ' + fmt(atk())
+    'MAX HP  ' + fmt(maxHP())
   ];
   const card = shareCard('RIDE COMPLETE', lines, false),
     body = summaryDialog.querySelector('#cq-summary-content');
@@ -517,10 +500,7 @@ function threshold(L) {
   return xpForLevel(L);
 }
 function maxHP(L = level()) {
-  return Math.round(baseMaxHP(L) * multiplier(s.bike, 0));
-}
-function atk(L = level()) {
-  return baseAttack(L) * multiplier(s.bike, 2);
+  return baseMaxHP(L);
 }
 // Short form for tight spots like the overlay XP bar: 4,416 → 4.4K, 12,345 → 12K.
 function compactNumber(n) {
@@ -650,14 +630,14 @@ function award(x) {
     shareCard('LEVEL UP!', [
       'LEVEL ' + before + ' → ' + level(),
       'MAX HP  ' + maxHP(before) + ' → ' + maxHP(),
-      'ATTACK  ' + fmt(atk(before)) + ' → ' + fmt(atk())
+      'STAMINA  +' + staminaBonusPercent(before) + '% → +' + staminaBonusPercent(level()) + '%'
     ]);
   }
   if (s.xp === MAX_XP)
     message = 'Character XP limit reached (10,000,000). Export your save to keep a backup.';
 }
 function bossStats() {
-  if (!s.boss) s.boss = makeBattle('boss', { chapter: s.chapter });
+  if (!s.boss) s.boss = makeBattle('boss', { chapter: s.chapter, ftp: riderFTP(s) });
   return s.boss;
 }
 function loadStoryRoute() {
@@ -687,132 +667,6 @@ function showEncounterView() {
   view = 'ride';
   questBaseline?.setPage('ride');
 }
-function shopAvailable() {
-  return (
-    !externalSaveChanged &&
-    !running &&
-    !s.battle &&
-    !s.reward &&
-    !(live.activityStartTime && !live.routeComplete)
-  );
-}
-function renderShop() {
-  const bike = bikeFor(s),
-    available = shopAvailable(),
-    grade = unlockedGrade(s);
-  const actionButton = (p, action, label, target = grade) => {
-    const price = partPrice(bike, p.id, action, target);
-    return (
-      '<button type="button" data-part="' +
-      p.id +
-      '" data-part-action="' +
-      action +
-      '" data-grade="' +
-      target +
-      '" ' +
-      (!available || s.coins < price ? 'disabled' : '') +
-      '>' +
-      label +
-      ' · ' +
-      fmt(price) +
-      ' coins</button>'
-    );
-  };
-  shopDialog.querySelector('.cq-shop-content').innerHTML =
-    '<p>' +
-    fmt(s.coins) +
-    ' COINS · RIDER LEVEL ' +
-    level() +
-    '</p>' +
-    '<p>' +
-    grades
-      .slice(1)
-      .map((name, i) => name + ' · ' + (i + 1 <= grade ? 'Available' : 'Chapter ' + (i + 1)))
-      .join(' / ') +
-    '</p>' +
-    (!available
-      ? '<p>Finish your ride to buy, upgrade, or equip parts.</p>'
-      : '<p>Each grade adds ' +
-        GRADE_BONUS +
-        '% to the part’s stat. Each upgrade adds ' +
-        UPGRADE_BONUS +
-        '%. Upgrade level is capped by rider level, up to 50.</p>') +
-    slots
-      .map(
-        (slot, i) =>
-          '<h3>' +
-          slot +
-          ' · ' +
-          SLOT_STATS[i] +
-          '</h3>' +
-          (SLOT_STATS[i] === 'STAMINA'
-            ? '<p>Tires make stamina last longer and refill faster, at half the tire’s bonus. ' +
-              (staminaEfficiency(bike) > 1
-                ? 'Your tires: +' + Math.round((staminaEfficiency(bike) - 1) * 100) + '% stamina.'
-                : 'Stock tires: no bonus yet.') +
-              '</p>'
-            : '') +
-          catalog
-            .filter(p => p.slot === i)
-            .map(p => {
-              const tier = bike.owned[p.id],
-                equipped = bike.equipped[i] === p.id;
-              let actions = '';
-              if (tier === null) {
-                for (let g = 1; g <= grade; g++)
-                  actions += actionButton(p, 'buy', 'Buy ' + grades[g] + ' · +' + g * GRADE_BONUS + '%', g);
-              } else {
-                if (tier < Math.min(50, riderLevel(s)))
-                  actions += actionButton(
-                    p,
-                    'upgrade',
-                    'Upgrade +' +
-                      tier +
-                      ' → +' +
-                      (tier + 1) +
-                      ' · bonus ' +
-                      partBonus(bike, p.id) +
-                      '% → ' +
-                      (partBonus(bike, p.id) + UPGRADE_BONUS) +
-                      '%'
-                  );
-                else
-                  actions +=
-                    '<span>' +
-                    (tier >= 50 ? 'Maximum upgrade' : 'Next upgrade at rider level ' + (tier + 1)) +
-                    '</span>';
-                for (let g = bike.grades[p.id] + 1; g <= grade; g++)
-                  actions += actionButton(
-                    p,
-                    'promote',
-                    'Promote to ' + grades[g] + ' · bonus +' + (g * GRADE_BONUS + tier * UPGRADE_BONUS) + '%',
-                    g
-                  );
-                if (!equipped)
-                  actions +=
-                    '<button type="button" data-part="' +
-                    p.id +
-                    '" data-part-action="equip" ' +
-                    (!available ? 'disabled' : '') +
-                    '>Equip</button>';
-              }
-              return (
-                '<p><b>' +
-                p.name +
-                '</b> · ' +
-                (tier === null
-                  ? 'Available to buy'
-                  : grades[bike.grades[p.id]] + ' +' + tier + ' · +' + partBonus(bike, p.id) + '%') +
-                (equipped ? ' · EQUIPPED' : '') +
-                '</p><div class="cq-eventactions">' +
-                actions +
-                '</div>'
-              );
-            })
-            .join('')
-      )
-      .join('');
-}
 const riderProfile = mountRiderProfile({
   root,
   getRider: () => s.rider || null,
@@ -830,38 +684,6 @@ riderButton.id = 'cq-open-rider';
 riderButton.textContent = 'Rider profile · FTP';
 characterMenu().append(riderButton);
 riderButton.onclick = () => riderProfile.open();
-const partsButton = document.createElement('button');
-partsButton.type = 'button';
-partsButton.id = 'cq-open-shop';
-partsButton.textContent = 'Bike shop';
-characterMenu().append(partsButton);
-partsButton.onclick = () => {
-  renderShop();
-  shopDialog.showModal();
-};
-const shopDialog = document.createElement('dialog');
-shopDialog.className = 'cq-route-dialog cq-shop';
-shopDialog.innerHTML =
-  '<h2>BIKE SHOP</h2><div class="cq-shop-content"></div><div class="cq-eventactions"><button type="button" data-close-shop>CLOSE SHOP</button></div>';
-root.append(shopDialog);
-shopDialog.addEventListener('click', e => {
-  const button = e.target.closest('[data-part-action]');
-  if (!button || !shopAvailable()) return;
-  if (localStorage.getItem(key) !== persistedSave) {
-    externalSaveChanged = true;
-    renderShop();
-    return;
-  }
-  const oldMax = maxHP();
-  if (
-    changePart(s, Number(button.dataset.part), button.dataset.partAction, Number(button.dataset.grade) || 1)
-  ) {
-    s.hp = Math.max(1, Math.min(maxHP(), s.hp + (maxHP() - oldMax)));
-    save();
-    render();
-    renderShop();
-  }
-});
 // The ride display's route box always shows the whole route (the road above it shows what is
 // just ahead); it zooms in on categorized climbs like every ride profile (renderProfile).
 const hudProfileMiles = 0;
@@ -944,12 +766,13 @@ function encounter(kind, forcedCount = null) {
     if (s.mode !== 'adventure' || s.chapter > 10) return;
     s.bossWarmupReady = false;
     s.miles = chapterLength();
-    // The chapter boss meets the rider at their level (weaker after each loss).
+    // The chapter boss has a fixed level per chapter; grinding levels is how to beat it.
     s.battle = {
       ...makeBattle('boss', {
         chapter: s.chapter,
-        level: chapterBossLevel(s.chapter, level(), s.bossLosses || 0),
-        records: s.bossRecords
+        level: chapterBossLevel(s.chapter),
+        records: s.bossRecords,
+        ftp: riderFTP(s)
       })
     };
   } else if (kind === 'enemy') {
@@ -963,14 +786,17 @@ function encounter(kind, forcedCount = null) {
         level: freeroamScaled()
           ? scaledEncounterLevel(level())
           : encounterLevel(contentChapter, contentMiles),
-        monsterId
+        monsterId,
+        ftp: riderFTP(s)
       })
     );
     s.battle = enemyGroup(fights);
   } else
     s.battle = makeBattle(
       'summit',
-      freeroamScaled() ? { chapter: contentChapter, level: level() } : { chapter: contentChapter }
+      freeroamScaled()
+        ? { chapter: contentChapter, level: level(), ftp: riderFTP(s) }
+        : { chapter: contentChapter, ftp: riderFTP(s) }
     );
   message =
     kind === 'summit'
@@ -982,14 +808,8 @@ function encounter(kind, forcedCount = null) {
   render();
 }
 function restoreRewardState() {
-  s.coins ??= 0;
-  bikeFor(s);
-  if (s.reward && !s.pendingReward) {
-    // A reward flag saved without details: nothing was paid yet, so the choice pays the coins.
-    s.pendingReward = { ...battleRewards({ kind: 'enemy', reward: 150 }), coinsPaid: false };
-    award(s.pendingReward.xp);
-  }
-  // A pending heal-or-coins choice survives a reload and is offered again.
+  // A victory screen saved without details (very old saves): show a plain one.
+  if (s.reward && !s.pendingReward) s.pendingReward = battleRewards({ kind: 'enemy', reward: 0 });
 }
 function finish(win) {
   const b = s.battle;
@@ -1010,10 +830,12 @@ function finish(win) {
       else if (b.kind !== 'enemy') s.session.bosses++;
     }
     award(rewards.xp);
-    s.coins = (s.coins || 0) + rewards.coins;
+    // Every win heals a share of max HP (level-ups already healed fully in award()).
+    const healed = Math.min(Math.round((maxHP() * rewards.healPercent) / 100), maxHP() - s.hp);
+    s.hp += Math.max(0, healed);
     s.reward = true;
     // The victory screen: fight time, enemies defeated, XP (the bar fills from where it was)
-    // and coins.
+    // and HP healed. It carries on by itself after a few seconds.
     const xpShare = (xp, L) => Math.max(0, Math.min(100, ((xp - threshold(L)) / cost(L)) * 100));
     s.pendingReward = {
       ...rewards,
@@ -1025,7 +847,8 @@ function finish(win) {
         level: levelBefore,
         levelUp: level() > levelBefore,
         xpFrom: Math.round(xpShare(xpBefore, levelBefore) * 10) / 10,
-        xpTo: level() > levelBefore ? 100 : Math.round(xpShare(s.xp, levelBefore) * 10) / 10
+        xpTo: level() > levelBefore ? 100 : Math.round(xpShare(s.xp, levelBefore) * 10) / 10,
+        healed: Math.max(0, healed)
       }
     };
     if (b.kind === 'boss') {
@@ -1059,47 +882,29 @@ function finish(win) {
       '+' +
       fmt(rewards.xp) +
       ' XP · +' +
-      fmt(rewards.coins) +
-      ' coins · Choose a bonus: heal or more coins.';
+      fmt(Math.max(0, healed)) +
+      ' HP.';
   } else {
-    const lostCoins = Math.floor(((s.coins || 0) * HEALING.lossCoinPercent) / 100);
-    s.coins = (s.coins || 0) - lostCoins;
     s.hp = Math.max(1, Math.round((maxHP() * HEALING.lossHPPercent) / 100));
     if (b.kind === 'boss') {
       s.bossLosses = (s.bossLosses || 0) + 1;
       recordBoss(false);
     }
     message =
-      'Battle lost. No XP' +
-      (lostCoins ? ', ' + fmt(lostCoins) + ' coins dropped' : '') +
-      '. You limp on at ' +
+      'Battle lost. No XP. You limp on at ' +
       HEALING.lossHPPercent +
       '% HP. ' +
       (b.kind !== 'boss'
         ? 'Keep riding.'
-        : chapterBossLevel(s.chapter, level(), s.bossLosses) < b.level
-          ? 'The boss is wounded: next time it is LV ' +
-            chapterBossLevel(s.chapter, level(), s.bossLosses) +
-            '.'
-          : 'The same boss awaits your next attempt.');
+        : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
   }
   save();
 }
-function choose(type) {
-  if (externalSaveChanged || !s.reward || !s.pendingReward || !['heal', 'coins'].includes(type)) return;
-  const rewards = s.pendingReward;
-  queueStory(rewards.afterScenes);
-  if (type === 'heal') {
-    const n = Math.min(Math.round((maxHP() * rewards.healPercent) / 100), maxHP() - s.hp);
-    s.hp += n;
-    message = 'Recovered ' + fmt(n) + ' HP. Shifting restored.';
-  } else {
-    // New rewards already paid the win's coins; this is the bonus. Older saved choices paid
-    // nothing yet, so they still pay their coins here.
-    const bonus = rewards.coinsPaid ? rewards.bonusCoins || 0 : rewards.coins;
-    s.coins = (s.coins || 0) + bonus;
-    message = '+' + fmt(bonus) + ' bonus coins! Shifting restored.';
-  }
+// Leave the victory screen (the countdown ran out, or Click, a key or the button).
+function choose() {
+  if (externalSaveChanged || !s.reward || !s.pendingReward) return;
+  queueStory(s.pendingReward.afterScenes);
+  message = 'Onward. Shifting restored.';
   s.reward = false;
   s.pendingReward = null;
   rewardChoice = null;
@@ -1112,9 +917,9 @@ function step(dt) {
   dt = Math.min(dt, 1);
   s.rideSeconds += dt;
   // Stamina: above FTP drains it, easy riding refills it, in battles and while exploring.
-  s.stamina = advanceStamina(s.stamina, effortShare(power, riderFTP(s)), dt, staminaEfficiency(s.bike));
+  s.stamina = advanceStamina(s.stamina, effortShare(power, riderFTP(s)), dt, staminaEfficiency(level()));
   if (power > 0 && live.cadence > 0) {
-    award(dt);
+    award(dt * RIDING_XP_PER_SECOND);
     if (!s.battle && !s.reward)
       s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt);
   }
@@ -1140,6 +945,7 @@ function step(dt) {
   if (!s.battle && power > 0 && live.cadence > 0) {
     const find = advanceSpindleFind(s, dt, Math.min(s.chapter, CHAPTER_COUNT));
     if (find) {
+      if (find.xp) award(find.xp);
       notice(find.text);
       save();
     }
@@ -1154,7 +960,7 @@ function step(dt) {
     else if (s.battle) message = 'DOWNHILL CLEARED. THE BATTLE RESUMES.';
   }
   if (s.battle && !descentPause) {
-    const riderDamage = riderDamagePerSecond(atk(), power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
+    const riderDamage = riderDamagePerSecond(power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
     // Spindle dives about every 10 s for one second of the rider's damage, delivered in this step.
     const dive = power > 0 ? spindleDive(s, dt, riderDamage) : 0;
     const chapterBoss = s.battle.kind === 'boss';
@@ -1873,7 +1679,7 @@ function draw() {
     if (el.classList.contains('cq-smallprofile') && levelUp) {
       el.setAttribute('role', 'group');
       el.setAttribute('aria-label', 'Level up celebration');
-      el.innerHTML = levelUpMarkup(levelUp, { hp: maxHP, attack: atk }, true);
+      el.innerHTML = levelUpMarkup(levelUp, { hp: maxHP, stamina: staminaBonusPercent }, true);
       return;
     }
     // A quiet-stretch or downhill line (or a roadside find): centered in the overlay, with the
@@ -1927,24 +1733,14 @@ function draw() {
     }
     if (el.classList.contains('cq-smallprofile') && (s.battle || s.reward)) {
       el.setAttribute('role', 'group');
-      el.setAttribute('aria-label', s.reward ? 'Victory reward choice' : s.battle.name + ' battle');
+      el.setAttribute('aria-label', s.reward ? 'Victory' : s.battle.name + ' battle');
       if (s.reward) {
         patchMarkup(
           el,
           '<div class="cq-mini-battle cq-mini-reward"><span>' +
             rewardLabel() +
             '</span>' +
-            rewardButtons(s.pendingReward, true)
-              .replace(
-                'data-reward="heal"',
-                'data-reward="heal"' +
-                  (rewardChoice?.selected === 'heal' ? ' class="cq-reward-selected"' : '')
-              )
-              .replace(
-                'data-reward="coins"',
-                'data-reward="coins"' +
-                  (rewardChoice?.selected === 'coins' ? ' class="cq-reward-selected"' : '')
-              ) +
+            rewardButtons(s.pendingReward, true) +
             '</div>'
         );
       } else {
@@ -2160,15 +1956,13 @@ function renderRideReadouts(session, L, remaining) {
       (s.battle
         ? safeText(s.battle.name) + ' \xB7 ' + fmt(s.battle.hp) + ' HP'
         : s.reward
-          ? '+' + (s.pendingReward?.xp || 0) + ' XP EARNED \xB7 CHOOSE A REWARD'
-          : ' +1 XP / SEC PEDALING') +
+          ? '+' + (s.pendingReward?.xp || 0) + ' XP EARNED'
+          : ' +' + RIDING_XP_PER_SECOND + ' XP / SEC PEDALING') +
       '</span><span>' +
       live.speed.toFixed(1) +
-      ' MPH \xB7 ATTACK ' +
-      fmt(atk()) +
-      ' \xB7 ' +
-      fmt(s.coins || 0) +
-      ' COINS</span>'
+      ' MPH \xB7 LV ' +
+      level() +
+      '</span>'
   );
 }
 // Stamina readouts: overlay (number + bar under HP) and the full-screen strip.
@@ -2192,7 +1986,7 @@ function battleLevelLabel(b) {
 function eventMarkup(compact = false) {
   let html = '';
   if (levelUp) {
-    html = levelUpMarkup(levelUp, { hp: maxHP, attack: atk });
+    html = levelUpMarkup(levelUp, { hp: maxHP, stamina: staminaBonusPercent });
   } else if (s.battle) {
     const b = s.battle;
     html =
@@ -2230,7 +2024,7 @@ function eventMarkup(compact = false) {
       effortLabel() +
       ' \u2192 ' +
       fmt(
-        riderDamagePerSecond(atk(), displayedPower(), riderFTP(s)) *
+        riderDamagePerSecond(displayedPower(), riderFTP(s)) *
           staminaDamageMultiplier(s.stamina) *
           phaseDamageFactor(b)
       ) +
@@ -2244,20 +2038,8 @@ function eventMarkup(compact = false) {
       '<h3>VICTORY!</h3><p>' +
       rewardLabel() +
       '</p>' +
-      rewardButtons(s.pendingReward)
-        .replace(
-          'data-reward="heal"',
-          'data-reward="heal"' + (rewardChoice?.selected === 'heal' ? ' class="cq-reward-selected"' : '')
-        )
-        .replace(
-          'data-reward="coins"',
-          'data-reward="coins"' + (rewardChoice?.selected === 'coins' ? ' class="cq-reward-selected"' : '')
-        ) +
-      '<p class="cq-sub" style="margin-top:12px">Keep pedaling for ' +
-      (rewardChoice?.pedal === 'heal'
-        ? 'HEAL \xB7 Stop pedaling for COINS'
-        : 'COINS \xB7 Stop pedaling for HEAL') +
-      ' \xB7 \u2212 / + or click confirms now.</p>';
+      rewardButtons(s.pendingReward) +
+      '<p class="cq-sub" style="margin-top:12px">Keep pedaling \xB7 Click + or the button carries on now.</p>';
   } else if (warmupSeconds > 0) {
     html =
       '<h3>BOSS WARMUP</h3><p>Pedal to warm up \xB7 ' +
@@ -2283,11 +2065,8 @@ function eventMarkup(compact = false) {
   return html;
 }
 function render() {
-  if (s.reward && !rewardChoice)
-    rewardChoice = rewardGesture.begin(
-      performance.now(),
-      (s.hp / maxHP()) * 100 < SMART_HEAL_BELOW ? 'heal' : 'coins'
-    );
+  // The victory screen carries on by itself after VICTORY_SECONDS.
+  if (s.reward && !rewardChoice) rewardChoice = { end: performance.now() + VICTORY_SECONDS * 1000 };
   if (!s.reward) rewardChoice = null;
   levelUp = levelUps.update(performance.now(), !!s.battle || s.reward || view === 'character');
   music.sync({
@@ -2363,7 +2142,6 @@ function render() {
   let L = level(),
     hp = maxHP(),
     remaining = threshold(L + 1) - s.xp;
-  all('.cq-coinbalance').forEach(el => setText(el, fmt(s.coins || 0)));
   $('.cq-full').hidden = view === 'overlay' || view === 'devices';
   $('.cq-overlay').hidden = view !== 'overlay';
   $('.cq-layout').hidden = view === 'character';
@@ -2378,7 +2156,7 @@ function render() {
   $('.cq-hpfill').style.width = Math.max(0, (s.hp / hp) * 100) + '%';
   $('.cq-xpmeter i').style.width = ((s.xp - threshold(L)) / cost(L)) * 100 + '%';
   setText($('.cq-player .cq-windowtitle .cq-gold'), 'LV ' + L);
-  setStat('attack', fmt(atk()));
+  setStat('attack', '+' + staminaBonusPercent(L) + '%');
   const companion = spindleFor(s);
   setStat('companion', companion.joined ? 'SPINDLE · DIVES + FINDS' : 'NOT MET YET (CH 2, MI 12)');
   setStat('potions', companion.potions + ' / 3');
@@ -2425,7 +2203,7 @@ function render() {
   setText(
     $('.cq-modehint'),
     s.mode === 'training'
-      ? 'FREEROAM · Earn XP and coins without chapter progression.'
+      ? 'FREEROAM · Earn XP and levels without chapter progression.'
       : 'ADVENTURE · Complete the chapter route.'
   );
   all('[data-mode]').forEach(b => b.classList.toggle('cq-active', b.dataset.mode === s.mode));
@@ -3069,7 +2847,7 @@ function fieldIntro(b) {
   );
 }
 // Victory screen over the battlefield: fight time, enemies defeated, XP gained with the bar
-// filling from where it was, coins, and the heal-or-coins bonus.
+// filling from where it was, and the HP the win healed.
 function hudVictoryField(r) {
   const st = r.stats,
     bg = BATTLE_BACKGROUNDS[battleChapter()];
@@ -3101,23 +2879,11 @@ function hudVictoryField(r) {
     '%"><i></i></div>' +
     (st.levelUp ? '<b>LEVEL UP!</b>' : '') +
     '</div>' +
-    row('COINS', '+' + fmt(r.coins)) +
+    row('HP RESTORED', '+' + fmt(st.healed || 0)) +
     '</dl><div class="cq-fld-bonus">' +
-    rewardChoiceButtons() +
+    rewardButtons(r) +
     '</div></section></div>'
   );
-}
-// The heal-or-coins buttons, with the current pick highlighted.
-function rewardChoiceButtons() {
-  return rewardButtons(s.pendingReward)
-    .replace(
-      'data-reward="heal"',
-      'data-reward="heal"' + (rewardChoice?.selected === 'heal' ? ' class="cq-reward-selected"' : '')
-    )
-    .replace(
-      'data-reward="coins"',
-      'data-reward="coins"' + (rewardChoice?.selected === 'coins' ? ' class="cq-reward-selected"' : '')
-    );
 }
 // Crit and exhaustion notes for the prompt band (the power tile already shows % FTP).
 function hudEffortNotes(effort) {
@@ -3133,9 +2899,7 @@ function hudPrompt(b) {
   const watts = displayedPower(),
     effort = effortShare(watts, riderFTP(s)),
     damage = fmt(
-      riderDamagePerSecond(atk(), watts, riderFTP(s)) *
-        staminaDamageMultiplier(s.stamina) *
-        phaseDamageFactor(b)
+      riderDamagePerSecond(watts, riderFTP(s)) * staminaDamageMultiplier(s.stamina) * phaseDamageFactor(b)
     ),
     lost = phaseAttack(b).toFixed(2) + ' HP LOST / SEC';
   if (b.kind === 'enemy')
@@ -3227,7 +2991,6 @@ function renderHud(session, L, remaining) {
     power: unit(watts, 'W'),
     'power-sub': effortPct + '% FTP',
     hr: unit(hr, 'BPM'),
-    coins: fmt(s.coins || 0),
     level: (adventure ? 'CH ' + s.chapter : 'FREEROAM') + ' \xB7 LV ' + L,
     'xp-left': fmt(remaining) + ' XP TO GO',
     'route-label': 'ROUTE',
@@ -3325,7 +3088,7 @@ function renderHud(session, L, remaining) {
             ? 'BOSS WARMUP'
             : 'CHAPTER BOSS';
       text.title = s.reward
-        ? 'CHOOSE YOUR REWARD'
+        ? 'VICTORY'
         : !levelUp && bossWaiting && !warmupSeconds
           ? bossStats().name + ' AWAITS'
           : '';
@@ -3335,9 +3098,8 @@ function renderHud(session, L, remaining) {
           left = Math.max(0, Math.ceil(((rewardChoice?.end || 0) - performance.now()) / 1000));
         text.title = st.kind === 'enemy' ? '' : st.name;
         model.blocks.field = hudVictoryField(s.pendingReward);
-        text['prompt-big'] = 'BONUS';
-        text['prompt-small'] =
-          rewardChoice?.pedal === 'heal' ? 'PEDAL: HEAL \xB7 STOP: COINS' : 'PEDAL: COINS \xB7 STOP: HEAL';
+        text['prompt-big'] = 'VICTORY';
+        text['prompt-small'] = 'CLICK + TO CONTINUE NOW';
         text.countdown = left + 's';
         model.classes.prompt = '';
       } else model.blocks.event = eventMarkup(true);
@@ -3471,7 +3233,7 @@ async function openFloating() {
     doc.body.append(host);
     host.addEventListener('click', e => {
       const b = e.target.closest('[data-reward]');
-      if (b) choose(b.dataset.reward);
+      if (b) choose();
       const c = e.target.closest('[data-story-choice]');
       if (c) pickStory(c.dataset.storyChoice);
     });
@@ -3691,10 +3453,6 @@ $('#gpxfile').onchange = async e => {
 root.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.hasAttribute('data-close-shop')) {
-    shopDialog.close();
-    return;
-  }
   if (b.dataset.float) openFloating();
   if (b.dataset.state === 'overlay') {
     openFloating();
@@ -3727,7 +3485,7 @@ root.addEventListener('click', e => {
       render();
     }
   }
-  if (b.dataset.reward) choose(b.dataset.reward);
+  if (b.dataset.reward) choose();
   if (b.dataset.storyChoice) pickStory(b.dataset.storyChoice);
   if (b.dataset.storyClose !== undefined) closeScene();
 });
@@ -3939,7 +3697,7 @@ questBaseline = mountQuestBaseline({
     hp: Math.round(s.hp),
     maxHP: maxHP(),
     ftp: riderFTP(s),
-    coins: s.coins || 0
+    staminaBonus: staminaBonusPercent(level())
   }),
   getRouteSummits: () => currentSummits()
 });
@@ -3966,7 +3724,8 @@ function claimWorkout(workout, chapterCredit) {
   if (next.xp > MAX_XP)
     throw Error('This reward exceeds the current character XP limit. Export your save first.');
 
-  if (result.bossReady && !next.boss) next.boss = makeBattle('boss', { chapter: next.chapter });
+  if (result.bossReady && !next.boss)
+    next.boss = makeBattle('boss', { chapter: next.chapter, ftp: riderFTP(next) });
   const text = characterText(next);
   try {
     localStorage.setItem(key, text);
@@ -4066,10 +3825,8 @@ window.addEventListener('message', e => {
         id: m.activityStartTime,
         startXP: s.xp,
         startLevel: level(),
-        startAttack: atk(),
         startMiles: s.rideMiles,
         startSeconds: s.rideSeconds,
-        startCoins: s.coins || 0,
         startAscentFeet: Number(m.ascentFeet) || 0,
         powerWattSeconds: 0,
         powerSeconds: 0,
@@ -4097,8 +3854,6 @@ window.addEventListener('message', e => {
         s.session.heartRateSeconds = (s.session.heartRateSeconds || 0) + sampleSeconds;
       }
     }
-    rewardGesture.sample(now, m.cadence);
-    if (s.reward && rewardChoice) rewardGesture.update(rewardChoice, now, m.cadence, m.power, m.connected);
     rememberIndoor(m);
     if (s.route?.endless && m.routeProfile) {
       s.route = { ...s.route, ...m.routeProfile };
@@ -4182,9 +3937,9 @@ window.addEventListener('message', e => {
           s.nextEncounter = Math.max(0, s.nextEncounter - dt);
           if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');
           else if (delta > 0) {
-            const find = exploreRoadside(s, delta / METERS_PER_MILE);
+            const find = roadsideFind(s, delta / METERS_PER_MILE);
             if (find) {
-              if (find.repair) s.hp = Math.min(maxHP(), s.hp + Math.round(maxHP() * 0.25));
+              s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * find.healPercent) / 100));
               roadsideNotice = find.text;
               roadsideNoticeUntil = performance.now() + 8000;
               message = find.text;
@@ -4259,7 +4014,7 @@ window.addEventListener('message', e => {
       if (m.plus) tipView.close();
     } else if (s.reward && clickArmed) {
       clickArmed = false;
-      choose(m.plus ? 'coins' : 'heal');
+      choose();
     } else if (storyChoiceOpen() && clickArmed) {
       clickArmed = false;
       pickStoryByButton(!!m.plus);
@@ -4271,7 +4026,7 @@ function rewardKey(e) {
   if (e.target.matches('input,select,textarea,[contenteditable=true]')) return;
   if (s.reward && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
-    choose(e.key === '-' ? 'heal' : 'coins');
+    choose();
   } else if (storyChoiceOpen() && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     pickStoryByButton(e.key !== '-');
@@ -4283,11 +4038,9 @@ function rewardLabel() {
   return (
     '+' +
     r.xp +
-    ' XP EARNED · ' +
-    (rewardChoice?.selected === 'heal'
-      ? 'HEAL ' + fmt(Math.round((maxHP() * r.healPercent) / 100)) + ' HP'
-      : 'BONUS +' + fmt(r.coinsPaid ? r.bonusCoins || 0 : r.coins) + ' COINS') +
-    ' · ' +
+    ' XP EARNED · +' +
+    fmt(r.stats?.healed || 0) +
+    ' HP · ' +
     Math.max(0, Math.ceil(((rewardChoice?.end || 0) - performance.now()) / 1000)) +
     's'
   );
@@ -4301,7 +4054,7 @@ setInterval(() => {
   if (tipView && rewardChoice) rewardChoice.end += now - rewardTickAt;
   rewardTickAt = now;
   if (s.reward && rewardChoice && !tipView && performance.now() >= rewardChoice.end) {
-    choose(rewardChoice.selected);
+    choose();
     return;
   }
   if (s.reward || levelUp || levelUps.waiting) render();
@@ -4329,10 +4082,12 @@ tipsButton.onclick = () => {
 updateTipsButton();
 const manualButton = document.createElement('button');
 manualButton.type = 'button';
-manualButton.id = 'quest-route-manual';
+manualButton.id = 'cq-open-manual';
 manualButton.textContent = 'Manual';
-manualButton.onclick = () => manual.open(() => manualButton.focus());
-root.querySelector('.cq-setup-extras')?.append(tipsButton, manualButton);
+manualButton.onclick = () => manual.open();
+// The setup screen's MANUAL pill clicks this (shared-ui.js → data-setup-open="manual").
+characterMenu().append(manualButton);
+root.querySelector('.cq-setup-extras')?.append(tipsButton);
 lastLiveDistance = (s.routeMiles || 0) * METERS_PER_MILE;
 if (!invalidStoredSave) render();
 if (!invalidStoredSave) parentSend({ type: 'route', route: s.route, restoreMiles: s.routeMiles || 0 });

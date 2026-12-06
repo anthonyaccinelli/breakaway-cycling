@@ -305,12 +305,6 @@
     animation: none;
   }
 }
-/* Bike shop is the one gold button in the party menu. */
-#cq-preview .cq-setup .cq-setup-pill.cq-setup-shop {
-  background: #ffe777 !important;
-  color: #06112f !important;
-  border-color: #fff2a6 !important;
-}
 /* Smaller windows: tighten the party so it fits without scrolling. */
 @media (max-width: 1200px), (max-height: 1000px) {
   #cq-preview .cq-setup-window {
