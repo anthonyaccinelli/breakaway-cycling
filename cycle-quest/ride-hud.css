@@ -1487,6 +1487,46 @@
     drop-shadow(var(--fp) 0 0 var(--glow-faint)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint))
     drop-shadow(0 var(--fp) 0 var(--glow-faint)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
 }
+/* Enrage: like a Turtles in Time boss, the sprite flashes orange, faster as its health runs
+   out (data-enrage 1–5, set in game.js → enrageLevel). The tint is masked to the sprite. */
+#cq-preview .cq-fld-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: #ff7a1a;
+  -webkit-mask: var(--art) center / 100% 100% no-repeat;
+  mask: var(--art) center / 100% 100% no-repeat;
+}
+#cq-preview .cq-fld[data-phase='enrage'] .cq-fld-tint {
+  animation: cq-enrage-flash 0.8s steps(1) infinite;
+}
+#cq-preview .cq-fld[data-enrage='2'] .cq-fld-tint {
+  animation-duration: 0.5s;
+}
+#cq-preview .cq-fld[data-enrage='3'] .cq-fld-tint {
+  animation-duration: 0.32s;
+}
+#cq-preview .cq-fld[data-enrage='4'] .cq-fld-tint {
+  animation-duration: 0.2s;
+}
+#cq-preview .cq-fld[data-enrage='5'] .cq-fld-tint {
+  animation-duration: 0.12s;
+}
+@keyframes cq-enrage-flash {
+  0% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cq-preview .cq-fld[data-phase='enrage'] .cq-fld-tint {
+    animation: none;
+    opacity: 0.35;
+  }
+}
 /* Flying enemies bob over a shadow on the ground, in whole field pixels. */
 #cq-preview .cq-fld-fly .cq-fld-body {
   transform: translateY(calc(var(--lift) * -1 * var(--fp)));

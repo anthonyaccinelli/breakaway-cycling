@@ -10,7 +10,7 @@ export const TIP_TIMING = Object.freeze({
 });
 
 // Tips that must show the moment they happen; the rest wait for TIP_TIMING.gap.
-const URGENT = new Set(['reward', 'phases', 'windup', 'brace', 'counter', 'enrage', 'watts']);
+const URGENT = new Set(['reward', 'phases', 'chapterboss', 'windup', 'brace', 'counter', 'enrage', 'watts']);
 
 // Which tip (if any) is due now. ctx: { battle: 'enemy' | 'summit' | 'boss' | '', tone,
 // effort (watts ÷ FTP), stamina (0–100), hpShare (HP ÷ max), reward, sinceLast (s) }.
@@ -18,11 +18,15 @@ export function dueTip(ctx, seen = {}) {
   const want = id => !seen[id] && (URGENT.has(id) || (ctx.sinceLast ?? Infinity) >= TIP_TIMING.gap);
   if (ctx.reward) return want('reward') ? 'reward' : null;
   if (!ctx.battle) return null;
-  const boss = ctx.battle === 'summit' || ctx.battle === 'boss';
-  if (boss) {
+  // Summit bosses fight in phases (wind-up, brace, counter). Chapter bosses each have their
+  // own trick, told by the prompt, and enrage after 20 minutes.
+  if (ctx.battle === 'summit') {
     if (want('phases')) return 'phases';
-    for (const tone of ['windup', 'brace', 'counter', 'enrage'])
-      if (ctx.tone === tone && want(tone)) return tone;
+    for (const tone of ['windup', 'brace', 'counter']) if (ctx.tone === tone && want(tone)) return tone;
+  }
+  if (ctx.battle === 'boss') {
+    if (want('chapterboss')) return 'chapterboss';
+    if (ctx.tone === 'enrage' && want('enrage')) return 'enrage';
   }
   if (want('watts')) return 'watts';
   if (ctx.effort > 1 && want('crit')) return 'crit';

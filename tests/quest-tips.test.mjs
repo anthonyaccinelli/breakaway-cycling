@@ -32,13 +32,20 @@ test('whenever-tips wait for the gap after the last tip; urgent ones do not', ()
   );
 });
 
-test('boss fights explain phases first, then each phase as it arrives', () => {
-  const boss = over => fight({ battle: 'boss', ...over });
-  assert.equal(dueTip(boss({ tone: 'attack' })), 'phases');
+test('summit bosses explain phases first, then each phase as it arrives', () => {
+  const summit = over => fight({ battle: 'summit', ...over });
+  assert.equal(dueTip(summit({ tone: 'attack' })), 'phases');
   const seen = { phases: true };
-  for (const tone of ['windup', 'brace', 'counter', 'enrage'])
-    assert.equal(dueTip(boss({ tone }), seen), tone);
+  for (const tone of ['windup', 'brace', 'counter']) assert.equal(dueTip(summit({ tone }), seen), tone);
   assert.equal(dueTip(fight({ battle: 'enemy', tone: 'brace' }), { watts: true }), null);
+});
+
+test('chapter bosses explain their trick, then enrage; their counter cues are not summit counters', () => {
+  const boss = over => fight({ battle: 'boss', ...over });
+  assert.equal(dueTip(boss({ tone: 'attack' })), 'chapterboss');
+  const seen = { chapterboss: true, watts: true };
+  assert.equal(dueTip(boss({ tone: 'counter' }), seen), null);
+  assert.equal(dueTip(boss({ tone: 'enrage' }), seen), 'enrage');
 });
 
 test('the reward tip shows on the first reward screen only', () => {
@@ -55,6 +62,7 @@ test('every tip id dueTip can return has words, and tip markup is escaped first'
     'hp',
     'reward',
     'phases',
+    'chapterboss',
     'windup',
     'brace',
     'counter',

@@ -86,7 +86,8 @@ import {
   advanceChapterBoss,
   bossFactors,
   bossGrade,
-  chapterBossView
+  chapterBossView,
+  BOSS_RULES
 } from '/api/cycle-quest?asset=boss-mechanics.js';
 import {
   advanceStoryLines,
@@ -2872,6 +2873,14 @@ function hordeSlots(n) {
   const list = n > HORDE_SLOTS.medium.length ? HORDE_SLOTS.small : HORDE_SLOTS.medium;
   return list.map(([x, feet], i) => [x + ((i * 37) % 7) - 3, feet + ((i * 53) % 5) - 2]);
 }
+// How fast an enraged boss flashes: 1 (slow) to 5 (frantic). It speeds up as its health runs
+// out, and also every 2 minutes it stays enraged, whichever is faster.
+function enrageLevel(b) {
+  const p = b.max > 0 ? b.hp / b.max : 1;
+  const byHealth = p > 0.5 ? 1 : p > 0.3 ? 2 : p > 0.15 ? 3 : p > 0.05 ? 4 : 5;
+  const enragedFor = Math.max(0, (Number(b.mech?.t) || 0) - BOSS_RULES.enrageAfter);
+  return Math.min(5, Math.max(byHealth, 1 + Math.floor(enragedFor / 120)));
+}
 function hudField(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const boss = b.kind !== 'enemy',
@@ -2936,7 +2945,11 @@ function hudField(b) {
               art.width +
               '" height="' +
               art.height +
-              '">'
+              '">' +
+              // Enrage flash: the sprite's own shape filled with orange (ride-hud.css).
+              '<i class="cq-fld-tint" style="--art:url(\'' +
+              safeText(art.url) +
+              '\')"></i>'
             : '<span class="cq-fld-box"><b>' +
               safeText(label) +
               '</b><small>' +
@@ -2969,8 +2982,15 @@ function hudField(b) {
       Math.max(0, Math.min(100, (b.hp / b.max) * 100)).toFixed(1) +
       '%"></i></div>'
     : '';
-  // Boss phase on the field (a flashing red outline while bracing, yellow while staggered).
-  const phase = boss ? ' data-phase="' + safeText(phaseTone(b)) + '"' : '';
+  // Boss phase on the field (a flashing red outline while bracing, yellow while staggered,
+  // and an orange flash while enraged that speeds up as the boss's health runs out).
+  const tone = boss ? phaseTone(b) : '';
+  const phase = boss
+    ? ' data-phase="' +
+      safeText(tone) +
+      '"' +
+      (tone === 'enrage' ? ' data-enrage="' + enrageLevel(b) + '"' : '')
+    : '';
   return (
     (bg
       ? '<div class="cq-fld cq-fld-art"' +

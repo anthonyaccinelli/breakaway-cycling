@@ -43,11 +43,19 @@ export const TIPS = Object.freeze({
       'Click *−* heals, Click _+_ takes coins. Or just keep pedaling: it heals you when you are low and takes coins when you are not.'
     ]
   },
-  phases: {
-    title: 'A BOSS FIGHT',
+  chapterboss: {
+    title: 'CHAPTER BOSS',
     color: 'gold',
     lines: [
-      'Bosses fight in phases that last minutes, like intervals in a workout.',
+      'Every chapter boss has its own trick. *The prompt under the battlefield tells you what to do, and when.*',
+      'Take too long and it enrages. Ride smart, then finish it.'
+    ]
+  },
+  phases: {
+    title: 'SUMMIT BOSS',
+    color: 'gold',
+    lines: [
+      'Summit bosses fight in phases that last minutes, like intervals in a workout.',
       'Watch the boss: *a red flashing outline means BRACE*, _a yellow outline means COUNTER_. The prompt under the battlefield tells you what to do.'
     ]
   },
@@ -79,8 +87,8 @@ export const TIPS = Object.freeze({
     title: 'ENRAGED!',
     color: 'red',
     lines: [
-      'After three braces, a chapter boss enrages. *No more braces, and it hits harder.*',
-      'Empty the tank. Finish it.'
+      'The fight has gone on too long. *It flashes orange and its attacks grow 1.6 times stronger.*',
+      'The faster it flashes, the closer the end. Empty the tank. Finish it.'
     ]
   }
 });
@@ -160,7 +168,7 @@ export const MANUAL = Object.freeze([
   },
   {
     title: 'BOSS FIGHTS',
-    lede: "Summit bosses and chapter bosses fight in phases that last minutes, like intervals in a workout. Watch the boss's outline and the prompt under the battlefield.",
+    lede: "Summit bosses fight in phases that last minutes, like intervals in a workout. Watch the boss's outline and the prompt under the battlefield.",
     cards: [
       {
         title: 'ATTACK',
@@ -192,8 +200,8 @@ export const MANUAL = Object.freeze([
         title: 'ENRAGE',
         art: 'boss-enrage',
         color: 'orange',
-        text: 'Chapter bosses only, after 3 braces. No more braces. Finish it.',
-        tag: 'TO THE END'
+        text: 'Chapter bosses only, after 20 minutes. It flashes orange, faster near the end, and hits 1.6× harder.',
+        tag: 'FLASHING ORANGE'
       }
     ],
     notes: [
@@ -203,7 +211,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'CHAPTER BOSSES',
-        text: 'Three braces, each shorter with a bigger hit, then they enrage. Each one also has its own trick.'
+        text: 'No braces: each has its own trick, from a chase to walls of fire. The prompt explains it. After 20 minutes they enrage.'
       }
     ]
   },
