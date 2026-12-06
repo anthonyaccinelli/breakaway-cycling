@@ -19,6 +19,14 @@ export const TIPS = Object.freeze({
       '110% of FTP is a +10% crit. 150% is +50%. It costs stamina fast, though.'
     ]
   },
+  heavy: {
+    title: 'HEAVY HIT!',
+    color: 'gold',
+    lines: [
+      'Big monsters wind up a *heavy hit*. Their outline flashes white and the countdown starts.',
+      '*Surge over 110% FTP* for a second to knock it back. It cancels the hit and smashes its stagger bar.'
+    ]
+  },
   stagger: {
     title: 'STAGGERED!',
     color: 'gold',
@@ -186,6 +194,11 @@ export const MANUAL = Object.freeze([
         title: 'STAGGER',
         text: 'Over FTP, the yellow bar under an enemy drains (120% FTP empties it in 10 s). Empty it: 8 s of double damage and no attacks.',
         tag: 'SURGE'
+      },
+      {
+        title: 'HEAVY HITS',
+        text: 'Big monsters wind up a heavy hit (white flashing outline, 3 s). Surge over 110% FTP to knock it back, or take 6 s of damage at once.',
+        tag: 'BIG MONSTERS'
       },
       {
         title: 'WATTS ARE DAMAGE',

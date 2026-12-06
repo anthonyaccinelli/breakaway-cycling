@@ -55,7 +55,9 @@ import {
   chapterMonsters,
   riderDamagePerSecond,
   STAGGER,
+  HEAVY,
   isStaggered,
+  isWindingUp,
   encounterAllowedOnGrade,
   effortShare,
   critBonus,
@@ -1043,6 +1045,26 @@ function step(dt) {
       s.hp += healed;
       notice('You drink a healing potion · +' + fmt(healed) + ' HP · ' + spindle.potions + ' left', 4000);
     }
+    // Large monsters' heavy hit: telegraphed, then knocked back by a surge or landed.
+    const heavyFoe = staggerTarget(out.battle);
+    if (out.heavy?.kind === 'warn') {
+      cue('windup');
+      notice(
+        (heavyFoe?.name || 'IT') +
+          ' WINDS UP A HEAVY HIT! Surge over ' +
+          heavyWatts() +
+          ' W to knock it back.',
+        3000
+      );
+    } else if (out.heavy?.kind === 'broken') {
+      cue('counter');
+      notice('KNOCKED BACK! The heavy hit is broken and its stagger bar takes a big hit.', 3000);
+      hud.pop?.({ amount: 0, kind: 'knock', tag: 'KNOCKED BACK!' });
+    } else if (out.heavy?.kind === 'hit') {
+      cue('hit');
+      notice('HEAVY HIT! \u2212' + fmt(out.heavy.damage) + ' HP. Next time, surge to knock it back.', 3000);
+      hud.pop?.({ amount: 0, kind: 'heavy', tag: 'HEAVY HIT \u2212' + fmt(out.heavy.damage) });
+    }
     if (!out.outcome && (out.stagger || out.events?.includes('stagger'))) {
       notice('STAGGERED! ' + STAGGER.seconds + ' s of double damage, and it cannot attack.', 4000);
       hud.pop?.({ amount: 0, kind: 'stagger', tag: 'STAGGERED!' });
@@ -1116,6 +1138,7 @@ function tipTick(dt) {
       hpShare: s.hp / maxHP(),
       reward: !!s.reward,
       staggered: isStaggered(staggerTarget(b)),
+      heavy: isWindingUp(staggerTarget(b)),
       workout: s.mode === 'workout',
       sinceLast: tipSince
     },
@@ -2755,6 +2778,7 @@ function hudField(b) {
         '<div class="cq-fld-foe' +
           (i === active ? ' cq-fld-active' : '') +
           (canStagger && stag.left > 0 ? ' cq-fld-staggered' : '') +
+          (canStagger && isWindingUp(e) ? ' cq-fld-windingup' : '') +
           (flies ? ' cq-fld-fly' : '') +
           '" style="--x:' +
           x +
@@ -2957,6 +2981,7 @@ function hudEffortNotes(effort) {
       : '')
   );
 }
+const heavyWatts = () => Math.round(riderFTP(s) * HEAVY.breakEffort);
 // The enemy being fought, if it can be staggered (random enemies and summit bosses).
 function staggerTarget(b) {
   if (!b || b.kind === 'boss') return null;
@@ -2964,6 +2989,15 @@ function staggerTarget(b) {
 }
 function hudPrompt(b) {
   const foe = staggerTarget(b);
+  if (isWindingUp(foe)) {
+    const pushing = effortShare(displayedPower(), riderFTP(s)) >= HEAVY.breakEffort;
+    return {
+      big: 'HEAVY HIT IN ' + Math.ceil(foe.heavy.warn),
+      small: pushing ? 'KEEP SURGING!' : 'SURGE OVER ' + heavyWatts() + ' W!',
+      countdown: '',
+      state: 'windup'
+    };
+  }
   if (isStaggered(foe)) {
     // The countdown leaves no room for the word, so it goes in the small line instead.
     return {

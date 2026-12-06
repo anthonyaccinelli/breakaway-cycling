@@ -2477,3 +2477,55 @@
     animation: none;
   }
 }
+
+/* Heavy hit (large monsters): a flashing white outline during the 3-second wind-up. White, not
+   red: red means BRACE (ease off) on bosses, while a wind-up asks for a surge. */
+#cq-preview .cq-fld-foe.cq-fld-windingup .cq-fld-body img {
+  --glow: #ffffff;
+  --glow-faint: rgb(255 255 255 / 55%);
+  animation: cq-windup-flash 0.25s steps(1) infinite;
+  filter: drop-shadow(var(--fp) 0 0 var(--glow)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow))
+    drop-shadow(0 var(--fp) 0 var(--glow)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow))
+    drop-shadow(var(--fp) 0 0 var(--glow-faint)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint))
+    drop-shadow(0 var(--fp) 0 var(--glow-faint)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
+}
+@keyframes cq-windup-flash {
+  50% {
+    --glow: #5a6b8c;
+    --glow-faint: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cq-preview .cq-fld-foe.cq-fld-windingup .cq-fld-body img {
+    animation: none;
+  }
+}
+#cq-preview .cq-pop-knock,
+#cq-preview .cq-pop-heavy {
+  font-size: 56px;
+}
+#cq-preview .cq-pop-knock {
+  color: #7ee0ff;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 20px #00a8ff;
+}
+#cq-preview .cq-pop-heavy {
+  color: #ff5a6e;
+  text-shadow:
+    0 5px 0 #06112f,
+    0 0 20px #ff0022;
+}
+/* Monsters without art yet (a black box) show the same states as a border. */
+#cq-preview .cq-fld-foe.cq-fld-windingup .cq-fld-box {
+  outline: calc(2 * var(--fp)) solid #fff;
+  animation: cq-windup-box 0.25s steps(1) infinite;
+}
+@keyframes cq-windup-box {
+  50% {
+    outline-color: #5a6b8c;
+  }
+}
+#cq-preview .cq-fld-foe.cq-fld-staggered .cq-fld-box {
+  outline: calc(2 * var(--fp)) solid #ffe14d;
+}

@@ -424,7 +424,7 @@ export function mountRideHud(
     span.style.top =
       ((r.top + r.height * (art === card && !foe ? 0.22 : 0.5) - s.top) / scale).toFixed(0) + 'px';
     span.innerHTML =
-      kind === 'stagger'
+      kind === 'stagger' || kind === 'knock' || kind === 'heavy'
         ? tag
         : (tag ? '<small>' + tag + '</small>' : '') +
           (kind === 'heal' ? '+' : '') +

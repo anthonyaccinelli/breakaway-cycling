@@ -86,3 +86,64 @@ test('a tip and a manual card explain stagger', () => {
   assert(TIPS.stagger);
   assert(MANUAL.find(p => p.title === 'COMBAT').cards.some(c => c.title === 'STAGGER'));
 });
+
+const { HEAVY, hasHeavyHit, tickHeavy, isWindingUp } = combat;
+
+test('only large random monsters wind up a heavy hit', () => {
+  assert.equal(hasHeavyHit({ monsterId: 'elk' }), true);
+  assert.equal(hasHeavyHit({ monsterId: 'bat' }), false);
+  assert.equal(hasHeavyHit({ monsterId: 'elk' }, 'summit'), false);
+  assert.equal(hasHeavyHit({ monsterId: 'elk' }, 'boss'), false);
+});
+
+test('the wind-up is telegraphed for 3 s; ignored, it lands for 20 s of damage', () => {
+  const elk = { monsterId: 'elk', dps: 0.5 };
+  let warned = null;
+  for (let t = 0; t < 12 && !warned; t++) warned = tickHeavy(elk, 0.75, 1);
+  assert.equal(warned.kind, 'warn');
+  assert(isWindingUp(elk));
+  assert.equal(tickHeavy(elk, 0.75, 1), null);
+  assert.equal(tickHeavy(elk, 0.75, 1), null);
+  const hit = tickHeavy(elk, 0.75, 1);
+  assert.deepEqual(hit, { kind: 'hit', damage: 0.5 * HEAVY.hitSeconds });
+  assert(!isWindingUp(elk));
+  assert.equal(elk.heavy.next, HEAVY.every);
+});
+
+test('a 1-second surge over 110% FTP knocks it back and takes 40 off the stagger bar', () => {
+  const elk = { monsterId: 'elk', dps: 0.5, heavy: { next: 0, warn: 3, push: 0 } };
+  assert.equal(tickHeavy(elk, 1.05, 0.5), null, '105% is not enough');
+  assert.equal(tickHeavy(elk, 1.15, 0.5), null);
+  assert.deepEqual(tickHeavy(elk, 1.15, 0.5), { kind: 'broken' });
+  assert.equal(elk.stagger.bar, 100 - HEAVY.staggerChunk);
+  // With the bar already low, the knock-back staggers it outright.
+  const low = { monsterId: 'elk', dps: 0.5, heavy: { next: 0, warn: 3, push: 0 }, stagger: { bar: 30 } };
+  tickHeavy(low, 1.2, 0.5);
+  assert.deepEqual(tickHeavy(low, 1.2, 0.5), { kind: 'broken', stagger: true });
+  assert(isStaggered(low));
+  // A staggered monster cannot wind up.
+  const dazed = { monsterId: 'elk', heavy: { next: 5, warn: 2, push: 0 }, stagger: { bar: 100, left: 4 } };
+  tickHeavy(dazed, 0.5, 1);
+  assert(!isWindingUp(dazed));
+  assert.equal(dazed.heavy.next, 5);
+});
+
+test('in battle the heavy hit lands on the rider and can end the fight', () => {
+  const elk = {
+    kind: 'enemy',
+    monsterId: 'elk',
+    name: 'ELK',
+    hp: 5000,
+    max: 5000,
+    dps: 1,
+    heavy: { next: 0, warn: 0.5, push: 0 }
+  };
+  const r = advanceBattle(elk, 100, 1, 1, { effort: 0.7 });
+  assert.equal(r.heavy.kind, 'hit');
+  assert(r.hp < 100 - HEAVY.hitSeconds + 1e-9);
+  const lethal = advanceBattle({ ...elk, heavy: { next: 0, warn: 0.5, push: 0 } }, 10, 1, 1, { effort: 0.7 });
+  assert.equal(lethal.outcome, 'loss');
+  assert.equal(lethal.hp, 1);
+  assert(TIPS.heavy);
+  assert.equal(dueTip({ battle: 'enemy', heavy: true, sinceLast: 0 }, {}), 'heavy');
+});

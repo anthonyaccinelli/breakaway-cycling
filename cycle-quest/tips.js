@@ -19,6 +19,7 @@ const URGENT = new Set([
   'counter',
   'enrage',
   'stagger',
+  'heavy',
   'watts'
 ]);
 
@@ -39,6 +40,7 @@ export function dueTip(ctx, seen = {}) {
     if (want('chapterboss')) return 'chapterboss';
     if (ctx.tone === 'enrage' && want('enrage')) return 'enrage';
   }
+  if (ctx.heavy && want('heavy')) return 'heavy';
   if (ctx.staggered && want('stagger')) return 'stagger';
   if (want('watts')) return 'watts';
   if (ctx.effort > 1 && want('crit')) return 'crit';

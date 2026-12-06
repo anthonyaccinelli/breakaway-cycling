@@ -59,6 +59,18 @@ Chapter bosses keep their own mechanics and never stagger this way (`advanceChap
 no effort). Steady riders under FTP see no change; in the simulator the interval rider's random
 fights drop from about 13 s to 12 s and every rider still finishes, so heals were left alone.
 
+## Heavy hits (large monsters)
+
+Large random monsters (over 48 px) wind up one heavy hit 6–12 s into a fight (9 s), then every
+20 s (`combat.js` → `HEAVY`, `tickHeavy`). The wind-up lasts 3 s: a flashing white outline (white,
+because red means BRACE / ease off on bosses), the prompt band counts down HEAVY HIT IN 3 with
+SURGE OVER n W!, a warning tone. One second over 110% FTP inside the window KNOCKS IT BACK: the
+hit is cancelled and the stagger bar loses 40 (which can stagger it outright). Otherwise the hit
+lands for 20 seconds' worth of the monster's damage at once (it can end the fight). A staggered
+monster cannot wind up. Small and medium monsters, summit bosses and chapter bosses never do this.
+In the simulator, steady riders absorb the hits through win heals and regen; every rider still
+finishes, and the strong rider reaches the last chapter boss with a little less HP.
+
 ## Setup screen (01 Setup)
 
 One Final Fantasy VI "party menu" screen (`shared-ui.js`, `setup-ui.css`) replaces the old

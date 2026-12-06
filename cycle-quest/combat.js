@@ -400,6 +400,66 @@ export function tickStagger(target, effort, dt, kind = 'enemy') {
   return event;
 }
 
+// ---- Heavy hit (large monsters only) ---------------------------------------------------
+// Large random enemies (over 48 px) wind up one heavy hit 6–12 s into a fight, then every 20 s.
+// The wind-up is telegraphed for 3 s: ride over 110% FTP for 1 s of it and the monster is
+// KNOCKED BACK (the hit is cancelled and its stagger bar loses 40). Otherwise the hit lands for
+// 20 seconds' worth of its damage at once. A staggered monster cannot wind up. Small and medium
+// monsters, summit bosses and chapter bosses never do this.
+export const HEAVY = Object.freeze({
+  first: [6, 12],
+  every: 20,
+  warn: 3,
+  breakEffort: 1.1,
+  breakSeconds: 1,
+  hitSeconds: 20,
+  staggerChunk: 40
+});
+export function hasHeavyHit(target, kind = 'enemy') {
+  if (kind !== 'enemy') return false;
+  const [w, h] = monsterSize(target.monsterId || target.id);
+  return Math.max(w, h) > 48;
+}
+// Advance one large monster's wind-up. Returns 'warn', 'broken' or 'hit' (with the hit's HP).
+export function tickHeavy(target, effort, dt) {
+  const hv = { next: null, warn: 0, push: 0, ...target.heavy };
+  if (hv.next === null) hv.next = (HEAVY.first[0] + HEAVY.first[1]) / 2;
+  let event = null;
+  if (isStaggered(target)) {
+    hv.warn = 0; // staggering cancels a wind-up, and the clock waits
+  } else if (hv.warn > 0) {
+    if (effort >= HEAVY.breakEffort) hv.push += dt;
+    hv.warn = Math.max(0, hv.warn - dt);
+    if (hv.push >= HEAVY.breakSeconds) {
+      hv.warn = 0;
+      hv.next = HEAVY.every;
+      const st = { bar: 100, left: 0, calm: 0, count: 0, ...target.stagger };
+      st.bar -= HEAVY.staggerChunk;
+      target.stagger = st;
+      event = { kind: 'broken' };
+      if (st.bar <= 1e-6) {
+        st.bar = 100;
+        st.left = STAGGER.seconds;
+        st.count++;
+        event.stagger = true;
+      }
+    } else if (hv.warn <= 0) {
+      hv.next = HEAVY.every;
+      event = { kind: 'hit', damage: (target.dps || 0) * HEAVY.hitSeconds };
+    }
+  } else {
+    hv.next -= dt;
+    if (hv.next <= 0) {
+      hv.warn = HEAVY.warn;
+      hv.push = 0;
+      event = { kind: 'warn' };
+    }
+  }
+  target.heavy = hv;
+  return event;
+}
+export const isWindingUp = target => (target?.heavy?.warn || 0) > 0;
+
 // `effort` (watts ÷ FTP) drives the stagger bar of the enemy being fought; leave it out (as
 // chapter bosses do) and nothing staggers.
 export function advanceBattle(battle, playerHP, damagePerSecond, dt, { effort = null } = {}) {
@@ -411,10 +471,27 @@ export function advanceBattle(battle, playerHP, damagePerSecond, dt, { effort = 
   const outgoing = Math.max(0, Number(damagePerSecond) || 0),
     group = Array.isArray(b.enemies),
     targets = group ? b.enemies : [b];
-  let staggerEvent = null;
+  let staggerEvent = null,
+    heavyEvent = null;
   if (Number.isFinite(effort)) {
     const current = targets.find(e => e.hp > 1e-7);
-    if (current) staggerEvent = tickStagger(current, effort, remaining, group ? 'enemy' : b.kind);
+    if (current) {
+      const kind = group ? 'enemy' : b.kind;
+      staggerEvent = tickStagger(current, effort, remaining, kind);
+      if (hasHeavyHit(current, kind)) {
+        heavyEvent = tickHeavy(current, effort, remaining);
+        if (heavyEvent?.stagger) staggerEvent = 'stagger';
+        // The heavy hit lands before this slice's ordinary trading; it can end the fight.
+        if (heavyEvent?.kind === 'hit') {
+          heavyEvent.damage = Math.min(heavyEvent.damage, Math.max(0, hp - 1));
+          hp -= heavyEvent.damage;
+          if (hp <= 1) {
+            if (!group) b.dps = current.dps;
+            return { battle: b, hp, killed: 0, outcome: 'loss', stagger: staggerEvent, heavy: heavyEvent };
+          }
+        }
+      }
+    }
   }
   while (remaining > 1e-9) {
     const target = targets.find(e => e.hp > 1e-7);
@@ -450,7 +527,7 @@ export function advanceBattle(battle, playerHP, damagePerSecond, dt, { effort = 
     b.hp = targets.reduce((n, e) => n + e.hp, 0);
     b.dps = targets.find(e => e.hp > 1e-7)?.dps || 0;
   }
-  return { battle: b, hp, killed, outcome, stagger: staggerEvent };
+  return { battle: b, hp, killed, outcome, stagger: staggerEvent, heavy: heavyEvent };
 }
 
 // ---- Boss fights -----------------------------------------------------------------
