@@ -382,7 +382,7 @@ export function mountRideHud(
   function pop({ amount, kind = 'hit', crit = 0, tag = '' }) {
     if (el.dataset.mode !== 'cockpit' || el.hidden) return;
     // On the battlefield, numbers start at the middle of the active enemy, in pixel type
-    // sized to the field's pixels, and the enemy flashes white for a moment.
+    // sized to the field's pixels, and the enemy flashes the colour of its damage number.
     const foe = el.classList.contains('cq-hud-field-on') && el.querySelector('.cq-fld-active .cq-fld-body');
     const card = foe || el.querySelector('.cq-hud-enemy.cq-hud-active');
     if (!card) return;
@@ -401,18 +401,6 @@ export function mountRideHud(
     if (foe) {
       const fp = el.querySelector('.cq-fld').offsetWidth / 320;
       span.style.setProperty('--fp', fp.toFixed(3) + 'px');
-      // A white flash on the struck enemy. Web Animations survive the field's DOM patching.
-      const target = foe.querySelector('img, .cq-fld-box');
-      if (target && (kind === 'hit' || kind === 'crit' || kind === 'dive'))
-        target.animate(
-          target.tagName === 'IMG'
-            ? [{ filter: 'brightness(0) invert(1)' }, { filter: 'none' }]
-            : [
-                { background: '#fff', color: '#000' },
-                { background: '#000', color: '#fff' }
-              ],
-          { duration: 140, easing: 'steps(1, end)' }
-        );
     }
     // Size: normal hits 1×, crits grow with the bonus up to 1.7×.
     const size = kind === 'crit' ? 1.15 + Math.min(0.55, crit) : kind === 'hit' ? 1 : 0.85;
@@ -431,7 +419,49 @@ export function mountRideHud(
           Math.round(amount).toLocaleString('en-US');
     pops.append(span);
     win.setTimeout(() => span.remove(), 1400);
-    if (pops.childElementCount > 14) pops.firstElementChild.remove();
+    if (foe && (kind === 'hit' || kind === 'crit' || kind === 'dive'))
+      flashFoe(foe, win.getComputedStyle(span).color, s, scale);
+    if (pops.childElementCount > 14) pops.querySelector('.cq-hud-pop')?.remove();
+  }
+
+  // The struck enemy flashes the colour of its damage number: a silhouette of the sprite in that
+  // colour (the sprite itself as a mask), laid over it in the pops layer, which the field's DOM
+  // patching never touches. A sprite still to be drawn (a black box) flashes its box instead.
+  function flashFoe(foe, color, stageRect, scale) {
+    const target = foe.querySelector('img, .cq-fld-box');
+    if (!target) return;
+    if (target.tagName !== 'IMG') {
+      target.animate(
+        [
+          { background: color, color: '#000' },
+          { background: '#000', color: '#fff' }
+        ],
+        { duration: 160, easing: 'steps(1, end)' }
+      );
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    if (!r.width || !target.currentSrc) return;
+    const flash = doc.createElement('i');
+    flash.className = 'cq-hud-flash';
+    const mask = 'url("' + target.currentSrc.replace(/"/g, '%22') + '") center / 100% 100% no-repeat';
+    Object.assign(flash.style, {
+      left: ((r.left - stageRect.left) / scale).toFixed(1) + 'px',
+      top: ((r.top - stageRect.top) / scale).toFixed(1) + 'px',
+      width: (r.width / scale).toFixed(1) + 'px',
+      height: (r.height / scale).toFixed(1) + 'px',
+      background: color,
+      webkitMask: mask,
+      mask
+    });
+    // Under the numbers (first in the layer), so the number stays readable over the flash.
+    pops.prepend(flash);
+    flash
+      .animate([{ opacity: 1 }, { opacity: 0.85 }, { opacity: 0 }], {
+        duration: 180,
+        easing: 'steps(2, end)'
+      })
+      .finished.finally(() => flash.remove());
   }
 
   return { update, pop, element: el };

@@ -2587,3 +2587,13 @@
   opacity: 0.35;
   filter: grayscale(1);
 }
+
+/* Hit flash (ride-hud.js flashFoe): the struck sprite's silhouette in its damage number's
+   colour, placed over the sprite with its on-screen box. */
+#cq-preview .cq-hud-flash {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  -webkit-mask-mode: alpha;
+  mask-mode: alpha;
+}
