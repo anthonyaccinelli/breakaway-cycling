@@ -1,9 +1,8 @@
 // Spindle the raven: Cycle Quest's one companion. A messenger raven of the Order of Stillwater
 // who joins at mile 12 of Chapter 2. Pure rules (no DOM or saving), so they can be tested.
-//  - Finds: about every 10 minutes of riding between battles, Spindle brings something shiny
-//    (a little XP), sometimes a healing potion, now and then a silver trinket (a lot of XP).
-//  - Potions heal 30% of max HP. Up to 3 are carried; in a battle one is drunk automatically
-//    when HP drops below 25%, so the rider never has to let go of the bars.
+//  - Finds: about every 10 minutes of riding between battles, Spindle brings shiny coins,
+//    sometimes a small potion (it goes into the bag), now and then a silver trinket (a lot of
+//    XP and coins).
 //  - Dives: in every battle, bosses included, Spindle dives about every 10 seconds for one
 //    second's worth of the rider's current damage (about +10%), so it follows the rider's effort.
 
@@ -55,15 +54,21 @@ export function advanceSpindleFind(rider, dt, chapter = 1, random = Math.random)
   const r = roll(random);
   sp.findIn = nextFind(random);
   if (r < SPINDLE.trinketChance) {
-    const xp = 300 + 200 * c;
-    return { kind: 'trinket', xp, text: 'Spindle brings a silver trinket · +' + xp + ' XP' };
+    const xp = 300 + 200 * c,
+      coins = 150 * c;
+    return {
+      kind: 'trinket',
+      xp,
+      coins,
+      text: 'Spindle brings a silver trinket \xB7 +' + xp + ' XP \xB7 +' + coins + ' coins'
+    };
   }
   if (r < SPINDLE.trinketChance + SPINDLE.potionChance && sp.potions < SPINDLE.maxPotions) {
     sp.potions++;
     return { kind: 'potion', text: 'Spindle brings a healing potion · ' + sp.potions + ' carried' };
   }
-  const xp = Math.round((30 + 30 * c) * (1 + roll(random)));
-  return { kind: 'shiny', xp, text: 'Spindle drops something shiny in your hand · +' + xp + ' XP' };
+  const coins = Math.round((25 + 25 * c) * (1 + roll(random)));
+  return { kind: 'shiny', coins, text: 'Spindle drops shiny coins in your hand \xB7 +' + coins + ' coins' };
 }
 
 // In a battle: the extra damage Spindle's dive deals during this step (0 when no dive is due).

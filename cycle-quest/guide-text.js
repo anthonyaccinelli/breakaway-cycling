@@ -63,8 +63,8 @@ export const TIPS = Object.freeze({
     title: 'VICTORY!',
     color: 'gold',
     lines: [
-      'Every win pays *XP* and heals _20% of your HP_. XP is everything: each level adds HP and stamina.',
-      'Keep pedaling and the ride carries on by itself, or press Click + to go now.'
+      'Every win pays *XP*, then you choose: Click − to _heal the party 20%_, or Click + for _coins_.',
+      'Keep pedaling for the one picked; stop pedaling for 2 s to switch. Spend coins at the market.'
     ]
   },
   chapterboss: {
@@ -166,7 +166,7 @@ export const MANUAL = Object.freeze([
   },
   {
     title: 'WORKOUTS',
-    lede: 'Train with Coach without leaving the world. No monsters, no chapter miles: just intervals, XP and levels.',
+    lede: 'Train with Coach without leaving the world. No monsters, no chapter miles: just intervals, XP, levels and coins.',
     cards: [
       {
         title: "COACH'S PICK",
@@ -183,6 +183,11 @@ export const MANUAL = Object.freeze([
       {
         title: 'XP AND LEVELS',
         text: 'Every second pedaled earns XP, like any ride. Levels earned here count everywhere. Chapter progress waits in Adventure.'
+      },
+      {
+        title: 'COINS',
+        text: 'Each interval pays coins when it ends: more for longer, harder intervals held in range. Finishing adds a 20% bonus.',
+        tag: 'EVERY INTERVAL'
       }
     ]
   },
@@ -277,7 +282,7 @@ export const MANUAL = Object.freeze([
   },
   {
     title: 'XP AND LEVELS',
-    lede: 'There is no shop and no gear. Your reward is XP, and XP is your rider.',
+    lede: 'Pedaling earns XP. Every win also pays a choice: heal the party, or coins for the market.',
     cards: [
       {
         title: 'EARNING XP',
@@ -291,8 +296,8 @@ export const MANUAL = Object.freeze([
         tag: '+HP · +STAMINA'
       },
       {
-        title: 'HEALING',
-        text: 'Wins heal 20%. Riding heals slowly, faster on easy spins. Roadside rests heal 25%.'
+        title: 'HEAL OR COINS',
+        text: 'After a win, − heals the party 20%, + takes the coins. Pedaling keeps the suggestion; stop for 2 s for the other.'
       },
       {
         title: 'GRINDING',
@@ -302,7 +307,7 @@ export const MANUAL = Object.freeze([
   },
   {
     title: 'YOUR RIDER',
-    lede: 'No gear, no shop. You, your trainer and a raven.',
+    lede: 'You, your trainer, a raven, and a bike you can upgrade.',
     cards: [
       {
         title: 'YOUR FTP',
@@ -311,7 +316,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'SPINDLE',
-        text: 'From chapter 2 a raven rides with you. It dives at enemies and brings potions and shiny XP.'
+        text: 'From chapter 2 a raven rides with you. It dives at enemies and brings small potions and shiny XP.'
       },
       {
         title: 'SAVE AND QUIT',
@@ -330,12 +335,12 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'MAREN',
-        text: 'An apprentice of the Order joins in chapter 2. When your HP drops under 40% she heals you, more if you ride steady.',
+        text: 'Joins in chapter 2 with her own HP. Under 40% HP she heals you, and she hands out potions.',
         tag: 'HEALER'
       },
       {
         title: 'DAME TAMSIN',
-        text: 'A knight who quits the King joins in chapter 4. She stands in front and takes a fifth of every hit.',
+        text: 'Joins in chapter 4. She stands in front and takes a fifth of every hit into her own HP.',
         tag: 'KNIGHT'
       },
       {
@@ -347,6 +352,35 @@ export const MANUAL = Object.freeze([
         title: 'RUMORS',
         text: 'Notes, signposts and tavern talk hint at secrets found by how you ride. Find one for bonus XP.',
         tag: 'SECRETS'
+      }
+    ]
+  },
+  {
+    title: 'MARKET AND BAG',
+    lede: 'Shop before or after a ride, or at any inn on the road. Hold Click + for 3 s.',
+    cards: [
+      {
+        title: 'BIKE UPGRADES',
+        text: 'Frames add HP, saddles slow stamina drain, wheels add damage, tires cut damage taken. Maren and Tamsin can have frames and tires.',
+        tag: 'BRONZE → DRAGONBONE'
+      },
+      {
+        title: 'FIVE TIERS',
+        text: 'Bronze, silver, gold, mithral and carbon dragonbone. All for sale from the start; silver and up cost about a chapter of coins.'
+      },
+      {
+        title: 'ITEMS',
+        text: 'Potions, tonics and revives are used by the party when anyone drops under 30%. No carrying limit.',
+        tag: 'AUTO'
+      },
+      {
+        title: 'THE BAG',
+        text: 'Hold Click + for 3 s (or press B) to open it mid-ride. − moves, + picks. Whetstone, smoke bomb, repel bell, tent, elixir.',
+        tag: 'HOLD +'
+      },
+      {
+        title: 'FALLING',
+        text: 'If you fall, the fight is lost, even with your party standing. An Auto Revive gets everyone up at 50% instead.'
       }
     ]
   },

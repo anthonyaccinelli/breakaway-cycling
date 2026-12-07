@@ -143,9 +143,10 @@ test('text escaping, session clocks and shared reward buttons handle edge cases 
   assert.equal(formatClock(3600), '01:00:00');
   assert.equal(formatClock(-1), '00:00:00');
   for (const compact of [true, false]) {
-    const html = rewardButtons({ healPercent: 20 }, compact);
-    assert.match(html, /data-reward="continue"/);
-    assert.doesNotMatch(html, /COINS|HEAL \d+%/);
+    const html = rewardButtons({ healPercent: 20, coins: 1234 }, compact, 'coins');
+    assert.match(html, /data-reward="heal">.*HEAL 20%/);
+    assert.match(html, /data-reward="coins" class="cq-reward-selected">.*1,234 COINS/);
+    assert.equal(/cq-rewardkey/.test(html), !compact);
   }
 });
 test('every protected asset and its local autoplay counterpart exist with no missing module dependencies', async () => {

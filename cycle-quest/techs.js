@@ -97,6 +97,7 @@ export const TECH = Object.freeze({
   healSteadyBand: 0.1,
   mendHeal: 0.2, // Second Wind with Maren
   knightShare: 0.2, // of every hit Tamsin takes for you
+  healerShare: 0.1, // of every hit Maren catches
   knightHeavy: 0.5, // of a heavy hit
   chargeBlow: 4 // Shield Charge: seconds of your damage when a foe staggers
 });

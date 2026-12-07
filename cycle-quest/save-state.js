@@ -144,6 +144,17 @@ export function validCharacter(state) {
     optional(state.coins, n => Number.isSafeInteger(n) && n >= 0) &&
     optional(state.rider, validRider) &&
     optional(state.bestiary, validBook) &&
+    optional(state.gear, v => !!v && typeof v === 'object' && !Array.isArray(v)) &&
+    optional(
+      state.items,
+      v =>
+        !!v &&
+        typeof v === 'object' &&
+        !Array.isArray(v) &&
+        Object.values(v).every(n => Number.isSafeInteger(n) && n >= 0)
+    ) &&
+    optional(state.partyHP, v => !!v && typeof v === 'object' && Object.values(v).every(nonnegative)) &&
+    optional(state.repelUntil, nonnegative) &&
     optional(state.rumors, v => !!v && typeof v === 'object' && !Array.isArray(v)) &&
     optional(
       state.inn,

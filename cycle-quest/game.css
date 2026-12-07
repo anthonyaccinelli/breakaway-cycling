@@ -3155,3 +3155,92 @@ body {
   font-weight: 400;
   font-size: 1.3em;
 }
+
+/* Market and bag (market.js): short lists, − moves down, + picks. */
+.cq-menu-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+.cq-menu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.cq-menu-head h2 {
+  margin: 0;
+}
+.cq-menu-rows {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+.cq-menu-rows button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border: 2px solid #243c91;
+  background: #0b1640;
+  color: #fff;
+}
+.cq-menu-rows button span {
+  display: grid;
+}
+.cq-menu-rows button small {
+  color: #a7b2d1;
+  font-size: 0.8em;
+}
+.cq-menu-rows button em {
+  font-style: normal;
+  color: #ffe777;
+  white-space: nowrap;
+}
+.cq-menu-rows button.focused {
+  border-color: #ffe777;
+  background: #243c91;
+}
+.cq-menu-rows button[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.cq-menu-help {
+  margin: 0;
+  color: #a7b2d1;
+  font-size: 0.85em;
+  text-align: center;
+}
+/* Hold Click + for 3 s: the badge fills while you hold. */
+.cq-hold {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  min-width: 150px;
+  padding: 6px 10px;
+  border: 2px solid #a7b2d1;
+  background: #0b1640;
+  color: #a7b2d1;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cq-hold.market {
+  border-color: #ffe777;
+  color: #ffe777;
+}
+.cq-hold span {
+  position: relative;
+  z-index: 1;
+}
+.cq-hold i {
+  position: absolute;
+  inset: 0 100% 0 0;
+  background: rgba(255, 231, 119, 0.35);
+}
+.cq-hold.holding i {
+  inset: 0 0 0 0;
+  transition: inset 3s linear;
+}

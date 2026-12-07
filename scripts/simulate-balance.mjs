@@ -1,7 +1,8 @@
 // Cycle Quest balance check: plays all five chapters (with their mini-bosses) with the real game rules for three
 // kinds of riders and prints one row per chapter. Run: npm run simulate:quest
 // Exits non-zero if any rider cannot finish, so tuning mistakes are caught before release.
-// The rider model: steady effort with small wobbles; every win heals 20% (rewards.js), level-ups
+// The rider model: steady effort with small wobbles; after a win it heals 20% under 60% HP, else
+// takes the coins (rewards.js, market.js) and buys the best parts it can at each chapter start; level-ups
 // heal fully, and a lost chapter boss is retried after an hour of Freeroam grinding.
 // Chapter bosses have a fixed level per chapter (combat.chapterBossLevel).
 import { loadQuestModule } from '../tests/quest-loader.mjs';
@@ -9,6 +10,7 @@ import { loadQuestModule } from '../tests/quest-loader.mjs';
 const progression = await loadQuestModule('progression.js');
 const combat = await loadQuestModule('combat.js');
 const rewards = await loadQuestModule('rewards.js');
+const market = await loadQuestModule('market.js');
 const { CHAPTER_COUNT, chapterMiles, chapterMiniBoss } = await loadQuestModule('chapters.js');
 const stamina = await loadQuestModule('stamina.js');
 const mechanics = await loadQuestModule('boss-mechanics.js');
@@ -29,17 +31,21 @@ export const RIDERS = {
 };
 const FTP = 250; // any value works: enemy HP is scaled to the rider's FTP
 
-export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss = true } = {}) {
+export function simulate(rider, opts = {}) {
+  const { seed = 7, chapters = CHAPTER_COUNT, followBoss = true } = opts;
   let rng = seed;
   const random = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
   const s = {
+    coins: 0,
     xp: 0,
     hp: progression.baseMaxHP(1),
     stamina: stamina.STAMINA.max,
     chapterEncounter: null
   };
   const level = () => progression.levelFromXP(s.xp);
-  const maxHP = () => progression.baseMaxHP(level());
+  const bonus = part => market.partBonus(s, 'you', part) / 100;
+  const maxHP = () => Math.round(progression.baseMaxHP(level()) * (1 + bonus('frame')));
+  const staminaK = () => progression.staminaEfficiency(level()) / (1 - bonus('saddle'));
   const award = xp => {
     const before = level();
     s.xp += xp;
@@ -66,7 +72,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       const w = watts(
         phase === 'brace' ? Math.min(base, 0.6) : phase === 'counter' ? base * 1.2 : advice.effort
       );
-      s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1, progression.staminaEfficiency(level()));
+      s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1, staminaK());
       if (stamina.isExhausted(s.stamina)) exhaustedSeconds++;
       const unlock = techs.techUnlocks(level()),
         party = techs.partyFor(chapterNow, {}),
@@ -91,7 +97,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
         hpShare: s.hp / maxHP()
       });
       tech.guard = (tech.guard || 0) + t.guard;
-      const damage = baseDamage * t.multiplier + t.blow;
+      const damage = baseDamage * (1 + bonus('wheels')) * t.multiplier + t.blow;
       const hpBefore = s.hp;
       const out =
         battle.kind === 'enemy'
@@ -117,7 +123,8 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
               });
       const taken = Math.max(0, hpBefore - out.hp);
       if (taken > 0) {
-        const saved = party.knight ? taken * techs.TECH.knightShare : 0,
+        const shared = party.knight ? taken * techs.TECH.knightShare : 0,
+          saved = shared + (taken - shared) * bonus('tires'),
           guarded = Math.min(tech.guard, taken - saved);
         tech.guard -= guarded;
         out.hp = Math.min(maxHP(), out.hp + saved + guarded);
@@ -133,9 +140,12 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
   }
   function settle(result, battle) {
     if (result.won) {
+      // The heal-or-coins choice: the game suggests heal under SMART_HEAL_BELOW% HP, else coins.
       const reward = rewards.battleRewards(battle);
       award(reward.xp);
-      s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * reward.healPercent) / 100));
+      if ((s.hp / maxHP()) * 100 < rewards.SMART_HEAL_BELOW)
+        s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * reward.healPercent) / 100));
+      else s.coins += market.coinsForWin(reward.xp);
     } else {
       s.hp = Math.round((maxHP() * rewards.HEALING.lossHPPercent) / 100);
     }
@@ -143,6 +153,11 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
   const rows = [];
   for (let chapter = 1; chapter <= chapters; chapter++) {
     chapterNow = chapter;
+    // Shopping at the start of each chapter: the best tier each part's coins allow, in order.
+    if (opts.gear !== false)
+      for (const part of ['wheels', 'frame', 'tires', 'saddle'])
+        for (let tier = market.TIERS.length - 1; tier >= 0; tier--)
+          if (market.buyPart(s, 'you', part, tier).ok) break;
     exhaustedSeconds = 0;
     let miles = 0,
       seconds = 0,
@@ -173,7 +188,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       }
       miles += rider.mph / 3600;
       award(progression.RIDING_XP_PER_SECOND);
-      s.stamina = stamina.advanceStamina(s.stamina, rider.effort, 1, progression.staminaEfficiency(level()));
+      s.stamina = stamina.advanceStamina(s.stamina, rider.effort, 1, staminaK());
       s.hp = Math.min(maxHP(), s.hp + rewards.regenPerSecond(maxHP(), rider.effort));
       if (--next > 0) continue;
       if (s.hp < (maxHP() * rewards.HEALING.encounterMinPercent) / 100) {
@@ -240,7 +255,9 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       exhaustedMin: Math.round(exhaustedSeconds / 60),
       bossTries: beaten ? attempts : 'FAILED',
       miniBoss: miniLog.join(' → '),
-      bossFights: bossLog.join(' → ')
+      bossFights: bossLog.join(' → '),
+      coins: s.coins,
+      gear: ['wheels', 'frame', 'tires', 'saddle'].map(p => s.gear?.you?.[p] ?? -1).join('')
     });
     if (!beaten) break;
   }

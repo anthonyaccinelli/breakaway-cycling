@@ -245,7 +245,7 @@ test('older saves migrate battles, bosses and pending rewards into the current r
   const paid = readCharacter(
     JSON.stringify({ ...fresh, reward: true, pendingReward: { count: 2, xp: 300, hp: 50, coins: 50 } })
   );
-  assert.deepEqual(paid.pendingReward, { count: 2, xp: 300, healPercent: 20 });
+  assert.deepEqual(paid.pendingReward, { count: 2, xp: 300, coins: 50, healPercent: 20 });
   const boss = readCharacter(
     JSON.stringify({
       ...fresh,
@@ -272,10 +272,9 @@ test('random encounters wait on descents steeper than -3% and resume when the ro
   assert(encounterAllowedOnGrade(undefined), 'unknown grade never blocks encounters');
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
-  assert(
-    game.includes(
-      "if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');"
-    )
+  assert.match(
+    game,
+    /s\.nextEncounter <= 0 &&\s*encounterAllowedOnGrade\(m\.grade\) &&\s*!storyScene &&[^)]*\)?[\s\S]{0,120}encounter\('enemy'\)/
   );
 });
 

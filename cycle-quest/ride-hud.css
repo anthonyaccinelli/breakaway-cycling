@@ -2555,3 +2555,18 @@
 #cq-preview .cq-fld-ally .cq-fld-box b {
   font-size: calc(5 * var(--fp));
 }
+
+/* Party HP (market.js): a thin bar under each companion; a fallen one fades. */
+#cq-preview .cq-fld-allyhp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-4 * var(--fp));
+  height: calc(2 * var(--fp));
+  background: linear-gradient(90deg, #32e05a var(--ally-hp), #0b1640 var(--ally-hp));
+  outline: 1px solid #0b1640;
+}
+#cq-preview .cq-fld-ally.down {
+  opacity: 0.35;
+  filter: grayscale(1);
+}

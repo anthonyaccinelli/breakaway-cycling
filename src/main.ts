@@ -1641,6 +1641,7 @@ async function connectClickDevice(selected:any){
    $('clickDecoded').textContent=`Decoded button packets: ${clickButtonEvents} | Plus: ${state.plus?'PRESSED':'released'} | Minus: ${state.minus?'PRESSED':'released'}`;
    // Edge detection: one gear change per press, not per notification.
    const questConsumed=routeQuestClick(state.plus,state.minus);
+   if(state.plus&&!plusPressed)questPlusShifted=!questConsumed&&drivetrainMode==='virtual';
    if(!questConsumed&&drivetrainMode==='virtual'&&state.plus&&!plusPressed)shift(1);
    if(!questConsumed&&drivetrainMode==='virtual'&&state.minus&&!minusPressed)shift(-1);
    plusPressed=state.plus;minusPressed=state.minus;
@@ -3417,6 +3418,7 @@ window.addEventListener('message',event=>{
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;questBossActive=!!data.active;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
  else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;
+ else if(data.type==='click-hold'){if(questPlusShifted){questPlusShifted=false;shift(-1);}}
  else if(data.type==='route-seek'){const d=Number(data.miles)*METERS_PER_MILE;if(Number.isFinite(d)&&points.length&&!endless){distance=Math.max(0,Math.min(points.at(-1)!.distance,d));speed=0;svg();update();}}
  else if(data.type==='quest-summary'&&rideEnd){
   const root=$('rideSummary');if(root.querySelector('#quest-summary-section'))return;
@@ -3426,6 +3428,8 @@ window.addEventListener('message',event=>{
   root.append(section);
  }
 });
+// A Cycle Quest menu opened by holding Click + undoes the shift that press made.
+let questPlusShifted=false;
 function routeQuestClick(plus:boolean,minus:boolean){
  if(rideExperience!=='cyclequest')return false;
  if(!plus&&!minus)questButtonLatch=false;

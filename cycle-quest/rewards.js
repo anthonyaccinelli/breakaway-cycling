@@ -1,6 +1,8 @@
-// After a win the rider earns XP and heals WIN_HEAL_PERCENT of max HP. No coins, no choice:
-// the reward is the XP (level-ups heal fully).
+// After a win the rider earns XP, then picks ONE reward: heal the party WIN_HEAL_PERCENT of
+// max HP, or the win's coins (market.js). Keep pedaling for the suggested one (heal when HP is
+// under SMART_HEAL_BELOW%), stop pedaling for 2 s for the other, or press − (heal) / + (coins).
 export const WIN_HEAL_PERCENT = 20;
+export const SMART_HEAL_BELOW = 60;
 
 // Slow healing between fights while pedaling. Easy spinning heals twice as fast.
 export const HEALING = Object.freeze({
@@ -44,13 +46,13 @@ export function battleRewards(battle) {
   return { count, xp: Math.max(0, Number(battle.reward) || 0), healPercent: WIN_HEAL_PERCENT };
 }
 
-// The victory screen's details survive a reload. Older saves stored coins and a heal-or-coins
-// choice; those fields are simply ignored now.
+// The victory screen's details survive a reload, coins included.
 export function normalizePendingReward(value) {
   if (!value || typeof value !== 'object') return value;
   // eslint-disable-next-line no-unused-vars
-  const { coins, hp, bonusCoins, coinsPaid, ...kept } = value;
-  return { ...kept, healPercent: WIN_HEAL_PERCENT };
+  const { hp, bonusCoins, coinsPaid, ...kept } = value;
+  const coins = Number.isFinite(kept.coins) && kept.coins >= 0 ? Math.round(kept.coins) : 0;
+  return { ...kept, coins, healPercent: WIN_HEAL_PERCENT };
 }
 
 export function validPendingReward(value) {

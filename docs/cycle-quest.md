@@ -462,3 +462,36 @@ Iron Wall, Shield Charge. Both stand on the battlefield (art: `PARTY_ART` in gam
 tavern talk at inns. Each hints at a secret found by riding (a 5-day streak, 150% FTP for 60 s,
 110 rpm for 60 s, an hour non-stop, Chapter 1's steepest climb, 300% FTP for 10 s, a ride
 before 7 a.m.). A secret pays half a level of XP and appears on the Bestiary's Secrets page.
+
+## Coins, market, bag and party HP
+
+`market.js`. After a win you choose: **heal** the party 20% (Click −) or take the win's
+**coins** (Click +, 0.6 coins per XP). Pedaling keeps the suggestion (heal under 60% HP, else
+coins); stopping for 2 s switches; the screen closes itself after 10 s.
+
+Bike upgrades: frame (+HP), saddle (−stamina drain), wheels (+damage), tires (−damage taken) in
+five tiers: bronze, silver, gold, mithral, carbon dragonbone (+5/10/16/23/30%; tires
+4/8/12/17/22%). Everything is for sale from the start; prices (500 / 5K / 15K / 30K / 52K a
+part) keep each tier out of reach until about its chapter for a typical rider
+(`scripts/simulate-balance.mjs`). Maren and Dame Tamsin can have frames and tires (60% price).
+
+Items stack without limit: potions S/M/L (25/50/100% HP), tonics S/M/L (25/50/100% stamina),
+revive potion, auto revive, elixir, whetstone (+25% damage this fight), smoke bomb (escape a
+random fight), repel bell (no random fights for 2 miles), tent (camp: a fall wakes you here).
+The party uses potions, tonics and revives by itself when anyone is under 30% (you first).
+
+The market opens before and after a ride (Character → Market, or the ride summary) and for
+45 s after you reach an inn. Mid-ride, holding Click + for 3 s (a badge fills) opens the
+market at an inn, else the bag; the game asks the app to undo the press's shift
+(`click-hold`). While a menu is open the Click navigates (− down, + pick) instead of shifting.
+Keyboard: B bag, M market, arrows, Enter, Escape.
+
+Party HP: Maren has 60% and Tamsin 90% of your base HP (plus frames). Tamsin takes 20% of every
+hit (half of a heavy hit), Maren 10%. A fallen companion stops helping until revived, an inn,
+a level-up, or the end of a won fight (back at 10%). You falling ends the fight regardless.
+
+More coins: Spindle's shiny finds are coins again ((25 + 25 × chapter) × 1–2; a trinket adds
+150 × chapter coins to its XP), coin purses lie on the road every 3–7 miles
+(`coinPurseFind`: (20 + 4 × level) × 1–2), and Workout mode pays each interval as it ends
+(`intervalCoins`: minutes × (20 + 2 × level) × the target's share of FTP × the share held in
+range) plus a 20% bonus for finishing the workout, in Structured and Guided alike.

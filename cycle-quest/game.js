@@ -16,8 +16,29 @@ import {
   sessionMetrics,
   HEALING,
   regenPerSecond,
-  roadsideFind
+  roadsideFind,
+  SMART_HEAL_BELOW
 } from '/api/cycle-quest?asset=rewards.js';
+import {
+  AUTO_USE_BELOW,
+  PARTS as MARKET_PARTS,
+  REPEL_MILES,
+  WHETSTONE_BONUS,
+  bagMenu,
+  buyItem,
+  buyPart,
+  coinPurseFind,
+  coinsForWin,
+  intervalCoins,
+  WORKOUT_COINS,
+  itemById,
+  marketFor,
+  marketMenu,
+  partBonus,
+  pickRestore,
+  takeItem,
+  usable
+} from '/api/cycle-quest?asset=market.js';
 import { mountQuestBaseline } from '/api/cycle-quest?asset=shared-ui.js';
 import {
   generateRoute,
@@ -39,9 +60,7 @@ import {
   spindleFor,
   spindleShouldJoin,
   advanceSpindleFind,
-  spindleDive,
-  spindleAutoDrink,
-  drinkPotion
+  spindleDive
 } from '/api/cycle-quest?asset=companion.js';
 import { migrateToSlots, mirrorActive } from '/api/cycle-quest?asset=save-slots.js';
 import { mountTitleScreen } from '/api/cycle-quest?asset=title-ui.js';
@@ -180,7 +199,7 @@ function setText(el, text) {
 }
 $('.cq-route').append($('.cq-event'));
 // Seconds the victory screen stays up before the ride carries on.
-const VICTORY_SECONDS = 8;
+const VICTORY_SECONDS = 10;
 const musicButton = document.createElement('button');
 musicButton.id = 'quest-music';
 musicButton.type = 'button';
@@ -315,7 +334,7 @@ let summaryCapturing = false;
 const summaryDialog = document.createElement('dialog');
 summaryDialog.className = 'cq-route-dialog cq-summary-dialog';
 summaryDialog.innerHTML =
-  '<h2>REST AT INN</h2><div id="cq-summary-content"></div><div class="cq-eventactions"><button id="cq-summary-share" hidden>SHARE</button><button id="cq-summary-download">DOWNLOAD IMAGE</button><button id="cq-summary-retry" hidden>RETRY IMAGE</button><button id="cq-summary-close">CLOSE</button></div>';
+  '<h2>REST AT INN</h2><div id="cq-summary-content"></div><div class="cq-eventactions"><button id="cq-summary-market">MARKET</button><button id="cq-summary-share" hidden>SHARE</button><button id="cq-summary-download">DOWNLOAD IMAGE</button><button id="cq-summary-retry" hidden>RETRY IMAGE</button><button id="cq-summary-close">CLOSE</button></div>';
 root.append(summaryDialog);
 summaryDialog.addEventListener('close', () => {
   music.sync({ battle: !!s.battle, paused: !running });
@@ -325,18 +344,28 @@ summaryDialog.addEventListener('close', () => {
 function characterMenu() {
   return document.querySelector('#save-tools > div');
 }
-// Healing potions from Spindle can be drunk from the character screen between rides.
-$('#cq-drink-potion')?.addEventListener('click', () => {
-  if (running || s.battle) return;
-  const healed = drinkPotion(s, s.hp, maxHP());
-  if (healed > 0) {
-    s.hp += healed;
-    notice('You drink a healing potion · +' + fmt(healed) + ' HP', 4000);
-    save();
-    render();
-  }
-});
+// The character screen's potion button opens the bag.
+$('#cq-drink-potion')?.addEventListener('click', () => openMenu('bag'));
 const galleryButton = document.createElement('button');
+// The market (before or after a ride) and the bag.
+const marketButton = document.createElement('button');
+marketButton.textContent = 'Market';
+characterMenu().append(marketButton);
+marketButton.onclick = () => {
+  if (!marketReady()) {
+    notice('The market is open before and after a ride, and at inns along the road.', 5000);
+    return render();
+  }
+  openMenu('market');
+};
+const bagButton = document.createElement('button');
+bagButton.textContent = 'Bag';
+characterMenu().append(bagButton);
+bagButton.onclick = () => openMenu('bag');
+summaryDialog.querySelector('#cq-summary-market').onclick = () => {
+  summaryDialog.close();
+  openMenu('market');
+};
 galleryButton.textContent = 'Ride highlights';
 // Opens the latest ride's screenshots and the saved share cards.
 characterMenu().append(galleryButton);
@@ -609,7 +638,12 @@ async function finishQuestSummary(retry = false) {
     'XP GAINED  +' + fmt(s.xp - q.startXP),
     'ENEMIES DEFEATED  ' + q.monsters,
     'SUMMIT / CHAPTER BOSSES DEFEATED  ' + q.bosses,
-    'MAX HP  ' + fmt(maxHP())
+    'MAX HP  ' + fmt(maxHP()),
+    'COINS  ' +
+      fmt(s.coins || 0) +
+      ' (+' +
+      fmt(Math.max(0, (s.coins || 0) - (q.startCoins ?? s.coins ?? 0))) +
+      ')'
   ];
   const run = s.mode === 'workout' ? s.workoutRun : null;
   if (run)
@@ -738,7 +772,38 @@ function threshold(L) {
   return xpForLevel(L);
 }
 function maxHP(L = level()) {
-  return baseMaxHP(L);
+  return Math.round(baseMaxHP(L) * (1 + partBonus(s, 'you', 'frame') / 100));
+}
+// ---- Party HP (market.js gear, techs.js party) -----------------------------------------
+// Maren and Dame Tamsin have HP of their own. Enemies mostly hit you; Tamsin steps in front
+// of a share of every blow and Maren catches a little. A fallen companion stops helping until
+// revived, and gets up at 10% HP when the fight ends. You falling still ends the fight.
+const PARTY_HP_SHARE = { healer: 0.6, knight: 0.9 },
+  PARTY_HIT_SHARE = { healer: 0.1, knight: 0.2 };
+function partyMaxHP(role, L = level()) {
+  return Math.round(baseMaxHP(L) * PARTY_HP_SHARE[role] * (1 + partBonus(s, role, 'frame') / 100));
+}
+function partyHP() {
+  const hp = s.partyHP && typeof s.partyHP === 'object' ? s.partyHP : (s.partyHP = {});
+  for (const role of ['healer', 'knight']) {
+    const max = partyMaxHP(role);
+    hp[role] = Number.isFinite(hp[role]) ? Math.max(0, Math.min(max, hp[role])) : max;
+  }
+  return hp;
+}
+// Who is standing: joined and above 0 HP.
+function aliveParty() {
+  const party = currentParty(),
+    hp = partyHP();
+  return { healer: party.healer && hp.healer > 0, knight: party.knight && hp.knight > 0 };
+}
+function healParty(share, { revive = false } = {}) {
+  const party = currentParty(),
+    hp = partyHP();
+  for (const role of ['healer', 'knight']) {
+    if (!party[role] || (hp[role] <= 0 && !revive)) continue;
+    hp[role] = Math.min(partyMaxHP(role), hp[role] + partyMaxHP(role) * share);
+  }
 }
 // Short form for tight spots like the overlay XP bar: 4,416 → 4.4K, 12,345 → 12K.
 function compactNumber(n) {
@@ -797,6 +862,15 @@ function load() {
     }
     delete s.bossRecords;
     s.fiveChapters = true;
+  }
+  // The market (market.js): coins, gear and items; Spindle's old potions move into the bag.
+  if (!invalidStoredSave) {
+    marketFor(s);
+    const sp = s.spindle;
+    if (sp && sp.potions > 0) {
+      s.items['potion-s'] = (s.items['potion-s'] || 0) + Math.floor(sp.potions);
+      sp.potions = 0;
+    }
   }
   // Inns arrived after this save was made: start it at the last inn behind the rider.
   if (!invalidStoredSave && !s.inn && s.chapter <= CHAPTER_COUNT) {
@@ -889,6 +963,7 @@ function award(x) {
   s.xp = Math.min(MAX_XP, s.xp + Math.max(0, x));
   if (level() > before) {
     s.hp = maxHP();
+    healParty(1, { revive: true });
     levelUps.enqueue(before, level());
     message = 'LEVEL UP! Level ' + level() + '.';
     shareCard('LEVEL UP!', [
@@ -1082,6 +1157,18 @@ function restoreRewardState() {
 function finish(win) {
   const b = s.battle;
   if (!b) return;
+  // An Auto Revive (market.js): you and your party get up at 50% HP and fight on.
+  if (!win && takeItem(s, 'auto-revive')) {
+    s.hp = Math.round(maxHP() * 0.5);
+    const hp = partyHP(),
+      joined = currentParty();
+    for (const role of ['healer', 'knight'])
+      if (joined[role]) hp[role] = Math.max(hp[role], Math.round(partyMaxHP(role) * 0.5));
+    hud.pop?.({ amount: 0, kind: 'knock', tag: 'AUTO REVIVE!' });
+    notice('AUTO REVIVE! The party gets back up at 50% HP. Fight on!', 6000);
+    save();
+    return;
+  }
   const fightTime = fightSeconds(),
     xpBefore = s.xp,
     levelBefore = level();
@@ -1099,9 +1186,14 @@ function finish(win) {
       else if (b.kind !== 'enemy') s.session.bosses++;
     }
     award(rewards.xp);
-    // Every win heals a share of max HP (level-ups already healed fully in award()).
-    const healed = Math.min(Math.round((maxHP() * rewards.healPercent) / 100), maxHP() - s.hp);
-    s.hp += Math.max(0, healed);
+    // The reward is a choice (choose()): heal the party, or take the win's coins.
+    const healed = 0;
+    rewards.coins = coinsForWin(rewards.xp);
+    // Fallen companions dust themselves off at 10% HP once the fight is won.
+    const hp = partyHP(),
+      joined = currentParty();
+    for (const role of ['healer', 'knight'])
+      if (joined[role] && hp[role] <= 0) hp[role] = Math.max(1, Math.round(partyMaxHP(role) * 0.1));
     s.reward = true;
     // The victory screen: fight time, enemies defeated, XP (the bar fills from where it was)
     // and HP healed. It carries on by itself after a few seconds.
@@ -1126,6 +1218,7 @@ function finish(win) {
       s.minis[s.chapter] = { ...mini, beaten: true };
       s.pendingReward.stats.healed = Math.max(0, healed) + (maxHP() - s.hp);
       s.hp = maxHP();
+      healParty(1, { revive: true });
       s.pendingReward.afterScenes = [
         chapterScene(Math.min(s.chapter, CHAPTER_COUNT), 'mini-after')?.id
       ].filter(Boolean);
@@ -1163,15 +1256,18 @@ function finish(win) {
         : 'VICTORY! ') +
       '+' +
       fmt(rewards.xp) +
-      ' XP · +' +
-      fmt(Math.max(0, healed)) +
-      ' HP.';
+      ' XP · Choose: heal ' +
+      rewards.healPercent +
+      '% or ' +
+      fmt(rewards.coins) +
+      ' coins.';
   } else if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
     // Adventure: you wake at the last inn, rested, with the miles since then to ride again.
     // The mini-boss or chapter boss waits where it was.
     const back = wakeMile(s.chapter, s.inn, s.miles),
       lost = Math.max(0, s.miles - back);
     s.hp = maxHP();
+    healParty(1, { revive: true });
     if (b.kind === 'boss' && b.mini) {
       const mini = (s.minis ||= {})[s.chapter] || {};
       delete mini.next;
@@ -1202,6 +1298,323 @@ function finish(win) {
   }
   if (fresh.length) message += ' NEW IN THE BESTIARY: ' + fresh.join(', ') + '.';
   save();
+}
+// ---- Items (market.js) ----------------------------------------------------------------
+// The party uses potions, tonics and revives on its own: anyone under 30% HP (you first), a
+// fallen companion, or your stamina under 30%. Maren hands them out while she stands.
+let autoItemCd = 0;
+function itemGiver(target) {
+  const alive = aliveParty();
+  if (alive.healer) return target === 'you' ? 'MAREN GIVES YOU ' : 'MAREN GIVES ' + target + ' ';
+  if (alive.knight) return target === 'you' ? 'TAMSIN GIVES YOU ' : 'TAMSIN GIVES ' + target + ' ';
+  return target === 'you' ? 'YOU DRINK ' : 'YOU GIVE ' + target + ' ';
+}
+function autoItems(dt) {
+  autoItemCd = Math.max(0, autoItemCd - dt);
+  if (autoItemCd > 0 || !s.items || !Object.keys(s.items).length || s.reward) return;
+  const joined = currentParty(),
+    hp = partyHP();
+  for (const role of ['knight', 'healer'])
+    if (joined[role] && hp[role] <= 0 && takeItem(s, 'revive')) {
+      hp[role] = Math.round(partyMaxHP(role) * 0.5);
+      notice(itemGiver(PARTY[role].name) + 'A REVIVE POTION. ' + PARTY[role].name + ' IS BACK UP!', 5000);
+      autoItemCd = 4;
+      return;
+    }
+  const people = [['you', s.hp, maxHP()]];
+  for (const role of ['knight', 'healer'])
+    if (joined[role] && hp[role] > 0) people.push([role, hp[role], partyMaxHP(role)]);
+  for (const [who, now, max] of people) {
+    if (!(max > 0) || now / max >= AUTO_USE_BELOW) continue;
+    const potion = pickRestore(s.items, 'heal', now / max);
+    if (!potion || !takeItem(s, potion.id)) continue;
+    const gain = Math.round(Math.min(max - now, max * potion.amount));
+    if (who === 'you') s.hp += gain;
+    else hp[who] += gain;
+    hud.pop?.({ amount: gain, kind: 'heal', tag: '+' + fmt(gain) });
+    notice(
+      itemGiver(who === 'you' ? 'you' : PARTY[who].name) + 'A ' + potion.name + ' · +' + fmt(gain) + ' HP',
+      4000
+    );
+    autoItemCd = 4;
+    return;
+  }
+  if (s.stamina < AUTO_USE_BELOW * 100) {
+    const tonic = pickRestore(s.items, 'stamina', s.stamina / 100);
+    if (tonic && takeItem(s, tonic.id)) {
+      s.stamina = Math.min(STAMINA.max, s.stamina + tonic.amount);
+      notice(itemGiver('you') + 'A ' + tonic.name + ' · +' + tonic.amount + '% STAMINA', 4000);
+      autoItemCd = 4;
+    }
+  }
+}
+// What the bag can use right now.
+function bagContext() {
+  const joined = currentParty(),
+    hp = partyHP(),
+    down = ['healer', 'knight'].filter(r => joined[r] && hp[r] <= 0).length;
+  const hurt =
+    s.hp < maxHP() || ['healer', 'knight'].some(r => joined[r] && hp[r] > 0 && hp[r] < partyMaxHP(r));
+  return {
+    battle: s.battle ? s.battle.kind : null,
+    adventure: s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
+    whetted: !!s.battle?.whet,
+    hpFull: !hurt,
+    staminaFull: s.stamina >= STAMINA.max,
+    down
+  };
+}
+function useItem(id) {
+  const item = itemById(id);
+  if (!item || usable(id, bagContext()) || !takeItem(s, id)) return false;
+  const joined = currentParty(),
+    hp = partyHP();
+  if (item.kind === 'heal') {
+    // The most hurt party member, you included.
+    const people = [['you', s.hp, maxHP()]];
+    for (const role of ['knight', 'healer'])
+      if (joined[role] && hp[role] > 0) people.push([role, hp[role], partyMaxHP(role)]);
+    const [who, now, max] = people.reduce((a, b) => (b[1] / b[2] < a[1] / a[2] ? b : a));
+    const gain = Math.round(Math.min(max - now, max * item.amount));
+    if (who === 'you') s.hp += gain;
+    else hp[who] += gain;
+    notice((who === 'you' ? 'You' : PARTY[who].name) + ' +' + fmt(gain) + ' HP', 4000);
+  } else if (item.kind === 'stamina') {
+    s.stamina = Math.min(STAMINA.max, s.stamina + item.amount);
+    notice('+' + item.amount + '% stamina', 4000);
+  } else if (item.kind === 'revive') {
+    const role = ['knight', 'healer'].find(r => joined[r] && hp[r] <= 0);
+    hp[role] = Math.round(partyMaxHP(role) * 0.5);
+    notice(PARTY[role].name + ' is back up!', 4000);
+  } else if (item.kind === 'elixir') {
+    s.hp = maxHP();
+    s.stamina = STAMINA.max;
+    healParty(1, { revive: true });
+    notice('ELIXIR! The whole party is restored.', 5000);
+  } else if (item.kind === 'whetstone') {
+    s.battle.whet = true;
+    notice('Your blade is sharp: +' + Math.round(WHETSTONE_BONUS * 100) + '% damage this fight.', 5000);
+  } else if (item.kind === 'smoke') {
+    music.endBattle('victory');
+    if (s.battle.kind === 'summit' && !s.route?.endless) parentSend({ type: 'summit-resolved' });
+    s.battle = null;
+    s.nextEncounter = encounterDelay(false);
+    message = 'SMOKE BOMB! You slip away. No reward, no harm.';
+  } else if (item.kind === 'repel') {
+    s.repelUntil = s.rideMiles + REPEL_MILES;
+    notice('You ring the bell. No random fights for ' + REPEL_MILES + ' miles.', 6000);
+  } else if (item.kind === 'tent') {
+    s.inn = { chapter: s.chapter, mile: Math.round(s.miles * 100) / 100, camp: true };
+    notice('You pitch a tent. If you fall, you wake here.', 6000);
+  }
+  save();
+  render();
+  return true;
+}
+
+// ---- Market and bag menus ----------------------------------------------------------------
+// A stack of short lists (market.js builds them). − moves down, + picks; Enter / Escape and
+// the arrow keys work too, and every row can be clicked. While a menu is open the Click
+// answers it instead of shifting (reward-state).
+const MARKET_WINDOW_SECONDS = 45,
+  HOLD_SECONDS = 3;
+let marketOpenUntil = 0,
+  menu = null,
+  holdStart = 0,
+  holdTimer = 0;
+const menuDialog = document.createElement('dialog');
+menuDialog.className = 'cq-route-dialog cq-menu-dialog';
+root.append(menuDialog);
+const holdBadge = document.createElement('div');
+holdBadge.className = 'cq-hold';
+holdBadge.innerHTML = '<span class="cq-hold-label"></span><i></i>';
+holdBadge.hidden = true;
+root.append(holdBadge);
+holdBadge.addEventListener('click', () => openMenu(marketReady() ? 'market' : 'bag'));
+const marketReady = () => !running || performance.now() < marketOpenUntil;
+function menuModel() {
+  if (!menu) return null;
+  return menu.kind === 'market'
+    ? marketMenu(s, menu.path, currentParty())
+    : bagMenu(s, menu.path, bagContext());
+}
+function openMenu(kind) {
+  if (externalSaveChanged || (kind === 'market' && !marketReady())) return;
+  menu = { kind, path: [], focus: 0 };
+  marketFor(s);
+  if (!menuDialog.open) menuDialog.showModal();
+  renderMenu();
+  render();
+}
+function closeMenu() {
+  menu = null;
+  if (menuDialog.open) menuDialog.close();
+  render();
+}
+function firstFocus(model) {
+  const i = model.rows.findIndex(r => !r.disabled);
+  return i < 0 ? model.rows.length - 1 : i;
+}
+function renderMenu() {
+  const model = menuModel();
+  if (!model) return;
+  menu.focus = Math.max(0, Math.min(model.rows.length - 1, menu.focus));
+  menuDialog.innerHTML =
+    '<div class="cq-menu-head"><h2>' +
+    safeText(model.title) +
+    '</h2><span class="cq-gold">' +
+    fmt(s.coins || 0) +
+    ' COINS</span></div><div class="cq-menu-rows">' +
+    model.rows
+      .map(
+        (r, i) =>
+          '<button type="button" data-menu-row="' +
+          safeText(r.id) +
+          '" class="' +
+          (i === menu.focus ? 'focused' : '') +
+          '"' +
+          (r.disabled && !['back', 'close'].includes(r.id) ? ' aria-disabled="true"' : '') +
+          '><span><b>' +
+          safeText(r.label) +
+          '</b>' +
+          (r.detail ? '<small>' + safeText(r.detail) + '</small>' : '') +
+          '</span>' +
+          (r.note ? '<em>' + safeText(r.note) + '</em>' : '') +
+          '</button>'
+      )
+      .join('') +
+    '</div><p class="cq-menu-help">CLICK − NEXT · + SELECT · ↑↓ ENTER ESC</p>';
+  const focused = menuDialog.querySelector('.focused');
+  focused?.scrollIntoView?.({ block: 'nearest' });
+  // Keep keyboard focus on the highlighted row (the redraw replaced the old one).
+  if (menuDialog.open) focused?.focus({ preventScroll: true });
+}
+function menuMove(step) {
+  const model = menuModel();
+  if (!model) return;
+  const n = model.rows.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (((menu.focus + step * k) % n) + n) % n;
+    if (!model.rows[i].disabled || ['back', 'close'].includes(model.rows[i].id)) {
+      menu.focus = i;
+      break;
+    }
+  }
+  renderMenu();
+}
+function menuPick(id) {
+  const model = menuModel();
+  if (!model) return;
+  const row = model.rows.find(r => r.id === id) || model.rows[menu.focus];
+  if (!row) return;
+  if (row.id === 'close') return closeMenu();
+  if (row.id === 'back') {
+    menu.path.pop();
+    menu.focus = 0;
+    renderMenu();
+    menu.focus = firstFocus(menuModel());
+    return renderMenu();
+  }
+  if (row.disabled) return;
+  if (menu.kind === 'market') {
+    const [section, part] = menu.path;
+    if (row.id === 'buy') {
+      const info = MARKET_PARTS[part],
+        who = info.party ? menu.path[2] : 'you',
+        tier = Number(String(info.party ? menu.path[3] : menu.path[2]).replace('tier-', ''));
+      const out = buyPart(s, who, part, tier);
+      notice(out.ok ? 'Bought! Your new part is fitted.' : out.reason, 4000);
+      if (out.ok) {
+        menu.path.pop();
+        save();
+      }
+    } else if (section === 'items' && part && row.id.startsWith('buy-')) {
+      const n =
+        row.id === 'buy-max' ? Math.floor((s.coins || 0) / itemById(part).price) : Number(row.id.slice(4));
+      const out = buyItem(s, part, n);
+      notice(out.ok ? 'Bought ' + out.count + ' × ' + itemById(part).name + '.' : out.reason, 4000);
+      if (out.ok) save();
+    } else menu.path.push(row.id);
+  } else {
+    if (row.id === 'use') {
+      useItem(menu.path[0]);
+      menu.path = [];
+    } else menu.path.push(row.id);
+  }
+  menu.focus = 0;
+  if (!menu) return;
+  menu.focus = firstFocus(menuModel());
+  renderMenu();
+  render();
+}
+menuDialog.addEventListener('click', e => {
+  const b = e.target.closest('[data-menu-row]');
+  if (b) menuPick(b.dataset.menuRow);
+});
+menuDialog.addEventListener('keydown', e => {
+  if (['ArrowDown', '-'].includes(e.key)) menuMove(1);
+  else if (e.key === 'ArrowUp') menuMove(-1);
+  else if (['Enter', '+', '='].includes(e.key)) {
+    const b = menuDialog.querySelector('.focused');
+    menuPick(b?.dataset.menuRow);
+  } else return;
+  e.preventDefault();
+});
+// Escape steps back a level, and closes the menu from the top.
+menuDialog.addEventListener('cancel', e => {
+  e.preventDefault();
+  if (menu?.path.length) menuPick('back');
+  else closeMenu();
+});
+menuDialog.addEventListener('close', () => {
+  if (menu) {
+    menu = null;
+    render();
+  }
+});
+// Holding Click + for 3 s opens the market (at an inn, or off the bike) or the bag. The
+// press already shifted up one gear, so the app is asked to shift back (click-hold).
+function canHoldMenu() {
+  return !menu && !s.reward && !storyChoiceOpen() && !tipView && !introView && !externalSaveChanged;
+}
+function startHold() {
+  if (holdStart || !canHoldMenu()) return;
+  holdStart = performance.now();
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => {
+    holdStart = 0;
+    syncHoldBadge();
+    if (!canHoldMenu()) return;
+    parentSend({ type: 'click-hold' });
+    openMenu(marketReady() ? 'market' : 'bag');
+  }, HOLD_SECONDS * 1000);
+  syncHoldBadge();
+}
+function stopHold() {
+  if (!holdStart) return;
+  holdStart = 0;
+  clearTimeout(holdTimer);
+  syncHoldBadge();
+}
+function syncHoldBadge() {
+  const atMarket = running && performance.now() < marketOpenUntil;
+  holdBadge.hidden = !(running || holdStart) || !!menu || !!s.reward || !!introView;
+  holdBadge.classList.toggle('market', atMarket);
+  holdBadge.classList.toggle('holding', !!holdStart);
+  holdBadge.querySelector('.cq-hold-label').textContent =
+    (holdStart ? 'HOLD… ' : 'HOLD + · ') + (marketReady() ? 'MARKET' : 'BAG');
+}
+setInterval(syncHoldBadge, 1000);
+// A companion takes a hit (softened by their own tires). Reaching 0 HP, they fall.
+function hurtAlly(role, damage) {
+  if (!(damage > 0)) return;
+  const hp = partyHP();
+  if (hp[role] <= 0) return;
+  hp[role] = Math.max(0, hp[role] - damage * (1 - partBonus(s, role, 'tires') / 100));
+  if (hp[role] <= 0) {
+    hud.pop?.({ amount: 0, kind: 'knock', tag: PARTY[role].name + ' IS DOWN' });
+    notice(PARTY[role].name + ' falls! A revive potion will bring her back.', 6000);
+  }
 }
 // Who rides with you (techs.js → PARTY): Maren from Chapter 2, Dame Tamsin from Chapter 4.
 function currentParty() {
@@ -1261,6 +1674,9 @@ function reachInn(from, to) {
   s.inn = { chapter: s.chapter, mile: inn.mile };
   const healed = maxHP() - s.hp;
   s.hp = maxHP();
+  healParty(1, { revive: true });
+  // The inn's market is open while you pass: hold + for 3 s to shop.
+  marketOpenUntil = performance.now() + MARKET_WINDOW_SECONDS * 1000;
   const talk = tellRumor(rumorsFor(s), 'tavern');
   notice(
     'You reach ' +
@@ -1303,10 +1719,19 @@ function noteDefeats(b, win) {
   return fresh.map(id => names.get(id) || id.toUpperCase());
 }
 // Leave the victory screen (the countdown ran out, or Click, a key or the button).
-function choose() {
+function choose(type = rewardChoice?.selected) {
   if (externalSaveChanged || !s.reward || !s.pendingReward) return;
-  queueStory(s.pendingReward.afterScenes);
-  message = 'Onward. Shifting restored.';
+  const r = s.pendingReward;
+  queueStory(r.afterScenes);
+  if (type === 'heal') {
+    const n = Math.max(0, Math.min(Math.round((maxHP() * (r.healPercent || 20)) / 100), maxHP() - s.hp));
+    s.hp += n;
+    healParty((r.healPercent || 20) / 100);
+    message = 'The party heals' + (n ? ' (+' + fmt(n) + ' HP)' : '') + '. Shifting restored.';
+  } else {
+    s.coins = (s.coins || 0) + (r.coins || 0);
+    message = '+' + fmt(r.coins || 0) + ' coins. Shifting restored.';
+  }
   s.reward = false;
   s.pendingReward = null;
   rewardChoice = null;
@@ -1319,13 +1744,27 @@ function step(dt) {
   dt = Math.min(dt, 1);
   s.rideSeconds += dt;
   // Stamina: above FTP drains it, easy riding refills it, in battles and while exploring.
-  s.stamina = advanceStamina(s.stamina, effortShare(power, riderFTP(s)), dt, staminaEfficiency(level()));
+  s.stamina = advanceStamina(
+    s.stamina,
+    effortShare(power, riderFTP(s)),
+    dt,
+    staminaEfficiency(level()) / (1 - partBonus(s, 'you', 'saddle') / 100)
+  );
   if (power > 0 && live.cadence > 0) {
     award(dt * RIDING_XP_PER_SECOND);
-    if (!s.battle && !s.reward)
+    if (!s.battle && !s.reward) {
       s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt);
+      const hp = partyHP();
+      for (const role of ['healer', 'knight'])
+        if (hp[role] > 0)
+          hp[role] = Math.min(
+            partyMaxHP(role),
+            hp[role] + regenPerSecond(partyMaxHP(role), effortShare(power, riderFTP(s))) * dt
+          );
+    }
   }
   tipTick(dt);
+  autoItems(dt);
   // Workout mode: the interval clock runs; no monsters, no finds, no story.
   if (s.mode === 'workout') {
     workoutTick(dt);
@@ -1353,6 +1792,14 @@ function step(dt) {
     const find = advanceSpindleFind(s, dt, Math.min(s.chapter, CHAPTER_COUNT));
     if (find) {
       if (find.xp) award(find.xp);
+      if (find.coins) s.coins = (s.coins || 0) + find.coins;
+      if (find.kind === 'potion') {
+        // Spindle's potions go straight into the bag.
+        marketFor(s);
+        s.items['potion-s'] = (s.items['potion-s'] || 0) + spindle.potions;
+        spindle.potions = 0;
+        find.text = 'Spindle brings a small potion · ' + s.items['potion-s'] + ' in the bag';
+      }
       notice(find.text);
       save();
     }
@@ -1371,12 +1818,16 @@ function step(dt) {
     // The best watts of the fight, for the Bestiary and the ride card.
     if (power > 0) s.battle.peak = Math.max(s.battle.peak || 0, Math.round(power));
     const unlock = techUnlocks(level()),
-      party = currentParty(),
+      party = aliveParty(),
       effortNow = effortShare(power, riderFTP(s)),
       foeNow = staggerTarget(s.battle) || s.battle,
       techState = (s.battle.tech ||= {});
+    // Wheels (market.js) and a whetstone sharpen every hit.
     const baseDamage =
-      riderDamagePerSecond(power, riderFTP(s), { crit: unlock.crit }) * staminaDamageMultiplier(s.stamina);
+      riderDamagePerSecond(power, riderFTP(s), { crit: unlock.crit }) *
+      staminaDamageMultiplier(s.stamina) *
+      (1 + partBonus(s, 'you', 'wheels') / 100) *
+      (s.battle.whet ? 1 + WHETSTONE_BONUS : 1);
     // Techs (techs.js): bonus blows, a sweep, a guard, heals and the finisher.
     const tech = tickTechs(techState, {
       level: level(),
@@ -1455,16 +1906,23 @@ function step(dt) {
               maxHP: maxHP(),
               stagger: unlock.stagger
             });
-    // Dame Tamsin takes a share of every hit (half of a heavy one); a guard blocks the rest.
+    // The blow is shared: Dame Tamsin steps in front of a fifth of it (half of a heavy hit),
+    // Maren catches a tenth, and your tires and any guard soften the rest.
     const taken = Math.max(0, s.hp - out.hp);
     if (taken > 0) {
-      let saved = party.knight ? taken * TECH.knightShare : 0;
+      let toKnight = party.knight ? taken * TECH.knightShare : 0;
       if (party.knight && out.heavy?.kind === 'hit')
-        saved += out.heavy.damage * (TECH.knightHeavy - TECH.knightShare);
-      const guarded = Math.min(techState.guard || 0, Math.max(0, taken - saved));
+        toKnight += out.heavy.damage * (TECH.knightHeavy - TECH.knightShare);
+      toKnight = Math.min(toKnight, taken);
+      const toHealer = party.healer ? Math.min(taken - toKnight, taken * TECH.healerShare) : 0;
+      let toYou = (taken - toKnight - toHealer) * (1 - partBonus(s, 'you', 'tires') / 100);
+      const guarded = Math.min(techState.guard || 0, toYou);
       techState.guard = (techState.guard || 0) - guarded;
-      out.hp = Math.min(maxHP(), out.hp + saved + guarded);
-      if (out.outcome === 'loss' && out.hp > 1.5) out.outcome = null;
+      toYou -= guarded;
+      out.hp = Math.max(0, Math.min(maxHP(), s.hp - toYou));
+      if (out.outcome === 'loss' && out.hp > 0.5) out.outcome = null;
+      hurtAlly('knight', toKnight);
+      hurtAlly('healer', toHealer);
     }
     if (tech.heal > 0 && out.outcome !== 'loss') {
       const healed = Math.min(Math.round(tech.heal), maxHP() - out.hp);
@@ -1484,11 +1942,6 @@ function step(dt) {
     s.battle.tech = techState;
     s.hp = out.hp;
     damagePops(hpBefore, out.battle.hp, landed, dt, effortShare(power, riderFTP(s)), shielded, !!out.outcome);
-    const healed = out.outcome ? 0 : spindleAutoDrink(s, s.hp, maxHP());
-    if (healed > 0) {
-      s.hp += healed;
-      notice('You drink a healing potion · +' + fmt(healed) + ' HP · ' + spindle.potions + ' left', 4000);
-    }
     // Large monsters' heavy hit: telegraphed, then knocked back by a surge or landed.
     const heavyFoe = staggerTarget(out.battle);
     if (out.heavy?.kind === 'warn') {
@@ -2263,7 +2716,7 @@ function draw() {
           '<div class="cq-mini-battle cq-mini-reward"><span>' +
             rewardLabel() +
             '</span>' +
-            rewardButtons(s.pendingReward, true) +
+            rewardButtons(s.pendingReward, true, rewardChoice?.selected) +
             '</div>'
         );
       } else {
@@ -2563,7 +3016,7 @@ function eventMarkup(compact = false) {
       '<h3>VICTORY!</h3><p>' +
       rewardLabel() +
       '</p>' +
-      rewardButtons(s.pendingReward) +
+      rewardButtons(s.pendingReward, false, rewardChoice?.selected) +
       '<p class="cq-sub" style="margin-top:12px">Keep pedaling \xB7 Click + or the button carries on now.</p>';
   } else if (warmupSeconds > 0) {
     html =
@@ -2591,7 +3044,17 @@ function eventMarkup(compact = false) {
 }
 function render() {
   // The victory screen carries on by itself after VICTORY_SECONDS.
-  if (s.reward && !rewardChoice) rewardChoice = { end: performance.now() + VICTORY_SECONDS * 1000 };
+  // The victory choice: pedaling keeps the suggested reward (heal when HP is low, else coins),
+  // stopping for 2 s switches to the other; − / + pick now. It closes after VICTORY_SECONDS.
+  if (s.reward && !rewardChoice) {
+    const pedal = (s.hp / maxHP()) * 100 < SMART_HEAL_BELOW ? 'heal' : 'coins';
+    rewardChoice = {
+      end: performance.now() + VICTORY_SECONDS * 1000,
+      selected: pedal,
+      pedal,
+      stopSince: null
+    };
+  }
   if (!s.reward) rewardChoice = null;
   levelUp = levelUps.update(performance.now(), !!s.battle || s.reward || view === 'character');
   music.sync({
@@ -2618,7 +3081,7 @@ function render() {
   }
   if (!holding) lastFightKind = '';
   // While a reward, story choice or tip is open the Click's −/+ answer it instead of shifting.
-  const choosing = !!s.reward || storyChoiceOpen() || !!tipView;
+  const choosing = !!s.reward || storyChoiceOpen() || !!tipView || !!menu;
   if (lastRewardState !== choosing) {
     lastRewardState = choosing;
     parentSend({ type: 'reward-state', reward: choosing });
@@ -2687,9 +3150,13 @@ function render() {
   setStat('attack', '+' + staminaBonusPercent(L) + '%');
   const companion = spindleFor(s);
   setStat('companion', companion.joined ? 'SPINDLE · DIVES + FINDS' : 'NOT MET YET (CH 2, MI 12)');
-  setStat('potions', companion.potions + ' / 3');
+  const carried = Object.values(s.items || {}).reduce((n, c) => n + c, 0);
+  setStat('potions', fmt(s.coins || 0) + ' COINS · ' + fmt(carried) + ' ITEMS');
   const drink = $('#cq-drink-potion');
-  if (drink) drink.disabled = running || !!s.battle || companion.potions <= 0 || s.hp >= maxHP();
+  if (drink) {
+    drink.disabled = false;
+    drink.textContent = 'OPEN BAG';
+  }
   setText($('.cq-characterhead .cq-gold'), L);
   setStat('to-next-label', 'To Level ' + (L + 1));
   setStat(
@@ -3359,17 +3826,22 @@ function partyMarkup() {
     .filter(role => party[role])
     .map(role => {
       const art = PARTY_ART[role],
-        name = PARTY[role].name.split(' ').at(-1);
+        name = PARTY[role].name.split(' ').at(-1),
+        hp = partyHP()[role],
+        share = Math.max(0, Math.min(100, (hp / partyMaxHP(role)) * 100));
       return (
         '<div class="cq-fld-ally cq-fld-' +
         role +
-        '" title="' +
+        (hp <= 0 ? ' down' : '') +
+        '" style="--ally-hp:' +
+        share.toFixed(1) +
+        '%" title="' +
         safeText(PARTY[role].name) +
         '">' +
         (art
           ? '<img src="' + safeText(roadAssetUrl(art)) + '" alt="' + safeText(PARTY[role].name) + '">'
           : '<span class="cq-fld-box"><b>' + safeText(name) + '</b></span>') +
-        '</div>'
+        '<i class="cq-fld-allyhp"></i></div>'
       );
     })
     .join('');
@@ -3458,9 +3930,9 @@ function hudVictoryField(r) {
     '%"><i></i></div>' +
     (st.levelUp ? '<b>LEVEL UP!</b>' : '') +
     '</div>' +
-    row('HP RESTORED', '+' + fmt(st.healed || 0)) +
+    (st.healed ? row('HP RESTORED', '+' + fmt(st.healed)) : '') +
     '</dl><div class="cq-fld-bonus">' +
-    rewardButtons(r) +
+    rewardButtons(r, false, rewardChoice?.selected) +
     '</div></section></div>'
   );
 }
@@ -3708,7 +4180,9 @@ function renderHud(session, L, remaining) {
         text.title = st.kind === 'enemy' ? '' : st.name;
         model.blocks.field = hudVictoryField(s.pendingReward);
         text['prompt-big'] = 'VICTORY';
-        text['prompt-small'] = 'CLICK + TO CONTINUE NOW';
+        text['prompt-small'] =
+          'CLICK \u2212 HEAL \xB7 + COINS \xB7 STOP PEDALING FOR ' +
+          (rewardChoice?.pedal === 'heal' ? 'COINS' : 'HEAL');
         text.countdown = left + 's';
         model.classes.prompt = '';
       } else model.blocks.event = eventMarkup(true);
@@ -3842,7 +4316,7 @@ async function openFloating() {
     doc.body.append(host);
     host.addEventListener('click', e => {
       const b = e.target.closest('[data-reward]');
-      if (b) choose();
+      if (b) choose(b.dataset.reward);
       const c = e.target.closest('[data-story-choice]');
       if (c) pickStory(c.dataset.storyChoice);
     });
@@ -4121,13 +4595,49 @@ function nudge(direction) {
   render();
   return true;
 }
+// Workout coins (market.js): each interval pays when it ends, for the minutes ridden, how
+// hard it was and the share held in range; finishing adds a bonus.
+let intervalTrack = { index: -1, inRange: 0, measured: 0 };
+function payInterval(run, segment) {
+  const t = intervalTrack;
+  if (!(t.measured > 0)) return 0;
+  const coins = intervalCoins(
+    { ...segment, minutes: Math.min(segment.minutes, t.measured / 60) },
+    t.inRange / t.measured,
+    level()
+  );
+  s.coins = (s.coins || 0) + coins;
+  run.coins = (run.coins || 0) + coins;
+  return coins;
+}
 function workoutTick(dt) {
   const run = s.workoutRun;
   if (!run || run.done) return;
+  const before = workoutAt(run, run.elapsed);
+  if (intervalTrack.index !== before.index) intervalTrack = { index: before.index, inRange: 0, measured: 0 };
+  intervalTrack.measured += dt;
+  if (targetState(power, workoutFTP(), before.segment, workoutAdjust()) === 'in') intervalTrack.inRange += dt;
   const out = advanceWorkout(run, dt, power, workoutFTP());
+  const paid = out.segmentChanged || out.finished ? payInterval(run, before.segment) : 0;
+  const share = intervalTrack.measured
+    ? Math.round((intervalTrack.inRange / intervalTrack.measured) * 100)
+    : 0;
+  if (out.segmentChanged || out.finished) intervalTrack = { index: -1, inRange: 0, measured: 0 };
   if (out.finished) {
-    const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0;
-    notice('WORKOUT COMPLETE! ' + run.name + ' \xB7 Keep riding for XP, or SAVE & QUIT.', 15000);
+    const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0,
+      bonus = Math.round((run.coins || 0) * WORKOUT_COINS.finishBonus);
+    s.coins = (s.coins || 0) + bonus;
+    run.coins = (run.coins || 0) + bonus;
+    notice(
+      'WORKOUT COMPLETE! ' +
+        run.name +
+        ' \xB7 +' +
+        fmt(run.coins) +
+        ' coins (finish bonus +' +
+        fmt(bonus) +
+        ') \xB7 Keep riding for XP, or SAVE & QUIT.',
+      15000
+    );
     shareCard('WORKOUT COMPLETE', [
       run.name,
       Math.round(workoutSeconds(run) / 60) + ' MINUTES',
@@ -4137,7 +4647,13 @@ function workoutTick(dt) {
     save();
   } else if (out.segmentChanged) {
     const at = workoutAt(run, run.elapsed);
-    notice(at.segment.name.toUpperCase() + ' \xB7 ' + workoutTargetText(at.segment), 6000);
+    notice(
+      (paid ? 'INTERVAL DONE \xB7 ' + share + '% IN RANGE \xB7 +' + fmt(paid) + ' COINS \xB7 NEXT: ' : '') +
+        at.segment.name.toUpperCase() +
+        ' \xB7 ' +
+        workoutTargetText(at.segment),
+      7000
+    );
   }
 }
 // STRUCTURED asks the app for ERG at the interval's target; anything else hands back SIM.
@@ -4415,7 +4931,7 @@ root.addEventListener('click', e => {
       render();
     }
   }
-  if (b.dataset.reward) choose();
+  if (b.dataset.reward) choose(b.dataset.reward);
   if (b.dataset.storyChoice) pickStory(b.dataset.storyChoice);
   if (b.dataset.storyClose !== undefined) closeScene();
 });
@@ -4488,6 +5004,11 @@ $('#savefile').onchange = async e => {
   }
 };
 root.addEventListener('keydown', rewardKey);
+// B (bag) and M (market) work wherever the focus is, outside text fields.
+document.addEventListener('keydown', e => {
+  if (root.contains(e.target) || !['b', 'B', 'm', 'M'].includes(e.key)) return;
+  rewardKey(e);
+});
 window.addEventListener('pagehide', () => {
   save({ force: true });
   cloud?.flush();
@@ -4783,6 +5304,7 @@ window.addEventListener('message', e => {
       s.session = {
         id: m.activityStartTime,
         startXP: s.xp,
+        startCoins: s.coins || 0,
         startLevel: level(),
         startMiles: s.rideMiles,
         startSeconds: s.rideSeconds,
@@ -4916,7 +5438,14 @@ window.addEventListener('message', e => {
           else if (!storyFor(s).queue?.length) encounter('mini');
         } else if (!s.battle && s.mode !== 'workout') {
           s.nextEncounter = Math.max(0, s.nextEncounter - dt);
-          if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');
+          if (
+            s.nextEncounter <= 0 &&
+            encounterAllowedOnGrade(m.grade) &&
+            !storyScene &&
+            !menu &&
+            !(s.rideMiles < (s.repelUntil || 0))
+          )
+            encounter('enemy');
           else if (delta > 0) {
             const find = roadsideFind(s, delta / METERS_PER_MILE);
             if (find) {
@@ -4924,6 +5453,13 @@ window.addEventListener('message', e => {
               roadsideNotice = find.text;
               roadsideNoticeUntil = performance.now() + 8000;
               message = find.text;
+              save();
+            }
+            // Coin purses on the road (market.js), every 3–7 miles.
+            const purse = coinPurseFind(s, delta / METERS_PER_MILE, level());
+            if (purse) {
+              s.coins = (s.coins || 0) + purse.coins;
+              notice(purse.text, 6000);
               save();
             }
           }
@@ -4985,17 +5521,26 @@ window.addEventListener('message', e => {
     }
     save();
   } else if (m.type === 'click') {
+    if (!m.plus) stopHold();
     if (!m.plus && !m.minus) {
       clickArmed = true;
       return;
     }
-    if (tipView && clickArmed) {
+    if (menu && clickArmed) {
+      // In the market or bag: − moves down, + picks.
+      clickArmed = false;
+      if (m.plus) menuPick(menuDialog.querySelector('.focused')?.dataset.menuRow);
+      else menuMove(1);
+    } else if (m.plus && !m.minus && clickArmed && canHoldMenu() && !canNudgeWorkout()) {
+      // A + press while riding: hold it 3 s for the market or bag.
+      startHold();
+    } else if (tipView && clickArmed) {
       // + closes the tip; − does nothing, so a reward under it is never picked by accident.
       clickArmed = false;
       if (m.plus) tipView.close();
     } else if (s.reward && clickArmed) {
       clickArmed = false;
-      choose();
+      choose(m.plus ? 'coins' : 'heal');
     } else if (storyChoiceOpen() && clickArmed) {
       clickArmed = false;
       pickStoryByButton(!!m.plus);
@@ -5008,9 +5553,18 @@ window.addEventListener('message', e => {
 });
 function rewardKey(e) {
   if (e.target.matches('input,select,textarea,[contenteditable=true]')) return;
+  // B opens the bag, M the market (at an inn, or off the bike).
+  if (!menu && canHoldMenu() && (e.key === 'b' || e.key === 'B')) {
+    e.preventDefault();
+    return openMenu('bag');
+  }
+  if (!menu && canHoldMenu() && (e.key === 'm' || e.key === 'M') && marketReady()) {
+    e.preventDefault();
+    return openMenu('market');
+  }
   if (s.reward && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
-    choose();
+    choose(e.key === '-' ? 'heal' : 'coins');
   } else if (storyChoiceOpen() && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     pickStoryByButton(e.key !== '-');
@@ -5025,9 +5579,11 @@ function rewardLabel() {
   return (
     '+' +
     r.xp +
-    ' XP EARNED · +' +
-    fmt(r.stats?.healed || 0) +
-    ' HP · ' +
+    ' XP EARNED · HEAL ' +
+    (r.healPercent || 20) +
+    '% OR ' +
+    fmt(r.coins || 0) +
+    ' COINS · ' +
     Math.max(0, Math.ceil(((rewardChoice?.end || 0) - performance.now()) / 1000)) +
     's'
   );
@@ -5040,6 +5596,14 @@ setInterval(() => {
   const now = performance.now();
   if (tipView && rewardChoice) rewardChoice.end += now - rewardTickAt;
   rewardTickAt = now;
+  if (s.reward && rewardChoice) {
+    const stopped = running && !(power >= 10) && !(live.cadence > 0);
+    if (stopped) rewardChoice.stopSince ??= now;
+    else rewardChoice.stopSince = null;
+    const other = rewardChoice.pedal === 'heal' ? 'coins' : 'heal';
+    rewardChoice.selected =
+      rewardChoice.stopSince != null && now - rewardChoice.stopSince >= 2000 ? other : rewardChoice.pedal;
+  }
   if (s.reward && rewardChoice && !tipView && performance.now() >= rewardChoice.end) {
     choose();
     return;

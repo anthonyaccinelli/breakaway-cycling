@@ -16,6 +16,7 @@ import {
 } from '../cycle-quest/rewards.js';
 import { loadQuestModule } from './quest-loader.mjs';
 const inns = await loadQuestModule('inns.js');
+const market = await loadQuestModule('market.js');
 const progression = await loadQuestModule('progression.js');
 const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
 function fn(name) {
@@ -58,20 +59,42 @@ function fixture(state = {}) {
     routeSeek: null,
     METERS_PER_MILE: 1609.344,
     performance: { now: () => 0 },
-    sent: []
+    sent: [],
+    coinsForWin: market.coinsForWin,
+    partBonus: market.partBonus,
+    takeItem: market.takeItem,
+    marketFor: market.marketFor,
+    PARTY_HP_SHARE: { healer: 0.6, knight: 0.9 },
+    currentParty: () => ({ healer: false, knight: false }),
+    hud: { pop() {} },
+    notice() {}
   };
   c.parentSend = m => c.sent.push(m);
   Object.assign(c, progression);
   vm.createContext(c);
   vm.runInContext(
-    ['level', 'cost', 'threshold', 'maxHP', 'award', 'restoreRewardState', 'finish', 'choose', 'seekRoute']
+    [
+      'level',
+      'cost',
+      'threshold',
+      'maxHP',
+      'partyMaxHP',
+      'partyHP',
+      'aliveParty',
+      'healParty',
+      'award',
+      'restoreRewardState',
+      'finish',
+      'choose',
+      'seekRoute'
+    ]
       .map(fn)
       .join('\n'),
     c
   );
   return c;
 }
-test('a win pays XP, heals 20% of max HP and shows one victory screen', () => {
+test('a win pays XP, then heal or coins: one choice, paid once', () => {
   for (const count of [1, 2, 3]) {
     const c = fixture({
       hp: 40,
@@ -80,28 +103,35 @@ test('a win pays XP, heals 20% of max HP and shows one victory screen', () => {
     vm.runInContext('finish(true)', c);
     assert.equal(c.s.xp, 150 * count);
     assert.equal(c.s.reward, true);
-    assert.equal(c.s.coins, undefined, 'there are no coins');
+    assert.equal(c.s.hp, 40, 'nothing is healed until the choice');
     assert.equal(c.saved.xp, 150 * count);
-    const healed = Math.round((c.maxHP() * WIN_HEAL_PERCENT) / 100);
-    assert.equal(c.s.hp, 40 + healed);
     const { stats, ...reward } = c.s.pendingReward;
-    assert.deepEqual(reward, { count, xp: 150 * count, healPercent: 20 });
+    assert.deepEqual(reward, {
+      count,
+      xp: 150 * count,
+      healPercent: 20,
+      coins: market.coinsForWin(150 * count)
+    });
     assert.deepEqual(
-      { seconds: stats.seconds, enemies: stats.enemies, levelUp: stats.levelUp, healed: stats.healed },
-      { seconds: 75, enemies: count, levelUp: false, healed }
+      { seconds: stats.seconds, enemies: stats.enemies, levelUp: stats.levelUp },
+      { seconds: 75, enemies: count, levelUp: false }
     );
     assert(stats.xpTo > stats.xpFrom, 'the XP bar fills');
-    vm.runInContext('choose();choose();finish(true)', c);
+    vm.runInContext("choose('coins');choose('heal');finish(true)", c);
     assert.equal(c.s.reward, false);
     assert.equal(c.s.xp, 150 * count);
-    assert.equal(c.s.hp, 40 + healed, 'continuing grants nothing more');
+    assert.equal(c.s.coins, market.coinsForWin(150 * count));
+    assert.equal(c.s.hp, 40, 'coins chosen: no heal, and no second pick');
   }
+  const healer = fixture({ hp: 40, battle: { kind: 'enemy', enemies: [{}], reward: 150 } });
+  vm.runInContext("finish(true);choose('heal')", healer);
+  assert.equal(healer.s.hp, 40 + Math.round((healer.maxHP() * WIN_HEAL_PERCENT) / 100));
+  assert.equal(healer.s.coins || 0, 0);
 });
 test('the win heal never overfills', () => {
   const c = fixture({ hp: 95, battle: { kind: 'enemy', enemies: [{}], reward: 150 } });
-  vm.runInContext('finish(true)', c);
+  vm.runInContext("finish(true);choose('heal')", c);
   assert.equal(c.s.hp, c.maxHP());
-  assert.equal(c.s.pendingReward.stats.healed, c.maxHP() - 95);
 });
 test('a loss gives no XP and leaves half HP', () => {
   const lost = fixture({ hp: 1, battle: { kind: 'enemy', enemies: [{}, {}, {}], reward: 450 } });
@@ -126,7 +156,7 @@ test('boss and summit wins grant XP once and advance the chapter once', () => {
     assert.equal(c.s.chapter, kind === 'boss' ? 2 : 1);
   }
 });
-test('a victory screen survives reload without a duplicate XP grant; old saves lose their coins', () => {
+test('a victory screen survives reload without a duplicate XP grant, coins and all', () => {
   const c = fixture({ battle: { kind: 'boss', reward: 450 }, boss: { name: 'guardian' } });
   vm.runInContext('finish(true)', c);
   const restored = fixture({ ...c.saved, pendingReward: normalizePendingReward(c.saved.pendingReward) });
@@ -140,6 +170,7 @@ test('a victory screen survives reload without a duplicate XP grant; old saves l
     {
       count: 2,
       xp: 300,
+      coins: 50,
       healPercent: 20
     }
   );
