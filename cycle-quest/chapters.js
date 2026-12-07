@@ -36,7 +36,7 @@ export const CHAPTERS = Object.freeze([
   },
   {
     chapter: 2,
-    title: 'CASCADES TO HIGH DESERT',
+    title: 'EMBERWOOD TO THE ASHFALL FLATS',
     route: { seed: 829101002, miles: 40, gainFeet: 3000, terrain: 'mountain' },
     newMonsters: ['owlbear', 'basilisk', 'boar', 'scorpion', 'goat', 'worg', 'giant-eagle', 'giant-scorpion'],
     carriedOver: ['wolf', 'hawk', 'raven', 'bat'],
@@ -46,7 +46,7 @@ export const CHAPTERS = Object.freeze([
   },
   {
     chapter: 3,
-    title: 'SNAKE RIVER COUNTRY',
+    title: 'SERPENT RIVER COUNTRY',
     route: { seed: 829101005, miles: 45, gainFeet: 1800, terrain: 'rolling' },
     newMonsters: ['griffon', 'harpy', 'zombie', 'hill-giant', 'cougar', 'hippogriff', 'ghast', 'ogre-zombie'],
     carriedOver: ['owlbear', 'basilisk', 'boar', 'giant-eagle'],
@@ -57,7 +57,7 @@ export const CHAPTERS = Object.freeze([
   },
   {
     chapter: 4,
-    title: 'HIGHLANDS TO THE ROCKIES',
+    title: 'HIGHLANDS TO THE FROSTCROWN',
     route: { seed: 829101008, miles: 50, gainFeet: 3500, terrain: 'mountain' },
     newMonsters: [
       'troll',

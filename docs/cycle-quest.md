@@ -361,8 +361,8 @@ trainer or the ride.
   Spindle joining at Chapter 2, mile 12). The boss scene plays at the chapter end, before the
   warmup choice; the after-boss scene (and, after Chapter 5, the ending) once the victory
   screen closes. Mini-bosses have a scene before the fight and one after it.
-* The story was folded from ten chapters into five: 1 the coast and Redd; 2 the Cascades,
-  Spindle, the high desert and Ironhoof; 3 the Snake River, Gorrath's pact, and Sir Callum in
+* The story was folded from ten chapters into five: 1 the Saltmarch coast and Redd; 2 the Emberwood,
+  Spindle, the Ashfall Flats and Ironhoof; 3 the Serpent River, Gorrath's pact, and Sir Callum in
   the canyon; 4 the highlands, the knights, Skarr the Ice Devil, and Brannoc at the pass;
   5 Dragonmire, the King, the empty tower and Vharrok. A scene stays up for at least 25 s or reading time (3 words a second),
   or until KEEP RIDING; random encounters wait while it is open. Some scenes offer two

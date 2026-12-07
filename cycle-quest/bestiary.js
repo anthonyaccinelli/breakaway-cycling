@@ -11,7 +11,7 @@ import { SUMMIT_BOSSES } from '/api/cycle-quest?asset=combat.js';
 // One line of lore per creature. Edit freely; keep each under about 90 characters.
 export const LORE = Object.freeze({
   // Chapter 1 · Coastal Beginnings
-  hawk: 'Rides the onshore wind above Highway 101 and dives on anything slower than it.',
+  hawk: 'Rides the onshore wind above the Saltmarch and dives on anything slower than it.',
   raven: 'Remembers every face on the road. Holds a grudge longer than the coast holds fog.',
   bat: 'Roosts in the sea caves and comes out when the headlights do.',
   wolf: 'Runs the tree line beside the rider, waiting for the legs to go.',
@@ -20,8 +20,8 @@ export const LORE = Object.freeze({
   octopus: 'Eight arms, one plan: take your bottle cage.',
   merfolk: 'Guards the tide pools and sings the wrong directions to travelers.',
   bandit: 'Captain of the coast road. Flips a stolen crown and hates to lose a race.',
-  // Chapter 2 · Cascades to High Desert
-  owlbear: 'Half owl, half bear, all bad temper. Hunts by the light of the Cascade moon.',
+  // Chapter 2 · Emberwood to the Ashfall Flats
+  owlbear: 'Half owl, half bear, all bad temper. Hunts by the light of the Emberwood moon.',
   basilisk: 'Basks on hot desert rock. Do not meet its eyes; meet its pace.',
   boar: 'Charges anything that moves through the juniper. Including you.',
   scorpion: 'Hides under sagebrush and strikes at spinning spokes.',
@@ -30,7 +30,7 @@ export const LORE = Object.freeze({
   'giant-eagle': 'Wings wider than a pickup. Rules the rimrock and the thermals above it.',
   'giant-scorpion': 'The scorpion that ate the other scorpions.',
   'draft-horse': 'Broke its harness and its cage. Ironhoof will not stop until you make it.',
-  // Chapter 3 · Snake River Country
+  // Chapter 3 · Serpent River Country
   griffon: 'Nests in the canyon walls and swoops on riders who climb too slow.',
   harpy: 'Shrieks down the river gorge. Earplugs do not help.',
   zombie: 'Shuffles along the old wagon ruts, still headed west.',
@@ -41,7 +41,7 @@ export const LORE = Object.freeze({
   'ogre-zombie': 'An ogre that kept walking after it should have stopped.',
   'bearded-devil': 'Gorrath. Carries a saw-toothed glaive and a scroll it should not have.',
   'animated-armor': 'Sir Callum’s empty armor, still holding the road. Steady blows win long fights.',
-  // Chapter 4 · Highlands to the Rockies
+  // Chapter 4 · Highlands to the Frostcrown
   troll: 'Regrows what you take from it. Keep the pressure on.',
   mammoth: 'A walking hillside of fur and tusk. Does not move for bikes.',
   wraith: 'Drifts through the high passes when the light goes thin.',

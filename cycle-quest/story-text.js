@@ -166,7 +166,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE FIRST PASS',
     overlay: ['Snow clings to the high road.', 'Behind you, hounds are baying.'],
     text: [
-      'The coast is gone. The road switchbacks up into the Cascades, and the air turns sharp and thin.',
+      'The coast is gone. The road switchbacks up into the Emberwood, and the air turns sharp and thin.',
       "Far below, torches move along the road you just rode. The King's mastiffs have your scent."
     ]
   },
@@ -227,7 +227,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'SAGE AND STONE',
     overlay: ['Juniper and sage line the road.', 'The ground is warm beneath your tires.'],
     text: [
-      'The high desert smells like sage and rain that never falls. Old lava fields run black on both sides of the road.',
+      'The Ashfall Flats smell like sage and rain that never falls. Old lava fields run black on both sides of the road.',
       'The ground is warm, even in the shade. Something deep below is awake enough to keep it warm.'
     ]
   },
@@ -329,7 +329,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'GREEN COUNTRY',
     overlay: ['The canyon opens onto a wide river.', 'Farms and orchards line the road.'],
     text: [
-      'After the desert, the Snake River lowlands look unreal: green fields, orchards and a slow brown river.',
+      'After the desert, the Serpent River lowlands look unreal: green fields, orchards and a slow brown river.',
       "The farmers wave as you ride past. None of them have heard of you yet. That won't last."
     ]
   },
@@ -572,7 +572,7 @@ export const STORY_SCENES = Object.freeze([
     chapter: 4,
     share: 0.6,
     title: 'THE WALL OF THE WORLD',
-    overlay: ['The Rockies rise ahead like a wall.', 'One road climbs through them.'],
+    overlay: ['The Frostcrown rises ahead like a wall.', 'One road climbs through them.'],
     text: [
       "The mountains fill the whole sky. There's only one pass through, and the old stories say it has a keeper.",
       'The journal confirms it: Brannoc lets no one through who has not earned it. Not even us.'
