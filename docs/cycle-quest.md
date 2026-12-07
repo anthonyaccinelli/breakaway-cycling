@@ -203,18 +203,16 @@ grinding makes a rider tougher, not stronger.
 ## Rosters
 
 `chapters.js`: each chapter has 8 monsters of its own and, from Chapter 2 on, 4 of the
-previous chapter's 8 carry over (12 per chapter). To keep the drawing manageable each chapter
-has about 4 new drawings plus FF6-style recolors of monsters already drawn (`RECOLORS` in
-`monsters.js`: a recolor shows in its own colours until it gets art of its own). No human
-enemies; chapter bosses and mini-bosses are always drawn on their own, never recolored.
+previous chapter's 8 carry over (12 per chapter). Every monster, chapter boss and mini-boss is
+drawn on its own: no recolors (`RECOLORS` in `monsters.js` is empty). No human enemies.
 
-| Ch | New drawings | Recolors |
-|---|---|---|
-| 1 | hawk, raven, bat, wolf, giant shark, crab, octopus, merfolk (all drawn) | — |
-| 2 | owlbear, basilisk, boar, scorpion (+ the ram, drawn) | worg, giant eagle, giant scorpion |
-| 3 | griffon, harpy, zombie, hill giant (+ the cougar, drawn) | hippogriff, ghast, ogre zombie |
-| 4 | troll, mammoth, wraith, saber-toothed tiger | frost giant, winter wolf, ice troll, snow tiger |
-| 5 | green dragon wyrmling, hydra, gargoyle, bone devil | brass, silver and gold dragons, obsidian gargoyle |
+| Ch | Monsters (8 new per chapter) |
+|---|---|
+| 1 | hawk, raven, bat, wolf, giant shark, crab, octopus, merfolk (all drawn) |
+| 2 | owlbear, basilisk, boar, scorpion, worg, giant eagle, giant scorpion (+ the ram, drawn) |
+| 3 | griffon, harpy, zombie, hill giant, hippogriff, ghast, ogre zombie (+ the cougar, drawn) |
+| 4 | troll, mammoth, wraith, saber-toothed tiger, frost giant, winter wolf, ice troll, snow tiger |
+| 5 | green dragon wyrmling, hydra, gargoyle, bone devil, adult brass, silver and gold dragons, obsidian gargoyle |
 
 Summit bosses come from a fixed list of 12 (`SUMMIT_BOSSES`).
 

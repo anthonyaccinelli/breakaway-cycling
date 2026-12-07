@@ -1,8 +1,7 @@
 // The five Adventure chapters: fixed routes from 30 to 55 miles, enemy rosters, two mid-chapter
 // mini-bosses and five chapter bosses (each drawn on its own, never a recolor).
-// Rosters: each chapter has 8 monsters of its own: about 4 new drawings plus recolors of
-// monsters already drawn (FF6-style palette swaps, see RECOLORS in monsters.js). No human
-// enemies. From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Each
+// Rosters: each chapter has 8 monsters of its own, every one drawn on its own (no recolors).
+// No human enemies. From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Each
 // roster fits its setting. Edit freely.
 // Route seeds keep each chapter's terrain the same every time.
 
@@ -38,8 +37,6 @@ export const CHAPTERS = Object.freeze([
     chapter: 2,
     title: 'CASCADES TO HIGH DESERT',
     route: { seed: 829101002, miles: 40, gainFeet: 3000, terrain: 'mountain' },
-    // Drawn: owlbear, basilisk, boar, scorpion (and the ram, already drawn).
-    // Recolors: worg (wolf), giant eagle (hawk), giant scorpion (scorpion).
     newMonsters: ['owlbear', 'basilisk', 'boar', 'scorpion', 'goat', 'worg', 'giant-eagle', 'giant-scorpion'],
     carriedOver: ['wolf', 'hawk', 'raven', 'bat'],
     boss: 'draft-horse',
@@ -50,8 +47,6 @@ export const CHAPTERS = Object.freeze([
     chapter: 3,
     title: 'SNAKE RIVER COUNTRY',
     route: { seed: 829101005, miles: 45, gainFeet: 1800, terrain: 'rolling' },
-    // Drawn: griffon, harpy, zombie, hill giant (and the cougar, already drawn).
-    // Recolors: hippogriff (griffon), ghast (zombie), ogre zombie (hill giant).
     newMonsters: ['griffon', 'harpy', 'zombie', 'hill-giant', 'cougar', 'hippogriff', 'ghast', 'ogre-zombie'],
     carriedOver: ['owlbear', 'basilisk', 'boar', 'giant-eagle'],
     miniBoss: { id: 'bearded-devil', name: 'GORRATH', rule: 6, share: 0.5 },
@@ -63,9 +58,6 @@ export const CHAPTERS = Object.freeze([
     chapter: 4,
     title: 'HIGHLANDS TO THE ROCKIES',
     route: { seed: 829101008, miles: 50, gainFeet: 3500, terrain: 'mountain' },
-    // Drawn: troll, mammoth, wraith, saber-toothed tiger.
-    // Recolors: frost giant (hill giant), winter wolf (wolf), ice troll (troll), snow tiger
-    // (saber-toothed tiger).
     newMonsters: [
       'troll',
       'mammoth',
@@ -86,8 +78,6 @@ export const CHAPTERS = Object.freeze([
     chapter: 5,
     title: 'DRAGONMIRE',
     route: { seed: 829101010, miles: 55, gainFeet: 4000, terrain: 'mountain' },
-    // Drawn: green dragon wyrmling, hydra, gargoyle, bone devil.
-    // Recolors: brass, silver and gold dragons (wyrmling), obsidian gargoyle (gargoyle).
     newMonsters: [
       'green-dragon-wyrmling',
       'hydra',

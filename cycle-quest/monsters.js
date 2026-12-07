@@ -2675,7 +2675,7 @@ export const MONSTERS = Object.freeze([
     baseHP: 9000,
     baseAttack: 0.2
   },
-  // Five-chapter recolors with no SRD entry of their own (stats follow the monster they borrow).
+  // Five-chapter monsters with no SRD entry of their own.
   {
     id: 'ice-troll',
     name: 'Ice Troll',
@@ -2723,8 +2723,8 @@ export function questAssetUrl(file) {
 
 const byId = new Map(MONSTERS.map(m => [m.id, m]));
 
-// Recolors (FF6-style palette swaps): a monster drawn once is shown again in new colours as
-// another monster, until that one gets art of its own. `of` is the monster whose art (and size)
+// Recolors (FF6-style palette swaps): a monster drawn once could be shown again in new colours
+// as another monster, until that one gets art of its own. The list is empty for now. `of` is the monster whose art (and size)
 // it borrows; the colour change is any of:
 //   palette  { '#rrggbb': '#rrggbb' }  exact swaps, applied first (tune per sprite once drawn);
 //   colorize { hue, sat, light? }       every pixel takes this hue and saturation, keeping its
@@ -2732,22 +2732,7 @@ const byId = new Map(MONSTERS.map(m => [m.id, m]));
 //   shift    { hue?, sat?, light? }     hue turns by degrees, sat multiplies, light adds.
 // game.js (recoloredArt) makes the swapped image once and reuses it.
 export const RECOLORS = Object.freeze({
-  // Monsters
-  worg: { of: 'wolf', shift: { sat: 0.6, light: -0.2 } },
-  'winter-wolf': { of: 'wolf', shift: { sat: 0.15, light: 0.28 } },
-  'giant-eagle': { of: 'hawk', shift: { sat: 0.5, light: -0.12 } },
-  'giant-scorpion': { of: 'scorpion', colorize: { hue: 8, sat: 0.55, light: -0.08 } },
-  hippogriff: { of: 'griffon', shift: { hue: 30 } },
-  ghast: { of: 'zombie', colorize: { hue: 280, sat: 0.25 } },
-  'ogre-zombie': { of: 'hill-giant', colorize: { hue: 95, sat: 0.3, light: -0.05 } },
-  'frost-giant': { of: 'hill-giant', colorize: { hue: 205, sat: 0.45 } },
-  'ice-troll': { of: 'troll', colorize: { hue: 195, sat: 0.4, light: 0.1 } },
-  'snow-tiger': { of: 'saber-toothed-tiger', shift: { sat: 0.15, light: 0.3 } },
-  'obsidian-gargoyle': { of: 'gargoyle', colorize: { hue: 260, sat: 0.2, light: -0.25 } },
-  'adult-brass-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 42, sat: 0.55 } },
-  'adult-silver-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 210, sat: 0.1, light: 0.15 } },
-  'adult-gold-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 48, sat: 0.85, light: 0.05 } }
-  // Chapter bosses and mini-bosses are always drawn on their own: never a recolor.
+  // None: in the five-chapter story every monster, boss and mini-boss is drawn on its own.
 });
 // The recolor a monster is shown with now: only while it has no art of its own and the monster
 // it borrows from does.
