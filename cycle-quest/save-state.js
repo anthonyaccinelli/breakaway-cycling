@@ -102,6 +102,25 @@ function validBattle(battle, active = false) {
   );
 }
 
+// The Bestiary (bestiary.js): { [id]: { n, peak, first } }.
+function validBook(book) {
+  return (
+    !!book &&
+    typeof book === 'object' &&
+    !Array.isArray(book) &&
+    Object.keys(book).length <= 500 &&
+    Object.values(book).every(
+      e =>
+        e &&
+        typeof e === 'object' &&
+        Number.isInteger(e.n) &&
+        e.n >= 1 &&
+        nonnegative(e.peak) &&
+        Number.isFinite(e.first)
+    )
+  );
+}
+
 export function validCharacter(state) {
   return (
     !!state &&
@@ -124,6 +143,7 @@ export function validCharacter(state) {
     typeof state.reward === 'boolean' &&
     optional(state.coins, n => Number.isSafeInteger(n) && n >= 0) &&
     optional(state.rider, validRider) &&
+    optional(state.bestiary, validBook) &&
     optional(state.stamina, validStamina) &&
     optional(
       state.summitsDone,

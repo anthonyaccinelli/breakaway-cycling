@@ -424,3 +424,20 @@ flat in the setting's colours) and Spindlkin's climb zoom: a categorized climb (
 average grade: Cat 4 ≥ 8,000 up to HC ≥ 80,000) zooms in 1.5 miles before it starts
 ("CAT 4 CLIMB IN 0.5 MI") and while on it ("0.83 MI LEFT · ETA 3 MIN"), then zooms back out.
 
+
+## Bestiary and ride card
+
+`bestiary.js`: one card per creature (every roster monster, both mini-bosses, the five
+chapter bosses and the summit bosses), each with a line of lore (`LORE`, edit freely). The
+first win against a creature unlocks its card and the victory message says
+`NEW IN THE BESTIARY: …`. Cards keep wins, best watts in a fight against it (`battle.peak`) and
+the date of the first win, saved as `s.bestiary`. Character menu → **Bestiary**. Creatures not
+yet beaten show as a dark silhouette; undrawn ones show a blank card until their art arrives.
+The older stats table is now **Enemy stats & credits**.
+
+`ride-card.js`: at the end of a ride the summary shows a 1080 × 1350 PNG card (Instagram and
+Strava friendly): the ride's biggest win (chapter boss > mini-boss > summit boss > toughest
+monster, `defeatRank`) drawn on the chapter's battle background, its peak watts, six ride
+numbers and the Bestiary count. Workout rides lead with the workout and % in range. The card
+is the image sent to the host summary, saved to Ride highlights, downloadable, and shareable
+through the phone share sheet where the browser supports it.

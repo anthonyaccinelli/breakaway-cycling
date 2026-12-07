@@ -16,8 +16,9 @@ test('ride highlights: real screenshots at big moments, shown with the ride summ
   // Each big moment has a trigger.
   for (const kind of ['summit', 'boss', 'battle', 'brace', 'victory', 'levelup', 'story', 'road'])
     assert.match(game, new RegExp("highlights\\.moment\\(\\s*'" + kind + "'"), kind);
-  // The gallery follows the summary image (never part of it) and can download every shot.
-  assert.match(game, /clone\?\.querySelector\('\.cq-highlights'\)\?\.remove\(\)/);
+  // The gallery follows the ride card (drawn on its own canvas, so never part of it) and can
+  // download every shot.
+  assert.match(game, /drawRideCard\(/);
   assert.match(game, /showRideHighlights\(body, q\.id\)/);
   assert.match(shots, /DOWNLOAD ALL/);
 });

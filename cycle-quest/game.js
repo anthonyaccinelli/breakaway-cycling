@@ -95,7 +95,7 @@ import {
   storyFor,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
-import { monsterArt, monsterSize, monsterFlies } from '/api/cycle-quest?asset=monsters.js';
+import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import {
   RoadRenderer,
@@ -126,6 +126,14 @@ import { mountTip, dueTip } from '/api/cycle-quest?asset=tips.js';
 import { TIPS } from '/api/cycle-quest?asset=guide-text.js';
 import { mountManual } from '/api/cycle-quest?asset=manual.js';
 import { STORY_INTRO } from '/api/cycle-quest?asset=story-text.js';
+import {
+  bestiaryCount,
+  bestiaryEntries,
+  defeatRank,
+  defeatedFoes,
+  recordDefeats
+} from '/api/cycle-quest?asset=bestiary.js';
+import { drawRideCard } from '/api/cycle-quest?asset=ride-card.js';
 import {
   advanceWorkout,
   cleanLibrary,
@@ -295,7 +303,7 @@ let summaryCapturing = false;
 const summaryDialog = document.createElement('dialog');
 summaryDialog.className = 'cq-route-dialog cq-summary-dialog';
 summaryDialog.innerHTML =
-  '<h2>REST AT INN</h2><div id="cq-summary-content"></div><div class="cq-eventactions"><button id="cq-summary-download">DOWNLOAD IMAGE</button><button id="cq-summary-retry" hidden>RETRY IMAGE</button><button id="cq-summary-close">CLOSE</button></div>';
+  '<h2>REST AT INN</h2><div id="cq-summary-content"></div><div class="cq-eventactions"><button id="cq-summary-share" hidden>SHARE</button><button id="cq-summary-download">DOWNLOAD IMAGE</button><button id="cq-summary-retry" hidden>RETRY IMAGE</button><button id="cq-summary-close">CLOSE</button></div>';
 root.append(summaryDialog);
 summaryDialog.addEventListener('close', () => {
   music.sync({ battle: !!s.battle, paused: !running });
@@ -360,6 +368,89 @@ galleryButton.onclick = () => {
     })
     .catch(() => {});
 };
+// ---- Bestiary (bestiary.js) -------------------------------------------------------------
+// One card per creature: the sprite, name, a line of lore, wins and best watts. Creatures not
+// yet beaten show as a dark silhouette (or a blank card while their art is still to come).
+const bestiaryDialog = document.createElement('dialog');
+bestiaryDialog.className = 'cq-route-dialog cq-bestiary-dialog';
+bestiaryDialog.innerHTML =
+  '<h2 id="cq-bestiary-title">BESTIARY</h2><div id="cq-bestiary-content"></div><div class="cq-eventactions"><button id="cq-bestiary-close">CLOSE</button></div>';
+root.append(bestiaryDialog);
+bestiaryDialog.querySelector('#cq-bestiary-close').onclick = () => bestiaryDialog.close();
+const bestiaryButton = document.createElement('button');
+bestiaryButton.textContent = 'Bestiary';
+characterMenu().append(bestiaryButton);
+bestiaryButton.onclick = () => openBestiary();
+const KIND_TAGS = { mini: 'MINI-BOSS', boss: 'CHAPTER BOSS', summit: 'SUMMIT BOSS' };
+function openBestiary() {
+  const book = s.bestiary || {},
+    { found, total } = bestiaryCount(book),
+    body = bestiaryDialog.querySelector('#cq-bestiary-content');
+  bestiaryDialog.querySelector('#cq-bestiary-title').textContent =
+    'BESTIARY \xB7 ' + found + ' / ' + total + ' FOUND';
+  body.replaceChildren();
+  let grid = null,
+    section = '';
+  for (const entry of bestiaryEntries()) {
+    if (entry.section !== section) {
+      section = entry.section;
+      const h = document.createElement('h3');
+      h.textContent = section;
+      grid = document.createElement('div');
+      grid.className = 'cq-bestiary-grid';
+      body.append(h, grid);
+    }
+    const won = book[entry.id],
+      card = document.createElement('article'),
+      frame = document.createElement('div'),
+      name = document.createElement('h4'),
+      lore = document.createElement('p');
+    card.className = 'cq-bestiary-card' + (won ? '' : ' locked');
+    frame.className = 'cq-bestiary-art';
+    const art = monsterArt(entry.id);
+    if (art) {
+      const img = document.createElement('img');
+      img.alt = won ? entry.name : 'Unknown creature';
+      // Whole-pixel scaling, as big as the frame allows.
+      img.onload = () => {
+        const k = Math.max(1, Math.floor(Math.min(128 / img.naturalHeight, 180 / img.naturalWidth)));
+        img.style.width = img.naturalWidth * k + 'px';
+        img.style.height = img.naturalHeight * k + 'px';
+      };
+      if (art.recolor)
+        spriteImage(entry.id)
+          .then(sprite => (img.src = sprite.toDataURL ? sprite.toDataURL('image/png') : sprite.src))
+          .catch(() => {});
+      else img.src = art.url;
+      frame.append(img);
+    } else frame.textContent = won ? 'ART COMING' : '?';
+    name.textContent = won ? entry.name.toUpperCase() : '???';
+    lore.textContent = won ? entry.lore : 'Defeat it to fill in this page.';
+    card.append(frame, name);
+    if (KIND_TAGS[entry.kind]) {
+      const tag = document.createElement('span');
+      tag.className = 'cq-bestiary-tag';
+      tag.textContent = KIND_TAGS[entry.kind];
+      card.append(tag);
+    }
+    card.append(lore);
+    if (won) {
+      const stats = document.createElement('p');
+      stats.className = 'cq-bestiary-stats';
+      stats.textContent =
+        'DEFEATED \xD7' +
+        won.n +
+        (won.peak ? ' \xB7 BEST ' + won.peak + ' W' : '') +
+        ' \xB7 FIRST ' +
+        new Date(won.first).toLocaleDateString();
+      card.append(stats);
+    }
+    grid.append(card);
+  }
+  if (!bestiaryDialog.open) bestiaryDialog.showModal();
+  // Open at the top (showing it focuses the Close button at the bottom).
+  bestiaryDialog.scrollTop = 0;
+}
 let summaryImage = null;
 summaryDialog.querySelector('#cq-summary-retry').onclick = () => finishQuestSummary(true);
 summaryDialog.querySelector('#cq-summary-close').onclick = () => summaryDialog.close();
@@ -367,9 +458,98 @@ summaryDialog.querySelector('#cq-summary-download').onclick = () => {
   if (!summaryImage) return;
   const a = document.createElement('a');
   a.href = summaryImage;
-  a.download = 'cycle-quest-ride-summary.png';
+  a.download = 'cycle-quest-ride-card.png';
   a.click();
 };
+// Share sheet (phones and some browsers): sends the card as a PNG file.
+function cardFile() {
+  const bin = atob(summaryImage.split(',')[1]),
+    bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], 'cycle-quest-ride-card.png', { type: 'image/png' });
+}
+function canShareImage() {
+  try {
+    return !!(summaryImage && navigator.canShare?.({ files: [cardFile()] }));
+  } catch {
+    return false;
+  }
+}
+summaryDialog.querySelector('#cq-summary-share').onclick = () => {
+  if (!canShareImage()) return;
+  navigator.share({ files: [cardFile()], title: 'Cycle Quest' }).catch(() => {});
+};
+summaryDialog.addEventListener('close', () => {
+  summaryDialog.querySelector('#cq-summary-share').hidden = true;
+});
+const loadImage = url =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+// A monster's sprite as an image, with its recolor applied (null if it is not drawn yet).
+async function spriteImage(id) {
+  const art = monsterArt(id);
+  if (!art) return null;
+  const img = await loadImage(art.url);
+  if (!art.recolor) return img;
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, c.width, c.height);
+  recolorPixels(data.data, art.recolor);
+  g.putImageData(data, 0, 0);
+  return c;
+}
+const HEADLINE_TAGS = { boss: 'CHAPTER BOSS', mini: 'MINI-BOSS', summit: 'SUMMIT BOSS' };
+// The ride card PNG (ride-card.js) for this ride.
+async function rideCardImage(q, metrics, avgPower, run) {
+  const book = bestiaryCount(s.bestiary),
+    entries = new Map(bestiaryEntries().map(e => [e.id, e])),
+    h = run ? null : q.headline;
+  const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
+    chapter = adventure ? s.chapter : 0;
+  const stats = [
+    ['Time', clock(metrics.seconds)],
+    ['Distance', metrics.miles.toFixed(1) + ' mi'],
+    ['Avg power', avgPower + ' W'],
+    ['XP gained', '+' + fmt(s.xp - q.startXP)],
+    ['Enemies defeated', String(q.monsters + q.bosses)],
+    ['Level', q.startLevel === level() ? String(level()) : q.startLevel + ' \u2192 ' + level()]
+  ];
+  const bgInfo = BATTLE_BACKGROUNDS[chapter];
+  const [hero, bg] = await Promise.all([
+    h ? spriteImage(h.id).catch(() => null) : null,
+    bgInfo ? loadImage(questAssetUrl(bgInfo.file)).catch(() => null) : null,
+    document.fonts?.load?.('80px VT323').catch(() => {}),
+    document.fonts?.load?.('700 78px Silkscreen').catch(() => {})
+  ]);
+  const canvas = drawRideCard(
+    document.createElement('canvas'),
+    {
+      chapter,
+      chapterTitle: chapter ? chapterInfo(chapter)?.title : '',
+      headline: h
+        ? { name: entries.get(h.id)?.name || h.id, tag: HEADLINE_TAGS[h.kind] || '', peak: h.peak }
+        : null,
+      workout: run
+        ? {
+            name: run.name,
+            inRange: run.measured ? Math.round((run.inRange / run.measured) * 100) : null
+          }
+        : null,
+      stats,
+      bestiary: { ...book, fresh: q.fresh || 0 },
+      date: new Date()
+    },
+    { hero, bg, sky: bgInfo?.sky }
+  );
+  return canvas.toDataURL('image/png');
+}
 async function finishQuestSummary(retry = false) {
   const q = s.session;
   if (!q || summaryCapturing || (q.completed && !retry)) return;
@@ -405,20 +585,16 @@ async function finishQuestSummary(retry = false) {
         clockText(workoutSeconds(run)) +
         (run.measured ? ' \xB7 ' + Math.round((run.inRange / run.measured) * 100) + '% IN RANGE' : '')
     );
-  const card = shareCard('RIDE COMPLETE', lines, false),
-    body = summaryDialog.querySelector('#cq-summary-content');
+  const body = summaryDialog.querySelector('#cq-summary-content');
   body.replaceChildren();
+  const cardImg = document.createElement('img');
+  cardImg.className = 'cq-ride-card';
+  cardImg.alt = 'Shareable Cycle Quest ride card';
+  body.append(cardImg);
   for (const line of lines) {
     const row = document.createElement('p');
     row.textContent = line;
     body.append(row);
-  }
-  if (card) {
-    const img = document.createElement('img');
-    img.src = card;
-    img.alt = 'Shareable Cycle Quest ride summary';
-    img.style.cssText = 'display:block;max-width:100%;max-height:250px';
-    body.append(img);
   }
   const offer = suggestedFTP(q.best20, riderFTP(s));
   if (offer) {
@@ -459,44 +635,26 @@ async function finishQuestSummary(retry = false) {
   if (!summaryDialog.open) summaryDialog.showModal();
   music.sync({ battle: !!s.battle, rest: true });
   try {
-    await document.fonts.ready;
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const { default: capture } = await import('/api/cycle-quest?asset=summary-capture.js');
-    const canvas = await capture(summaryDialog, {
-      backgroundColor: null,
-      scale: Math.min(2, window.devicePixelRatio || 1),
-      logging: false,
-      useCORS: true,
-      width: summaryDialog.offsetWidth,
-      height: Math.max(summaryDialog.offsetHeight, summaryDialog.scrollHeight),
-      onclone: doc => {
-        const clone = doc.querySelector('.cq-summary-dialog');
-        clone?.querySelector('.cq-highlights')?.remove();
-        if (clone) {
-          clone.style.maxHeight = 'none';
-          clone.style.height = 'auto';
-          clone.style.overflow = 'visible';
-          clone.querySelector('#cq-summary-download').disabled = false;
-        }
-      }
-    });
-    summaryImage = canvas.toDataURL('image/png');
+    summaryImage = await rideCardImage(q, metrics, avgPower, run);
+    cardImg.src = summaryImage;
     try {
-      saveShareCard('RIDE SUMMARY', summaryImage);
+      saveShareCard('RIDE CARD', summaryImage);
     } catch {
-      message = 'Summary image could not be saved locally; use Download image.';
+      message = 'The ride card could not be saved locally; use Download image.';
     }
     download.disabled = false;
+    summaryDialog.querySelector('#cq-summary-share').hidden = !canShareImage();
     parentSend({ type: 'quest-summary', lines, image: summaryImage });
   } catch (error) {
     download.disabled = true;
-    message = 'Could not capture the full ride summary. Please try again.';
+    cardImg.remove();
+    message = 'Could not draw the ride card. Please try again.';
     parentSend({ type: 'quest-summary', lines, image: null });
     summaryDialog.querySelector('#cq-summary-retry').hidden = false;
     const note = document.createElement('p');
     note.textContent = message;
     body.append(note);
-    console.error('Summary image capture failed', error);
+    console.error('Ride card failed', error);
   } finally {
     summaryCapturing = false;
   }
@@ -882,6 +1040,7 @@ function finish(win) {
     xpBefore = s.xp,
     levelBefore = level();
   music.endBattle(win ? 'victory' : 'death');
+  const fresh = noteDefeats(b, win);
   s.battle = null;
   s.reward = false;
   s.pendingReward = null;
@@ -978,7 +1137,26 @@ function finish(win) {
           ? b.name + ' waits ' + MINI_REMATCH_MILES + ' miles down the road.'
           : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
   }
+  if (fresh.length) message += ' NEW IN THE BESTIARY: ' + fresh.join(', ') + '.';
   save();
+}
+// Adds a finished fight's defeated foes to the Bestiary and the ride's headline win. Returns
+// the names of first-time cards.
+function noteDefeats(b, win) {
+  const foes = defeatedFoes(b, win);
+  if (!foes.length) return [];
+  const fresh = recordDefeats((s.bestiary ||= {}), foes, { peak: b.peak });
+  const q = s.session;
+  if (q) {
+    q.fresh = (q.fresh || 0) + fresh.length;
+    if (win) {
+      const best = foes.reduce((a, f) => (defeatRank(f) > defeatRank(a) ? f : a));
+      if (!q.headline || defeatRank(best) > q.headline.rank)
+        q.headline = { id: best.id, kind: best.kind, rank: defeatRank(best), peak: b.peak || 0 };
+    }
+  }
+  const names = new Map(bestiaryEntries().map(e => [e.id, e.name.toUpperCase()]));
+  return fresh.map(id => names.get(id) || id.toUpperCase());
 }
 // Leave the victory screen (the countdown ran out, or Click, a key or the button).
 function choose() {
@@ -1045,6 +1223,8 @@ function step(dt) {
     else if (s.battle) message = 'DOWNHILL CLEARED. THE BATTLE RESUMES.';
   }
   if (s.battle && !descentPause) {
+    // The best watts of the fight, for the Bestiary and the ride card.
+    if (power > 0) s.battle.peak = Math.max(s.battle.peak || 0, Math.round(power));
     const riderDamage = riderDamagePerSecond(power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
     // Spindle dives about every 10 s for one second of the rider's damage, delivered in this step.
     const dive = power > 0 ? spindleDive(s, dt, riderDamage) : 0;
@@ -3429,11 +3609,11 @@ async function openFloating() {
   }
 }
 $('#float-overlay').onclick = openFloating;
-const bestiaryButton = document.createElement('button');
-bestiaryButton.textContent = 'Bestiary & credits';
-bestiaryButton.className = 'cq-choice';
-$('.cq-character').append(bestiaryButton);
-bestiaryButton.onclick = () => {
+const enemyStatsButton = document.createElement('button');
+enemyStatsButton.textContent = 'Enemy stats & credits';
+enemyStatsButton.className = 'cq-choice';
+$('.cq-character').append(enemyStatsButton);
+enemyStatsButton.onclick = () => {
   const chapter = s.mode === 'adventure' ? Math.min(s.chapter, CHAPTER_COUNT) : freeroamChapter(),
     band = freeroamScaled()
       ? { min: Math.max(1, level() - BALANCE.scaledLevelsBelow), max: level() }
@@ -4355,6 +4535,8 @@ window.addEventListener('message', e => {
         heartRateSeconds: 0,
         monsters: 0,
         bosses: 0,
+        fresh: 0,
+        headline: null,
         best20: 0,
         completed: false
       };

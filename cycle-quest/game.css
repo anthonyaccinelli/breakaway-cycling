@@ -3058,3 +3058,84 @@ body {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* Bestiary */
+.cq-bestiary-dialog {
+  max-width: 980px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+.cq-bestiary-dialog h3 {
+  margin: 22px 0 10px;
+  font-size: 24px;
+  font-weight: 400;
+  color: #a7b2d1;
+  border-bottom: 1px solid #243c91;
+}
+.cq-bestiary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.cq-bestiary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  background: #0b1640;
+  border: 2px solid #a7b2d1;
+  border-radius: 5px;
+}
+.cq-bestiary-card.locked {
+  border-color: #243c91;
+  color: #a7b2d1;
+}
+.cq-bestiary-art {
+  display: grid;
+  place-items: center;
+  height: 140px;
+  background: #243c91;
+  color: #a7b2d1;
+  font-size: 28px;
+}
+.cq-bestiary-art img {
+  max-width: 100%;
+  max-height: 128px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.cq-bestiary-card.locked .cq-bestiary-art img {
+  filter: brightness(0);
+  opacity: 0.55;
+}
+.cq-bestiary-card h4 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 400;
+  color: #ffe777;
+}
+.cq-bestiary-card.locked h4 {
+  color: #a7b2d1;
+}
+.cq-bestiary-card p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.1;
+}
+.cq-bestiary-tag {
+  align-self: flex-start;
+  padding: 0 6px;
+  font-size: 16px;
+  color: #0b1640;
+  background: #ffe777;
+}
+.cq-bestiary-stats {
+  margin-top: auto !important;
+  color: #ffe777;
+}
+.cq-ride-card {
+  display: block;
+  width: min(100%, 420px);
+  margin: 0 auto 12px;
+  border: 2px solid #a7b2d1;
+}

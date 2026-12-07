@@ -44,6 +44,7 @@ function fixture(state = {}) {
     rewardChoice: null,
     parentSend() {},
     shareCard() {},
+    noteDefeats: () => [],
     render() {},
     saved: null,
     save() {
