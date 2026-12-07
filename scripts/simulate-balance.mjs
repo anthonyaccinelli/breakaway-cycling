@@ -12,6 +12,7 @@ const rewards = await loadQuestModule('rewards.js');
 const { CHAPTER_COUNT, chapterMiles, chapterMiniBoss } = await loadQuestModule('chapters.js');
 const stamina = await loadQuestModule('stamina.js');
 const mechanics = await loadQuestModule('boss-mechanics.js');
+const techs = await loadQuestModule('techs.js');
 
 export const RIDERS = {
   casual: { label: 'Casual (62% FTP, 14 mph)', effort: 0.62, mph: 14 },
@@ -46,8 +47,13 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
   };
   const watts = (effort = rider.effort) => FTP * effort * (0.9 + 0.2 * random());
   let exhaustedSeconds = 0;
+  // Techs and the party (techs.js): level gates for crits, stagger and heavy hits; Maren's
+  // heals from Chapter 3 on, Dame Tamsin's share of each hit from Chapter 5 (conservative:
+  // they actually join part-way through Chapters 2 and 4).
+  let chapterNow = 1;
   function fight(battle) {
     let seconds = 0;
+    const tech = {};
     for (;;) {
       // Summit bosses: ease off to 60% FTP for each brace and push 20% harder in the counter.
       // Chapter bosses: follow the boss's mechanic (or ignore it with followBoss: false).
@@ -62,10 +68,38 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       );
       s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1, progression.staminaEfficiency(level()));
       if (stamina.isExhausted(s.stamina)) exhaustedSeconds++;
-      const damage = combat.riderDamagePerSecond(w, FTP) * stamina.staminaDamageMultiplier(s.stamina);
+      const unlock = techs.techUnlocks(level()),
+        party = techs.partyFor(chapterNow, {}),
+        foe = battle.enemies?.find(e => e.hp > 0) || battle;
+      const baseDamage =
+        combat.riderDamagePerSecond(w, FTP, { crit: unlock.crit }) *
+        stamina.staminaDamageMultiplier(s.stamina);
+      const t = techs.tickTechs(tech, {
+        level: level(),
+        effort: w / FTP,
+        cadence: advice.cadence,
+        grade: 0,
+        dt: 1,
+        damage: baseDamage,
+        foeShare: foe.max > 0 ? foe.hp / foe.max : 1,
+        foeMax: foe.max || 0,
+        foeDPS: foe.dps || battle.dps || 0,
+        kind: battle.kind,
+        group: Array.isArray(battle.enemies) && battle.form !== 'horde',
+        party,
+        maxHP: maxHP(),
+        hpShare: s.hp / maxHP()
+      });
+      tech.guard = (tech.guard || 0) + t.guard;
+      const damage = baseDamage * t.multiplier + t.blow;
+      const hpBefore = s.hp;
       const out =
         battle.kind === 'enemy'
-          ? combat.advanceBattle(battle, s.hp, damage, 1, { effort: w / FTP })
+          ? combat.advanceBattle(battle, s.hp, damage, 1, {
+              effort: w / FTP,
+              stagger: unlock.stagger,
+              heavy: unlock.heavy
+            })
           : battle.kind === 'boss'
             ? mechanics.advanceChapterBoss(
                 battle,
@@ -78,8 +112,18 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
                 watts: w,
                 cadence: 85,
                 effort: w / FTP,
-                maxHP: maxHP()
+                maxHP: maxHP(),
+                stagger: unlock.stagger
               });
+      const taken = Math.max(0, hpBefore - out.hp);
+      if (taken > 0) {
+        const saved = party.knight ? taken * techs.TECH.knightShare : 0,
+          guarded = Math.min(tech.guard, taken - saved);
+        tech.guard -= guarded;
+        out.hp = Math.min(maxHP(), out.hp + saved + guarded);
+        if (out.outcome === 'loss' && out.hp > 1.5) out.outcome = null;
+      }
+      if (t.heal > 0 && out.outcome !== 'loss') out.hp = Math.min(maxHP(), out.hp + t.heal);
       battle = out.battle;
       s.hp = out.hp;
       award(progression.RIDING_XP_PER_SECOND);
@@ -98,6 +142,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
   }
   const rows = [];
   for (let chapter = 1; chapter <= chapters; chapter++) {
+    chapterNow = chapter;
     exhaustedSeconds = 0;
     let miles = 0,
       seconds = 0,

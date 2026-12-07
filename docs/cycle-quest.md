@@ -441,3 +441,24 @@ monster, `defeatRank`) drawn on the chapter's battle background, its peak watts,
 numbers and the Bestiary count. Workout rides lead with the workout and % in range. The card
 is the image sent to the host summary, saved to Ride highlights, downloadable, and shareable
 through the phone share sheet where the browser supports it.
+
+## Inns, techs, party and rumors
+
+`inns.js`: each chapter has an inn about every 12 miles and one a mile before the chapter boss
+(names in `INN_NAMES`). Riding past an inn heals fully, saves your place (`s.inn`) and passes
+on a rumor. Falling to 0 HP in Adventure wakes you at the last inn at full HP; the miles since
+are ridden again (the game sends the host `route-seek`, which moves the route without touching
+the ride recording). XP from riding is kept. Freeroam falls still leave you at half HP.
+
+`techs.js`: levels unlock techs set off by how you ride (Power Strike 3, Spin Slash 6, Steady
+Guard 9, Break 12, Second Wind 16, Climber's Crush 20, Counter 25, Finisher 30). Crits unlock at
+3, the stagger bar at 12, heavy hits at 25 (`techUnlocks`). The level-up screen announces new
+techs. The party: Maren (healer) joins at `2-the-apprentice`, Dame Tamsin (knight) at
+`4-a-knight-s-thanks`. Maren heals 15% (20% riding steady) when HP drops under 40%, every 90 s
+at most; Tamsin takes 20% of every hit and half of a heavy hit. Dual techs: Maren's Mend,
+Iron Wall, Shield Charge. Both stand on the battlefield (art: `PARTY_ART` in game.js).
+
+`rumors.js`: seven rumors, told as a note 30 s into a ride, on signposts every 8 miles and as
+tavern talk at inns. Each hints at a secret found by riding (a 5-day streak, 150% FTP for 60 s,
+110 rpm for 60 s, an hour non-stop, Chapter 1's steepest climb, 300% FTP for 10 s, a ride
+before 7 a.m.). A secret pays half a level of XP and appears on the Bestiary's Secrets page.

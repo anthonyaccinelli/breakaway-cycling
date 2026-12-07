@@ -43,6 +43,9 @@ export const QUEST_ASSETS = Object.freeze({
       'quest-workout',
       'bestiary',
       'ride-card',
+      'inns',
+      'techs',
+      'rumors',
       'guide-text',
       'manual',
       'road-view'

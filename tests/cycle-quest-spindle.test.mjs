@@ -62,6 +62,6 @@ test('the game wires Spindle in and serves its module', () => {
   const assets = fs.readFileSync(new URL('../cycle-quest/assets.js', import.meta.url), 'utf8');
   assert.match(assets, /'companion',/);
   assert.match(game, /spindleShouldJoin\(s\.chapter/);
-  assert.match(game, /const damage = riderDamage \+ dive \/ dt;/);
+  assert.match(game, /const damage = riderDamage \+ \(dive \+ blow\) \/ dt;/);
   assert.match(game, /spindleAutoDrink\(s, s\.hp, maxHP\(\)\)/);
 });

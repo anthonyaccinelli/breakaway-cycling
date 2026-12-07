@@ -144,6 +144,11 @@ export function validCharacter(state) {
     optional(state.coins, n => Number.isSafeInteger(n) && n >= 0) &&
     optional(state.rider, validRider) &&
     optional(state.bestiary, validBook) &&
+    optional(state.rumors, v => !!v && typeof v === 'object' && !Array.isArray(v)) &&
+    optional(
+      state.inn,
+      v => !!v && Number.isInteger(v.chapter) && v.chapter >= 1 && nonnegative(v.mile) && v.mile <= 100
+    ) &&
     optional(state.stamina, validStamina) &&
     optional(
       state.summitsDone,

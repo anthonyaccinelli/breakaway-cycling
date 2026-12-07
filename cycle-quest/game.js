@@ -134,6 +134,18 @@ import {
   recordDefeats
 } from '/api/cycle-quest?asset=bestiary.js';
 import { drawRideCard } from '/api/cycle-quest?asset=ride-card.js';
+import { PARTY, TECH, newTechs, partyFor, techUnlocks, tickTechs } from '/api/cycle-quest?asset=techs.js';
+import {
+  RUMORS,
+  SECRET_XP_SHARE,
+  SIGN_EVERY_MILES,
+  markRideDay,
+  rumorsFor,
+  steepestGrade,
+  tellRumor,
+  tickSecrets
+} from '/api/cycle-quest?asset=rumors.js';
+import { chapterInns, innName, innPassed, nextInn, wakeMile } from '/api/cycle-quest?asset=inns.js';
 import {
   advanceWorkout,
   cleanLibrary,
@@ -447,6 +459,33 @@ function openBestiary() {
     }
     grid.append(card);
   }
+  // Secrets (rumors.js): found ones show their name; heard ones show the rumor.
+  const r = rumorsFor(s),
+    secretsHead = document.createElement('h3'),
+    secretsGrid = document.createElement('div');
+  secretsHead.textContent =
+    'SECRETS \xB7 ' + RUMORS.filter(x => r.found[x.id]).length + ' / ' + RUMORS.length + ' FOUND';
+  secretsGrid.className = 'cq-bestiary-grid';
+  for (const rumor of RUMORS) {
+    const found = r.found[rumor.id],
+      heard = r.heard.includes(rumor.id),
+      card = document.createElement('article'),
+      name = document.createElement('h4'),
+      text = document.createElement('p');
+    card.className = 'cq-bestiary-card cq-secret-card' + (found ? '' : ' locked');
+    name.textContent = found ? rumor.secret.toUpperCase() : '???';
+    text.textContent =
+      heard || found ? '\u201C' + rumor.text + '\u201D' : 'A rumor will tell you where to look.';
+    card.append(name, text);
+    if (found) {
+      const when = document.createElement('p');
+      when.className = 'cq-bestiary-stats';
+      when.textContent = 'FOUND ' + new Date(found).toLocaleDateString();
+      card.append(when);
+    }
+    secretsGrid.append(card);
+  }
+  body.append(secretsHead, secretsGrid);
   if (!bestiaryDialog.open) bestiaryDialog.showModal();
   // Open at the top (showing it focuses the Close button at the bottom).
   bestiaryDialog.scrollTop = 0;
@@ -758,6 +797,13 @@ function load() {
     }
     delete s.bossRecords;
     s.fiveChapters = true;
+  }
+  // Inns arrived after this save was made: start it at the last inn behind the rider.
+  if (!invalidStoredSave && !s.inn && s.chapter <= CHAPTER_COUNT) {
+    const behind = chapterInns(s.chapter)
+      .filter(inn => inn.mile <= (s.miles || 0))
+      .at(-1);
+    s.inn = { chapter: s.chapter, mile: behind?.mile || 0 };
   }
   s.hp = Math.min(maxHP(), s.hp);
   if (s.chapter > CHAPTER_COUNT) s.mode = 'training';
@@ -1120,6 +1166,23 @@ function finish(win) {
       ' XP · +' +
       fmt(Math.max(0, healed)) +
       ' HP.';
+  } else if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
+    // Adventure: you wake at the last inn, rested, with the miles since then to ride again.
+    // The mini-boss or chapter boss waits where it was.
+    const back = wakeMile(s.chapter, s.inn, s.miles),
+      lost = Math.max(0, s.miles - back);
+    s.hp = maxHP();
+    if (b.kind === 'boss' && b.mini) {
+      const mini = (s.minis ||= {})[s.chapter] || {};
+      delete mini.next;
+      s.minis[s.chapter] = mini;
+    } else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
+    seekRoute(back);
+    message =
+      'You fall. You wake at ' +
+      innName(s.chapter, back).toUpperCase() +
+      (lost >= 0.05 ? ', ' + lost.toFixed(1) + ' miles back' : '') +
+      ', rested. No XP from the fight, but every mile ridden still counts.';
   } else {
     s.hp = Math.max(1, Math.round((maxHP() * HEALING.lossHPPercent) / 100));
     if (b.kind === 'boss' && b.mini) {
@@ -1139,6 +1202,87 @@ function finish(win) {
   }
   if (fresh.length) message += ' NEW IN THE BESTIARY: ' + fresh.join(', ') + '.';
   save();
+}
+// Who rides with you (techs.js → PARTY): Maren from Chapter 2, Dame Tamsin from Chapter 4.
+function currentParty() {
+  const chapter = s.mode === 'adventure' ? s.chapter : Math.max(s.chapter || 1, 1);
+  return partyFor(chapter, storyFor(s).seen || {});
+}
+// Rumors and secrets (rumors.js).
+let secretTrack = { streak: 0, startHour: 24, ridden: 0 },
+  rumorNoteIn = 0;
+const steepestByRoute = new Map();
+function secretsTick(dt) {
+  if (!running || !(dt > 0)) return;
+  const r = rumorsFor(s),
+    pedaling = power > 0 && live.cadence > 0;
+  if (pedaling) secretTrack.ridden += dt;
+  if (rumorNoteIn > 0 && pedaling && !s.battle && !storyScene) {
+    rumorNoteIn -= dt;
+    if (rumorNoteIn <= 0) {
+      const note = tellRumor(r, 'note');
+      if (note) notice(note, 12000);
+    }
+  }
+  if (s.mode !== 'workout' && !s.battle && !storyScene) {
+    if (!(r.nextSign > 0)) r.nextSign = s.rideMiles + SIGN_EVERY_MILES / 2;
+    if (s.rideMiles >= r.nextSign) {
+      r.nextSign = s.rideMiles + SIGN_EVERY_MILES;
+      const sign = tellRumor(r, 'sign');
+      if (sign) notice(sign, 12000);
+    }
+  }
+  const key = s.route ? (s.route.name || '') + ':' + (s.route.seed || '') : '';
+  if (key && !steepestByRoute.has(key)) steepestByRoute.set(key, steepestGrade(s.route));
+  const found = tickSecrets(r, secretTrack, {
+    dt,
+    effort: effortShare(power, riderFTP(s)),
+    cadence: Number(live.cadence) || 0,
+    grade: Number(live.grade) || 0,
+    chapter: s.chapter,
+    adventure: s.mode === 'adventure',
+    steepest: steepestByRoute.get(key) || 0,
+    streak: secretTrack.streak,
+    startHour: secretTrack.startHour,
+    rideSeconds: secretTrack.ridden
+  });
+  for (const rumor of found) {
+    const xp = Math.round(cost(level()) * SECRET_XP_SHARE);
+    award(xp);
+    notice('SECRET FOUND: ' + rumor.secret.toUpperCase() + '! +' + fmt(xp) + ' XP', 10000);
+    hud.pop?.({ amount: 0, kind: 'knock', tag: 'SECRET FOUND!' });
+    save();
+  }
+}
+// Inns (inns.js): riding past one rests you to full HP and saves your place.
+function reachInn(from, to) {
+  const inn = innPassed(s.chapter, from, to);
+  if (!inn) return;
+  s.inn = { chapter: s.chapter, mile: inn.mile };
+  const healed = maxHP() - s.hp;
+  s.hp = maxHP();
+  const talk = tellRumor(rumorsFor(s), 'tavern');
+  notice(
+    'You reach ' +
+      inn.name.toUpperCase() +
+      '. You rest' +
+      (healed > 0 ? ' (+' + fmt(healed) + ' HP)' : '') +
+      ' and the innkeeper marks your place.' +
+      (talk ? ' ' + talk : ''),
+    12000
+  );
+  save();
+}
+// Moves you back along the chapter road (a fall at 0 HP) and tells the app to move the route.
+let routeSeek = null;
+function seekRoute(mile) {
+  s.miles = mile;
+  if (s.route?.storyChapter === s.chapter) {
+    s.routeMiles = mile;
+    routeSeek = { meters: mile * METERS_PER_MILE, until: performance.now() + 4000 };
+    lastLiveDistance = mile * METERS_PER_MILE;
+    parentSend({ type: 'route-seek', miles: mile });
+  }
 }
 // Adds a finished fight's defeated foes to the Bestiary and the ride's headline win. Returns
 // the names of first-time cards.
@@ -1214,6 +1358,7 @@ function step(dt) {
     }
   }
   storyTick(dt);
+  secretsTick(dt);
   // Like Spindlkin: a random battle already underway pauses on a descent of -3% or steeper
   // (riders are coasting and can't fight) and resumes when the road levels out. Nothing is lost.
   const descentPause = s.battle?.kind === 'enemy' && !encounterAllowedOnGrade(live.grade);
@@ -1225,7 +1370,50 @@ function step(dt) {
   if (s.battle && !descentPause) {
     // The best watts of the fight, for the Bestiary and the ride card.
     if (power > 0) s.battle.peak = Math.max(s.battle.peak || 0, Math.round(power));
-    const riderDamage = riderDamagePerSecond(power, riderFTP(s)) * staminaDamageMultiplier(s.stamina);
+    const unlock = techUnlocks(level()),
+      party = currentParty(),
+      effortNow = effortShare(power, riderFTP(s)),
+      foeNow = staggerTarget(s.battle) || s.battle,
+      techState = (s.battle.tech ||= {});
+    const baseDamage =
+      riderDamagePerSecond(power, riderFTP(s), { crit: unlock.crit }) * staminaDamageMultiplier(s.stamina);
+    // Techs (techs.js): bonus blows, a sweep, a guard, heals and the finisher.
+    const tech = tickTechs(techState, {
+      level: level(),
+      effort: effortNow,
+      cadence: Number(live.cadence) || 0,
+      grade: Number(live.grade) || 0,
+      dt,
+      damage: baseDamage,
+      foeShare: foeNow?.max > 0 ? foeNow.hp / foeNow.max : 1,
+      foeMax: foeNow?.max || 0,
+      foeDPS: foeNow?.dps || s.battle.dps || 0,
+      kind: s.battle.kind,
+      group: Array.isArray(s.battle.enemies) && s.battle.form !== 'horde',
+      party,
+      maxHP: maxHP(),
+      hpShare: s.hp / maxHP()
+    });
+    const riderDamage = baseDamage * tech.multiplier;
+    // Shield Charge, waiting from a stagger last step, and this step's tech blows.
+    const blow = tech.blow + (techState.charge || 0);
+    techState.charge = 0;
+    techState.guard = (techState.guard || 0) + tech.guard;
+    if (tech.splash > 0 && Array.isArray(s.battle.enemies)) {
+      for (const e of s.battle.enemies)
+        if (e.hp > 0) e.hp = Math.max(Math.min(e.hp, 0.5), e.hp - tech.splash);
+      s.battle.hp = s.battle.enemies.reduce((n, e) => n + e.hp, 0);
+    }
+    if (tech.finish && foeNow && s.battle.kind === 'enemy') {
+      foeNow.hp = Math.min(foeNow.hp, 0.01);
+      if (Array.isArray(s.battle.enemies)) s.battle.hp = s.battle.enemies.reduce((n, e) => n + e.hp, 0);
+      else s.battle.hp = foeNow.hp;
+    }
+    for (const ev of tech.events) {
+      if (ev.id === 'heal') continue;
+      hud.pop?.({ amount: 0, kind: 'knock', tag: ev.name + '!' });
+      cue('counter');
+    }
     // Spindle dives about every 10 s for one second of the rider's damage, delivered in this step.
     const dive = power > 0 ? spindleDive(s, dt, riderDamage) : 0;
     const chapterBoss = s.battle.kind === 'boss';
@@ -1235,19 +1423,23 @@ function step(dt) {
         landed > 0 ? 'Spindle dives! +' + fmt(Math.round(landed)) : 'Spindle\u2019s dive glances off!',
         2500
       );
-    const damage = riderDamage + dive / dt;
+    const damage = riderDamage + (dive + blow) / dt;
     const before = s.battle.kind === 'summit' ? bossPhase(s.battle) : null;
     const hpBefore = s.battle.hp,
       shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
     const out =
       s.battle.kind === 'enemy'
-        ? advanceBattle(s.battle, s.hp, damage, dt, { effort: effortShare(power, riderFTP(s)) })
+        ? advanceBattle(s.battle, s.hp, damage, dt, {
+            effort: effortNow,
+            stagger: unlock.stagger,
+            heavy: unlock.heavy
+          })
         : chapterBoss
           ? advanceChapterBoss(
               s.battle,
               s.hp,
               {
-                damage: riderDamage,
+                damage: riderDamage + blow / dt,
                 dive,
                 effort: effortShare(power, riderFTP(s)),
                 watts: power,
@@ -1259,10 +1451,37 @@ function step(dt) {
           : advanceBossBattle(s.battle, s.hp, damage, dt, {
               watts: power,
               cadence: live.cadence,
-              effort: effortShare(power, riderFTP(s)),
-              maxHP: maxHP()
+              effort: effortNow,
+              maxHP: maxHP(),
+              stagger: unlock.stagger
             });
+    // Dame Tamsin takes a share of every hit (half of a heavy one); a guard blocks the rest.
+    const taken = Math.max(0, s.hp - out.hp);
+    if (taken > 0) {
+      let saved = party.knight ? taken * TECH.knightShare : 0;
+      if (party.knight && out.heavy?.kind === 'hit')
+        saved += out.heavy.damage * (TECH.knightHeavy - TECH.knightShare);
+      const guarded = Math.min(techState.guard || 0, Math.max(0, taken - saved));
+      techState.guard = (techState.guard || 0) - guarded;
+      out.hp = Math.min(maxHP(), out.hp + saved + guarded);
+      if (out.outcome === 'loss' && out.hp > 1.5) out.outcome = null;
+    }
+    if (tech.heal > 0 && out.outcome !== 'loss') {
+      const healed = Math.min(Math.round(tech.heal), maxHP() - out.hp);
+      out.hp += Math.max(0, healed);
+      if (healed > 0)
+        hud.pop?.({
+          amount: healed,
+          kind: 'heal',
+          tag: party.healer ? 'MAREN +' + fmt(healed) : '+' + fmt(healed)
+        });
+    }
+    if (party.knight && out.stagger && !out.outcome) {
+      techState.charge = baseDamage * TECH.chargeBlow;
+      hud.pop?.({ amount: 0, kind: 'knock', tag: 'SHIELD CHARGE!' });
+    }
     s.battle = out.battle;
+    s.battle.tech = techState;
     s.hp = out.hp;
     damagePops(hpBefore, out.battle.hp, landed, dt, effortShare(power, riderFTP(s)), shielded, !!out.outcome);
     const healed = out.outcome ? 0 : spindleAutoDrink(s, s.hp, maxHP());
@@ -1979,7 +2198,11 @@ function draw() {
     if (el.classList.contains('cq-smallprofile') && levelUp) {
       el.setAttribute('role', 'group');
       el.setAttribute('aria-label', 'Level up celebration');
-      el.innerHTML = levelUpMarkup(levelUp, { hp: maxHP, stamina: staminaBonusPercent }, true);
+      el.innerHTML = levelUpMarkup(
+        levelUp,
+        { hp: maxHP, stamina: staminaBonusPercent, techs: newTechs },
+        true
+      );
       return;
     }
     // A quiet-stretch or downhill line (or a roadside find): centered in the overlay, with the
@@ -2286,7 +2509,7 @@ function battleLevelLabel(b) {
 function eventMarkup(compact = false) {
   let html = '';
   if (levelUp) {
-    html = levelUpMarkup(levelUp, { hp: maxHP, stamina: staminaBonusPercent });
+    html = levelUpMarkup(levelUp, { hp: maxHP, stamina: staminaBonusPercent, techs: newTechs });
   } else if (s.battle) {
     const b = s.battle;
     html =
@@ -2326,7 +2549,7 @@ function eventMarkup(compact = false) {
       effortLabel() +
       ' \u2192 ' +
       fmt(
-        riderDamagePerSecond(displayedPower(), riderFTP(s)) *
+        riderDamagePerSecond(displayedPower(), riderFTP(s), { crit: techUnlocks(level()).crit }) *
           staminaDamageMultiplier(s.stamina) *
           phaseDamageFactor(b)
       ) +
@@ -2493,7 +2716,15 @@ function render() {
     $('.cq-chapterhint'),
     s.mode !== 'adventure'
       ? modeName().charAt(0) + modeName().slice(1).toLowerCase() + ': chapter progress paused.'
-      : (chapterLength() - s.miles).toFixed(1) + ' miles to the chapter boss.'
+      : (chapterLength() - s.miles).toFixed(1) +
+          ' miles to the chapter boss.' +
+          (nextInn(s.chapter, s.miles)
+            ? ' Next inn: ' +
+              nextInn(s.chapter, s.miles).name +
+              ' in ' +
+              (nextInn(s.chapter, s.miles).mile - s.miles).toFixed(1) +
+              ' mi.'
+            : '')
   );
   setText($('.cq-bossname>b'), s.boss?.name || makeBattle('boss', { chapter: Math.min(s.chapter, 10) }).name);
   setText(
@@ -3007,7 +3238,7 @@ function hudField(b) {
       const label = e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '');
       const pct = Math.max(0, Math.min(100, (e.hp / e.max) * 100));
       // Stagger bar under the HP of the enemy being fought (yellow, drains over FTP).
-      const canStagger = b.kind !== 'boss' && i === active,
+      const canStagger = b.kind !== 'boss' && i === active && techUnlocks(level()).stagger,
         stag = e.stagger || { bar: 100, left: 0 },
         stagPct = stag.left > 0 ? (stag.left / STAGGER.seconds) * 100 : stag.bar;
       return [
@@ -3111,12 +3342,37 @@ function hudField(b) {
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    partyMarkup() +
     fieldMeter(b) +
     foes +
     hordeBar +
     fieldIntro(b) +
     '</div>'
   );
+}
+// The party on the battlefield: Maren behind the rider, Dame Tamsin in front. Each shows its
+// art when drawn (PARTY_ART) and a black box with the name until then.
+const PARTY_ART = {};
+function partyMarkup() {
+  const party = currentParty();
+  return ['healer', 'knight']
+    .filter(role => party[role])
+    .map(role => {
+      const art = PARTY_ART[role],
+        name = PARTY[role].name.split(' ').at(-1);
+      return (
+        '<div class="cq-fld-ally cq-fld-' +
+        role +
+        '" title="' +
+        safeText(PARTY[role].name) +
+        '">' +
+        (art
+          ? '<img src="' + safeText(roadAssetUrl(art)) + '" alt="' + safeText(PARTY[role].name) + '">'
+          : '<span class="cq-fld-box"><b>' + safeText(name) + '</b></span>') +
+        '</div>'
+      );
+    })
+    .join('');
 }
 // Brace meter over the rider: how much of a summit boss's brace (or a chapter boss's timed
 // effort) has been held so far, as a percentage.
@@ -3247,7 +3503,9 @@ function hudPrompt(b) {
   const watts = displayedPower(),
     effort = effortShare(watts, riderFTP(s)),
     damage = fmt(
-      riderDamagePerSecond(watts, riderFTP(s)) * staminaDamageMultiplier(s.stamina) * phaseDamageFactor(b)
+      riderDamagePerSecond(watts, riderFTP(s), { crit: techUnlocks(level()).crit }) *
+        staminaDamageMultiplier(s.stamina) *
+        phaseDamageFactor(b)
     ),
     lost = phaseAttack(b).toFixed(2) + ' HP LOST / SEC';
   if (b.kind === 'enemy')
@@ -4541,6 +4799,9 @@ window.addEventListener('message', e => {
         completed: false
       };
       s.stamina = STAMINA.max;
+      // Rumors: today counts toward a riding streak, and a note waits 30 s into the ride.
+      secretTrack = { streak: markRideDay(rumorsFor(s)), startHour: new Date().getHours(), ridden: 0 };
+      rumorNoteIn = 30;
       // The first fight of a ride comes quickly, so short rides get into the action.
       if (!s.battle && !s.reward) s.nextEncounter = encounterDelay(true);
       powerWindow = createPowerWindow();
@@ -4565,6 +4826,15 @@ window.addEventListener('message', e => {
     power = Math.max(0, Math.round(m.power));
     running = !!m.running && !!m.connected;
     syncIntro();
+    // After a fall sends you back to an inn, ignore distance readings from before the app moved
+    // you there (or, if it never confirms, take its next reading as the new start).
+    if (routeSeek) {
+      if (Math.abs(m.distanceM - routeSeek.meters) < 400) routeSeek = null;
+      else {
+        if (performance.now() > routeSeek.until) routeSeek = null;
+        lastLiveDistance = m.distanceM;
+      }
+    }
     const previousDistance = lastLiveDistance;
     const delta = Math.max(0, m.distanceM - lastLiveDistance);
     lastLiveDistance = m.distanceM;
@@ -4623,7 +4893,9 @@ window.addEventListener('message', e => {
     if (Number.isFinite(sessionM)) lastSessionDistance = sessionM;
     if (running) {
       s.rideMiles += rideDelta / METERS_PER_MILE;
+      const milesBefore = s.miles;
       if (s.mode === 'adventure') s.miles = Math.min(chapterLength(), s.miles + delta / METERS_PER_MILE);
+      if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) reachInn(milesBefore, s.miles);
       if (
         s.mode === 'adventure' &&
         s.route?.storyChapter === s.chapter &&

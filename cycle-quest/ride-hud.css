@@ -2529,3 +2529,29 @@
 #cq-preview .cq-fld-foe.cq-fld-staggered .cq-fld-box {
   outline: calc(2 * var(--fp)) solid #ffe14d;
 }
+
+/* The party (techs.js): Maren stands behind the rider, Dame Tamsin in front, 24 × 32 field px,
+   feet on the rider's ground line (y 88). */
+#cq-preview .cq-fld-ally {
+  position: absolute;
+  top: calc(56 * var(--fp));
+  width: calc(24 * var(--fp));
+  height: calc(32 * var(--fp));
+}
+#cq-preview .cq-fld-healer {
+  left: calc(10 * var(--fp));
+  top: calc(50 * var(--fp));
+}
+#cq-preview .cq-fld-knight {
+  left: calc(76 * var(--fp));
+  top: calc(60 * var(--fp));
+}
+#cq-preview .cq-fld-ally img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-fld-ally .cq-fld-box b {
+  font-size: calc(5 * var(--fp));
+}

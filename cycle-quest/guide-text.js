@@ -192,13 +192,13 @@ export const MANUAL = Object.freeze([
     cards: [
       {
         title: 'STAGGER',
-        text: 'Over FTP, the yellow bar under an enemy drains (120% FTP empties it in 10 s). Empty it: 8 s of double damage and no attacks.',
-        tag: 'SURGE'
+        text: 'From level 12. Over FTP, the yellow bar under an enemy drains (120% FTP empties it in 10 s). Empty it: 8 s of double damage and no attacks.',
+        tag: 'LEVEL 12'
       },
       {
         title: 'HEAVY HITS',
-        text: 'Big monsters wind up a heavy hit (white flashing outline, 3 s). Surge over 110% FTP to knock it back, or take 6 s of damage at once.',
-        tag: 'BIG MONSTERS'
+        text: 'From level 25, big monsters wind up a heavy hit (white flashing outline, 3 s). Surge over 110% FTP to knock it back, or take a big hit at once.',
+        tag: 'LEVEL 25'
       },
       {
         title: 'WATTS ARE DAMAGE',
@@ -207,8 +207,8 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'CRITICAL HITS',
-        text: 'Above FTP, every 1% extra adds 1% damage. 120% of FTP is a +20% crit.',
-        tag: 'OVER FTP'
+        text: 'From level 3. Above FTP, every 1% extra adds 1% damage. 120% of FTP is a +20% crit.',
+        tag: 'LEVEL 3'
       },
       {
         title: 'STAMINA',
@@ -217,7 +217,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'HP',
-        text: 'Enemies hit back. If HP runs out you fall and keep riding at half HP. Levels add HP.',
+        text: 'Enemies hit back. Fall in Adventure and you wake at the last inn, rested, with those miles to ride again. In Freeroam you ride on at half HP.',
         tag: 'GREEN BAR'
       }
     ]
@@ -316,6 +316,37 @@ export const MANUAL = Object.freeze([
       {
         title: 'SAVE AND QUIT',
         text: 'Progress saves as you ride. Stop pedaling, end the ride, and pick up where you left off.'
+      }
+    ]
+  },
+  {
+    title: 'TECHS, PARTY AND INNS',
+    lede: 'Levels teach you techs. Friends join the road. Inns keep your place.',
+    cards: [
+      {
+        title: 'TECHS',
+        text: 'New levels unlock techs you set off by how you ride: a surge, a fast spin, a steady hold or an easy spin.',
+        tag: 'LEVELS 3–30'
+      },
+      {
+        title: 'MAREN',
+        text: 'An apprentice of the Order joins in chapter 2. When your HP drops under 40% she heals you, more if you ride steady.',
+        tag: 'HEALER'
+      },
+      {
+        title: 'DAME TAMSIN',
+        text: 'A knight who quits the King joins in chapter 4. She stands in front and takes a fifth of every hit.',
+        tag: 'KNIGHT'
+      },
+      {
+        title: 'INNS',
+        text: 'An inn every 10–15 miles, and one a mile before each boss. Riding past one heals you and saves your place.',
+        tag: 'CHECKPOINTS'
+      },
+      {
+        title: 'RUMORS',
+        text: 'Notes, signposts and tavern talk hint at secrets found by how you ride. Find one for bonus XP.',
+        tag: 'SECRETS'
       }
     ]
   },

@@ -3139,3 +3139,19 @@ body {
   margin: 0 auto 12px;
   border: 2px solid #a7b2d1;
 }
+
+.cq-levelup-tech {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 2px solid #ffe777;
+  text-align: center;
+}
+.cq-levelup-tech span {
+  color: #ffe777;
+}
+.cq-levelup-tech strong {
+  font-weight: 400;
+  font-size: 1.3em;
+}

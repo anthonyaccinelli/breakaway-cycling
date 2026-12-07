@@ -15,6 +15,7 @@ import {
   ROADSIDE_HEAL_PERCENT
 } from '../cycle-quest/rewards.js';
 import { loadQuestModule } from './quest-loader.mjs';
+const inns = await loadQuestModule('inns.js');
 const progression = await loadQuestModule('progression.js');
 const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
 function fn(name) {
@@ -51,12 +52,19 @@ function fixture(state = {}) {
       c.saved = JSON.parse(JSON.stringify(c.s));
     },
     fmt: Math.round,
-    battleRewards
+    battleRewards,
+    wakeMile: inns.wakeMile,
+    innName: inns.innName,
+    routeSeek: null,
+    METERS_PER_MILE: 1609.344,
+    performance: { now: () => 0 },
+    sent: []
   };
+  c.parentSend = m => c.sent.push(m);
   Object.assign(c, progression);
   vm.createContext(c);
   vm.runInContext(
-    ['level', 'cost', 'threshold', 'maxHP', 'award', 'restoreRewardState', 'finish', 'choose']
+    ['level', 'cost', 'threshold', 'maxHP', 'award', 'restoreRewardState', 'finish', 'choose', 'seekRoute']
       .map(fn)
       .join('\n'),
     c
@@ -253,4 +261,43 @@ test('a mini-boss win heals fully and keeps the chapter; a loss waits 2 miles on
   assert.deepEqual(JSON.parse(JSON.stringify(lost.s.minis)), { 4: { next: 27 } });
   assert.equal(lost.s.bossLosses, undefined, 'a mini-boss loss is not a chapter boss loss');
   assert.match(lost.message, /SKARR waits 2 miles down the road/);
+});
+
+test('falling in Adventure wakes you at the last inn, rested, with the miles to ride again', () => {
+  const c = fixture({
+    mode: 'adventure',
+    chapter: 1,
+    miles: 24.6,
+    routeMiles: 24.6,
+    route: { storyChapter: 1 },
+    inn: { chapter: 1, mile: 20 },
+    battle: { kind: 'enemy', name: 'WOLF', monsterId: 'wolf', hp: 50, max: 100, dps: 2, reward: 100 }
+  });
+  const xp = c.s.xp;
+  vm.runInContext('finish(false)', c);
+  assert.equal(c.s.miles, 20);
+  assert.equal(c.s.routeMiles, 20);
+  assert.equal(c.s.hp, vm.runInContext('maxHP()', c));
+  assert.equal(c.s.xp, xp, 'no XP from the lost fight');
+  assert.equal(JSON.stringify(c.sent.at(-1)), JSON.stringify({ type: 'route-seek', miles: 20 }));
+  assert.match(c.message, /SALTWIND HOUSE, 4\.6 miles back/);
+  // A chapter boss waits; a loss counts toward its tries.
+  const boss = fixture({
+    mode: 'adventure',
+    chapter: 2,
+    miles: 40,
+    inn: { chapter: 2, mile: 39 },
+    battle: {
+      kind: 'boss',
+      name: 'IRONHOOF',
+      monsterId: 'draft-horse',
+      hp: 50,
+      max: 100,
+      dps: 2,
+      reward: 100
+    }
+  });
+  vm.runInContext('finish(false)', boss);
+  assert.equal(boss.s.miles, 39);
+  assert.equal(boss.s.bossLosses, 1);
 });

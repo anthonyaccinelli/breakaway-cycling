@@ -255,6 +255,30 @@ export const STORY_SCENES = Object.freeze([
     ]
   },
   {
+    id: '2-the-apprentice',
+    chapter: 2,
+    share: 0.66,
+    title: 'THE APPRENTICE',
+    overlay: ['A girl in a grey cloak waves you down.', 'A silver drop is pinned at her throat.'],
+    text: [
+      'A girl in a dusty grey cloak steps out of the sage and waves both arms until you stop. A silver drop is pinned at her throat, and she is staring at your coat.',
+      '"That\'s Wren\'s vial," she says. "I\'m Maren. I was her apprentice at the tower. She left for the coast and never came back." Her voice wobbles, then steadies.',
+      "\"I can't brew the Stillwater alone, but I can keep you standing until you get it there. I took the Order's oath. I'm keeping it.\""
+    ],
+    choices: [
+      {
+        id: 'welcome-her',
+        label: 'WELCOME HER',
+        result: 'Maren falls in behind you. Spindle lands on her shoulder as if they are old friends.'
+      },
+      {
+        id: 'ask-about-wren',
+        label: 'ASK ABOUT WREN',
+        result: '"She taught me everything," Maren says. "Now I\'ll keep you alive." She falls in behind you.'
+      }
+    ]
+  },
+  {
     id: '2-the-dead-walk',
     chapter: 2,
     share: 0.72,
@@ -533,11 +557,14 @@ export const STORY_SCENES = Object.freeze([
     id: '4-a-knight-s-thanks',
     chapter: 4,
     at: 'mini-after',
-    title: "A KNIGHT'S THANKS",
-    overlay: ['Skarr shatters. The frost melts away.', 'One knight stays behind.'],
+    title: "A KNIGHT'S VOW",
+    overlay: [
+      'Skarr shatters. The frost melts away.',
+      'One knight stays behind, and swears to ride with you.'
+    ],
     text: [
       'The devil shatters into a drift of snow. The frost on the camp melts with it.',
-      'One young knight, her armor scorched, takes off her helmet. "We were told you were a thief," she says. "Devils don\'t hunt thieves." She turns her horse west, toward the coast and the King.'
+      'One young knight, her armor scorched, takes off her helmet. "We were told you were a thief," she says. "Devils don\'t hunt thieves." "My name is Tamsin. I swore my sword to the throne, not to whatever the King has become." She pulls her helmet back on and rides out in front of you, shield raised. "Where you go, I go first."'
     ]
   },
   {
@@ -1103,7 +1130,7 @@ export const STORY_LINES = Object.freeze({
         'Rockfall rattles somewhere above. You ride a little faster.',
         'A mountain goat stares at you from an impossible ledge.',
         'Thin air. Bright sun. Every breath is a fight.',
-        "The young knight's words ride with you: devils don't hunt thieves.",
+        "Tamsin rides ahead, shield up. Devils don't hunt thieves, she keeps saying.",
         'Wren\'s journal: "The mountains were here before the dragon. They do not fear him."',
         'Snowmelt rushes in a hundred tiny streams.',
         'Wind screams through the pass ahead.',

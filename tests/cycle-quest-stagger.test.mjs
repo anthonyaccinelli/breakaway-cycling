@@ -76,7 +76,7 @@ test('summit bosses stagger (with their tougher bar); chapter bosses do not', ()
   const game = readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
   assert.match(
     game,
-    /advanceBattle\(s\.battle, s\.hp, damage, dt, \{ effort: effortShare\(power, riderFTP\(s\)\) \}\)/
+    /advanceBattle\(s\.battle, s\.hp, damage, dt, \{\s*effort: effortNow,\s*stagger: unlock\.stagger,\s*heavy: unlock\.heavy\s*\}\)/
   );
   assert.match(game, /if \(!b \|\| b\.kind === 'boss'\) return null;/);
 });

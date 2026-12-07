@@ -57,7 +57,18 @@ export function levelUpMarkup(event, stats, compact = false, now = performance.n
     beforeStamina +
     '% <i>→</i> <b>+' +
     afterStamina +
-    '%</b></small></div></div><footer><span>HP FULLY RESTORED</span><span>RETURNING IN ' +
+    '%</b></small></div></div>' +
+    (stats.techs ? stats.techs(event.before, event.after) : [])
+      .map(
+        t =>
+          '<div class="cq-levelup-tech"><span>NEW TECH</span><strong>' +
+          t.name +
+          '</strong><small>' +
+          t.how +
+          '</small></div>'
+      )
+      .join('') +
+    '<footer><span>HP FULLY RESTORED</span><span>RETURNING IN ' +
     seconds +
     's</span></footer></section>'
   );

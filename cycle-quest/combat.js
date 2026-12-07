@@ -87,10 +87,11 @@ export function critBonus(effort) {
   return Math.max(0, effort - 1);
 }
 
-// Your damage is your watts, plus the crit bonus above FTP.
-export function riderDamagePerSecond(watts, ftp) {
+// Your damage is your watts, plus the crit bonus above FTP (once crits are unlocked:
+// techs.js, level 3).
+export function riderDamagePerSecond(watts, ftp, { crit = true } = {}) {
   const w = Math.max(0, Number(watts) || 0);
-  return w * (1 + critBonus(effortShare(w, ftp)));
+  return w * (1 + (crit ? critBonus(effortShare(w, ftp)) : 0));
 }
 
 // Enemy HP is written for a 250 W FTP; this scales it to the rider's FTP.
@@ -477,8 +478,15 @@ export function tickHeavy(target, effort, dt) {
 export const isWindingUp = target => (target?.heavy?.warn || 0) > 0;
 
 // `effort` (watts ÷ FTP) drives the stagger bar of the enemy being fought; leave it out (as
-// chapter bosses do) and nothing staggers.
-export function advanceBattle(battle, playerHP, damagePerSecond, dt, { effort = null } = {}) {
+// chapter bosses do) and nothing staggers. `stagger` and `heavy` switch those mechanics off
+// until the rider's level unlocks them (techs.js).
+export function advanceBattle(
+  battle,
+  playerHP,
+  damagePerSecond,
+  dt,
+  { effort = null, stagger = true, heavy = true } = {}
+) {
   const b = { ...battle, enemies: battle.enemies?.map(e => ({ ...e })) };
   let hp = Math.max(1, playerHP),
     remaining = Math.max(0, dt),
@@ -493,8 +501,8 @@ export function advanceBattle(battle, playerHP, damagePerSecond, dt, { effort = 
     const current = targets.find(e => e.hp > 1e-7);
     if (current) {
       const kind = group ? 'enemy' : b.kind;
-      staggerEvent = tickStagger(current, effort, remaining, kind);
-      if (hasHeavyHit(current, kind)) {
+      if (stagger) staggerEvent = tickStagger(current, effort, remaining, kind);
+      if (heavy && hasHeavyHit(current, kind)) {
         heavyEvent = tickHeavy(current, effort, remaining);
         if (heavyEvent?.stagger) staggerEvent = 'stagger';
         // The heavy hit lands before this slice's ordinary trading; it can end the fight.
@@ -633,7 +641,7 @@ export function advanceBossBattle(
   playerHP,
   damagePerSecond,
   dt,
-  { watts = 0, cadence = 0, effort = 0, maxHP = 0 } = {}
+  { watts = 0, cadence = 0, effort = 0, maxHP = 0, stagger = true } = {}
 ) {
   let b = normalizeBoss(battle);
   let hp = Math.max(1, playerHP),
@@ -651,7 +659,8 @@ export function advanceBossBattle(
       const escapeLeft = Math.max(0, BALANCE.summitEscapeSeconds - (b.stopped || 0));
       if (stopped && slice >= escapeLeft) {
         const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), escapeLeft, {
-          effort: b.kind === 'summit' ? effort : null
+          effort: b.kind === 'summit' ? effort : null,
+          stagger
         });
         b = { ...keepGroup(b, r.battle), stopped: BALANCE.summitEscapeSeconds };
         if (r.outcome) return { battle: b, hp: r.hp, killed: 0, outcome: r.outcome, events };
@@ -666,7 +675,8 @@ export function advanceBossBattle(
     )
       b.bracedSeconds += Math.min(slice, b.phaseTime + slice - BOSS_FIGHT.braceGraceSeconds);
     const r = advanceBattle(phaseStats(b, baseDPS), hp, phaseDamage(b, baseDamage), slice, {
-      effort: b.kind === 'summit' ? effort : null
+      effort: b.kind === 'summit' ? effort : null,
+      stagger
     });
     if (r.stagger) events.push('stagger');
     b = keepGroup(b, r.battle);
