@@ -181,10 +181,13 @@ export function validCharacter(state) {
     validBattle(state.battle, true) &&
     (!state.session ||
       (typeof state.session.id === 'string' &&
-        ['startXP', 'startLevel', 'startAttack', 'startMiles', 'monsters', 'bosses'].every(key =>
+        ['startXP', 'startLevel', 'startMiles', 'monsters', 'bosses'].every(key =>
           nonnegative(state.session[key])
         ) &&
+        // Rides before the attack stat was removed (Dec 2026) also stored startAttack.
+        optional(state.session.startAttack, nonnegative) &&
         optional(state.session.startSeconds, nonnegative) &&
+        optional(state.session.fresh, nonnegative) &&
         optional(state.session.startCoins, nonnegative) &&
         optional(state.session.best20, nonnegative))) &&
     !(state.battle && state.reward)

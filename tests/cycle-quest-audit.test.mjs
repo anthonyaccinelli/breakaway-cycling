@@ -299,3 +299,30 @@ test('save import confirms replacement, backs up raw progress, and refuses stale
     }
   }
 });
+
+test('a save made mid-ride today loads: sessions no longer carry startAttack', () => {
+  // Rides stopped writing startAttack when the attack stat was removed; requiring it made
+  // every save written during a ride fail to load (the game sat on NO ROUTE SELECTED).
+  const session = {
+    id: '2026-12-07T15:56:45.349Z',
+    startXP: 570,
+    startCoins: 0,
+    startLevel: 1,
+    startMiles: 0,
+    startSeconds: 0,
+    startAscentFeet: 0,
+    powerWattSeconds: 131892,
+    powerSeconds: 525,
+    heartRateBpmSeconds: 73893,
+    heartRateSeconds: 525,
+    monsters: 8,
+    bosses: 0,
+    fresh: 8,
+    headline: { id: 'giant-shark', kind: 'enemy', rank: 1017, peak: 310 },
+    best20: 0,
+    completed: false
+  };
+  assert(validCharacter({ ...fresh(), session }));
+  assert(validCharacter({ ...fresh(), session: { ...session, startAttack: 3 } }), 'older rides still load');
+  assert.equal(validCharacter({ ...fresh(), session: { ...session, startXP: -1 } }), false);
+});
