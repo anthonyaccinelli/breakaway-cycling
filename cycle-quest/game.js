@@ -3340,6 +3340,8 @@ let roadShown = null,
 // The road scene's top --road-sky design px are sky over the old top band: the road is
 // fitted to the part below it, so it stays where it was, and the setting's sky picture
 // (sky.png, whose window rows start at row 70) continues upward behind POWER and HEART RATE.
+const ROAD_WHEEL_ROW = 180,
+  ROAD_WHEEL_GAP = 10;
 const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4' };
 function fitRoad() {
   const rect = roadHost.getBoundingClientRect();
@@ -3348,9 +3350,16 @@ function fitRoad() {
     sky = (parseFloat(getComputedStyle(roadHost).getPropertyValue('--road-sky')) || 0) * k,
     height = Math.max(1, rect.height - sky),
     scale = Math.max(1, Math.ceil(rect.width / 640 - 0.01), Math.ceil(height / 240 - 0.01));
-  const top = sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale));
+  // The XP strip lies over the bottom of the road box: on a wide, short screen the 78% line
+  // falls under it, so the road is raised until the wheels (row 180 on flat ground) clear it.
+  const strip = hud.element.querySelector('.cq-hud-xpstrip')?.getBoundingClientRect(),
+    floor = strip && strip.height ? strip.top - rect.top - ROAD_WHEEL_GAP : rect.height;
+  const top = Math.min(
+    sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale)),
+    Math.floor(floor - ROAD_WHEEL_ROW * scale)
+  );
   const biome = roadBiome();
-  const key = [rect.width, rect.height, scale, biome].join('|');
+  const key = [rect.width, rect.height, scale, top, biome].join('|');
   if (key === roadFit) return;
   roadFit = key;
   for (const c of [roadWorld, roadSprites]) {
