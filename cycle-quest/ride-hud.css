@@ -646,21 +646,26 @@
   padding: 0 8px;
   pointer-events: none;
 }
+/* Notices: centred, a little above the middle (the story box takes the middle), wrapping
+   onto more lines rather than being cut off. */
 #cq-preview .cq-hud-toast {
   position: absolute;
   left: 50%;
-  top: 16px;
-  transform: translateX(-50%);
-  max-width: 70%;
+  top: 30%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 80%;
   padding: 6px 18px;
   font-size: 40px;
+  line-height: 1.15;
+  text-align: center;
   color: #06112f;
   background: #ffe777;
   border: 3px solid #fff2a6;
   border-radius: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  z-index: 4;
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
@@ -863,16 +868,17 @@
   border-color: #ff5a6e;
 }
 
-/* Story box over the road profile: a scene (title, two lines, choices) or a single line. */
+/* Story box over the road profile: a scene (title, two lines, choices) or a single line,
+   centred in the play screen so nothing is ever cut off at an edge. A very long scene
+   scrolls inside the box instead of clipping. */
 #cq-preview .cq-hud-story {
   position: absolute;
   left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: min(92%, 1500px);
-  /* Stays under the grade and BOSS IN readouts at the top of the profile. */
-  max-height: calc(100% - 104px);
-  overflow: hidden;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   z-index: 3;
 }
 #cq-preview .cq-hud-story:empty {
@@ -1831,13 +1837,13 @@
   top: calc(var(--road-sky) + 18px);
 }
 #cq-preview .cq-hud-road-profile .cq-hud-toast {
-  top: calc(var(--road-sky) + 16px);
+  top: 30%;
 }
 #cq-preview .cq-hud-road-profile .cq-hud-start {
   top: var(--road-sky);
 }
 #cq-preview .cq-hud-road-profile .cq-hud-story {
-  max-height: calc(100% - 104px - var(--road-sky));
+  max-height: calc(100% - 24px);
 }
 /* Above the drawn road window: the setting's sky picture, continued upward in its top colour. */
 #cq-preview .cq-hud-roadart {
@@ -1953,10 +1959,6 @@
 #cq-preview .cq-hud-xpleft {
   font-size: 30px;
   white-space: nowrap;
-}
-#cq-preview .cq-hud-road-profile .cq-hud-story {
-  bottom: 52px;
-  max-height: calc(100% - 148px - var(--road-sky));
 }
 
 /* ---- Battle screen (11/30): POWER, a narrower damage band and HEART RATE side by side, HP and
@@ -2292,12 +2294,15 @@
   transition: width 0.4s steps(6);
 }
 
-/* In-ride tips (tips.js): a dialog box over the top left of the battlefield, in stage pixels. */
+/* In-ride tips (tips.js): a dialog box centred on the play screen, in stage pixels. */
 #cq-preview .cq-tip {
   position: absolute;
-  left: 3%;
-  top: 6%;
-  width: 46%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(60%, 1100px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   z-index: 40;
   box-sizing: border-box;
   padding: 30px 38px 22px;
@@ -2445,7 +2450,7 @@
 /* The workout card sits up in the sky, clear of the rider on the road. */
 #cq-preview .cq-hud-story:has(.cq-workout-card) {
   top: 128px;
-  bottom: auto;
+  transform: translateX(-50%);
 }
 
 /* Stagger: a yellow bar under the HP of the enemy being fought. It drains while the rider is
