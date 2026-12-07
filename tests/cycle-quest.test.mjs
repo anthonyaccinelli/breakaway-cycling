@@ -9,7 +9,7 @@ const {readCharacter}=await loadQuestModule('save-state.js');
 const fresh=()=>({version:1,xp:24000,hp:100,miles:50,chapter:1,mode:'adventure',rideSeconds:100,rideMiles:2,nextEncounter:0,reward:false,boss:null});
 
 test('canonical roster has one rat and no obsolete tabletop combat numbers',()=>{
- assert.equal(MONSTERS.length,314);assert.equal(new Set(MONSTERS.map(m=>m.id)).size,314);
+ assert.equal(MONSTERS.length,317);assert.equal(new Set(MONSTERS.map(m=>m.id)).size,317);
  assert.equal(MONSTERS.filter(m=>m.id==='rat').length,1);assert(!MONSTERS.some(m=>m.id==='giant-rat'));
  for(const m of MONSTERS){assert(m.baseHP>0&&m.baseAttack>0&&m.tier>=1);for(const key of ['hp','attack','damage','cr','level'])assert.equal(m[key],undefined);}
 });

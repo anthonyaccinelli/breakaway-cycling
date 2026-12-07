@@ -1,16 +1,16 @@
-// The ten Adventure chapters: fixed routes that grow from 30 to 60 miles, enemy rosters and chapter bosses.
-// Rosters: each chapter has 8 monsters of its own (D&D SRD 5.1): newly introduced ones, plus
-// any `returning` from an earlier chapter (Wolf, introduced in Chapter 1, returns in
-// Chapter 3). Each roster fits its setting: sea creatures on the coast, desert animals in
-// the desert chapters, cold-country beasts in the highlands. From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Picked at random within
-// each chapter's challenge band (seeded), then frozen here. Edit freely.
-// Route seeds match the Classic route registry, so each chapter's terrain never changes.
+// The five Adventure chapters: fixed routes from 30 to 55 miles, enemy rosters, two mid-chapter
+// mini-bosses and five chapter bosses (each drawn on its own, never a recolor).
+// Rosters: each chapter has 8 monsters of its own: about 4 new drawings plus recolors of
+// monsters already drawn (FF6-style palette swaps, see RECOLORS in monsters.js). No human
+// enemies. From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Each
+// roster fits its setting. Edit freely.
+// Route seeds keep each chapter's terrain the same every time.
 
-export const CHAPTER_COUNT = 10;
+export const CHAPTER_COUNT = 5;
 
-// Chapter lengths in miles: short early chapters give quick wins, later ones a long haul.
-// 450 miles in all. Chapter miles always equal real miles ridden.
-export const CHAPTER_MILES = Object.freeze([30, 33, 37, 40, 43, 47, 50, 53, 57, 60]);
+// Chapter lengths in miles: a short first chapter for a quick win, longer ones after.
+// 220 miles in all. Chapter miles always equal real miles ridden.
+export const CHAPTER_MILES = Object.freeze([30, 40, 45, 50, 55]);
 const clampChapterNumber = chapter => Math.min(CHAPTER_COUNT, Math.max(1, Math.floor(chapter) || 1));
 export function chapterMiles(chapter) {
   return CHAPTER_MILES[clampChapterNumber(chapter) - 1];
@@ -20,6 +20,9 @@ export function milesBeforeChapter(chapter) {
   return CHAPTER_MILES.slice(0, clampChapterNumber(chapter) - 1).reduce((a, b) => a + b, 0);
 }
 
+// `bossRule` names the chapter boss's win mechanic (boss-mechanics.js). A `miniBoss` waits at
+// `share` of the chapter (0.5 = halfway): a shorter fight with its own mechanic that never
+// blocks the road (lose, and it waits a little further on).
 export const CHAPTERS = Object.freeze([
   {
     chapter: 1,
@@ -28,160 +31,77 @@ export const CHAPTERS = Object.freeze([
     newMonsters: ['hawk', 'raven', 'bat', 'wolf', 'giant-shark', 'crab', 'octopus', 'merfolk'],
     carriedOver: [],
     boss: 'bandit',
-    bossName: 'REDD THE BANDIT'
+    bossName: 'REDD THE BANDIT',
+    bossRule: 1
   },
   {
     chapter: 2,
-    title: 'CASCADE CROSSING',
-    route: { seed: 829101002, miles: 33, gainFeet: 2500, terrain: 'mountain' },
-    newMonsters: ['mastiff', 'drow', 'giant-badger', 'boar', 'goat', 'elk', 'giant-owl', 'giant-wolf-spider'],
+    title: 'CASCADES TO HIGH DESERT',
+    route: { seed: 829101002, miles: 40, gainFeet: 3000, terrain: 'mountain' },
+    // Drawn: owlbear, basilisk, boar, scorpion (and the ram, already drawn).
+    // Recolors: worg (wolf), giant eagle (hawk), giant scorpion (scorpion).
+    newMonsters: ['owlbear', 'basilisk', 'boar', 'scorpion', 'goat', 'worg', 'giant-eagle', 'giant-scorpion'],
     carriedOver: ['wolf', 'hawk', 'raven', 'bat'],
     boss: 'draft-horse',
-    bossName: 'IRONHOOF'
+    bossName: 'IRONHOOF',
+    bossRule: 2
   },
   {
     chapter: 3,
-    title: 'HIGH DESERT',
-    route: { seed: 829101003, miles: 37, gainFeet: 1200, terrain: 'rolling' },
-    newMonsters: [
-      'swarm-of-ravens',
-      'violet-fungus',
-      'zombie',
-      'riding-horse',
-      'deep-gnome-svirfneblin',
-      'scorpion',
-      'jackal'
-    ],
-    returning: ['wolf'],
-    carriedOver: ['mastiff', 'giant-badger', 'boar', 'goat'],
-    boss: 'crocodile',
-    bossName: 'OLD MOTHER'
+    title: 'SNAKE RIVER COUNTRY',
+    route: { seed: 829101005, miles: 45, gainFeet: 1800, terrain: 'rolling' },
+    // Drawn: griffon, harpy, zombie, hill giant (and the cougar, already drawn).
+    // Recolors: hippogriff (griffon), ghast (zombie), ogre zombie (hill giant).
+    newMonsters: ['griffon', 'harpy', 'zombie', 'hill-giant', 'cougar', 'hippogriff', 'ghast', 'ogre-zombie'],
+    carriedOver: ['owlbear', 'basilisk', 'boar', 'giant-eagle'],
+    miniBoss: { id: 'bearded-devil', name: 'GORRATH', rule: 6, share: 0.5 },
+    boss: 'animated-armor',
+    bossName: 'SIR CALLUM',
+    bossRule: 4
   },
   {
     chapter: 4,
-    title: 'DESERT DESCENT',
-    route: { seed: 829101004, miles: 40, gainFeet: 900, terrain: 'rolling' },
+    title: 'HIGHLANDS TO THE ROCKIES',
+    route: { seed: 829101008, miles: 50, gainFeet: 3500, terrain: 'mountain' },
+    // Drawn: troll, mammoth, wraith, saber-toothed tiger.
+    // Recolors: frost giant (hill giant), winter wolf (wolf), ice troll (troll), snow tiger
+    // (saber-toothed tiger).
     newMonsters: [
-      'swarm-of-wasps',
-      'satyr',
-      'worg',
-      'swarm-of-beetles',
-      'rust-monster',
-      'shadow',
-      'dust-mephit',
-      'giant-vulture'
+      'troll',
+      'mammoth',
+      'wraith',
+      'saber-toothed-tiger',
+      'frost-giant',
+      'winter-wolf',
+      'ice-troll',
+      'snow-tiger'
     ],
-    carriedOver: ['wolf', 'zombie', 'swarm-of-ravens', 'scorpion'],
-    boss: 'animated-armor',
-    bossName: 'SIR CALLUM'
+    carriedOver: ['griffon', 'harpy', 'hill-giant', 'ghast'],
+    miniBoss: { id: 'ice-devil', name: 'SKARR', rule: 7, share: 0.5 },
+    boss: 'stone-giant',
+    bossName: 'BRANNOC',
+    bossRule: 8
   },
   {
     chapter: 5,
-    title: 'SNAKE RIVER LOWLANDS',
-    route: { seed: 829101005, miles: 43, gainFeet: 750, terrain: 'flat' },
+    title: 'DRAGONMIRE',
+    route: { seed: 829101010, miles: 55, gainFeet: 4000, terrain: 'mountain' },
+    // Drawn: green dragon wyrmling, hydra, gargoyle, bone devil.
+    // Recolors: brass, silver and gold dragons (wyrmling), obsidian gargoyle (gargoyle).
     newMonsters: [
-      'hippogriff',
-      'harpy',
-      'cougar',
-      'swarm-of-quippers',
-      'ankheg',
-      'ghast',
-      'gargoyle',
-      'giant-boar'
-    ],
-    carriedOver: ['swarm-of-wasps', 'satyr', 'worg', 'giant-vulture'],
-    boss: 'bandit-captain',
-    bossName: 'CAPTAIN REDD'
-  },
-  {
-    chapter: 6,
-    title: 'IDAHO FOOTHILLS',
-    route: { seed: 829101006, miles: 47, gainFeet: 1950, terrain: 'rolling' },
-    newMonsters: [
-      'ogre-zombie',
-      'swarm-of-poisonous-snakes',
-      'grick',
-      'griffon',
       'green-dragon-wyrmling',
-      'will-o-wisp',
-      'giant-elk',
-      'green-hag'
-    ],
-    carriedOver: ['hippogriff', 'giant-boar', 'swarm-of-quippers', 'ghast'],
-    boss: 'bearded-devil',
-    bossName: 'GORRATH'
-  },
-  {
-    chapter: 7,
-    title: 'EASTERN HIGHLANDS',
-    route: { seed: 829101007, miles: 50, gainFeet: 1400, terrain: 'rolling' },
-    newMonsters: [
-      'knight',
-      'winter-wolf',
-      'phase-spider',
-      'mammoth',
-      'owlbear',
-      'saber-toothed-tiger',
-      'wight',
-      'air-elemental'
-    ],
-    carriedOver: ['green-dragon-wyrmling', 'ogre-zombie', 'swarm-of-poisonous-snakes', 'green-hag'],
-    boss: 'barbed-devil',
-    bossName: 'SKARR'
-  },
-  {
-    chapter: 8,
-    title: 'ROCKY MOUNTAIN APPROACH',
-    route: { seed: 829101008, miles: 53, gainFeet: 2250, terrain: 'mountain' },
-    newMonsters: [
-      'hill-giant',
-      'unicorn',
-      'xorn',
-      'wraith',
-      'chimera',
-      'mage',
-      'shield-guardian',
-      'assassin'
-    ],
-    carriedOver: ['mammoth', 'owlbear', 'knight', 'phase-spider'],
-    boss: 'stone-giant',
-    bossName: 'BRANNOC'
-  },
-  {
-    chapter: 9,
-    title: 'DRAGONMIRE ASCENT',
-    route: { seed: 829101009, miles: 57, gainFeet: 3150, terrain: 'mountain' },
-    newMonsters: [
-      'tyrannosaurus-rex',
-      'hezrou',
-      'frost-giant',
+      'hydra',
+      'gargoyle',
       'bone-devil',
-      'aboleth',
-      'gynosphinx',
-      'archmage',
-      'adult-brass-dragon'
-    ],
-    carriedOver: ['wraith', 'unicorn', 'mage', 'hill-giant'],
-    boss: 'nalfeshnee',
-    bossName: 'MURROW-OF-DREAMS'
-  },
-  {
-    chapter: 10,
-    title: 'THE FINAL DESCENT',
-    route: { seed: 829101010, miles: 60, gainFeet: 2350, terrain: 'mountain' },
-    newMonsters: [
-      'rakshasa',
-      'purple-worm',
-      'adult-bronze-dragon',
+      'adult-brass-dragon',
       'adult-silver-dragon',
       'adult-gold-dragon',
-      'balor',
-      'pit-fiend',
-      'ancient-copper-dragon'
+      'obsidian-gargoyle'
     ],
-    carriedOver: ['adult-brass-dragon', 'hezrou', 'bone-devil', 'gynosphinx'],
+    carriedOver: ['troll', 'mammoth', 'wraith', 'saber-toothed-tiger'],
     boss: 'ancient-blue-dragon',
-    bossName: 'VHARROK'
+    bossName: 'VHARROK',
+    bossRule: 10
   }
 ]);
 
@@ -203,3 +123,24 @@ export function chapterRoute(chapter, generateRoute) {
   // `storyChapter` is the saved field name from earlier versions; kept so old saves resume.
   return { ...route, name: 'CHAPTER ' + chapter + ' · ' + info.title, storyChapter: chapter };
 }
+
+// The mid-chapter mini-boss for a chapter, or null.
+export function chapterMiniBoss(chapter) {
+  return chapterInfo(clampChapterNumber(chapter))?.miniBoss || null;
+}
+
+// Saves from the ten-chapter game: which five-chapter chapter each old one now belongs to
+// (a finished game, old Chapter 11, stays finished).
+export const OLD_CHAPTER_MAP = Object.freeze({
+  1: 1,
+  2: 2,
+  3: 2,
+  4: 3,
+  5: 3,
+  6: 3,
+  7: 4,
+  8: 4,
+  9: 5,
+  10: 5,
+  11: 6
+});

@@ -6,13 +6,14 @@ const m = await loadQuestModule('boss-mechanics.js');
 const combat = await loadQuestModule('combat.js');
 const R = m.BOSS_RULES;
 
-const boss = (chapter, extra = {}) => ({
+// A boss fighting with a given rule (boss-mechanics.js numbers its mechanics).
+const boss = (rule, extra = {}) => ({
   kind: 'boss',
   name: 'BOSS',
   hp: 1e9,
   max: 1e9,
   dps: 1,
-  mech: { ...m.initBossMechanic(chapter), ...extra }
+  mech: { ...m.initBossMechanic(1, { rule }), ...extra }
 });
 // Ride `seconds` at a fixed effort (and cadence); returns the last result and total damage.
 function ride(b, seconds, effort, { cadence = 90, hp = 1e9, damage = 100, dive = 0 } = {}) {
@@ -30,20 +31,21 @@ function ride(b, seconds, effort, { cadence = 90, hp = 1e9, damage = 100, dive =
   return { b, hp, dealt, events, out };
 }
 
-test('chapter bosses get a mechanic; summit bosses keep the brace fight', () => {
-  const b = combat.makeBattle('boss', { chapter: 4, level: 10 });
-  assert.equal(b.mech.rule, 4);
+test('chapter bosses get their chapter\'s mechanic; mini-bosses their own; summit bosses keep the brace fight', () => {
+  const rules = [1, 2, 3, 4, 5].map(chapter => combat.makeBattle('boss', { chapter, level: 10 }).mech.rule);
+  assert.deepEqual(rules, [1, 2, 4, 8, 10]);
   assert.equal(combat.makeBattle('summit', { chapter: 4 }).mech, undefined);
-  assert.equal(
-    combat.makeBattle('boss', { chapter: 9, level: 25, records: { 2: { losses: 3 } } }).mech.rule,
-    2
-  );
-});
-
-test('Murrow copies the boss you lost to most, then the one you beat with least HP', () => {
-  assert.equal(m.worstBoss({}), 4);
-  assert.equal(m.worstBoss({ 1: { losses: 1, hpLeft: 50 }, 6: { losses: 2, hpLeft: 80 } }), 6);
-  assert.equal(m.worstBoss({ 1: { losses: 0, hpLeft: 40 }, 3: { losses: 0, hpLeft: 5 } }), 3);
+  const gorrath = combat.makeBattle('boss', { chapter: 3, mini: true });
+  assert.equal(gorrath.name, 'GORRATH');
+  assert.equal(gorrath.mini, true);
+  assert.deepEqual([gorrath.mech.rule, gorrath.mech.mini], [6, true]);
+  const skarr = combat.makeBattle('boss', { chapter: 4, mini: true });
+  assert.deepEqual([skarr.name, skarr.monsterId, skarr.mech.rule], ['SKARR', 'ice-devil', 7]);
+  // A mini-boss has about a third of the HP of a boss with its rule at the same level.
+  const full = combat.makeBattle('boss', { chapter: 3, level: gorrath.level, monsterId: 'bearded-devil' });
+  const ratio = gorrath.hp / (full.hp * (R.hp[6] / R.hp[4]));
+  assert.ok(Math.abs(ratio - R.miniHP) < 0.01, 'mini HP share ' + ratio);
+  assert.equal(combat.makeBattle('boss', { chapter: 1, mini: true }).mini, undefined, 'chapter 1 has no mini-boss');
 });
 
 test('Redd: no damage off his wheel; bridging over 105% FTP closes the gap', () => {
@@ -108,16 +110,16 @@ test('Gorrath: damage only on the walls, which raise the trainer grade', () => {
   assert.ok(ride(wall, 5, 1).dealt > 0);
 });
 
-test('Skarr: cadence sets damage, fireballs are ducked under 50% FTP, power-only fallback', () => {
+test('Skarr: cadence sets damage, ice shards are ducked under 50% FTP, power-only fallback', () => {
   const b = boss(7);
   assert.equal(ride(b, 3, 1, { cadence: 70 }).dealt, 0);
   assert.equal(ride(b, 3, 1, { cadence: 100 }).dealt, 300);
-  assert.equal(ride(b, 15, 1, { cadence: 0 }).b.mech.noCadence >= R.fireballs.noCadenceAfter, true);
-  const called = ride(b, R.fireballs.first + 1, 1, { cadence: 100 }).b;
+  assert.equal(ride(b, 15, 1, { cadence: 0 }).b.mech.noCadence >= R.shards.noCadenceAfter, true);
+  const called = ride(b, R.shards.first + 1, 1, { cadence: 100 }).b;
   assert.ok(called.mech.call != null);
-  assert.ok(ride(called, R.fireballs.warn, 0.3, { hp: 1e6 }).events.some(e => /Ducked/.test(e.text)));
+  assert.ok(ride(called, R.shards.warn, 0.3, { hp: 1e6 }).events.some(e => /Ducked/.test(e.text)));
   assert.ok(
-    ride(called, R.fireballs.warn, 1, { hp: 1e6, cadence: 100 }).hp < 1e6 - R.fireballs.hitSeconds + 1
+    ride(called, R.shards.warn, 1, { hp: 1e6, cadence: 100 }).hp < 1e6 - R.shards.hitSeconds + 1
   );
 });
 

@@ -84,14 +84,9 @@ export const ROAD_BIOMES = Object.freeze(['forest', 'coast', 'desert', 'mountain
 export const CHAPTER_BIOMES = Object.freeze({
   1: 'coast',
   2: 'forest',
-  3: 'desert',
-  4: 'desert',
-  5: 'forest',
-  6: 'desert',
-  7: 'mountain',
-  8: 'mountain',
-  9: 'desert',
-  10: 'mountain'
+  3: 'forest',
+  4: 'mountain',
+  5: 'mountain'
 });
 export const chapterBiome = chapter => CHAPTER_BIOMES[chapter] || 'forest';
 // URL of a file next to this module: the beta endpoint (?asset=) or a plain folder (autoplay).

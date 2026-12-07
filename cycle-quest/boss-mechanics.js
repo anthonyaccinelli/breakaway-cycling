@@ -1,16 +1,20 @@
-// Chapter boss win mechanics. Every chapter boss teaches one riding skill (see
-// docs/cycle-quest.md, "Chapter bosses"). Damage still comes from watts as a share of FTP with
+// Chapter boss win mechanics. Every chapter boss (and both mid-chapter mini-bosses) teaches
+// one riding skill (see docs/cycle-quest.md, "Chapter bosses"). Each mechanic is a numbered
+// rule; chapters.js says which rule each boss uses (`bossRule`, `miniBoss.rule`). Rules 3 and 5
+// (Old Mother's warm water, Captain Redd's crew) are kept for future fights but unused now. Damage still comes from watts as a share of FTP with
 // critical hits above 100% FTP; each boss changes when that damage lands, what it costs, or
 // what the boss does back. Summit bosses keep the brace fight in combat.js.
 //
 // State lives in battle.mech and is plain JSON, so a fight survives a reload. Every timer is
 // deterministic (no random rolls), so the same ride always plays out the same way.
 
+import { CHAPTER_COUNT, chapterInfo } from '/api/cycle-quest?asset=chapters.js';
+
 export const BOSS_RULES = Object.freeze({
   // Every chapter boss enrages after this long: its steady attack grows so fights end.
   enrageAfter: 20 * 60,
   enrageAttack: 1.6,
-  // Ch 1 · Redd the Bandit: the chase.
+  // Rule 1 · Redd the Bandit (Ch 1): the chase.
   chase: {
     first: 45,
     every: 120,
@@ -20,7 +24,7 @@ export const BOSS_RULES = Object.freeze({
     closeSlow: 1.5,
     slowEffort: 0.5
   },
-  // Ch 2 · Ironhoof: the charge.
+  // Rule 2 · Ironhoof (Ch 2): the charge.
   charge: {
     first: 90,
     every: 180,
@@ -31,11 +35,11 @@ export const BOSS_RULES = Object.freeze({
     strikeSeconds: 40,
     missSeconds: 60
   },
-  // Ch 3 · Old Mother: the warm water. Heal per second as a share of max HP.
+  // Rule 3 · the warm water (unused): heal per second as a share of max HP.
   water: { heal: 0.00025, stoppedEffort: 0.2, stoppedHeal: 2 },
-  // Ch 4 · Sir Callum: steady blows.
+  // Rule 4 · Sir Callum (Ch 3): steady blows.
   shield: { cap: 1.1, crackEffort: 1.5, crackSeconds: 10, crackedFor: 20 },
-  // Ch 5 · Captain Redd: the crew.
+  // Rule 5 · the crew (unused).
   crew: {
     first: 30,
     on: 60,
@@ -46,10 +50,10 @@ export const BOSS_RULES = Object.freeze({
     missHeal: 0.04,
     waveAttack: 1.3
   },
-  // Ch 6 · Gorrath: walls of fire (trainer grade rises on a wall).
+  // Rule 6 · Gorrath (Ch 3 mini-boss): walls of fire (trainer grade rises on a wall).
   walls: { flat: 90, wall: [45, 60, 30], grade: 6, critFrom: 1.2, flatAttack: 0.5 },
-  // Ch 7 · Skarr: fireballs, damage from cadence.
-  fireballs: {
+  // Rule 7 · Skarr the Ice Devil (Ch 4 mini-boss): ice shards, damage from cadence.
+  shards: {
     first: 30,
     gaps: [40, 55, 45, 60, 50],
     warn: 5,
@@ -60,7 +64,7 @@ export const BOSS_RULES = Object.freeze({
     zeroCadence: 70,
     noCadenceAfter: 10
   },
-  // Ch 8 · Brannoc: carry the boulder (a long steady climb).
+  // Rule 8 · Brannoc (Ch 4): carry the boulder (a long steady climb).
   boulder: {
     grade: 7,
     critShare: 0.5,
@@ -70,7 +74,7 @@ export const BOSS_RULES = Object.freeze({
     stopEffort: 0.1,
     stopSeconds: 5
   },
-  // Ch 10 · Vharrok: three phases plus the stagger.
+  // Rule 10 · Vharrok (Ch 5): three phases plus the stagger.
   storm: {
     risingGrade: 5,
     risingEffort: 0.85,
@@ -91,10 +95,12 @@ export const BOSS_RULES = Object.freeze({
     staggerCooldown: 60
   },
   // Boss HP compared with the old brace fight, so a rider who follows the mechanic needs
-  // about 12–18 minutes. Index = chapter.
+  // about 12–18 minutes. Index = rule.
   hp: [1, 0.6, 1, 0.65, 0.85, 0.7, 0.55, 0.6, 0.75, 1, 0.85],
   // Boss steady attack compared with the old brace fight's ATTACK phase.
-  attack: [1, 0.9, 0.9, 0.85, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9]
+  attack: [1, 0.9, 0.9, 0.85, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9],
+  // Mini-bosses have this share of their rule's HP: about a 4–8 minute fight.
+  miniHP: 0.35
 });
 
 export const BOSS_SKILLS = Object.freeze({
@@ -104,9 +110,8 @@ export const BOSS_SKILLS = Object.freeze({
   4: 'Steady blows',
   5: 'The crew',
   6: 'Walls of fire',
-  7: 'Fireballs',
+  7: 'Ice shards',
   8: 'Carry the boulder',
-  9: 'Your worst dream',
   10: 'The storm'
 });
 
@@ -115,34 +120,18 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const crit = e => 1 + Math.max(0, e - 1);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-// Murrow-of-Dreams (Ch 9) copies the mechanic of the earlier boss you lost to most, or the
-// one you beat with the least HP left. With no record yet it uses Sir Callum's shield.
-export function worstBoss(records = {}) {
-  let worst = 4,
-    worstScore = -Infinity;
-  for (let ch = 1; ch <= 8; ch++) {
-    const r = records?.[ch];
-    if (!r) continue;
-    const score = (Number(r.losses) || 0) * 100 + (100 - clamp(Number(r.hpLeft) || 0, 0, 100));
-    if (score > worstScore) {
-      worst = ch;
-      worstScore = score;
-    }
-  }
-  return worst;
-}
-
-export function initBossMechanic(chapter, { records } = {}) {
-  const ch = clamp(Math.floor(Number(chapter) || 1), 1, 10);
-  const rule = ch === 9 ? worstBoss(records) : ch;
-  return { chapter: ch, rule, t: 0 };
+// A chapter's boss uses its chapter's rule; a mini-boss passes its own `rule` (and `mini`).
+export function initBossMechanic(chapter, { rule, mini = false } = {}) {
+  const ch = clamp(Math.floor(Number(chapter) || 1), 1, CHAPTER_COUNT);
+  const r = Number.isInteger(rule) && RULES[rule] ? rule : chapterInfo(ch)?.bossRule || 4;
+  return mini ? { chapter: ch, rule: r, mini: true, t: 0 } : { chapter: ch, rule: r, t: 0 };
 }
 
 // Scale a freshly made chapter boss for its mechanic.
 export function withBossMechanic(battle, chapter, options) {
   const mech = initBossMechanic(chapter, options);
-  const hp = Math.round(battle.hp * (R.hp[mech.chapter] ?? 1));
-  return { ...battle, hp, max: hp, dps: battle.dps * (R.attack[mech.chapter] ?? 1), mech };
+  const hp = Math.round(battle.hp * (R.hp[mech.rule] ?? 1) * (mech.mini ? R.miniHP : 1));
+  return { ...battle, hp, max: hp, dps: battle.dps * (R.attack[mech.rule] ?? 1), mech };
 }
 
 function normalize(battle, chapter) {
@@ -295,9 +284,10 @@ const RULES = {
       out.damage *= crit(Math.max(1, ctx.effort - (c.critFrom - 1))) / crit(ctx.effort);
     }
   },
-  // Skarr's fireballs: spin 100+ rpm to hurt him, ease under 50% FTP to duck each one.
+  // Skarr's ice shards: spin 100+ rpm to keep your legs from freezing and hurt him, ease
+  // under 50% FTP to duck each volley.
   7(m, ctx, dt, out, b) {
-    const c = R.fireballs;
+    const c = R.shards;
     if (ctx.watts > 30 && !(ctx.cadence > 0)) m.noCadence = (m.noCadence || 0) + dt;
     else if (ctx.cadence > 0) m.noCadence = 0;
     const powerOnly = (m.noCadence || 0) >= c.noCadenceAfter;
@@ -308,16 +298,16 @@ const RULES = {
     if (m.call == null && m.t >= m.next) {
       m.call = m.t;
       m.ducked = 0;
-      out.events.push({ cue: 'windup', text: 'FIREBALL! Ease under 50% FTP to duck.' });
+      out.events.push({ cue: 'windup', text: 'ICE SHARDS! Ease under 50% FTP to duck.' });
     }
     if (m.call != null) {
       if (ctx.effort < c.duckEffort) m.ducked = (m.ducked || 0) + dt;
       if (m.t + dt >= m.call + c.warn) {
         if ((m.ducked || 0) >= c.duckSeconds)
-          out.events.push({ cue: 'counter', text: 'Ducked! The fireball sails over.' });
+          out.events.push({ cue: 'counter', text: 'Ducked! The shards shatter on the road.' });
         else {
           out.hit = b.dps * c.hitSeconds;
-          out.events.push({ cue: 'hit', text: 'The fireball hits for ' + fmt(out.hit) + ' HP.' });
+          out.events.push({ cue: 'hit', text: 'The ice shards hit for ' + fmt(out.hit) + ' HP.' });
         }
         m.call = null;
         m.n++;
@@ -493,7 +483,7 @@ export function bossGrade(battle) {
   if (!m) return 0;
   if (m.rule === 6) return wallState(m.t).onWall ? R.walls.grade : 0;
   if (m.rule === 8) return R.boulder.grade;
-  if (m.chapter === 10 && (m.phase || 'rising') === 'rising') return R.storm.risingGrade;
+  if (m.rule === 10 && (m.phase || 'rising') === 'rising') return R.storm.risingGrade;
   return 0;
 }
 
@@ -513,7 +503,7 @@ export function chapterBossView(battle, ftp = 250) {
   const v = {
     tone: enraged ? 'enrage' : 'attack',
     grade: bossGrade(battle),
-    skill: BOSS_SKILLS[m.chapter] || ''
+    skill: BOSS_SKILLS[m.rule] || ''
   };
   const set = (tone, big, small, label) =>
     Object.assign(v, { tone: enraged && tone === 'attack' ? 'enrage' : tone, big, small, label });
@@ -644,14 +634,14 @@ export function chapterBossView(battle, ftp = 250) {
       break;
     }
     case 7: {
-      const powerOnly = (m.noCadence || 0) >= R.fireballs.noCadenceAfter;
+      const powerOnly = (m.noCadence || 0) >= R.shards.noCadenceAfter;
       if (m.call != null)
         set(
           'windup',
-          'FIREBALL \xB7 DUCK UNDER ' +
-            W(R.fireballs.duckEffort) +
+          'ICE SHARDS \xB7 DUCK UNDER ' +
+            W(R.shards.duckEffort) +
             ' \xB7 ' +
-            Math.ceil(m.call + R.fireballs.warn - m.t),
+            Math.ceil(m.call + R.shards.warn - m.t),
           'EASE OFF NOW',
           'DUCK!'
         );
@@ -659,7 +649,7 @@ export function chapterBossView(battle, ftp = 250) {
         set(
           'attack',
           powerOnly ? 'RIDE STEADY' : 'SPIN 100+ RPM',
-          powerOnly ? 'NO CADENCE DATA: POWER ONLY' : 'HIGH CADENCE BURNS HIM \xB7 DUCK EACH FIREBALL',
+          powerOnly ? 'NO CADENCE DATA: POWER ONLY' : 'SPIN TO STAY WARM \xB7 DUCK EACH VOLLEY',
           powerOnly ? 'STEADY' : 'SPIN 100+'
         );
       break;

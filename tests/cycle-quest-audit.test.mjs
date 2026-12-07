@@ -91,6 +91,7 @@ test('unreadable stored character is retained and autosave is blocked', () => {
       }
     },
     readCharacter,
+    CHAPTER_COUNT: 5,
     maxHP: () => 100,
     restoreRewardState() {
       throw Error('Must not migrate invalid save');

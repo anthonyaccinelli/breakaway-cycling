@@ -7,6 +7,7 @@ import { MONSTERS, maxGroup, monsterArt, monsterSize } from '/api/cycle-quest?as
 import {
   CHAPTER_COUNT,
   chapterInfo,
+  chapterMiniBoss,
   chapterRoster,
   chapterMiles,
   milesBeforeChapter
@@ -109,7 +110,7 @@ export function chapterBaseLevel(chapter) {
 export function chapterLevels(chapter = 1, miles = 0) {
   const k = clampChapter(chapter);
   const base = chapterBaseLevel(k);
-  // Levels a typical rider gains across this chapter (3 in the 30-mile Chapter 1, 6 by Chapter 10).
+  // Levels a typical rider gains across this chapter (3 in the 30-mile Chapter 1, 6 by Chapter 5).
   const rise = Math.max(1, Math.round(BALANCE.levelsPerMile * chapterMiles(k)));
   const top = base + rise + BALANCE.levelSpread;
   if (miles === null) return { min: base, max: top, boss: top };
@@ -122,6 +123,12 @@ export function chapterLevels(chapter = 1, miles = 0) {
 // stuck can grind levels in Freeroam (more HP and stamina) and come back.
 export function chapterBossLevel(chapter) {
   return chapterLevels(chapter).boss + BALANCE.bossAboveChapter;
+}
+
+// A mid-chapter mini-boss meets the rider at the level they should have reached by then.
+export function miniBossLevel(chapter) {
+  const levels = chapterLevels(chapter, chapterMiles(clampChapter(chapter)) / 2);
+  return levels.max;
 }
 
 // Seconds of riding until the next random encounter: ~every 3 minutes, sooner at ride start.
@@ -223,14 +230,17 @@ export const SUMMIT_BOSSES = Object.freeze([
 // for this rider (enemyHPScale), once, when the fight starts.
 export function makeBattle(
   kind,
-  { chapter = 1, level, monsterId, records, form, ftp, random = Math.random } = {}
+  { chapter = 1, level, monsterId, records, form, ftp, mini = false, random = Math.random } = {}
 ) {
   if (!['enemy', 'boss', 'summit'].includes(kind)) throw Error('Unknown battle kind');
   const levels = chapterLevels(chapter, null);
   let monster, L, scale;
+  const miniBoss = kind === 'boss' && mini ? chapterMiniBoss(chapter) : null;
   if (kind === 'boss') {
-    L = level === undefined ? chapterBossLevel(chapter) : ownLevel(level);
-    monster = species.get(monsterId) || species.get(chapterInfo(clampChapter(chapter)).boss);
+    L =
+      level === undefined ? (miniBoss ? miniBossLevel(chapter) : chapterBossLevel(chapter)) : ownLevel(level);
+    monster =
+      species.get(monsterId) || species.get(miniBoss ? miniBoss.id : chapterInfo(clampChapter(chapter)).boss);
     scale = BALANCE.boss;
   } else if (kind === 'summit') {
     // Scaled Freeroam passes the rider's level; everywhere else a summit boss uses the
@@ -257,7 +267,10 @@ export function makeBattle(
     kind,
     monsterId: monster.id,
     // Chapter bosses are characters in the story: SIR CALLUM, not ANIMATED ARMOR.
-    name: (kind === 'boss' && chapterInfo(clampChapter(chapter))?.bossName) || monster.name.toUpperCase(),
+    name:
+      miniBoss?.name ||
+      (kind === 'boss' && chapterInfo(clampChapter(chapter))?.bossName) ||
+      monster.name.toUpperCase(),
     level: L,
     hp,
     max: hp,
@@ -265,7 +278,10 @@ export function makeBattle(
     reward: Math.round(enemyXP(L) * scale.xp)
   };
   // Chapter bosses each fight with their own win mechanic (boss-mechanics.js).
-  return kind === 'boss' ? withBossMechanic(battle, clampChapter(chapter), { records }) : battle;
+  if (miniBoss) battle.mini = true;
+  return kind === 'boss'
+    ? withBossMechanic(battle, clampChapter(chapter), { records, rule: miniBoss?.rule, mini: !!miniBoss })
+    : battle;
 }
 
 // A summit boss from the chapter's monsters: a horde or an alpha (see SUMMIT). Its strength is

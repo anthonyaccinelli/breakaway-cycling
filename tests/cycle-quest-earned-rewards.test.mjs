@@ -27,7 +27,8 @@ function fixture(state = {}) {
   const c = {
     encounterDelay: () => 200,
     fightSeconds: () => 75,
-    CHAPTER_COUNT: 10,
+    CHAPTER_COUNT: 5,
+    MINI_REMATCH_MILES: 2,
     queueStory() {},
     chapterScene: (chapter, at) => ({ id: chapter + '-' + at }),
     storyRoute,
@@ -54,7 +55,7 @@ function fixture(state = {}) {
   Object.assign(c, progression);
   vm.createContext(c);
   vm.runInContext(
-    ['level', 'cost', 'threshold', 'maxHP', 'award', 'restoreRewardState', 'recordBoss', 'finish', 'choose']
+    ['level', 'cost', 'threshold', 'maxHP', 'award', 'restoreRewardState', 'finish', 'choose']
       .map(fn)
       .join('\n'),
     c
@@ -181,26 +182,26 @@ test('mixed-level victory grants the summed 800 XP once and never scales by ride
     assert.equal(restored.s.xp, xp + 800);
   }
 });
-test('the tenth chapter boss ends the chapters without dropping the route', () => {
-  const route = storyRoute(10, generateRoute),
+test('the fifth chapter boss ends the chapters without dropping the route', () => {
+  const route = storyRoute(5, generateRoute),
     c = fixture({
       mode: 'adventure',
-      chapter: 10,
+      chapter: 5,
       miles: 100,
       route,
       routeMiles: 100,
       battle: { kind: 'boss', reward: 9825 }
     });
   vm.runInContext('finish(true)', c);
-  assert.equal(c.s.chapter, 11);
+  assert.equal(c.s.chapter, 6);
   assert.equal(c.s.mode, 'training');
   assert.equal(c.s.route, route);
   assert.equal(c.s.routeMiles, 100);
   assert.equal(c.s.reward, true);
-  assert.match(c.message, /ALL TEN CHAPTERS CLEARED/);
+  assert.match(c.message, /ALL FIVE CHAPTERS CLEARED/);
   vm.runInContext('choose()', c);
   assert.equal(c.s.reward, false);
-  assert.equal(c.s.chapter, 11);
+  assert.equal(c.s.chapter, 6);
 });
 test('roadside rests come every 4–8 miles and heal 25%', () => {
   const rider = {};
@@ -224,4 +225,31 @@ test('roadside rolls only occur in the active pedaling exploration branch; the s
   assert.equal(fn('finish').includes('roadsideFind'), false);
   assert.equal(game.includes('renderShop'), false);
   assert.equal(game.includes('bike-parts'), false);
+});
+
+test('a mini-boss win heals fully and keeps the chapter; a loss waits 2 miles on', () => {
+  const won = fixture({
+    chapter: 3,
+    miles: 23,
+    hp: 30,
+    battle: { kind: 'boss', mini: true, name: 'GORRATH', reward: 900 }
+  });
+  vm.runInContext('finish(true)', won);
+  assert.equal(won.s.chapter, 3, 'the chapter goes on');
+  assert.equal(won.s.miles, 23);
+  assert.equal(won.s.hp, won.maxHP(), 'a full heal');
+  assert.equal(won.s.xp, 900);
+  assert.deepEqual(JSON.parse(JSON.stringify(won.s.minis)), { 3: { beaten: true } });
+  assert.deepEqual([...won.s.pendingReward.afterScenes], ['3-mini-after']);
+  assert.equal(won.s.pendingReward.stats.healed, won.maxHP() - 30);
+  const lost = fixture({
+    chapter: 4,
+    miles: 25,
+    hp: 1,
+    battle: { kind: 'boss', mini: true, name: 'SKARR', reward: 900 }
+  });
+  vm.runInContext('finish(false)', lost);
+  assert.deepEqual(JSON.parse(JSON.stringify(lost.s.minis)), { 4: { next: 27 } });
+  assert.equal(lost.s.bossLosses, undefined, 'a mini-boss loss is not a chapter boss loss');
+  assert.match(lost.message, /SKARR waits 2 miles down the road/);
 });

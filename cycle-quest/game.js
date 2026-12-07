@@ -27,7 +27,14 @@ import {
   routeSummits,
   METERS_PER_MILE
 } from '/api/cycle-quest?asset=routes.js';
-import { CHAPTER_COUNT, chapterInfo, chapterRoute, chapterMiles } from '/api/cycle-quest?asset=chapters.js';
+import {
+  CHAPTER_COUNT,
+  OLD_CHAPTER_MAP,
+  chapterInfo,
+  chapterMiniBoss,
+  chapterRoute,
+  chapterMiles
+} from '/api/cycle-quest?asset=chapters.js';
 import {
   spindleFor,
   spindleShouldJoin,
@@ -38,7 +45,7 @@ import {
 } from '/api/cycle-quest?asset=companion.js';
 import { migrateToSlots, mirrorActive } from '/api/cycle-quest?asset=save-slots.js';
 import { mountTitleScreen } from '/api/cycle-quest?asset=title-ui.js';
-// This chapter's length in miles (30 in Chapter 1, growing to 60 in Chapter 10).
+// This chapter's length in miles (30 in Chapter 1, growing to 55 in Chapter 5).
 const chapterLength = () => chapterMiles(Math.min(s.chapter, CHAPTER_COUNT));
 import {
   riderFTP,
@@ -575,13 +582,32 @@ function load() {
     s.chapterLengthsV2 = true;
     migratedChapterLengths = true;
   }
+  // The game went from ten chapters to five. An old save moves to the chapter its old one
+  // became, at that chapter's start (fights, bosses and story scenes there begin fresh).
+  if (!invalidStoredSave && !s.fiveChapters) {
+    const was = Math.floor(Number(s.chapter) || 1);
+    const now = OLD_CHAPTER_MAP[Math.min(11, Math.max(1, was))] || 1;
+    if (now !== was || was > 1) {
+      if (now !== was) {
+        s.miles = 0;
+        s.route = null;
+        s.routeMiles = 0;
+        s.battle = null;
+        s.boss = null;
+        delete s.bossLosses;
+      }
+      s.chapter = now;
+    }
+    delete s.bossRecords;
+    s.fiveChapters = true;
+  }
   s.hp = Math.min(maxHP(), s.hp);
-  if (s.chapter > 10) s.mode = 'training';
+  if (s.chapter > CHAPTER_COUNT) s.mode = 'training';
   warmupSeconds = 0;
   if (
     !invalidStoredSave &&
     s.mode === 'adventure' &&
-    s.chapter <= 10 &&
+    s.chapter <= CHAPTER_COUNT &&
     s.route?.storyChapter !== s.chapter
   ) {
     s.route = chapterRoute(s.chapter, generateRoute);
@@ -677,7 +703,7 @@ function bossStats() {
 function loadStoryRoute() {
   const route = chapterRoute(s.chapter, generateRoute);
   if (!route) {
-    message = 'All ten chapters cleared!';
+    message = 'All five chapters cleared!';
     render();
     return false;
   }
@@ -798,7 +824,7 @@ function encounter(kind, forcedCount = null) {
   const contentChapter = s.mode === 'adventure' ? Math.min(s.chapter, CHAPTER_COUNT) : freeroamChapter(),
     contentMiles = s.mode === 'adventure' ? s.miles : null;
   if (kind === 'boss') {
-    if (s.mode !== 'adventure' || s.chapter > 10) return;
+    if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT) return;
     s.bossWarmupReady = false;
     s.miles = chapterLength();
     // The chapter boss has a fixed level per chapter; grinding levels is how to beat it.
@@ -806,10 +832,13 @@ function encounter(kind, forcedCount = null) {
       ...makeBattle('boss', {
         chapter: s.chapter,
         level: chapterBossLevel(s.chapter),
-        records: s.bossRecords,
         ftp: riderFTP(s)
       })
     };
+  } else if (kind === 'mini') {
+    // A mid-chapter mini-boss (Gorrath, Skarr): its own mechanic, fought where it stands.
+    if (s.mode !== 'adventure' || !chapterMiniBoss(s.chapter)) return;
+    s.battle = makeBattle('boss', { chapter: s.chapter, mini: true, ftp: riderFTP(s) });
   } else if (kind === 'enemy') {
     const roll = Math.random(),
       count = forcedCount ?? (roll < 0.1 ? 3 : roll < 0.3 ? 2 : 1),
@@ -836,7 +865,7 @@ function encounter(kind, forcedCount = null) {
   message =
     kind === 'summit'
       ? 'SUMMIT BOSS! Resistance held for battle.'
-      : kind === 'boss'
+      : kind === 'boss' || kind === 'mini'
         ? bossIntro(s.battle)
         : 'An enemy stands in your way.';
   save();
@@ -886,9 +915,17 @@ function finish(win) {
         healed: Math.max(0, healed)
       }
     };
-    if (b.kind === 'boss') {
-      recordBoss(true);
-      // The after-boss scene (and, after Chapter 10, the ending) play once the reward is chosen.
+    if (b.kind === 'boss' && b.mini) {
+      // A mini-boss: a full heal, its after-scene, and the road goes on.
+      const mini = (s.minis ||= {})[s.chapter] || {};
+      s.minis[s.chapter] = { ...mini, beaten: true };
+      s.pendingReward.stats.healed = Math.max(0, healed) + (maxHP() - s.hp);
+      s.hp = maxHP();
+      s.pendingReward.afterScenes = [
+        chapterScene(Math.min(s.chapter, CHAPTER_COUNT), 'mini-after')?.id
+      ].filter(Boolean);
+    } else if (b.kind === 'boss') {
+      // The after-boss scene (and, after Chapter 5, the ending) play once the reward is chosen.
       s.pendingReward.afterScenes = ['after', 'end']
         .map(at => chapterScene(Math.min(s.chapter, CHAPTER_COUNT), at)?.id)
         .filter(Boolean);
@@ -896,7 +933,7 @@ function finish(win) {
       s.miles = 0;
       s.boss = null;
       delete s.bossLosses;
-      if (s.chapter <= 10) {
+      if (s.chapter <= CHAPTER_COUNT) {
         s.route = chapterRoute(s.chapter, generateRoute);
         s.routeMiles = 0;
         lastLiveDistance = 0;
@@ -907,13 +944,18 @@ function finish(win) {
       }
     }
     if (b.kind !== 'enemy')
-      shareCard(b.kind === 'summit' ? 'SUMMIT BOSS DEFEATED' : 'CHAPTER BOSS DEFEATED', [
-        b.name,
-        'XP EARNED  +' + rewards.xp,
-        'LEVEL ' + level()
-      ]);
+      shareCard(
+        b.kind === 'summit'
+          ? 'SUMMIT BOSS DEFEATED'
+          : b.mini
+            ? 'MINI-BOSS DEFEATED'
+            : 'CHAPTER BOSS DEFEATED',
+        [b.name, 'XP EARNED  +' + rewards.xp, 'LEVEL ' + level()]
+      );
     message =
-      (s.chapter > 10 && b.kind === 'boss' ? 'ALL TEN CHAPTERS CLEARED! ' : 'VICTORY! ') +
+      (s.chapter > CHAPTER_COUNT && b.kind === 'boss' && !b.mini
+        ? 'ALL FIVE CHAPTERS CLEARED! '
+        : 'VICTORY! ') +
       '+' +
       fmt(rewards.xp) +
       ' XP · +' +
@@ -921,17 +963,20 @@ function finish(win) {
       ' HP.';
   } else {
     s.hp = Math.max(1, Math.round((maxHP() * HEALING.lossHPPercent) / 100));
-    if (b.kind === 'boss') {
-      s.bossLosses = (s.bossLosses || 0) + 1;
-      recordBoss(false);
-    }
+    if (b.kind === 'boss' && b.mini) {
+      // A mini-boss never blocks the road: it waits a little further on for a rematch.
+      const mini = (s.minis ||= {})[s.chapter] || {};
+      s.minis[s.chapter] = { ...mini, next: s.miles + MINI_REMATCH_MILES };
+    } else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
     message =
       'Battle lost. No XP. You limp on at ' +
       HEALING.lossHPPercent +
       '% HP. ' +
       (b.kind !== 'boss'
         ? 'Keep riding.'
-        : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
+        : b.mini
+          ? b.name + ' waits ' + MINI_REMATCH_MILES + ' miles down the road.'
+          : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
   }
   save();
 }
@@ -1194,6 +1239,19 @@ function takeDefaultChoice() {
 function choiceLabel(c, i) {
   return '<b class="cq-key">' + (i ? '+' : '\u2212') + '</b> ' + safeText(c.label);
 }
+// A mid-chapter mini-boss is due: at its place in the chapter, not yet beaten, and past any
+// rematch point (it never waits in the chapter's last half mile, where the chapter boss is).
+function miniBossDue() {
+  const mini = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT ? chapterMiniBoss(s.chapter) : null;
+  if (!mini) return false;
+  const rec = s.minis?.[s.chapter];
+  return (
+    !rec?.beaten &&
+    s.miles >= mini.share * chapterLength() &&
+    s.miles >= (Number(rec?.next) || 0) &&
+    s.miles < chapterLength() - 0.5
+  );
+}
 function queueStory(ids = []) {
   const st = storyFor(s);
   st.queue = [...(st.queue || []), ...ids.filter(id => sceneById(id) && !st.seen[id])];
@@ -1295,20 +1353,20 @@ function storyMarkup(compact = false) {
   );
 }
 // ---- Chapter bosses: each has its own win mechanic (boss-mechanics.js) ------------
+// Keyed by the boss's rule (boss-mechanics.js).
 const BOSS_INTROS = {
   1: 'Redd snatches at the vial! Stay on his wheel: you only hit him when the gap is closed.',
   2: 'Ironhoof lowers his head. Hold tempo, and sprint over 150% FTP when he charges.',
-  3: 'Old Mother slides into the warm water. Out-ride her healing, and never stop.',
   4: 'Sir Callum raises his shield. Stay under 110% FTP, or hold 150% for 10 s to crack it.',
-  5: 'Captain Redd whistles up his crew. Surge over 115% FTP the moment each wave comes.',
   6: 'Gorrath raises walls of fire. You only hurt him on the climbs.',
-  7: 'Skarr hurls fire. Spin 100+ rpm to burn him, and ease off to duck.',
+  7: 'Skarr the Ice Devil hurls ice. Spin 100+ rpm to stay warm and hurt him, and ease off to duck.',
   8: 'Brannoc blocks the pass. Carry the boulder: keep pedaling, and it gets easier.',
-  9: 'Murrow-of-Dreams smiles. He has read your worst fight, and wants to ride it again.',
   10: 'Vharrok rises from the caldera. Climb, duck the lightning, then sprint for the finish.'
 };
+// A mid-chapter mini-boss you lose to waits this many miles further on.
+const MINI_REMATCH_MILES = 2;
 function bossIntro(b) {
-  return BOSS_INTROS[b?.mech?.chapter] || 'The chapter boss stands in your way.';
+  return BOSS_INTROS[b?.mech?.rule] || 'The chapter boss stands in your way.';
 }
 const liveEffort = () => effortShare(displayedPower(), riderFTP(s));
 const chapterBossNow = b =>
@@ -1323,22 +1381,17 @@ function announceChapterBoss(events = []) {
     message = e.text;
   }
 }
-// Murrow-of-Dreams (Chapter 9) copies the earlier boss you struggled with most.
-function recordBoss(won) {
-  const ch = Math.min(s.chapter, CHAPTER_COUNT);
-  s.bossRecords ||= {};
-  const r = (s.bossRecords[ch] ||= { losses: 0, hpLeft: 0 });
-  if (won) r.hpLeft = Math.round((100 * s.hp) / maxHP());
-  else r.losses++;
-}
 // Gorrath's walls, Brannoc's climb and Vharrok's rising phase set the trainer grade while
 // the rider is parked at the chapter end for the fight.
-let sentBossGrade = 0;
+// `active` tells the app a boss fight is on, so the grade applies even mid-route (mini-bosses).
+let sentBossGrade = '0';
 function syncBossGrade() {
-  const grade = s.battle?.kind === 'boss' ? bossGrade(s.battle) : 0;
-  if (grade === sentBossGrade) return;
-  sentBossGrade = grade;
-  parentSend({ type: 'boss-grade', grade });
+  const active = s.battle?.kind === 'boss',
+    grade = active ? bossGrade(s.battle) : 0,
+    key = grade + (active ? 'a' : '');
+  if (key === sentBossGrade) return;
+  sentBossGrade = key;
+  parentSend({ type: 'boss-grade', grade, active });
 }
 // Damage numbers: rider damage is gathered into a hit about every 0.6 s; Spindle's dives and
 // boss heals show on their own.
@@ -1608,7 +1661,7 @@ function patchMarkup(host, markup) {
 // The compact overlay names each enemy on its card, so the heading only says what kind of fight it is.
 function compactBattleTitle(b) {
   if (b.kind === 'summit') return 'SUMMIT BOSS';
-  if (b.kind === 'boss') return 'CHAPTER BOSS';
+  if (b.kind === 'boss') return b.mini ? 'MINI-BOSS' : 'CHAPTER BOSS';
   const count = Array.isArray(b.enemies) ? b.enemies.filter(e => e.hp > 0).length : 1;
   return count > 1 ? count + ' ENEMIES' : 'ENEMY';
 }
@@ -2058,7 +2111,9 @@ function eventMarkup(compact = false) {
     const b = s.battle;
     html =
       '<div class="cq-battleheading"><span>' +
-      { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind] +
+      (b.mini
+        ? 'MINI-BOSS'
+        : { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind]) +
       '</span><span>' +
       (b.kind === 'boss' ? chapterBossView(b, riderFTP(s)).skill.toUpperCase() : 'NO TIME LIMIT') +
       '</span></div>' +
@@ -2114,7 +2169,7 @@ function eventMarkup(compact = false) {
       ' remaining</p><div class="cq-eventactions"><button data-warmup="0">Skip warmup</button></div>';
   } else if (storyScene) {
     html = storyMarkup(compact);
-  } else if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10) {
+  } else if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
     html =
       '<h3>' +
       safeText(bossStats().name) +
@@ -2148,8 +2203,10 @@ function render() {
   const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || !!introView;
   // While held the rider stops on the route: the grade locks where the fight began, and a
   // summit boss (with its reward) is ridden flat.
-  if (s.battle) lastFightKind = s.battle.kind;
-  const flat = (holding && lastFightKind === 'summit' && !warmupSeconds) || !!introView;
+  // Mini-bosses are fought mid-route, held flat too (their own grade comes as boss-grade).
+  if (s.battle) lastFightKind = s.battle.mini ? 'mini' : s.battle.kind;
+  const flat =
+    (holding && (lastFightKind === 'summit' || lastFightKind === 'mini') && !warmupSeconds) || !!introView;
   const holdKey = holding ? (flat ? 'flat' : 'hold') : 'free';
   if (lastHold !== holdKey) {
     if (lastHold === null || (lastHold === 'free') === holding) clickArmed = false;
@@ -2202,7 +2259,7 @@ function render() {
     s.reward ||
     !!levelUp ||
     warmupSeconds > 0 ||
-    (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10);
+    (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT);
   // A story scene uses the same panel as an encounter on the classic screen.
   $('.cq-route').classList.toggle('cq-combat', inBattle || !!storyScene);
   $('.cq-event').hidden = !inBattle && !storyScene;
@@ -2267,7 +2324,7 @@ function render() {
         ? 'Ready to challenge'
         : 'Not yet reached'
   );
-  $('.cq-bossname').hidden = s.mode !== 'adventure' || s.chapter > 10;
+  $('.cq-bossname').hidden = s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT;
   setText(
     $('.cq-modehint'),
     s.mode !== 'adventure'
@@ -3096,7 +3153,7 @@ function renderHud(session, L, remaining) {
     exhausted = isExhausted(s.stamina),
     adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
     hr = Number(live.heartRate) > 0 ? safeText(live.heartRate) : '\u2014',
-    bossWaiting = s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10,
+    bossWaiting = s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
     encounter = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || bossWaiting;
   const text = {
     power: unit(watts, 'W'),
@@ -3170,7 +3227,9 @@ function renderHud(session, L, remaining) {
   if (encounter) {
     const b = s.battle;
     if (b) {
-      text.kind = { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
+      text.kind = b.mini
+        ? 'MINI-BOSS'
+        : { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
       text.title =
         enemyTitle(b) +
         (b.kind === 'boss' ? ' \xB7 ' + chapterBossView(b, riderFTP(s)).skill.toUpperCase() : '');
@@ -4015,21 +4074,27 @@ if (migratedChapterLengths) save({ force: true });
 // Saves from before the story system start at the next scene, not the chapter's first one.
 if (!s.story) {
   storyFor(s);
-  if (s.mode === 'adventure' && s.chapter <= 10) skipPastScenes(s.story, s.chapter, s.miles, chapterLength());
+  if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT)
+    skipPastScenes(s.story, s.chapter, s.miles, chapterLength());
 }
 const manual = mountManual(root);
 const title = mountTitleScreen({
   root,
   onManual: () => manual.open(() => title.focus?.()),
   storage: localStorage,
-  summarize: c => ({
-    level: level(c.xp || 0),
-    chapter: c.chapter || 1,
-    chapterTitle: chapterInfo(Math.min(c.chapter || 1, CHAPTER_COUNT))?.title || '',
-    miles: Number(c.miles) || 0,
-    chapterMiles: chapterMiles(Math.min(c.chapter || 1, CHAPTER_COUNT)),
-    spindle: !!c.spindle?.joined
-  }),
+  summarize: c => {
+    // A ten-chapter save not loaded since the change shows where it will land.
+    const was = c.chapter || 1,
+      ch = c.fiveChapters ? was : OLD_CHAPTER_MAP[Math.min(11, Math.max(1, was))] || 1;
+    return {
+      level: level(c.xp || 0),
+      chapter: ch,
+      chapterTitle: chapterInfo(Math.min(ch, CHAPTER_COUNT))?.title || '',
+      miles: c.fiveChapters || ch === was ? Number(c.miles) || 0 : 0,
+      chapterMiles: chapterMiles(Math.min(ch, CHAPTER_COUNT)),
+      spindle: !!c.spindle?.joined
+    };
+  },
   isRiding: () => running || !!s.battle || !!(live.activityStartTime && !live.routeComplete),
   skip: false,
   onClose: () => openRiderProfileIfNeeded()
@@ -4386,10 +4451,16 @@ window.addEventListener('message', e => {
       s.routeMiles = m.distanceM / METERS_PER_MILE;
     }
     if (!s.battle && !s.reward && !levelUp && running) {
-      if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= 10) {
+      if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
         // Chapter boss reached: wait for the rider to pick a warmup or fight now.
       } else if (power > 0 && m.cadence > 0 && warmupSeconds <= 0) {
-        if (!s.battle && s.mode !== 'workout') {
+        if (miniBossDue() && !storyScene) {
+          // Its story scene plays first; the fight starts once the scene closes.
+          const scene = chapterScene(s.chapter, 'mini');
+          if (scene && !storyFor(s).seen[scene.id] && !storyFor(s).queue?.includes(scene.id))
+            queueStory([scene.id]);
+          else if (!storyFor(s).queue?.length) encounter('mini');
+        } else if (!s.battle && s.mode !== 'workout') {
           s.nextEncounter = Math.max(0, s.nextEncounter - dt);
           if (s.nextEncounter <= 0 && encounterAllowedOnGrade(m.grade) && !storyScene) encounter('enemy');
           else if (delta > 0) {
@@ -4418,7 +4489,7 @@ window.addEventListener('message', e => {
       parentSend({ type: 'summit-resolved' });
     if (m.routeComplete) {
       running = false;
-      if (s.mode === 'adventure' && s.chapter <= 10) {
+      if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
         s.miles = chapterLength();
         s.routeMiles = chapterLength();
         bossStats();

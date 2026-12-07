@@ -60,6 +60,7 @@ function harness() {
     rideSessionStartDistance: 1000,
     cycleQuestHold: false,
     questHoldFlat: false,
+    questBossActive: false,
     finished: 0,
     trainerGrade: 4,
     lastTarget: 0,

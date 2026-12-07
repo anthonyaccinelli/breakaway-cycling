@@ -27,7 +27,7 @@ test('finds come every 8–12 minutes: shiny XP, potions (up to 3) and rare trin
   assert.equal(c.advanceSpindleFind(rider, 599, 3, () => 0.5), null);
   const shiny = c.advanceSpindleFind(rider, 2, 3, seq([0.9, 0.5, 0.5]));
   assert.equal(shiny.kind, 'shiny');
-  assert.equal(shiny.xp, Math.round((30 + 15 * 3) * 1.5));
+  assert.equal(shiny.xp, Math.round((30 + 30 * 3) * 1.5));
   assert.equal(rider.coins, undefined, 'there are no coins');
   assert(rider.spindle.findIn >= 480 && rider.spindle.findIn <= 720);
   for (let i = 0; i < 5; i++) {
@@ -36,7 +36,7 @@ test('finds come every 8–12 minutes: shiny XP, potions (up to 3) and rare trin
   }
   assert.equal(rider.spindle.potions, 3, 'never more than 3 potions');
   rider.spindle.findIn = 0;
-  const trinket = c.advanceSpindleFind(rider, 1, 10, seq([0.01, 0.5]));
+  const trinket = c.advanceSpindleFind(rider, 1, 5, seq([0.01, 0.5]));
   assert.equal(trinket.kind, 'trinket');
   assert.equal(trinket.xp, 1300);
 });

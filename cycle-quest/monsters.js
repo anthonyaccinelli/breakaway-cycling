@@ -1045,7 +1045,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 5,
     baseHP: 8800,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [48, 48]
   },
   {
     id: 'giant-spider',
@@ -1549,7 +1550,8 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 11,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [48, 48]
   },
   {
     id: 'basilisk',
@@ -1557,7 +1559,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 11,
     baseHP: 8700,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    size: [48, 48]
   },
   {
     id: 'bearded-devil',
@@ -1793,7 +1796,8 @@ export const MONSTERS = Object.freeze([
     type: 'giant',
     tier: 17,
     baseHP: 8700,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [64, 64]
   },
   {
     id: 'giant-crocodile',
@@ -2166,7 +2170,8 @@ export const MONSTERS = Object.freeze([
     type: 'monstrosity',
     tier: 26,
     baseHP: 9800,
-    baseAttack: 0.19
+    baseAttack: 0.19,
+    size: [64, 64]
   },
   {
     id: 'clay-golem',
@@ -2669,6 +2674,34 @@ export const MONSTERS = Object.freeze([
     tier: 92,
     baseHP: 9000,
     baseAttack: 0.2
+  },
+  // Five-chapter recolors with no SRD entry of their own (stats follow the monster they borrow).
+  {
+    id: 'ice-troll',
+    name: 'Ice Troll',
+    type: 'giant',
+    tier: 18,
+    baseHP: 8800,
+    baseAttack: 0.19,
+    size: [64, 64]
+  },
+  {
+    id: 'snow-tiger',
+    name: 'Snow Tiger',
+    type: 'beast',
+    tier: 9,
+    baseHP: 9200,
+    baseAttack: 0.2,
+    size: [64, 64]
+  },
+  {
+    id: 'obsidian-gargoyle',
+    name: 'Obsidian Gargoyle',
+    type: 'elemental',
+    tier: 10,
+    baseHP: 9300,
+    baseAttack: 0.19,
+    size: [48, 48]
   }
 ]);
 
@@ -2702,26 +2735,19 @@ export const RECOLORS = Object.freeze({
   // Monsters
   worg: { of: 'wolf', shift: { sat: 0.6, light: -0.2 } },
   'winter-wolf': { of: 'wolf', shift: { sat: 0.15, light: 0.28 } },
-  'frost-giant': { of: 'hill-giant', colorize: { hue: 205, sat: 0.45 } },
-  'ogre-zombie': { of: 'hill-giant', colorize: { hue: 95, sat: 0.3, light: -0.05 } },
-  jackal: { of: 'mastiff', colorize: { hue: 35, sat: 0.55 } },
-  'giant-elk': { of: 'elk', shift: { sat: 0.8, light: -0.12 } },
-  unicorn: { of: 'riding-horse', shift: { sat: 0.1, light: 0.35 } },
+  'giant-eagle': { of: 'hawk', shift: { sat: 0.5, light: -0.12 } },
+  'giant-scorpion': { of: 'scorpion', colorize: { hue: 8, sat: 0.55, light: -0.08 } },
   hippogriff: { of: 'griffon', shift: { hue: 30 } },
   ghast: { of: 'zombie', colorize: { hue: 280, sat: 0.25 } },
-  archmage: { of: 'mage', shift: { hue: 60 } },
-  assassin: { of: 'drow', shift: { sat: 0.4, light: -0.2 } },
-  'pit-fiend': { of: 'balor', shift: { hue: -40 } },
+  'ogre-zombie': { of: 'hill-giant', colorize: { hue: 95, sat: 0.3, light: -0.05 } },
+  'frost-giant': { of: 'hill-giant', colorize: { hue: 205, sat: 0.45 } },
+  'ice-troll': { of: 'troll', colorize: { hue: 195, sat: 0.4, light: 0.1 } },
+  'snow-tiger': { of: 'saber-toothed-tiger', shift: { sat: 0.15, light: 0.3 } },
+  'obsidian-gargoyle': { of: 'gargoyle', colorize: { hue: 260, sat: 0.2, light: -0.25 } },
   'adult-brass-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 42, sat: 0.55 } },
-  'adult-bronze-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 28, sat: 0.5, light: -0.05 } },
   'adult-silver-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 210, sat: 0.1, light: 0.15 } },
-  'adult-gold-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 48, sat: 0.85, light: 0.05 } },
-  'ancient-copper-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 18, sat: 0.6 } },
-  // Bosses
-  'ancient-blue-dragon': { of: 'ancient-green-dragon', colorize: { hue: 215, sat: 0.6 } },
-  'barbed-devil': { of: 'bearded-devil', shift: { hue: 30 } },
-  'bandit-captain': { of: 'bandit', shift: { hue: 180 } },
-  remorhaz: { of: 'behir', colorize: { hue: 210, sat: 0.35 } }
+  'adult-gold-dragon': { of: 'green-dragon-wyrmling', colorize: { hue: 48, sat: 0.85, light: 0.05 } }
+  // Chapter bosses and mini-bosses are always drawn on their own: never a recolor.
 });
 // The recolor a monster is shown with now: only while it has no art of its own and the monster
 // it borrows from does.

@@ -7,10 +7,10 @@ const STORY_CHAPTERS=CHAPTERS.map(c=>({chapter:c.chapter,...c.route}));
 import {generateRoute,METERS_PER_MILE} from '../cycle-quest/routes.js';
 const game=await readFile(new URL('../cycle-quest/game.js',import.meta.url),'utf8');
 function fn(name){const start=game.indexOf('function '+name+'('),end=game.indexOf('\nfunction ',start+1);assert(start>=0&&end>start);return game.slice(start,end);}
-test('all ten fixed chapter seeds reproduce their terrain, chapter length and target ascent',()=>{
- assert.equal(STORY_CHAPTERS.length,10);
+test('all five fixed chapter seeds reproduce their terrain, chapter length and target ascent',()=>{
+ assert.equal(STORY_CHAPTERS.length,5);
  for(const chapter of STORY_CHAPTERS){const route=storyRoute(chapter.chapter,generateRoute);assert.equal(route.storyChapter,chapter.chapter);assert.equal(route.seed,chapter.seed);assert.equal(route.distance,chapter.miles*METERS_PER_MILE);assert.ok(Math.abs(route.gain/.3048-chapter.gainFeet)<.001);assert.deepEqual(storyRoute(chapter.chapter,generateRoute),route);}
- assert.equal(storyRoute(11,generateRoute),null);
+ assert.equal(storyRoute(6,generateRoute),null);
 });
 test('returning from Freeroam restores Story chapter mileage on the same fixed route',()=>{
  const sent=[],c={s:{chapter:2,mode:'training',miles:21,route:generateRoute(15),routeMiles:3},chapterLength:()=>33,chapterRoute:storyRoute,generateRoute,METERS_PER_MILE,message:'',summitChoices:new Map(),summitSeen:new Set(),lastLiveDistance:0,parentSend:m=>sent.push(m),save(){},render(){}};

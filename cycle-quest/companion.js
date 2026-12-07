@@ -51,18 +51,18 @@ export function advanceSpindleFind(rider, dt, chapter = 1, random = Math.random)
   if (!sp.joined || !(dt > 0)) return null;
   sp.findIn -= dt;
   if (sp.findIn > 0) return null;
-  const c = Math.max(1, Math.min(10, Math.floor(Number(chapter) || 1)));
+  const c = Math.max(1, Math.min(5, Math.floor(Number(chapter) || 1)));
   const r = roll(random);
   sp.findIn = nextFind(random);
   if (r < SPINDLE.trinketChance) {
-    const xp = 300 + 100 * c;
+    const xp = 300 + 200 * c;
     return { kind: 'trinket', xp, text: 'Spindle brings a silver trinket · +' + xp + ' XP' };
   }
   if (r < SPINDLE.trinketChance + SPINDLE.potionChance && sp.potions < SPINDLE.maxPotions) {
     sp.potions++;
     return { kind: 'potion', text: 'Spindle brings a healing potion · ' + sp.potions + ' carried' };
   }
-  const xp = Math.round((30 + 15 * c) * (1 + roll(random)));
+  const xp = Math.round((30 + 30 * c) * (1 + roll(random)));
   return { kind: 'shiny', xp, text: 'Spindle drops something shiny in your hand · +' + xp + ' XP' };
 }
 

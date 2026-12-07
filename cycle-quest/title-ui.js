@@ -1,6 +1,7 @@
 // Title screen: CONTINUE, NEW GAME and LOAD GAME over three save slots (see save-slots.js).
 // New Game: pick a slot (a full slot asks first) and the adventure starts.
 // Slot changes reload the game once and skip this screen on the way back in.
+import { CHAPTER_COUNT } from '/api/cycle-quest?asset=chapters.js';
 import { escapeHTML } from '/api/cycle-quest?asset=ui-utils.js';
 import { listSlots, newGame, loadGame, mirrorActive } from '/api/cycle-quest?asset=save-slots.js';
 
@@ -26,7 +27,7 @@ export function mountTitleScreen({
     'LV ' +
     s.level +
     ' · ' +
-    (s.chapter > 10
+    (s.chapter > CHAPTER_COUNT
       ? 'STORY COMPLETE'
       : 'CH ' + s.chapter + ' · MILE ' + s.miles.toFixed(1) + ' OF ' + s.chapterMiles);
   const when = t => (t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
@@ -76,11 +77,11 @@ export function mountTitleScreen({
           '<p class="cq-slot-name"><b>LV ' +
           s.level +
           '</b></p><p>' +
-          (s.chapter > 10
+          (s.chapter > CHAPTER_COUNT
             ? 'STORY COMPLETE'
             : 'CHAPTER ' + s.chapter + ' · ' + escapeHTML(s.chapterTitle || '')) +
           '</p>' +
-          (s.chapter > 10
+          (s.chapter > CHAPTER_COUNT
             ? ''
             : '<div class="cq-slot-bar"><i style="width:' +
               Math.round((100 * s.miles) / s.chapterMiles) +

@@ -4,26 +4,33 @@ import { loadQuestModule } from './quest-loader.mjs';
 
 const story = await loadQuestModule('story.js');
 const { STORY_SCENES, STORY_LINES } = await loadQuestModule('story-text.js');
-const { chapterMiles } = await loadQuestModule('chapters.js');
+const { CHAPTER_COUNT, chapterMiles, chapterMiniBoss } = await loadQuestModule('chapters.js');
 const T = story.STORY_TIMING;
 
-test('every chapter has an opening, quarter scenes, a boss scene and an after scene', () => {
-  for (let ch = 1; ch <= 10; ch++) {
-    const road = story.roadScenes(ch, chapterMiles(ch));
-    assert.equal(story.sceneMile(road[0], chapterMiles(ch)), 0, 'chapter ' + ch + ' opens at mile 0');
-    for (const share of [0.25, 0.5, 0.75])
-      assert.ok(
-        road.some(s => s.share === share),
-        'chapter ' + ch + ' scene at ' + share
-      );
+test('every chapter has an opening, scenes through both halves, a boss scene and an after scene', () => {
+  for (let ch = 1; ch <= CHAPTER_COUNT; ch++) {
+    const L = chapterMiles(ch),
+      road = story.roadScenes(ch, L),
+      at = road.map(s => story.sceneMile(s, L) / L);
+    assert.equal(at[0], 0, 'chapter ' + ch + ' opens at mile 0');
+    assert.ok(road.length >= 4, 'chapter ' + ch + ' has at least 4 road scenes');
+    assert.ok(at.some(x => x > 0 && x < 0.5) && at.some(x => x >= 0.5), 'chapter ' + ch + ' scenes in both halves');
+    assert.equal(!!story.chapterScene(ch, 'mini'), !!chapterMiniBoss(ch), 'mini-boss scene ' + ch);
+    assert.equal(!!story.chapterScene(ch, 'mini-after'), !!chapterMiniBoss(ch), 'after the mini-boss ' + ch);
     assert.ok(story.chapterScene(ch, 'boss'), 'boss scene ' + ch);
     assert.ok(story.chapterScene(ch, 'after'), 'after scene ' + ch);
     assert.equal(STORY_LINES[ch].quiet.length, 4);
     assert.ok(STORY_LINES[ch].downhill.length >= 6);
   }
-  assert.ok(story.chapterScene(10, 'end'));
+  assert.ok(story.chapterScene(CHAPTER_COUNT, 'end'));
+  assert.equal(STORY_SCENES.filter(s => s.chapter > CHAPTER_COUNT).length, 0);
   assert.equal(new Set(STORY_SCENES.map(s => s.id)).size, STORY_SCENES.length, 'scene ids are unique');
-  assert.equal(story.sceneMile(story.sceneById('2-spindle'), 33), 12, 'Spindle joins at Chapter 2, mile 12');
+  assert.equal(story.sceneMile(story.sceneById('2-spindle'), 40), 12, 'Spindle joins at Chapter 2, mile 12');
+  // Story text matches the five-chapter game: no cut bosses, Skarr is an ice devil.
+  const words = JSON.stringify([STORY_SCENES, STORY_LINES]);
+  for (const gone of ['Old Mother', 'Captain Redd', 'Murrow', 'nalfeshnee', 'ten regions'])
+    assert.ok(!words.includes(gone), gone + ' is gone');
+  assert.match(JSON.stringify(story.chapterScene(4, 'mini')), /ice/);
 });
 
 test('scenes play in order as the rider reaches them, each once', () => {
@@ -47,7 +54,8 @@ test('an old save part-way through a chapter skips the scenes already passed', (
   const st = story.freshStory();
   story.skipPastScenes(st, 3, 20, chapterMiles(3));
   assert.equal(story.dueScene(st, 3, 20, chapterMiles(3)), null, 'nothing replays');
-  assert.equal(story.dueScene(st, 3, 28, chapterMiles(3)).share, 0.75, 'the next scene still plays');
+  const next = story.roadScenes(3, chapterMiles(3)).find(s => story.sceneMile(s, chapterMiles(3)) >= 20);
+  assert.equal(story.dueScene(st, 3, 28, chapterMiles(3)).id, next.id, 'the next scene still plays');
 });
 
 test('quiet lines every 150-240 s of pedaling, Spindle every third line once he has joined', () => {

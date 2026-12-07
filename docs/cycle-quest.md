@@ -5,11 +5,11 @@ through the beta-password endpoint `api/cycle-quest.js`. Code lives in `cycle-qu
 
 ## Core loop
 
-Ride ten fixed chapters that grow from 30 to 60 miles, 450 in all (Adventure) or any route (Freeroam). Pedaling earns
-1 XP per second. Every 75–120 s of riding (the first within 60–90 s of a ride, `BALANCE.encounterGap` and `firstEncounter`) a random encounter of 1–3 enemies starts, at half HP (`BALANCE.enemy`) so fights come twice as often but stay short. Monsters come in three sizes (`size` in `monsters.js`): small 32 × 32 and medium 48 × 48 in groups of up to three, large 64 × 64 alone or in pairs (`maxGroup`: up to 64 × 48 in threes, up to 96 × 64 in pairs, anything larger alone; art drawn at an older size keeps it until redrawn); summit
+Ride five fixed chapters that grow from 30 to 55 miles, 220 in all (Adventure; about 18 hours for a typical rider) or any route (Freeroam). Pedaling earns
+1.5 XP per second. Every 75–120 s of riding (the first within 60–90 s of a ride, `BALANCE.encounterGap` and `firstEncounter`) a random encounter of 1–3 enemies starts, at half HP (`BALANCE.enemy`) so fights come twice as often but stay short. Monsters come in three sizes (`size` in `monsters.js`): small 32 × 32 and medium 48 × 48 in groups of up to three, large 64 × 64 alone or in pairs (`maxGroup`: up to 64 × 48 in threes, up to 96 × 64 in pairs, anything larger alone; art drawn at an older size keeps it until redrawn); summit
 bosses wait at the top of climbs, built from the chapter's own monsters (`makeSummitBattle`):
 a horde of 8 small or 5 medium monsters sharing one HP bar, or (30%) an alpha, one monster at
-twice its size in boss colours; a chapter boss waits at the end of the chapter
+twice its size in boss colours; Chapters 3 and 4 have a mini-boss halfway; a chapter boss waits at the end of the chapter
 (`chapters.js` → `CHAPTER_MILES`). Enemy levels follow the Adventure miles ridden before
 the chapter (`BALANCE.levelsPerMile`) and rise across each chapter's four quarters.
 Random encounters are "ride until they die". Summit and chapter bosses fight in phases (below).
@@ -124,7 +124,9 @@ during a brace. A summit fight lasts about 5–9 minutes at a matched level.
 
 ### Chapter bosses
 
-Each chapter boss has its own win mechanic (`boss-mechanics.js`, tuning in `BOSS_RULES`).
+Each chapter boss has its own win mechanic (`boss-mechanics.js`, tuning in `BOSS_RULES`), a numbered rule named by `bossRule` in `chapters.js`. Rules 3 and 5 (Old Mother's warm water, Captain Redd's crew) are kept but unused since the game went to five chapters.
+
+**Mini-bosses** (`miniBoss` in `chapters.js`): Gorrath halfway through Chapter 3 and Skarr the Ice Devil halfway through Chapter 4. Each fights with its own rule at 35% of a boss's HP (`BOSS_RULES.miniHP`, about 4–8 minutes) at the level the rider should have by then (`miniBossLevel`). Its story scene (`at: 'mini'`) plays first; the fight is held flat on the route (Gorrath's walls still raise the trainer grade: `boss-grade` with `active`). A win heals fully and plays the `mini-after` scene; a loss means a rematch 2 miles on (`s.minis`). A mini-boss never blocks the chapter boss.
 Damage still comes from watts as a share of FTP with crits above 100% FTP; each boss changes
 when it lands, what it costs, or what the boss does back. The battle screen always says what
 to do next, with a countdown and a sound cue. Every chapter boss enrages after 20 minutes
@@ -132,18 +134,15 @@ to do next, with a countdown and a sound cue. Every chapter boss enrages after 2
 boss: faster as its health drops below 50/30/15/5%, and every 2 minutes it stays enraged
 (`enrageLevel` in game.js, speeds in ride-hud.css).
 
-| Ch | Boss | Mechanic |
+| Ch | Boss | Mechanic (rule) |
 |---|---|---|
-| 1 | Redd the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly. |
-| 2 | Ironhoof | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack. |
-| 3 | Old Mother | **The warm water.** She heals 0.025% of her max HP every second, twice as fast while you are stopped (under 20% FTP). |
-| 4 | Sir Callum | **Steady blows.** Watts above 110% FTP are shielded (damage is capped at 110%) and Spindle's dives bounce off. 10 s at 150%+ cracks the shield for 20 s with no cap. |
-| 5 | Captain Redd | **The crew.** Bandit waves, 1 min on / 1 min off; his attack is 1.3× during a wave. Hold 115% FTP for 2 s within the first 5 s of a wave, or he heals 4%. |
-| 6 | Gorrath | **Walls of fire.** 90 s flat, then a 6% wall for 45/60/30 s (the trainer climbs). Damage only on the walls, with crits only above 120% FTP; his attack halves on the flat. |
-| 7 | Skarr | **Fireballs.** Damage scales with cadence (none at 70 rpm, full at 100+). Each fireball is called 5 s ahead: 2.5 s under 50% FTP ducks it, otherwise 45 s of his attack. With no cadence data for 10 s, damage falls back to power only. |
-| 8 | Brannoc | **Carry the boulder.** A 7% climb the whole fight. Crits and dives are halved; every 5 min of unbroken pedaling adds +12% damage (up to +48%). Stopping for 5 s resets it. |
-| 9 | Murrow-of-Dreams | **Your worst dream.** Fights with the mechanic of the boss you lost to most (then the one you beat with least HP left), from `bossRecords` in the save. No record: Sir Callum's shield. |
-| 10 | Vharrok | **The storm.** Rising (above 66% HP): a 5% climb, full damage at 85%+ FTP, 40% below. Lightning (66–33%): strikes called 5 s ahead, duck under 50% FTP. Exhausted (under 33%): every minute a 15 s window where 150%+ FTP deals triple damage. In any phase, two 3 s surges over 120% FTP within 60 s stagger him: double damage for 20 s (60 s cooldown). |
+| 1 | Redd the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly.  (rule 1) |
+| 2 | Ironhoof | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack.  (rule 2) |
+| 3 (mini) | Gorrath | **Walls of fire.** 90 s flat, then a 6% wall for 45/60/30 s (the trainer climbs). Damage only on the walls, with crits only above 120% FTP; his attack halves on the flat.  (rule 6) |
+| 3 | Sir Callum | **Steady blows.** Watts above 110% FTP are shielded (damage is capped at 110%) and Spindle's dives bounce off. 10 s at 150%+ cracks the shield for 20 s with no cap.  (rule 4) |
+| 4 (mini) | Skarr the Ice Devil | **Ice shards.** Damage scales with cadence (none at 70 rpm, full at 100+: spin to keep your legs from freezing). Each volley is called 5 s ahead: 2.5 s under 50% FTP ducks it, otherwise 45 s of his attack. With no cadence data for 10 s, damage falls back to power only.  (rule 7) |
+| 4 | Brannoc | **Carry the boulder.** A 7% climb the whole fight. Crits and dives are halved; every 5 min of unbroken pedaling adds +12% damage (up to +48%). Stopping for 5 s resets it.  (rule 8) |
+| 5 | Vharrok | **The storm.** Rising (above 66% HP): a 5% climb, full damage at 85%+ FTP, 40% below. Lightning (66–33%): strikes called 5 s ahead, duck under 50% FTP. Exhausted (under 33%): every minute a 15 s window where 150%+ FTP deals triple damage. In any phase, two 3 s surges over 120% FTP within 60 s stagger him: double damage for 20 s (60 s cooldown).  (rule 10) |
 
 Trainer grade: the chapter boss is fought parked at the chapter end, normally flat. Gorrath's
 walls, Brannoc's climb and Vharrok's Rising phase send `boss-grade` to the main app, which
@@ -183,7 +182,7 @@ grinding makes a rider tougher, not stronger.
   miles ridden before it (`BALANCE.levelsPerMile`, about 1 level per 10 miles, the pace a
   typical rider levels at), and enemies climb more levels through the chapter.
 * Chapter bosses have a fixed level, the top of the chapter's band (`chapterBossLevel`):
-  6, 9, 14, 18, 23, 27, 32, 38, 44, 50. A rider who plays straight through arrives at about
+  6, 10, 15, 20, 26. A rider who plays straight through arrives at about
   that level. A rider who keeps losing grinds a few levels in Freeroam and comes back with
   more HP and stamina; the boss stays the same.
 * Freeroam, "Scaled to me" (the default): enemies come in at the rider's level minus 0–2
@@ -196,21 +195,27 @@ grinding makes a rider tougher, not stronger.
   over-leveled means taking the same hits with more HP.
 * XP: 1.5 XP per second of riding (`RIDING_XP_PER_SECOND`), plus each win's XP.
 * All tuning numbers are in `combat.js` → `BALANCE` and `progression.js`.
-* `npm run simulate:quest` plays all ten chapters with the real rules for casual,
-  typical, strong and interval riders, and lists each chapter boss attempt (level, win or
-  loss, HP left). `tests/cycle-quest-balance.test.mjs` fails if any of them
+* `npm run simulate:quest` plays all five chapters with the real rules for casual,
+  typical, strong and interval riders, and lists each mini-boss and chapter boss attempt
+  (level, win or loss, HP left). A typical rider takes about 18 hours. `tests/cycle-quest-balance.test.mjs` fails if any of them
   cannot finish, so run the tests after any tuning change.
 
 ## Rosters
 
-`chapters.js`: each chapter has 8 D&D SRD 5.1 monsters of its own, newly introduced or
-`returning` from an earlier chapter, and from Chapter 2 on 4 of the previous chapter's 8 carry
-over (12 per chapter). Each roster fits its setting: the coast has Giant Shark, Crab, Octopus
-and Merfolk; the river valley a Cougar; the mountain pass Goat, Elk and Giant Owl; the desert chapters Scorpion, Jackal,
-Dust Mephit and Giant Vulture; the highlands Mammoth, Owlbear and Saber-Toothed Tiger. No sea
-creatures appear inland. Wolf is introduced in Chapter 1, carries over to Chapter 2, returns in
-Chapter 3 and carries over to Chapter 4. Each chapter has a fixed boss; Old Mother, the Chapter 3
-crocodile, lives in a boiling crater spring.
+`chapters.js`: each chapter has 8 monsters of its own and, from Chapter 2 on, 4 of the
+previous chapter's 8 carry over (12 per chapter). To keep the drawing manageable each chapter
+has about 4 new drawings plus FF6-style recolors of monsters already drawn (`RECOLORS` in
+`monsters.js`: a recolor shows in its own colours until it gets art of its own). No human
+enemies; chapter bosses and mini-bosses are always drawn on their own, never recolored.
+
+| Ch | New drawings | Recolors |
+|---|---|---|
+| 1 | hawk, raven, bat, wolf, giant shark, crab, octopus, merfolk (all drawn) | — |
+| 2 | owlbear, basilisk, boar, scorpion (+ the ram, drawn) | worg, giant eagle, giant scorpion |
+| 3 | griffon, harpy, zombie, hill giant (+ the cougar, drawn) | hippogriff, ghast, ogre zombie |
+| 4 | troll, mammoth, wraith, saber-toothed tiger | frost giant, winter wolf, ice troll, snow tiger |
+| 5 | green dragon wyrmling, hydra, gargoyle, bone devil | brass, silver and gold dragons, obsidian gargoyle |
+
 Summit bosses come from a fixed list of 12 (`SUMMIT_BOSSES`).
 
 ## Monster art
@@ -351,11 +356,15 @@ The story text lives in `story-text.js` (generated from the story outline; edit 
 pacing in `story.js` (`STORY_TIMING`). Story plays only in Adventure; nothing in it pauses the
 trainer or the ride.
 
-* **Scenes** play when the rider reaches them: the chapter opening at mile 0 and scenes at
-  25%, 50% and 75% of the chapter, plus a few fixed-mile beats (Chapter 1's early road, and
+* **Scenes** play when the rider reaches them: the chapter opening at mile 0 and scenes spread
+  through the chapter (`share`), plus a few fixed-mile beats (Chapter 1's early road, and
   Spindle joining at Chapter 2, mile 12). The boss scene plays at the chapter end, before the
-  warmup choice; the after-boss scene (and, after Chapter 10, the ending) once the victory
-  screen closes. A scene stays up for at least 25 s or reading time (3 words a second),
+  warmup choice; the after-boss scene (and, after Chapter 5, the ending) once the victory
+  screen closes. Mini-bosses have a scene before the fight and one after it.
+* The story was folded from ten chapters into five: 1 the coast and Redd; 2 the Cascades,
+  Spindle, the high desert and Ironhoof; 3 the Snake River, Gorrath's pact, and Sir Callum in
+  the canyon; 4 the highlands, the knights, Skarr the Ice Devil, and Brannoc at the pass;
+  5 Dragonmire, the King, the empty tower and Vharrok. A scene stays up for at least 25 s or reading time (3 words a second),
   or until KEEP RIDING; random encounters wait while it is open. Some scenes offer two
   choices: they only change the words that follow and are saved in `story.choices`.
 * **Quiet-stretch lines** appear every 150–240 s of pedaling while exploring, from four bands

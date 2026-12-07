@@ -73,20 +73,20 @@ test('chapter levels are fixed per chapter and rise through the chapter', () => 
   assert.deepEqual(chapterLevels(1, 0), { min: 1, max: 3, boss: 6 });
   assert.deepEqual(chapterLevels(1, 29.9), { min: 4, max: 6, boss: 6 });
   assert.deepEqual(chapterLevels(1, null), { min: 1, max: 6, boss: 6 });
-  for (let c = 2; c <= 10; c++) {
+  for (let c = 2; c <= 5; c++) {
     assert(chapterBaseLevel(c) > chapterBaseLevel(c - 1));
     assert.equal(chapterLevels(c, 0).min, chapterBaseLevel(c));
   }
-  // Chapter 10 starts after 390 Adventure miles.
-  assert.equal(chapterBaseLevel(10), 1 + Math.round(BALANCE.levelsPerMile * 390));
+  // Chapter 5 starts after 165 Adventure miles.
+  assert.equal(chapterBaseLevel(5), 1 + Math.round(BALANCE.levelsPerMile * 165));
   // Chapter bosses never move: grinding levels is how a stuck rider gets through.
   assert.deepEqual(
     CHAPTERS.map(c => chapterBossLevel(c.chapter)),
-    [6, 9, 14, 18, 23, 27, 32, 38, 44, 50]
+    [6, 10, 15, 20, 26]
   );
 });
 test('rosters: 8 of its own per chapter (new or returning); 4 carry over from the last chapter for 12', () => {
-  assert.equal(CHAPTERS.length, 10);
+  assert.equal(CHAPTERS.length, 5);
   const seenNew = new Set();
   for (const c of CHAPTERS) {
     const returning = c.returning || [];
@@ -170,9 +170,10 @@ test('chapter bosses are the chapter roster boss, fixed in level, and tougher th
     assert.equal(boss.monsterId, c.boss);
     assert.equal(boss.level, chapterLevels(c.chapter).boss);
     // Each boss's HP is scaled for its win mechanic (boss-mechanics.js).
-    const ratio = (BALANCE.boss.hp / BALANCE.enemy.hp) * BOSS_RULES.hp[c.chapter];
+    const ratio = (BALANCE.boss.hp / BALANCE.enemy.hp) * BOSS_RULES.hp[c.bossRule];
     close(boss.hp / same.hp / ratio, 1, 0.001);
     assert.equal(boss.mech.chapter, c.chapter);
+    assert.equal(boss.mech.rule, c.bossRule);
     assert.equal(boss.name, c.bossName, 'bosses go by their story names');
     assert.equal(boss.reward, Math.round(enemyXP(boss.level) * BALANCE.boss.xp));
   }

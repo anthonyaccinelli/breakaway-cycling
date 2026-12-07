@@ -6,15 +6,15 @@ const chapters = await loadQuestModule('chapters.js'),
   routes = await loadQuestModule('routes.js'),
   workouts = await loadQuestModule('workouts.js');
 
-test('chapters grow from 30 to 60 miles, 450 in all, and each route is that long', () => {
-  assert.deepEqual([...chapters.CHAPTER_MILES], [30, 33, 37, 40, 43, 47, 50, 53, 57, 60]);
-  assert.equal(chapters.CHAPTER_MILES.reduce((a, b) => a + b, 0), 450);
+test('five chapters grow from 30 to 55 miles, 220 in all, and each route is that long', () => {
+  assert.deepEqual([...chapters.CHAPTER_MILES], [30, 40, 45, 50, 55]);
+  assert.equal(chapters.CHAPTER_MILES.reduce((a, b) => a + b, 0), 220);
   for (let k = 1; k <= chapters.CHAPTER_COUNT; k++) {
     const route = chapters.chapterRoute(k, routes.generateRoute);
     assert(Math.abs(route.distance / routes.METERS_PER_MILE - chapters.chapterMiles(k)) < 0.05, 'chapter ' + k);
   }
   assert.equal(chapters.milesBeforeChapter(1), 0);
-  assert.equal(chapters.milesBeforeChapter(10), 390);
+  assert.equal(chapters.milesBeforeChapter(5), 165);
 });
 
 test('outdoor workouts credit chapter miles only up to the chapter length', () => {
@@ -43,4 +43,20 @@ test('a random battle pauses on a -3% descent and old 100-mile saves keep their 
   assert.match(game, /if \(s\.battle && !descentPause\)/);
   assert.match(game, /Math\.min\(100, s\.miles \|\| 0\) \/ 100\) \* chapterLength\(\)/);
   assert.doesNotMatch(game, /\/ 100 MI/);
+});
+
+test('ten-chapter saves move to the five-chapter chapter their old one became', () => {
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => chapters.OLD_CHAPTER_MAP[k]),
+    [1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6]
+  );
+  const game = fs.readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
+  assert.match(game, /if \(!invalidStoredSave && !s\.fiveChapters\) \{/);
+  assert.match(game, /s\.fiveChapters = true;/);
+  // Mini-bosses: halfway through Chapters 3 and 4 only.
+  assert.deepEqual(
+    chapters.CHAPTERS.map(c => c.miniBoss?.name || null),
+    [null, null, 'GORRATH', 'SKARR', null]
+  );
+  assert.match(game, /if \(miniBossDue\(\) && !storyScene\)/);
 });

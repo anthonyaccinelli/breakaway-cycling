@@ -160,7 +160,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'SUMMITS AND BOSSES',
-        text: 'Big climbs end in a summit boss. Each chapter ends with a chapter boss you must beat to move on.'
+        text: 'Big climbs end in a summit boss. Chapters 3 and 4 have a mini-boss halfway. Each chapter ends with a boss you must beat to move on.'
       }
     ]
   },
@@ -267,7 +267,11 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'CHAPTER BOSSES',
-        text: 'No braces: each has its own trick, from a chase to walls of fire. The prompt explains it. After 20 minutes they enrage.'
+        text: 'No braces: each has its own trick, from a chase to a long climb. The prompt explains it. After 20 minutes they enrage.'
+      },
+      {
+        title: 'MINI-BOSSES',
+        text: 'Gorrath (walls of fire) and Skarr the Ice Devil (ice shards) wait halfway through Chapters 3 and 4. Lose, and they wait 2 miles on.'
       }
     ]
   },
@@ -320,8 +324,8 @@ export const MANUAL = Object.freeze([
     lede: 'A dying woman pressed a vial of silver into your hand: "Deliver this to the Healer... and no one else."',
     cards: [
       {
-        title: 'TEN CHAPTERS',
-        text: 'From the salt coast to the far mountains, each chapter a longer road.'
+        title: 'FIVE CHAPTERS',
+        text: 'From the salt coast to Dragonmire, each chapter a longer road. Two have a mini-boss halfway.'
       },
       {
         title: 'SCENES',

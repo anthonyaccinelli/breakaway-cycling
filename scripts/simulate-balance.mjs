@@ -1,4 +1,4 @@
-// Cycle Quest balance check: plays all ten chapters with the real game rules for three
+// Cycle Quest balance check: plays all five chapters (with their mini-bosses) with the real game rules for three
 // kinds of riders and prints one row per chapter. Run: npm run simulate:quest
 // Exits non-zero if any rider cannot finish, so tuning mistakes are caught before release.
 // The rider model: steady effort with small wobbles; every win heals 20% (rewards.js), level-ups
@@ -9,7 +9,7 @@ import { loadQuestModule } from '../tests/quest-loader.mjs';
 const progression = await loadQuestModule('progression.js');
 const combat = await loadQuestModule('combat.js');
 const rewards = await loadQuestModule('rewards.js');
-const { CHAPTER_COUNT, chapterMiles } = await loadQuestModule('chapters.js');
+const { CHAPTER_COUNT, chapterMiles, chapterMiniBoss } = await loadQuestModule('chapters.js');
 const stamina = await loadQuestModule('stamina.js');
 const mechanics = await loadQuestModule('boss-mechanics.js');
 
@@ -62,9 +62,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       );
       s.stamina = stamina.advanceStamina(s.stamina, w / FTP, 1, progression.staminaEfficiency(level()));
       if (stamina.isExhausted(s.stamina)) exhaustedSeconds++;
-      const damage =
-        combat.riderDamagePerSecond(w, FTP) *
-        stamina.staminaDamageMultiplier(s.stamina);
+      const damage = combat.riderDamagePerSecond(w, FTP) * stamina.staminaDamageMultiplier(s.stamina);
       const out =
         battle.kind === 'enemy'
           ? combat.advanceBattle(battle, s.hp, damage, 1, { effort: w / FTP })
@@ -107,10 +105,27 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       wins = 0,
       losses = 0,
       fightSeconds = 0,
-      lowHP = 0;
+      lowHP = 0,
+      miniAt = chapterMiniBoss(chapter) ? chapterMiles(chapter) * chapterMiniBoss(chapter).share : Infinity;
+    const miniLog = [];
     const startLevel = level();
     while (miles < chapterMiles(chapter)) {
       seconds++;
+      // The mid-chapter mini-boss: a loss means a rematch 2 miles on.
+      if (miles >= miniAt) {
+        const mini = combat.makeBattle('boss', { chapter, mini: true }),
+          result = fight(mini);
+        seconds += result.seconds;
+        miniLog.push(
+          (result.won ? 'W ' + Math.round((100 * s.hp) / maxHP()) + '%' : 'L') +
+            ' ' +
+            Math.round(result.seconds / 60) +
+            'm'
+        );
+        settle(result, mini);
+        if (result.won) s.hp = maxHP();
+        miniAt = result.won ? Infinity : miles + 2;
+      }
       miles += rider.mph / 3600;
       award(progression.RIDING_XP_PER_SECOND);
       s.stamina = stamina.advanceStamina(s.stamina, rider.effort, 1, progression.staminaEfficiency(level()));
@@ -179,6 +194,7 @@ export function simulate(rider, { seed = 7, chapters = CHAPTER_COUNT, followBoss
       lowHPMinutes: Math.round(lowHP / 60),
       exhaustedMin: Math.round(exhaustedSeconds / 60),
       bossTries: beaten ? attempts : 'FAILED',
+      miniBoss: miniLog.join(' → '),
       bossFights: bossLog.join(' → ')
     });
     if (!beaten) break;
