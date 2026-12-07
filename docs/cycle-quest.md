@@ -203,8 +203,10 @@ grinding makes a rider tougher, not stronger.
 ## Rosters
 
 `chapters.js`: each chapter has 8 monsters of its own and, from Chapter 2 on, 4 of the
-previous chapter's 8 carry over (12 per chapter). Every monster, chapter boss and mini-boss is
-drawn on its own: no recolors (`RECOLORS` in `monsters.js` is empty). No human enemies.
+previous chapter's 8 carry over (12 per chapter). Every chapter boss and mini-boss, and nearly
+every monster, is drawn on its own. Only close cousins are FF6-style recolors (`RECOLORS` in
+`monsters.js`): giant scorpion (scorpion), ice troll (troll), obsidian gargoyle (gargoyle), and
+the adult brass and silver dragons (adult gold dragon). No human enemies.
 
 | Ch | Monsters (8 new per chapter) |
 |---|---|

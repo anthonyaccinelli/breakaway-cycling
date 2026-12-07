@@ -1,6 +1,7 @@
 // The five Adventure chapters: fixed routes from 30 to 55 miles, enemy rosters, two mid-chapter
 // mini-bosses and five chapter bosses (each drawn on its own, never a recolor).
-// Rosters: each chapter has 8 monsters of its own, every one drawn on its own (no recolors).
+// Rosters: each chapter has 8 monsters of its own, drawn on their own except a few close
+// cousins shown as recolors (RECOLORS in monsters.js).
 // No human enemies. From Chapter 2 on, 4 of the previous chapter's own 8 carry over, for 12. Each
 // roster fits its setting. Edit freely.
 // Route seeds keep each chapter's terrain the same every time.

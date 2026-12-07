@@ -83,16 +83,27 @@ test('the beta endpoint sends images as bytes', async () => {
   }
 });
 
-test('the five-chapter rosters have no recolors: every monster is drawn on its own', async () => {
-  const { RECOLORS, MONSTERS } = await loadQuestModule('monsters.js');
-  assert.deepEqual(Object.keys(RECOLORS), []);
+test('recolors are only close cousins, borrowing a drawn sprite until they get art of their own', async () => {
+  const { RECOLORS, MONSTERS, monsterSize } = await loadQuestModule('monsters.js');
+  assert.deepEqual(Object.keys(RECOLORS).sort(), [
+    'adult-brass-dragon',
+    'adult-silver-dragon',
+    'giant-scorpion',
+    'ice-troll',
+    'obsidian-gargoyle'
+  ]);
   const ids = new Set(MONSTERS.map(m => m.id));
+  for (const [id, r] of Object.entries(RECOLORS)) {
+    assert(ids.has(id) && ids.has(r.of), id + ' and ' + r.of + ' are monsters');
+    assert(!RECOLORS[r.of], r.of + ' is drawn, not itself a recolor');
+    assert(r.palette || r.colorize || r.shift, id + ' changes colour');
+  }
+  // Everything else in the rosters waits for art of its own.
   for (const c of CHAPTERS)
-    for (const id of c.newMonsters) {
-      assert(ids.has(id), id + ' is a monster');
-      // Until it is drawn it has no art at all, never a borrowed sprite.
-      const art = monsterArt(id);
-      assert(!art || !art.recolor, id + ' does not borrow another sprite');
-    }
+    for (const id of c.newMonsters)
+      if (!RECOLORS[id]) assert(!monsterArt(id)?.recolor, id + ' is drawn on its own');
+  // A base without art yet: the recolor waits too, and takes the base's size once shown.
+  assert.equal(monsterArt('ice-troll'), null);
+  assert.deepEqual(monsterSize('ice-troll'), monsterSize('troll'));
   assert.equal(monsterArt('worg'), null);
 });
