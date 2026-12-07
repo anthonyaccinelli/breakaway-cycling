@@ -1598,7 +1598,8 @@ function stopHold() {
 }
 function syncHoldBadge() {
   const atMarket = running && performance.now() < marketOpenUntil;
-  holdBadge.hidden = !(running || holdStart) || !!menu || !!s.reward || !!introView;
+  // Shown while holding, and while an inn's market is open (the reminder that it is there).
+  holdBadge.hidden = !(holdStart || atMarket) || !!menu || !!s.reward || !!introView;
   holdBadge.classList.toggle('market', atMarket);
   holdBadge.classList.toggle('holding', !!holdStart);
   holdBadge.querySelector('.cq-hold-label').textContent =
@@ -3627,6 +3628,49 @@ const FIELD_SLOTS = {
 // middle 320 px is always on screen; the sky colour fills the screen above it. Chapters
 // without their own art keep the plain sky and grass.
 const BATTLE_BACKGROUNDS = { 1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' } };
+// On screens wider than the picture, its sides continue as a mirror image (the picture plus a
+// flipped copy, side by side), so the edges join without a seam and nothing looks doubled.
+// The strip is drawn once per picture; until it is ready the plain picture shows.
+const mirroredArt = new Map();
+function mirroredBackground(file) {
+  if (mirroredArt.has(file)) return mirroredArt.get(file);
+  mirroredArt.set(file, null);
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth * 2;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, 0, 0);
+    g.translate(c.width, 0);
+    g.scale(-1, 1);
+    g.drawImage(img, 0, 0);
+    try {
+      mirroredArt.set(file, c.toDataURL('image/png'));
+      render();
+    } catch {
+      // A picture the browser will not let us read keeps the plain version.
+    }
+  };
+  img.src = roadAssetUrl(file);
+  return null;
+}
+function fieldArtStyle(bg) {
+  const width = bg.width || 320,
+    mirrored = mirroredBackground(bg.file);
+  return (
+    ' style="--fld-orig:' +
+    width +
+    ';--fld-bgw:' +
+    (mirrored ? width * 2 : width) +
+    ';--fld-sky:' +
+    bg.sky +
+    ";--fld-bg:url('" +
+    safeText(mirrored || roadAssetUrl(bg.file)) +
+    '\')"'
+  );
+}
 function battleChapter() {
   const chapter =
     s.mode === 'adventure'
@@ -3799,13 +3843,8 @@ function hudField(b) {
     (bg
       ? '<div class="cq-fld cq-fld-art"' +
         phase +
-        ' style="--fld-bgw:' +
-        (bg.width || 320) +
-        ';--fld-sky:' +
-        bg.sky +
-        ";--fld-bg:url('" +
-        safeText(roadAssetUrl(bg.file)) +
-        '\')"><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
+        fieldArtStyle(bg) +
+        '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
@@ -3908,13 +3947,8 @@ function hudVictoryField(r) {
     (bg
       ? '<div class="cq-fld cq-fld-art"' +
         phase +
-        ' style="--fld-bgw:' +
-        (bg.width || 320) +
-        ';--fld-sky:' +
-        bg.sky +
-        ";--fld-bg:url('" +
-        safeText(roadAssetUrl(bg.file)) +
-        '\')"><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
+        fieldArtStyle(bg) +
+        '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     '<section class="cq-fld-results"><h3>VICTORY!</h3><dl>' +

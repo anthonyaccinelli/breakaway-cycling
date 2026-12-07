@@ -1618,6 +1618,22 @@
     cq-pop-mega 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards,
     cq-pop-flick 0.26s steps(1) infinite;
 }
+/* The CRIT! / tech tag over a pixel number: no vector stroke (it striped the pixel letters),
+   just a 1 field-px outline tight to the letters. */
+#cq-preview .cq-hud-pop.cq-pop-px small {
+  -webkit-text-stroke: 0;
+  letter-spacing: calc(1 * var(--fp));
+  --o: calc(1 * var(--fp));
+  text-shadow:
+    var(--o) 0 0 #19090a,
+    calc(var(--o) * -1) 0 0 #19090a,
+    0 var(--o) 0 #19090a,
+    0 calc(var(--o) * -1) 0 #19090a,
+    var(--o) var(--o) 0 #19090a,
+    calc(var(--o) * -1) var(--o) 0 #19090a,
+    var(--o) calc(var(--o) * -1) 0 #19090a,
+    calc(var(--o) * -1) calc(var(--o) * -1) 0 #19090a;
+}
 @keyframes cq-pop-flick {
   50% {
     color: #ff6a1e;
@@ -1679,8 +1695,9 @@
 #cq-preview .cq-hud-routebox:has(.cq-climb-hud) .cq-hud-routelabel {
   display: none;
 }
-/* Chapter battlefield art: the 320 × 120 picture behind the fight, repeated sideways if the
-   screen is wider, and its sky colour above it. */
+/* Chapter battlefield art: the 320 × 120 picture behind the fight, centred, with a mirror image
+   of it continuing each side if the screen is wider (game.js fieldArtStyle), and its sky
+   colour above it. */
 #cq-preview .cq-fld-art .cq-fld-sky {
   bottom: calc(120 * var(--fp));
   background: var(--fld-sky);
@@ -1691,8 +1708,8 @@
   left: calc((100% - 100cqw) / 2);
   width: 100cqw;
   height: calc(120 * var(--fp));
-  background: var(--fld-bg) center bottom / calc(var(--fld-bgw, 320) * var(--fp)) calc(120 * var(--fp))
-    repeat-x;
+  background: var(--fld-bg) calc(50cqw - var(--fld-orig, 320) * var(--fp) / 2) bottom /
+    calc(var(--fld-bgw, 320) * var(--fp)) calc(120 * var(--fp)) repeat-x;
   image-rendering: pixelated;
 }
 
