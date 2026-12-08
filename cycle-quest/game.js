@@ -224,8 +224,10 @@ const PARTY_PREVIEW = (() => {
 })();
 const MATES = [
   {
-    role: 'healer',
+    role: 'a',
     name: 'KIKI',
+    // From her save: level and FTP. (Real party mode reads these from each rider's game.)
+    level: 18,
     ftp: 230,
     gap: 31,
     phase: 1.7,
@@ -236,8 +238,9 @@ const MATES = [
     tag: '#ff9ccb'
   },
   {
-    role: 'knight',
+    role: 'b',
     name: 'BRUNO',
+    level: 31,
     ftp: 310,
     gap: 62,
     phase: 3.9,
@@ -252,7 +255,8 @@ const BAND = Object.freeze({ free: 150, stretch: 600, per10m: 0.01, maxBoost: 0.
 const SPRINT = Object.freeze({ firstMile: 1, everyMiles: 2.5, meters: 400 });
 const KITS = Object.freeze({ kom: ['#f6f6f6', '#e0262b'], sprint: ['#7dff4a', '#3cae22'] });
 const partySim = {
-  gap: { healer: -2, knight: -4 },
+  gap: { a: -2, b: -4 },
+  hp: {},
   seg: null,
   jersey: {},
   regroupUntil: 0,
@@ -1465,6 +1469,7 @@ function encounter(kind, forcedCount = null) {
         ? { chapter: contentChapter, level: level(), ftp: riderFTP(s) }
         : { chapter: contentChapter, ftp: riderFTP(s) }
     );
+  if (PARTY_PREVIEW && s.battle) partyScaleFight(s.battle);
   message =
     kind === 'summit'
       ? 'SUMMIT BOSS! Resistance held for battle.'
@@ -1574,6 +1579,9 @@ function restoreRewardState() {
 function finish(win) {
   const b = s.battle;
   if (!b) return;
+  // A teammate who went down climbs back on the bike at 25% once the fight is over.
+  if (PARTY_PREVIEW)
+    for (const m of MATES) if (mateHP(m) <= 0) partySim.hp[m.role] = Math.round(mateMaxHP(m) * 0.25);
   // An Auto Revive (market.js): you and your party get up at 50% HP and fight on.
   if (!win && takeItem(s, 'auto-revive')) {
     s.hp = Math.round(maxHP() * 0.5);
@@ -2137,9 +2145,11 @@ function hurtAlly(role, damage) {
 // Who rides with you (techs.js → PARTY): Maren from Chapter 2, Dame Tamsin from Chapter 4.
 // ---- Party preview (Dec 2026) ----------------------------------------------------------
 // A look at a 3-rider party before any networking: with ?party=preview on the game's URL,
-// two computer-ridden teammates ride with you, on the road and in battle. They stand in for
-// Maren (healer) and Dame Tamsin (knight), so fights play exactly as they do now; only the
-// look changes. Their watts follow your effort against their own FTPs.
+// two computer-ridden teammates ride with you, on the road and in battle. Each is a rider
+// like you, from their own save (here: sample characters with a level and an FTP), dealing
+// damage from their effort against their own FTP. Maren and Dame Tamsin stay home: no
+// healing or tanking in a party. Enemy HP and damage scale with the riders who start the
+// fight and hits are shared evenly, so each rider faces the fight they would solo.
 function mateWatts(m) {
   // Their watts show the same effort the band and segments use (mateEffortShare).
   const effort = running && power > 0 ? power / Math.max(1, riderFTP(s)) : 0,
@@ -2158,13 +2168,49 @@ function mateWatts(m) {
 // minute. Fights only start with everyone inside the free zone.
 // Preview speeds are "handicap": each rider's speed follows their effort against their own
 // FTP, so a teammate at 105% of theirs keeps pace with you at 105% of yours.
+// Each teammate's HP comes from their own level (their own gear, in real party mode).
+const mateMaxHP = m => baseMaxHP(m.level);
+function mateHP(m) {
+  const hp = partySim.hp[m.role];
+  return (partySim.hp[m.role] = Number.isFinite(hp) ? Math.max(0, Math.min(mateMaxHP(m), hp)) : mateMaxHP(m));
+}
+const aliveMates = () => (PARTY_PREVIEW ? MATES.filter(m => mateHP(m) > 0) : []);
+// A party fight: enemy HP and damage times the riders who start it.
+function partyScaleFight(b) {
+  const riders = 1 + aliveMates().length;
+  if (riders < 2) return;
+  scaleFoes(b, riders);
+  b.dps = (b.dps || 0) * riders;
+  if (Array.isArray(b.enemies)) for (const e of b.enemies) if (Number.isFinite(e.dps)) e.dps *= riders;
+  b.partySize = riders;
+}
+// Teammates' damage this step: their watts against their own FTP, at your FTP's scale (enemy
+// HP is set from yours), so a teammate at 105% of their FTP hits like you at 105% of yours.
+function mateDamagePerSecond() {
+  return aliveMates().reduce(
+    (n, m) =>
+      n +
+      riderDamagePerSecond(mateWatts(m) * (riderFTP(s) / m.ftp), riderFTP(s), {
+        crit: techUnlocks(m.level).crit
+      }),
+    0
+  );
+}
+function hurtMate(m, damage) {
+  if (!(damage > 0) || mateHP(m) <= 0) return;
+  partySim.hp[m.role] = Math.max(0, mateHP(m) - damage);
+  if (partySim.hp[m.role] <= 0) {
+    hud.pop?.({ amount: 0, kind: 'knock', tag: m.name + ' IS DOWN' });
+    notice(m.name + ' is down! Back on the bike after the fight.', 5000);
+  }
+}
 // Party preview only: a handle for trying gaps from the browser console.
 if (PARTY_PREVIEW) window.cqParty = partySim;
 function partyTogether() {
   return !PARTY_PREVIEW || MATES.every(m => Math.abs(partySim.gap[m.role]) <= BAND.free);
 }
 function regroupParty() {
-  partySim.gap = { healer: -2, knight: -4 };
+  partySim.gap = { a: -2, b: -4 };
 }
 // The segment under the rider now, if any: a categorized climb, else a sprint.
 function partySegment() {
@@ -2277,8 +2323,7 @@ function finishSegment(seg) {
 }
 function partyPanel() {
   if (!PARTY_PREVIEW) return '';
-  const hp = partyHP(),
-    v = Math.max(1, (Number(live.speed) || 0) * (METERS_PER_MILE / 3600)),
+  const v = Math.max(1, (Number(live.speed) || 0) * (METERS_PER_MILE / 3600)),
     row = (name, color, watts, share, role, gap) =>
       '<li style="--mate:' +
       color +
@@ -2294,14 +2339,20 @@ function partyPanel() {
       '</span><i></i></li>';
   return (
     '<ul class="cq-party-panel">' +
-    row(s.boardName || 'YOU', '#7ee08e', Math.round(running ? power : 0), (s.hp / maxHP()) * 100, '') +
+    row(
+      s.boardName || 'YOU',
+      '#7ee08e',
+      Math.round(running ? power : 0),
+      (s.hp / maxHP()) * 100,
+      'LV ' + level() + ' '
+    ) +
     MATES.map(m =>
       row(
         m.name,
         m.tag,
         mateWatts(m),
-        (hp[m.role] / partyMaxHP(m.role)) * 100,
-        m.role === 'healer' ? 'HEAL ' : 'TANK ',
+        (mateHP(m) / mateMaxHP(m)) * 100,
+        'LV ' + m.level + ' ',
         partySim.gap[m.role] / v
       )
     ).join('') +
@@ -2335,7 +2386,8 @@ function segmentBanner() {
         : '';
 }
 function currentParty() {
-  if (PARTY_PREVIEW) return { healer: true, knight: true };
+  // In a party the other riders take Maren's and Tamsin's places: no healer, no tank.
+  if (PARTY_PREVIEW) return {};
   const chapter = s.mode === 'adventure' ? s.chapter : Math.max(s.chapter || 1, 1);
   return partyFor(chapter, storyFor(s).seen || {});
 }
@@ -2481,6 +2533,11 @@ function step(dt) {
             partyMaxHP(role),
             hp[role] + regenPerSecond(partyMaxHP(role), effortShare(power, riderFTP(s))) * dt
           );
+      for (const m of aliveMates())
+        partySim.hp[m.role] = Math.min(
+          mateMaxHP(m),
+          mateHP(m) + regenPerSecond(mateMaxHP(m), effortShare(power, riderFTP(s))) * dt
+        );
     }
   }
   tipTick(dt);
@@ -2597,7 +2654,8 @@ function step(dt) {
         landed > 0 ? 'Spindle dives! +' + fmt(Math.round(landed)) : 'Spindle\u2019s dive glances off!',
         2500
       );
-    const damage = riderDamage + (dive + blow) / dt;
+    const mates = mateDamagePerSecond();
+    const damage = riderDamage + mates + (dive + blow) / dt;
     const before = s.battle.kind === 'summit' ? bossPhase(s.battle) : null;
     const hpBefore = s.battle.hp,
       shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
@@ -2613,7 +2671,7 @@ function step(dt) {
               s.battle,
               s.hp,
               {
-                damage: riderDamage + blow / dt,
+                damage: riderDamage + mates + blow / dt,
                 dive,
                 effort: effortShare(power, riderFTP(s)),
                 watts: power,
@@ -2638,7 +2696,11 @@ function step(dt) {
         toKnight += out.heavy.damage * (TECH.knightHeavy - TECH.knightShare);
       toKnight = Math.min(toKnight, taken);
       const toHealer = party.healer ? Math.min(taken - toKnight, taken * TECH.healerShare) : 0;
-      let toYou = (taken - toKnight - toHealer) * (1 - partBonus(s, 'you', 'tires') / 100);
+      // In a party the hit is shared evenly by every rider still up.
+      const standing = aliveMates(),
+        share = (taken - toKnight - toHealer) / (1 + standing.length);
+      for (const m of standing) hurtMate(m, share);
+      let toYou = share * (1 - partBonus(s, 'you', 'tires') / 100);
       const guarded = Math.min(techState.guard || 0, toYou);
       techState.guard = (techState.guard || 0) - guarded;
       toYou -= guarded;
@@ -4637,8 +4699,8 @@ function partyMarkup() {
   // Party preview: the teammates are riders on bikes, with their name and watts.
   if (PARTY_PREVIEW)
     return MATES.map(m => {
-      const hp = partyHP()[m.role],
-        share = Math.max(0, Math.min(100, (hp / partyMaxHP(m.role)) * 100));
+      const hp = mateHP(m),
+        share = Math.max(0, Math.min(100, (hp / mateMaxHP(m)) * 100));
       return (
         '<div class="cq-fld-ally cq-fld-mate cq-fld-' +
         m.role +
@@ -4809,11 +4871,24 @@ function hudPrompt(b) {
         staminaDamageMultiplier(s.stamina) *
         phaseDamageFactor(b)
     ),
-    lost = phaseAttack(b).toFixed(2) + ' HP LOST / SEC';
+    // In a party you take your share of the hits, and the party's damage is shown too.
+    riders = 1 + aliveMates().length,
+    lost = (phaseAttack(b) / riders).toFixed(2) + ' HP LOST / SEC',
+    partyLine =
+      riders > 1
+        ? 'PARTY ' +
+          fmt(
+            riderDamagePerSecond(watts, riderFTP(s), { crit: techUnlocks(level()).crit }) *
+              staminaDamageMultiplier(s.stamina) *
+              phaseDamageFactor(b) +
+              mateDamagePerSecond()
+          ) +
+          ' \xB7 '
+        : '';
   if (b.kind === 'enemy')
     return {
       big: damage + ' DMG / SEC',
-      small: hudEffortNotes(effort) + lost,
+      small: partyLine + hudEffortNotes(effort) + lost,
       countdown: '',
       state: critBonus(effort) > 0 ? 'crit' : ''
     };

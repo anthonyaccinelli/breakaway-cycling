@@ -552,8 +552,16 @@ Renown never adds damage, to keep that true.
 ## Party preview (no networking yet)
 
 Character → Party preview (or `?party=preview`) adds two computer-ridden teammates, Kiki
-(healer) and Bruno (knight). In fights they stand in for Maren and Tamsin, so battles play as
-before. On the road (game.js `partyTick`, `BAND`, `SPRINT`):
+(level 18, 230 W FTP) and Bruno (level 31, 310 W). Each is a rider like you, as if from their
+own save: their own level and HP, and damage from their effort against their own FTP, at
+your FTP's scale (`mateDamagePerSecond`). Maren and Dame Tamsin stay home in a party: no
+healing or tanking. A party fight scales enemy HP and damage by the riders who start it
+(`partyScaleFight`) and shares every hit evenly among riders still up, so each rider faces
+the fight they would solo. A teammate who goes down sits the fight out and gets back on at
+25% HP after it; you going down still ends the fight. The battle readout shows your damage,
+the party's, and your share of the hits.
+
+On the road (game.js `partyTick`, `BAND`, `SPRINT`):
 
 - **The band.** Riders ride their own speed; gaps are free up to 150 m. Past that the rider
   behind gets 1% per 10 m over (max +30%, the leader is never slowed); past 600 m they bridge.

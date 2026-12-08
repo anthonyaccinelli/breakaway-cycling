@@ -2609,11 +2609,11 @@
   width: calc(34 * var(--fp));
   height: calc(32 * var(--fp));
 }
-#cq-preview .cq-fld-mate.cq-fld-healer {
+#cq-preview .cq-fld-mate.cq-fld-a {
   left: calc(4 * var(--fp));
   top: calc(48 * var(--fp));
 }
-#cq-preview .cq-fld-mate.cq-fld-knight {
+#cq-preview .cq-fld-mate.cq-fld-b {
   left: calc(72 * var(--fp));
   top: calc(62 * var(--fp));
 }
