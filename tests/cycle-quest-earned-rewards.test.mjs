@@ -72,6 +72,8 @@ function fixture(state = {}) {
   };
   c.parentSend = m => c.sent.push(m);
   Object.assign(c, progression, endgame);
+  // The party preview is off in these fights.
+  Object.assign(c, { PARTY_PREVIEW: false, MATES: [], aliveMates: () => [] });
   vm.createContext(c);
   vm.runInContext(
     [

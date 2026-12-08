@@ -2627,7 +2627,8 @@ function step(dt) {
     });
     const riderDamage = baseDamage * tech.multiplier;
     // Shield Charge, waiting from a stagger last step, and this step's tech blows.
-    const blow = tech.blow + (techState.charge || 0);
+    // A party's other riders hit too (party preview): their damage rides in with the blows.
+    const blow = tech.blow + (techState.charge || 0) + mateDamagePerSecond() * dt;
     techState.charge = 0;
     techState.guard = (techState.guard || 0) + tech.guard;
     if (tech.splash > 0 && Array.isArray(s.battle.enemies)) {
@@ -2654,8 +2655,7 @@ function step(dt) {
         landed > 0 ? 'Spindle dives! +' + fmt(Math.round(landed)) : 'Spindle\u2019s dive glances off!',
         2500
       );
-    const mates = mateDamagePerSecond();
-    const damage = riderDamage + mates + (dive + blow) / dt;
+    const damage = riderDamage + (dive + blow) / dt;
     const before = s.battle.kind === 'summit' ? bossPhase(s.battle) : null;
     const hpBefore = s.battle.hp,
       shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
@@ -2671,7 +2671,7 @@ function step(dt) {
               s.battle,
               s.hp,
               {
-                damage: riderDamage + mates + blow / dt,
+                damage: riderDamage + blow / dt,
                 dive,
                 effort: effortShare(power, riderFTP(s)),
                 watts: power,
