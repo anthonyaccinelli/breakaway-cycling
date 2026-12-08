@@ -2675,3 +2675,37 @@
   background: linear-gradient(90deg, #32e05a var(--mate-hp), #0b1640 var(--mate-hp));
   outline: 1px solid #5969a2;
 }
+#cq-preview .cq-party-panel small {
+  font-size: 0.75em;
+  margin-left: 0.6em;
+  color: #c8d2ff;
+}
+/* Segment banner (party preview): KOM and sprint progress, results, and a split party. */
+#cq-preview .cq-seg-banner {
+  width: max-content;
+  max-width: min(56vw, 1000px);
+  white-space: normal;
+  text-align: center;
+  padding: 6px 14px;
+  background: rgba(11, 22, 64, 0.88);
+  border: 2px solid #c8d2ff;
+  color: #fff;
+  font-size: clamp(14px, 1.4vw, 24px);
+}
+#cq-preview .cq-hud-segment {
+  position: absolute;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+#cq-preview .cq-seg-kom b {
+  color: #ff5a5f;
+}
+#cq-preview .cq-seg-sprint b {
+  color: #7dff4a;
+}
+#cq-preview .cq-seg-result {
+  border-color: #ffe777;
+  color: #ffe777;
+}

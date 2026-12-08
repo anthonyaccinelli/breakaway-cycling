@@ -801,7 +801,27 @@ export class RoadRenderer {
       canvas.width = 34;
       canvas.height = 32;
       drawCyclist(canvas, this.crank + (m.phase || 0), this.wheel, m.jersey, false);
-      const x = Math.max(12, RX - Math.round(m.gap || 26 * (i + 1)));
+      const x = RX + Math.round(Number.isFinite(m.dx) ? m.dx : -(m.gap || 26 * (i + 1)));
+      if (x < 10 || x > W - 10) {
+        // Off screen: an arrow at that edge with the name and the gap.
+        const right = x > W - 10;
+        sp.save();
+        sp.font = Math.round(11 * K) + "px 'Press Start 2P', 'VT323', monospace";
+        sp.textAlign = right ? 'right' : 'left';
+        sp.textBaseline = 'top';
+        sp.lineWidth = 2 * K;
+        sp.strokeStyle = '#0b1640';
+        sp.fillStyle = m.color || '#fff';
+        const label = right
+            ? (m.name || '') + ' ' + Math.round(Math.abs(m.meters || 0)) + ' m >'
+            : '< ' + (m.name || '') + ' ' + Math.round(Math.abs(m.meters || 0)) + ' m',
+          lx = right ? (W - 4) * S : 4 * S,
+          ly = (ry[right ? W - 20 : 20] - 40) * S - i * 14 * K;
+        sp.strokeText(label, lx, ly);
+        sp.fillText(label, lx, ly);
+        sp.restore();
+        return;
+      }
       sp.save();
       sp.translate(x * S, (ry[x] + 7) * S);
       sp.rotate(slopeAt(x, 9));
@@ -823,7 +843,7 @@ export class RoadRenderer {
         sp.restore();
       }
     });
-    this.drawRider(['#2f9a5a', '#1f6e40', '#f4d17d']);
+    this.drawRider(f.jersey || ['#2f9a5a', '#1f6e40', '#f4d17d']);
     const rgy = (ry[RX] + 7) * S;
     sp.save();
     sp.translate(RX * S, rgy);

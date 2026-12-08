@@ -548,3 +548,22 @@ Renown never adds damage, to keep that true.
   that FTP; and the floor is at most 3 above the rider's posted best. GET
   `?board=top` returns the top 50. Everything is client-reported, so this stops the easy ways
   to cheat, not a determined cheater.
+
+## Party preview (no networking yet)
+
+Character → Party preview (or `?party=preview`) adds two computer-ridden teammates, Kiki
+(healer) and Bruno (knight). In fights they stand in for Maren and Tamsin, so battles play as
+before. On the road (game.js `partyTick`, `BAND`, `SPRINT`):
+
+- **The band.** Riders ride their own speed; gaps are free up to 150 m. Past that the rider
+  behind gets 1% per 10 m over (max +30%, the leader is never slowed); past 600 m they bridge.
+  Random fights wait until everyone is inside 150 m, and a fight regroups the party.
+- **Segments.** Categorized climbs are KOM segments; a 400 m sprint comes every 2.5 miles
+  (from mile 1). The band is off inside them. At the line, times come from the gaps gained
+  since the start; the winner wears the polka-dot (white/red) or sprint (lime) kit for the
+  rest of the ride. Then the band regroups the party harder for a minute.
+- **Speeds are "handicap".** A teammate's speed follows their effort against their own FTP
+  (`mateEffortShare`: a wobble, Kiki strong in sprints, Bruno on climbs, and attacks), and
+  their watts show the same effort. The party panel shows watts and gaps; teammates are drawn
+  at their real gap (1 px a metre), with an edge arrow when off screen.
+- `window.cqParty` (preview only) exposes the gaps for trying splits from the console.

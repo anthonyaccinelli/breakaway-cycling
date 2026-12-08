@@ -71,37 +71,6 @@ import {
   tierRewards,
   winGate
 } from '/api/cycle-quest?asset=endgame.js';
-// Party preview flag and the two sample teammates (see partyPanel).
-const PARTY_PREVIEW = (() => {
-  try {
-    return (
-      /[?&]party=preview\b/.test(location.search) || localStorage.getItem('cycle-quest-party-preview') === '1'
-    );
-  } catch {
-    return false;
-  }
-})();
-const MATES = [
-  {
-    role: 'healer',
-    name: 'KIKI',
-    ftp: 230,
-    gap: 31,
-    phase: 1.7,
-    jersey: ['#d9468f', '#9c2a63', '#ffe0f0'],
-    tag: '#ff9ccb'
-  },
-  {
-    role: 'knight',
-    name: 'BRUNO',
-    ftp: 310,
-    gap: 62,
-    phase: 3.9,
-    jersey: ['#3a6fd8', '#22448f', '#f2f2f2'],
-    tag: '#9cc3ff'
-  }
-];
-const mateLive = {};
 import {
   generateRoute,
   parseGPX,
@@ -243,6 +212,53 @@ import {
   workoutAt,
   workoutSeconds
 } from '/api/cycle-quest?asset=quest-workout.js';
+// Party preview flag and the two sample teammates (see partyPanel).
+const PARTY_PREVIEW = (() => {
+  try {
+    return (
+      /[?&]party=preview\b/.test(location.search) || localStorage.getItem('cycle-quest-party-preview') === '1'
+    );
+  } catch {
+    return false;
+  }
+})();
+const MATES = [
+  {
+    role: 'healer',
+    name: 'KIKI',
+    ftp: 230,
+    gap: 31,
+    phase: 1.7,
+    // Effort in segments against yours: Kiki sprints, Bruno climbs.
+    climb: 0.95,
+    sprint: 1.12,
+    jersey: ['#d9468f', '#9c2a63', '#ffe0f0'],
+    tag: '#ff9ccb'
+  },
+  {
+    role: 'knight',
+    name: 'BRUNO',
+    ftp: 310,
+    gap: 62,
+    phase: 3.9,
+    climb: 1.06,
+    sprint: 0.97,
+    jersey: ['#3a6fd8', '#22448f', '#f2f2f2'],
+    tag: '#9cc3ff'
+  }
+];
+const mateLive = {};
+const BAND = Object.freeze({ free: 150, stretch: 600, per10m: 0.01, maxBoost: 0.3, regroupSeconds: 60 });
+const SPRINT = Object.freeze({ firstMile: 1, everyMiles: 2.5, meters: 400 });
+const KITS = Object.freeze({ kom: ['#f6f6f6', '#e0262b'], sprint: ['#7dff4a', '#3cae22'] });
+const partySim = {
+  gap: { healer: -2, knight: -4 },
+  seg: null,
+  jersey: {},
+  regroupUntil: 0,
+  result: '',
+  resultUntil: 0
+};
 let questBaseline = null;
 const root = document.getElementById('cq-preview'),
   $ = s => root.querySelector(s),
@@ -1463,7 +1479,12 @@ function encounter(kind, forcedCount = null) {
   render();
 }
 // ---- After the campaign (endgame.js): World Tiers, the Spire, Renown -------------------
+// A fight pulls the party together (in the real mode, the back arrives over a few seconds).
 function nextEncounterKind() {
+  if (PARTY_PREVIEW) regroupParty();
+  return nextEncounterKindRaw();
+}
+function nextEncounterKindRaw() {
   const run = liveSpire();
   if (run) return spireNext(run) === 'guardian' ? 'guardian' : 'enemy';
   const e = s.mode === 'training' && campaignDone(s) ? endgameFor(s) : null;
@@ -2120,19 +2141,145 @@ function hurtAlly(role, damage) {
 // Maren (healer) and Dame Tamsin (knight), so fights play exactly as they do now; only the
 // look changes. Their watts follow your effort against their own FTPs.
 function mateWatts(m) {
+  // Their watts show the same effort the band and segments use (mateEffortShare).
   const effort = running && power > 0 ? power / Math.max(1, riderFTP(s)) : 0,
-    wobble = 0.97 + 0.06 * Math.sin(performance.now() / 2300 + m.phase * 3),
-    target = Math.round(m.ftp * effort * wobble);
+    target = Math.round(m.ftp * effort * mateEffortShare(m));
   mateLive[m.role] =
     mateLive[m.role] === undefined
       ? target
       : Math.round(mateLive[m.role] + (target - mateLive[m.role]) * 0.35);
   return mateLive[m.role];
 }
+// ---- Party band and segments (party preview) --------------------------------------------
+// Riders ride their own speed. Inside BAND.free metres nothing pulls anyone; past it the rider
+// behind is helped (1% per 10 m over, up to +30%; the leader is never slowed), and past
+// BAND.stretch they bridge. Segments switch the band off: categorized climbs (KOM) and a
+// 400 m sprint every 2.5 miles. After a segment the band regroups the party harder for a
+// minute. Fights only start with everyone inside the free zone.
+// Preview speeds are "handicap": each rider's speed follows their effort against their own
+// FTP, so a teammate at 105% of theirs keeps pace with you at 105% of yours.
+// Party preview only: a handle for trying gaps from the browser console.
+if (PARTY_PREVIEW) window.cqParty = partySim;
+function partyTogether() {
+  return !PARTY_PREVIEW || MATES.every(m => Math.abs(partySim.gap[m.role]) <= BAND.free);
+}
+function regroupParty() {
+  partySim.gap = { healer: -2, knight: -4 };
+}
+// The segment under the rider now, if any: a categorized climb, else a sprint.
+function partySegment() {
+  const rr = roadRoute();
+  if (rr) {
+    const offset = s.route?.windowStart || 0,
+      at = (s.routeMiles || 0) * METERS_PER_MILE - offset,
+      focus = categorizedClimbInFocus(rr.climbs, at);
+    if (focus && at >= focus.climb.startMeters && at <= focus.climb.endMeters)
+      return {
+        id: 'kom:' + Math.round(focus.climb.startMeters),
+        kind: 'kom',
+        label: 'KOM · ' + climbCategoryLabel(focus.category),
+        left: focus.climb.endMeters - at,
+        meters: focus.climb.endMeters - focus.climb.startMeters
+      };
+  }
+  const mi = s.rideMiles || 0,
+    k = Math.floor((mi - SPRINT.firstMile) / SPRINT.everyMiles),
+    start = SPRINT.firstMile + k * SPRINT.everyMiles,
+    into = (mi - start) * METERS_PER_MILE;
+  if (k >= 0 && into >= 0 && into <= SPRINT.meters)
+    return {
+      id: 'sprint:' + k,
+      kind: 'sprint',
+      label: 'SPRINT',
+      left: SPRINT.meters - into,
+      meters: SPRINT.meters
+    };
+  return null;
+}
+function riderKit(role) {
+  const base = role === 'you' ? ['#2f9a5a', '#1f6e40', '#f4d17d'] : MATES.find(m => m.role === role).jersey,
+    won = Object.entries(partySim.jersey).find(([, who]) => who === role)?.[0];
+  return won ? [...KITS[won], base[2]] : base;
+}
+const fmtGap = sec =>
+  (sec >= 0 ? '+' : '−') + Math.abs(sec).toFixed(sec !== 0 && Math.abs(sec) < 10 ? 1 : 0) + ' s';
+// A teammate's effort over yours: a slow wobble, their segment strength, and attacks.
+function mateEffortShare(m, seg = partySim.seg, t = performance.now() / 1000) {
+  const wobble = 1 + 0.025 * Math.sin(t / 9 + m.phase * 2),
+    strength = seg ? (seg.kind === 'kom' ? m.climb : m.sprint) : 1,
+    attack = seg ? 1 + 0.04 * Math.max(0, Math.sin(t / 6 + m.phase)) : 1;
+  return wobble * strength * attack;
+}
+function partyTick(dt) {
+  if (!PARTY_PREVIEW || !running || s.battle || s.reward || !(dt > 0)) return;
+  const v = Math.max(0, (Number(live.speed) || 0) * (METERS_PER_MILE / 3600)),
+    effort = power > 0 ? power / Math.max(1, riderFTP(s)) : 0,
+    seg = partySegment(),
+    t = performance.now() / 1000;
+  // Into or out of a segment.
+  if (seg?.id !== partySim.seg?.id) {
+    if (partySim.seg && !seg) finishSegment(partySim.seg);
+    partySim.seg = seg ? { ...seg, startSec: s.rideSeconds, startGap: { ...partySim.gap } } : null;
+    if (seg) notice(seg.label + ' START! ' + Math.round(seg.meters) + ' m to the line.', 4000);
+  } else if (seg) Object.assign(partySim.seg, { left: seg.left });
+  for (const m of MATES) {
+    let rel = 0;
+    if (effort > 0) {
+      rel = mateEffortShare(m, seg, t) - 1;
+      // The band: off in segments, harder while regrouping.
+      const g = partySim.gap[m.role],
+        over = Math.abs(g) - BAND.free;
+      if (!seg && over > 0) {
+        let pull = Math.min(BAND.maxBoost, (over / 10) * BAND.per10m);
+        if (s.rideSeconds < partySim.regroupUntil) pull = Math.min(BAND.maxBoost, pull * 3 + 0.05);
+        rel += g > 0 ? -pull : pull;
+      } else if (!seg && s.rideSeconds < partySim.regroupUntil && Math.abs(g) > 8)
+        rel += g > 0 ? -0.05 : 0.05;
+    }
+    partySim.gap[m.role] += v * rel * dt;
+    if (!seg && Math.abs(partySim.gap[m.role]) > BAND.stretch) {
+      const ahead = partySim.gap[m.role] > 0;
+      partySim.gap[m.role] = Math.sign(partySim.gap[m.role]) * BAND.free;
+      notice(ahead ? 'You bridge up to ' + m.name + '.' : m.name + ' bridges back to the party.', 4000);
+    }
+  }
+}
+// At the line: times from the gaps gained or lost since the start; the winner takes the jersey.
+function finishSegment(seg) {
+  const you = Math.max(1, s.rideSeconds - seg.startSec),
+    pace = seg.meters / you,
+    times = [
+      { role: 'you', name: s.boardName || 'YOU', time: you },
+      ...MATES.map(m => ({
+        role: m.role,
+        name: m.name,
+        time: you - (partySim.gap[m.role] - seg.startGap[m.role]) / Math.max(1, pace)
+      }))
+    ].sort((a, b) => a.time - b.time);
+  partySim.jersey[seg.kind] = times[0].role;
+  partySim.regroupUntil = s.rideSeconds + BAND.regroupSeconds;
+  const best = times[0].time,
+    clock = sec => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
+  partySim.result =
+    seg.label +
+    ': ' +
+    times
+      .map(
+        (r, i) => i + 1 + '. ' + r.name + ' ' + (i ? '+' + Math.round(r.time - best) + ' s' : clock(r.time))
+      )
+      .join(' · ') +
+    ' — ' +
+    times[0].name +
+    ' takes the ' +
+    (seg.kind === 'kom' ? 'polka-dot' : 'sprint') +
+    ' jersey!';
+  partySim.resultUntil = performance.now() + 9000;
+}
 function partyPanel() {
   if (!PARTY_PREVIEW) return '';
   const hp = partyHP(),
-    row = (name, color, watts, share, role) =>
+    v = Math.max(1, (Number(live.speed) || 0) * (METERS_PER_MILE / 3600)),
+    row = (name, color, watts, share, role, gap) =>
       '<li style="--mate:' +
       color +
       ';--mate-hp:' +
@@ -2142,7 +2289,9 @@ function partyPanel() {
       '</b><span>' +
       (role ? '<em>' + role + '</em>' : '') +
       watts +
-      ' W</span><i></i></li>';
+      ' W' +
+      (gap === undefined ? '' : '<small>' + fmtGap(gap) + '</small>') +
+      '</span><i></i></li>';
   return (
     '<ul class="cq-party-panel">' +
     row(s.boardName || 'YOU', '#7ee08e', Math.round(running ? power : 0), (s.hp / maxHP()) * 100, '') +
@@ -2152,11 +2301,38 @@ function partyPanel() {
         m.tag,
         mateWatts(m),
         (hp[m.role] / partyMaxHP(m.role)) * 100,
-        m.role === 'healer' ? 'HEAL ' : 'TANK '
+        m.role === 'healer' ? 'HEAL ' : 'TANK ',
+        partySim.gap[m.role] / v
       )
     ).join('') +
     '</ul>'
   );
+}
+// The segment banner: progress and order in a segment, the result after it, or a split.
+function segmentBanner() {
+  if (!PARTY_PREVIEW) return '';
+  const seg = partySim.seg;
+  return seg
+    ? '<div class="cq-seg-banner cq-seg-' +
+        seg.kind +
+        '"><b>' +
+        safeText(seg.label) +
+        '</b> ' +
+        Math.max(0, Math.round(seg.left)) +
+        ' m TO GO · ' +
+        [
+          { name: s.boardName || 'YOU', gap: 0 },
+          ...MATES.map(m => ({ name: m.name, gap: partySim.gap[m.role] }))
+        ]
+          .sort((a, b) => b.gap - a.gap)
+          .map((r, i) => i + 1 + '. ' + safeText(r.name))
+          .join('  ') +
+        '</div>'
+    : performance.now() < partySim.resultUntil
+      ? '<div class="cq-seg-banner cq-seg-result">' + safeText(partySim.result) + '</div>'
+      : !partyTogether()
+        ? '<div class="cq-seg-banner">PARTY SPLIT · FIGHTS WAIT UNTIL YOU REGROUP</div>'
+        : '';
 }
 function currentParty() {
   if (PARTY_PREVIEW) return { healer: true, knight: true };
@@ -2314,6 +2490,7 @@ function step(dt) {
     workoutTick(dt);
     return;
   }
+  partyTick(dt);
   // The Spire's clock runs on ride time: fights and victory screens included.
   if (liveSpire() && !tipView && spireTick(s.spireRun, dt, power)) spireTimeUp();
   if (s.reward || introView || tipView) return;
@@ -3954,11 +4131,11 @@ function fieldFrame(t) {
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
   fieldCrank += (cadence / 60) * Math.PI * 2 * dt;
   fieldWheel += (speed / 0.34) * dt;
-  drawCyclist(canvas, fieldCrank, fieldWheel, undefined, riderHasPack());
+  drawCyclist(canvas, fieldCrank, fieldWheel, PARTY_PREVIEW ? riderKit('you') : undefined, riderHasPack());
   if (PARTY_PREVIEW)
     for (const m of MATES) {
       const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
-      if (c) drawCyclist(c, fieldCrank + m.phase, fieldWheel, m.jersey, false);
+      if (c) drawCyclist(c, fieldCrank + m.phase, fieldWheel, riderKit(m.role), false);
     }
 }
 // How many times faster than real life the explore road scrolls (looks only).
@@ -4005,8 +4182,17 @@ function roadFrame(t) {
     // The road scrolls faster than real life so riding feels quick; miles, grade and the
     // rider's place on the route stay exact (road-view.js → speedScale).
     speedScale: ROAD_SPEED_SCALE,
+    jersey: PARTY_PREVIEW ? riderKit('you') : undefined,
+    // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.
     mates: PARTY_PREVIEW
-      ? MATES.map(m => ({ gap: m.gap, jersey: m.jersey, name: m.name, phase: m.phase, color: m.tag }))
+      ? MATES.map(m => ({
+          dx: partySim.gap[m.role] - m.gap,
+          meters: partySim.gap[m.role],
+          jersey: riderKit(m.role),
+          name: m.name,
+          phase: m.phase,
+          color: m.tag
+        }))
       : null
   });
 }
@@ -4776,6 +4962,7 @@ function renderHud(session, L, remaining) {
       storyMarkup(true) ||
       (line ? '<div class="cq-story cq-story-line"><p>' + safeText(line) + '</p></div>' : '');
     model.blocks.party = partyPanel();
+    model.blocks.segment = segmentBanner();
     text.toast = '';
     workoutHud(model, text);
   }
@@ -6137,6 +6324,7 @@ window.addEventListener('message', e => {
             encounterAllowedOnGrade(m.grade) &&
             !storyScene &&
             !menu &&
+            partyTogether() &&
             (liveSpire() || !(s.rideMiles < (s.repelUntil || 0)))
           )
             encounter(nextEncounterKind());
