@@ -385,12 +385,12 @@ export const MANUAL = Object.freeze([
     ]
   },
   {
-    title: 'AFTER THE CAMPAIGN',
-    lede: 'Clear Chapter 5 and the road keeps going: harder tiers, the Spire, and levels without end.',
+    title: 'ENDLESS PLAY',
+    lede: 'No story needed: Freeroam has every monster and the Spire is open from level 1. Clear Chapter 5 for the World Tiers.',
     cards: [
       {
         title: 'WORLD TIERS',
-        text: 'Pick a tier in Freeroam. Each tier adds 3 enemy levels, +15% XP and +20% coins. Ride 10 miles at your highest tier and its guardian finds you; beat it to open the next.',
+        text: 'After Chapter 5, pick a tier in Freeroam. Each tier adds 3 enemy levels, +15% XP and +20% coins. Ride 10 miles at your highest tier and its guardian finds you; beat it to open the next.',
         tag: 'ENDLESS'
       },
       {

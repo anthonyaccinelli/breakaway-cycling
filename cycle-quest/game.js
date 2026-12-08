@@ -393,15 +393,11 @@ const bagButton = document.createElement('button');
 bagButton.textContent = 'Bag';
 characterMenu().append(bagButton);
 bagButton.onclick = () => openMenu('bag');
-// After the campaign: the Spire's door and Renown.
+// The Spire (open from level 1, no story needed) and Renown.
 const spireButton = document.createElement('button');
 spireButton.textContent = 'The Spire';
 characterMenu().append(spireButton);
 spireButton.onclick = () => {
-  if (!campaignDone(s)) {
-    notice('The Spire opens once all five chapters are cleared.', 5000);
-    return render();
-  }
   if (s.battle || s.reward || levelUp) {
     notice('Finish your fight first.', 4000);
     return render();
@@ -1296,15 +1292,15 @@ function summitsDone() {
     : [];
 }
 // Freeroam is "Scaled to me" by default (freeroamChapter 0 or unset): enemies at the rider's
-// level, drawn from the highest chapter reached. Picking a chapter instead uses that chapter's
-// fixed levels, so riders can go back and feel the power creep.
+// level, drawn from all five chapters, so riders who skip the story still meet every monster.
+// Picking a chapter (any of them, story or not) uses that chapter's fixed levels.
 function freeroamScaled() {
   return s.mode === 'training' && !(Number(s.freeroamChapter) >= 1);
 }
 function freeroamChapter() {
   const reached = Math.min(s.chapter, CHAPTER_COUNT);
   if (freeroamScaled()) return reached;
-  return Math.max(1, Math.min(reached, Math.floor(Number(s.freeroamChapter))));
+  return Math.max(1, Math.min(CHAPTER_COUNT, Math.floor(Number(s.freeroamChapter))));
 }
 function hpReadyForBattle() {
   return s.hp >= (maxHP() * HEALING.encounterMinPercent) / 100;
@@ -1335,7 +1331,9 @@ function encounter(kind, forcedCount = null) {
         ? tierChapter()
         : s.mode === 'adventure'
           ? Math.min(s.chapter, CHAPTER_COUNT)
-          : freeroamChapter(),
+          : freeroamScaled()
+            ? tierChapter()
+            : freeroamChapter(),
     contentMiles = s.mode === 'adventure' ? s.miles : null;
   if (kind === 'boss') {
     if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT) return;
@@ -1456,10 +1454,6 @@ const spireClock = seconds => {
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 };
 function enterSpire(floor) {
-  if (!campaignDone(s)) {
-    notice('The Spire opens once all five chapters are cleared.', 5000);
-    return false;
-  }
   if (!canPlan()) return false;
   const route = generateRoute(5, 'climbing');
   route.endless = true;
@@ -4714,7 +4708,8 @@ function renderHud(session, L, remaining) {
 const freeroamSelect = $('#freeroam-chapter');
 function syncFreeroamPicker() {
   if (!freeroamSelect) return;
-  const reached = Math.min(s.chapter, CHAPTER_COUNT),
+  // Every chapter is open in Freeroam, story or not.
+  const reached = CHAPTER_COUNT,
     tiers = campaignDone(s) ? endgameFor(s).tier : 1;
   // After the campaign, World Tiers II and up follow the chapters.
   if (freeroamSelect.dataset.key !== reached + '/' + tiers) {

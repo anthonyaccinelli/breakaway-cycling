@@ -496,7 +496,7 @@ More coins: Spindle's shiny finds are coins again ((25 + 25 × chapter) × 1–2
 (`intervalCoins`: minutes × (20 + 2 × level) × the target's share of FTP × the share held in
 range) plus a 20% bonus for finishing the workout, in Structured and Guided alike.
 
-## After the campaign: World Tiers, the Spire, masterwork, Renown
+## Endless play: Freeroam, World Tiers, the Spire, masterwork, Renown
 
 `cycle-quest/endgame.js` (rules) and `market.js` (masterwork), wired in `game.js`. Modeled on
 Diablo 4's world tiers, Pit and Paragon, without loot.
@@ -513,7 +513,10 @@ Renown never adds damage, to keep that true.
   its guardian (Chapter 5's boss at the tier's top level + 2, `battle.gate`); a win opens the
   next tier, a loss brings it back 5 miles on. Levels go to about 2,500 now (`MAX_XP` 1e9):
   Tier 100 wants about level 320, a few thousand hours.
-- **The Spire.** Character → The Spire picks a floor (the highest opened, −5, −10, 1). A run
+- **Freeroam without the story.** "Scaled to me" draws each fight from all five chapters'
+  rosters, and the picker lists every chapter from the start, so riders who skip Adventure
+  still meet every monster. (Maren, Tamsin and Spindle still join through the story.)
+- **The Spire.** Open from level 1, no story needed. Character → The Spire picks a floor (the highest opened, −5, −10, 1). A run
   loads an endless climbing route, heals the party, and starts a 20-minute clock on ride
   time (`s.spireRun`). Four fights 10 s apart, then an alpha guardian (summit-style fight).
   Enemies: your level + 1 per 5 floors, HP × (1 + 0.07(floor − 1)), roster by floor
