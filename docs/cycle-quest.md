@@ -137,7 +137,7 @@ boss: faster as its health drops below 50/30/15/5%, and every 2 minutes it stays
 | Ch | Boss | Mechanic (rule) |
 |---|---|---|
 | 1 | Redd the Bandit | **The chase.** He snatches the vial and sprints off (first at 45 s, then 2 min after you catch him). No damage until you close the gap: over 105% FTP closes it in 10 s, 50–105% slowly.  (rule 1) |
-| 2 | Ironhoof | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack.  (rule 2) |
+| 2 | Ironhoof (a captive centaur) | **The charge.** Every 3 min, a 3-2-1 warning, then a 12 s window: 8 s over 150% FTP dodges and strikes (40 s of your damage at once); a miss costs 60 s of his attack.  (rule 2) |
 | 3 (mini) | Gorrath | **Walls of fire.** 90 s flat, then a 6% wall for 45/60/30 s (the trainer climbs). Damage only on the walls, with crits only above 120% FTP; his attack halves on the flat.  (rule 6) |
 | 3 | Sir Callum | **Steady blows.** Watts above 110% FTP are shielded (damage is capped at 110%) and Spindle's dives bounce off. 10 s at 150%+ cracks the shield for 20 s with no cap.  (rule 4) |
 | 4 (mini) | Skarr the Ice Devil | **Ice shards.** Damage scales with cadence (none at 70 rpm, full at 100+: spin to keep your legs from freezing). Each volley is called 5 s ahead: 2.5 s under 50% FTP ducks it, otherwise 45 s of his attack. With no cadence data for 10 s, damage falls back to power only.  (rule 7) |
@@ -586,3 +586,18 @@ On the road (game.js `partyTick`, `BAND`, `SPRINT`):
   riders only. They stay out of Freeroam, World Tiers and the Spire: those are 3-rider
   parties, as in the preview.
 - **Any rider can go down** without ending the fight; it ends only when all three are down.
+
+## Ironhoof's debt (Chapter 3)
+
+Ironhoof is a captive centaur, chained by an iron collar to the King's prison wagon and forced
+to fight in Chapter 2 ("Forgive me, rider. The chains choose for me."). Beating him breaks the
+collar; he swears to repay the life (`2-the-broken-cage`). Monster id `ironhoof`
+(was `draft-horse`; old saves are moved over on load).
+
+He pays it in Chapter 3 (`ironhoofRescue` in game.js, `RESCUE`): the first time Sir Callum
+is down to 25% HP, the King's mages pour everything into one blow, THE KING'S JUDGMENT. An
+8 s countdown that nothing can stop, then a 4 s strike drives the rider to 1 HP (never 0;
+no potions are used). Then Ironhoof charges in from the left and finishes the armor over
+5 s. It counts as the rider's win, with a full heal; `3-iron-repaid` plays before
+`3-rest-warden`. Once per save (`storyFor(s).repaid`). Losing before 25% is an ordinary
+loss and rematch.

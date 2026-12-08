@@ -29,7 +29,7 @@ export const LORE = Object.freeze({
   worg: 'A wolf grown cruel and clever. It talks, and none of it is kind.',
   'giant-eagle': 'Wings wider than a pickup. Rules the rimrock and the thermals above it.',
   'giant-scorpion': 'The scorpion that ate the other scorpions.',
-  'draft-horse': 'Broke its harness and its cage. Ironhoof will not stop until you make it.',
+  ironhoof: "Chained to the King's prison wagon and made to fight. Free now, and he keeps his word.",
   // Chapter 3 · Serpent River Country
   griffon: 'Nests in the canyon walls and swoops on riders who climb too slow.',
   harpy: 'Shrieks down the river gorge. Earplugs do not help.',

@@ -297,7 +297,8 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['A wagon of black iron crosses the lava flats.', 'It is built to hold one prisoner.'],
     text: [
       "Out on the lava flats, a huge wagon grinds along the road behind you. It's a cage on wheels, empty and waiting.",
-      "It's pulled by one horse, bigger than any you've ever seen, wearing iron plates and shoes that spark on the stone. The soldiers call it Ironhoof."
+      "It's pulled by a centaur, bigger than any horse you've ever seen, a man from the waist up. He wears iron plates and an iron collar, and chains run from the collar to the wagon. His shoes spark on the stone. The soldiers call him Ironhoof.",
+      'He looks at you once as he passes. Then he looks away.'
     ]
   },
   {
@@ -305,10 +306,10 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     at: 'boss',
     title: 'IRONHOOF',
-    overlay: ['The iron wagon thunders across the flats.', 'Ironhoof will not stop.'],
+    overlay: ['The iron wagon thunders across the flats.', '"Forgive me, rider. The chains choose for me."'],
     text: [
-      'The soldiers have jumped clear. Ironhoof runs on alone, dragging the empty cage, eyes wild and nostrils steaming.',
-      'Spindle dives at its eyes from above. Outride it or be run down.'
+      "The soldiers have jumped clear. A mage on the wagon shouts one word, and Ironhoof's collar glows red. He turns toward you, dragging the empty cage.",
+      '"Forgive me, rider," he says through his teeth. "The chains choose for me." Spindle dives at the collar. Outride him or be run down.'
     ]
   },
   {
@@ -316,9 +317,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     at: 'after',
     title: 'THE BROKEN CAGE',
-    overlay: ['The cage lies smashed on the lava rock.', 'Then the whole desert shakes.'],
+    overlay: ['The cage lies smashed. The collar cracks in two.', 'Then the whole desert shakes.'],
     text: [
-      'The wagon has jumped the road and split open on the black rock. Ironhoof shakes off its harness and wanders off into the sage, free.',
+      'The wagon has jumped the road and split open on the black rock. The red collar cracks in two. Ironhoof stands, pulls off the harness and looks at you a long moment. "I owe you a life, rider," he says. "I will pay it." Then he is gone into the sage at a gallop.',
       'Then the whole desert shakes, a long slow roll. For a second you hear something under it, like breathing, hundreds of miles away. The vial in your coat goes cold.'
     ]
   },
@@ -472,6 +473,19 @@ export const STORY_SCENES = Object.freeze([
     text: [
       "The armor is empty. No face, no breath, only a dull red light where eyes should be. The King's mages have filled it with their will.",
       'Its shield still carries the silver drop. It was made to protect couriers like you.'
+    ]
+  },
+  {
+    // Not a road scene: it plays after the Sir Callum fight when Ironhoof saved the rider
+    // from the King's Judgment (game.js ironhoofRescue).
+    id: '3-iron-repaid',
+    chapter: 3,
+    at: 'rescue',
+    title: 'IRONHOOF RETURNS',
+    overlay: ['Iron shoes ring on the canyon road.', '"A life for a life, rider."'],
+    text: [
+      "The King's Judgment fell and the world went white. Then a sound you know: iron shoes sparking on stone. Ironhoof came over the ridge at a full gallop and hit the armor so hard it folded in half.",
+      'He offers you a hand up. "A life for a life, rider," he says. "We are even. Ride well." Then he turns back toward the Ashfall Flats and is gone.'
     ]
   },
   {
@@ -849,7 +863,7 @@ export const STORY_LINES = Object.freeze({
       ],
       [
         'The cage on wheels haunts you. It was built for one rider. You.',
-        "Ironhoof's shoes spark on every stone. You can hear them miles away.",
+        "Ironhoof's iron shoes spark on every stone. His chains ring for miles.",
         'A soldier\'s song drifts up the mountain: "Catch the thief, earn the gold."',
         'Your fingers are numb. You flex them on the bars.',
         "Ravens follow the iron wagon like it's a feast on wheels.",

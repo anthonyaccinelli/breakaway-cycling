@@ -2710,3 +2710,21 @@
   border-color: #ffe777;
   color: #ffe777;
 }
+
+/* Ironhoof charging in to finish Sir Callum (game.js ironhoofMarkup): placed by the charge's
+   clock, feet on the field floor. */
+#cq-preview .cq-fld-ironhoof {
+  position: absolute;
+  left: calc(var(--x) * var(--fp));
+  bottom: calc(6 * var(--fp));
+  width: calc(var(--w) * var(--fp));
+  height: calc(var(--h) * var(--fp));
+  z-index: 2;
+}
+#cq-preview .cq-fld-ironhoof img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  object-fit: contain;
+  object-position: bottom;
+}

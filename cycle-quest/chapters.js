@@ -40,7 +40,7 @@ export const CHAPTERS = Object.freeze([
     route: { seed: 829101002, miles: 40, gainFeet: 3000, terrain: 'mountain' },
     newMonsters: ['owlbear', 'basilisk', 'boar', 'scorpion', 'goat', 'worg', 'giant-eagle', 'giant-scorpion'],
     carriedOver: ['wolf', 'hawk', 'raven', 'bat'],
-    boss: 'draft-horse',
+    boss: 'ironhoof',
     bossName: 'IRONHOOF',
     bossRule: 2
   },

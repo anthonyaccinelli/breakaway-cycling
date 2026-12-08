@@ -1153,6 +1153,12 @@ function load() {
   // The market (market.js): coins, gear and items; Spindle's old potions move into the bag.
   if (!invalidStoredSave) {
     marketFor(s);
+    // Ironhoof was a draft horse until Dec 2026: his Bestiary entry and any paused fight.
+    if (s.bestiary?.['draft-horse']) {
+      s.bestiary.ironhoof ||= s.bestiary['draft-horse'];
+      delete s.bestiary['draft-horse'];
+    }
+    if (s.battle?.monsterId === 'draft-horse') s.battle.monsterId = 'ironhoof';
     // Riders who already cleared the campaign find Tier II and the Spire waiting.
     if (campaignDone(s)) endgameFor(s);
     const sp = s.spindle;
@@ -1655,8 +1661,8 @@ function finish(win) {
       ].filter(Boolean);
     } else if (b.kind === 'boss' && !b.gate) {
       // The after-boss scene (and, after Chapter 5, the ending) play once the reward is chosen.
-      s.pendingReward.afterScenes = ['after', 'end']
-        .map(at => chapterScene(Math.min(s.chapter, CHAPTER_COUNT), at)?.id)
+      s.pendingReward.afterScenes = [b.rescued ? 'rescue' : '', 'after', 'end']
+        .map(at => at && chapterScene(Math.min(s.chapter, CHAPTER_COUNT), at)?.id)
         .filter(Boolean);
       s.chapter++;
       s.miles = 0;
@@ -1810,6 +1816,8 @@ function autoItems(dt) {
       autoItemCd = 4;
       return;
     }
+  // No potions while the King's Judgment drains the rider: it is scripted (ironhoofRescue).
+  if (s.battle?.rescue) return;
   if (PARTY_PREVIEW && s.battle?.youDown) {
     if (takeItem(s, 'revive')) {
       s.hp = Math.round(maxHP() * 0.5);
@@ -2614,6 +2622,7 @@ function step(dt) {
     else if (s.battle) message = 'DOWNHILL CLEARED. THE BATTLE RESUMES.';
   }
   if (s.battle && !descentPause) {
+    if (ironhoofRescue(dt)) return;
     // The best watts of the fight, for the Bestiary and the ride card.
     if (power > 0) s.battle.peak = Math.max(s.battle.peak || 0, Math.round(power));
     const unlock = techUnlocks(level()),
@@ -2803,6 +2812,101 @@ function step(dt) {
     if (out.outcome === 'flee') fleeSummit();
     else if (out.outcome) finish(out.outcome === 'win');
   }
+}
+// ---- Ironhoof repays his debt (Chapter 3) -------------------------------------------------
+// The first time Sir Callum is down to a quarter of his HP, the King's mages pour everything
+// into one blow. It cannot be dodged or survived: a countdown, then the rider is driven to the
+// edge of death (1 HP, never 0). Then Ironhoof, freed in Chapter 2, charges in and finishes the
+// armor. The fight counts as the rider's win, with a full heal; the '3-iron-repaid' scene
+// plays before the after-boss scene. It happens once (storyFor(s).repaid).
+const RESCUE = Object.freeze({ at: 0.25, windup: 8, strike: 4, charge: 5, scene: '3-iron-repaid' });
+function rescueDue(b) {
+  return (
+    s.mode === 'adventure' &&
+    s.chapter === 3 &&
+    b?.kind === 'boss' &&
+    !b.mini &&
+    !b.gate &&
+    !storyFor(s).repaid &&
+    !!sceneById(RESCUE.scene)
+  );
+}
+// Ironhoof on the battlefield while he charges: in from the left over 1.5 s, then beside the
+// boss. Drawn from his own art (monster-ironhoof.png), or a labelled box until it exists.
+function ironhoofMarkup(b) {
+  if (b?.rescue?.phase !== 'charge') return '';
+  const art = monsterArt('ironhoof'),
+    [w, h] = [128, 112],
+    x = Math.round(-w + Math.min(1, b.rescue.t / 1.5) * (w + 150));
+  return (
+    '<div class="cq-fld-ironhoof" style="--x:' +
+    x +
+    ';--w:' +
+    w +
+    ';--h:' +
+    h +
+    '">' +
+    (art
+      ? '<img src="' +
+        safeText(art.url) +
+        '" alt="Ironhoof" width="' +
+        art.width +
+        '" height="' +
+        art.height +
+        '">'
+      : '<span class="cq-fld-box"><b>IRONHOOF</b><small>' + w + '\xD7' + h + '</small></span>') +
+    '</div>'
+  );
+}
+function ironhoofRescue(dt) {
+  const b = s.battle;
+  if (!b?.rescue) {
+    if (!rescueDue(b) || b.hp > b.max * RESCUE.at) return false;
+    b.rescue = { phase: 'windup', t: 0, hp: s.hp };
+    cue('windup');
+    message = "Sir Callum raises his sword and the King's mages pour everything into one blow.";
+    notice("THE KING'S JUDGMENT. Nothing you do can stop it.", 8000);
+    hud.pop?.({ amount: 0, kind: 'knock', tag: "THE KING'S JUDGMENT" });
+    save();
+    render();
+    return true;
+  }
+  const r = b.rescue;
+  r.t += dt;
+  if (r.phase === 'windup' && r.t >= RESCUE.windup) {
+    Object.assign(r, { phase: 'strike', t: 0, hp: s.hp });
+    cue('hit');
+    hud.pop?.({ amount: 0, kind: 'knock', tag: 'JUDGMENT FALLS' });
+  } else if (r.phase === 'strike') {
+    // Down to 1 HP over the strike, never 0: the fight is not lost.
+    s.hp = Math.max(1, r.hp - (r.hp - 1) * Math.min(1, r.t / RESCUE.strike));
+    if (r.t >= RESCUE.strike) {
+      Object.assign(r, { phase: 'charge', t: 0, bossHP: b.hp, hits: 0 });
+      cue('counter');
+      notice('Iron shoes ring on the canyon road. IRONHOOF!', 7000);
+      hud.pop?.({ amount: 0, kind: 'knock', tag: 'IRONHOOF!' });
+    }
+  } else if (r.phase === 'charge') {
+    const k = Math.min(1, r.t / RESCUE.charge),
+      left = r.bossHP * (1 - k);
+    // His blows land about once a second.
+    if (Math.floor(r.t) > r.hits && k < 1) {
+      r.hits = Math.floor(r.t);
+      hud.pop?.({ amount: Math.round(b.hp - left), kind: 'crit', crit: 1, tag: 'IRONHOOF' });
+    }
+    b.hp = left;
+    if (k >= 1) {
+      b.hp = 0;
+      b.rescued = true;
+      storyFor(s).repaid = true;
+      s.hp = maxHP();
+      healParty(1, { revive: true });
+      finish(true);
+      return true;
+    }
+  }
+  render();
+  return true;
 }
 // ---- Opening crawl (intro.js) ----------------------------------------------------------
 // A new game's first ride opens with the prologue. It scrolls while the rider pedals; the
@@ -4732,6 +4836,7 @@ function hudField(b) {
       : '') +
     '<canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     partyMarkup() +
+    ironhoofMarkup(b) +
     fieldMeter(b) +
     foes +
     hordeBar +
@@ -4892,6 +4997,19 @@ function staggerTarget(b) {
   return Array.isArray(b.enemies) ? b.enemies.find(e => e.hp > 0) || null : b;
 }
 function hudPrompt(b) {
+  if (b?.rescue)
+    return {
+      big: b.rescue.phase === 'charge' ? 'IRONHOOF!' : b.rescue.phase === 'strike' ? 'IT FALLS' : 'JUDGMENT',
+      small:
+        b.rescue.phase === 'charge'
+          ? 'HE CAME BACK FOR YOU'
+          : b.rescue.phase === 'strike'
+            ? 'HOLD ON'
+            : "THE KING'S JUDGMENT \xB7 NOTHING CAN STOP IT",
+      countdown:
+        b.rescue.phase === 'windup' ? String(Math.max(1, Math.ceil(RESCUE.windup - b.rescue.t))) : '',
+      state: b.rescue.phase === 'charge' ? 'counter' : 'windup'
+    };
   if (PARTY_PREVIEW && b?.youDown)
     return {
       big: "YOU'RE DOWN",

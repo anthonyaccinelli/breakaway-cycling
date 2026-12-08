@@ -609,13 +609,15 @@ export const MONSTERS = Object.freeze([
     baseAttack: 0.2
   },
   {
-    id: 'draft-horse',
-    name: 'Draft Horse',
-    type: 'beast',
+    // Ironhoof (Chapter 2's boss): a captive centaur, chained to the King's prison wagon.
+    // His own sprite (monster-ironhoof.png), apart from the roster's Centaur.
+    id: 'ironhoof',
+    name: 'Ironhoof',
+    type: 'monstrosity',
     tier: 3,
     baseHP: 9500,
     baseAttack: 0.22,
-    size: [128, 96]
+    size: [128, 112]
   },
   {
     id: 'steam-mephit',

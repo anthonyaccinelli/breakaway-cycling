@@ -26,7 +26,7 @@ test('the bestiary holds every chapter creature, mini-boss, chapter boss and sum
     assert(e.name, e.id + ' has a name');
   }
   // Bosses go by their story names.
-  assert.equal(entries.find(e => e.id === 'draft-horse').name, 'Ironhoof');
+  assert.equal(entries.find(e => e.id === 'ironhoof').name, 'Ironhoof');
   assert.equal(entries.find(e => e.id === 'ice-devil').kind, 'mini');
   assert.equal(bestiaryCount({}).total, entries.length);
 });
@@ -63,7 +63,7 @@ test('defeats unlock cards once, count wins and keep the best watts', () => {
 });
 
 test('the ride card leads with the biggest win', () => {
-  const boss = defeatRank({ id: 'draft-horse', kind: 'boss' }),
+  const boss = defeatRank({ id: 'ironhoof', kind: 'boss' }),
     mini = defeatRank({ id: 'ice-devil', kind: 'mini' }),
     summit = defeatRank({ id: 'roc', kind: 'summit' }),
     monster = defeatRank({ id: 'mammoth', kind: 'enemy' });

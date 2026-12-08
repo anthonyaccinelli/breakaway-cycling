@@ -326,7 +326,7 @@ test('falling in Adventure wakes you at the last inn, rested, with the miles to 
     battle: {
       kind: 'boss',
       name: 'IRONHOOF',
-      monsterId: 'draft-horse',
+      monsterId: 'ironhoof',
       hp: 50,
       max: 100,
       dps: 2,
