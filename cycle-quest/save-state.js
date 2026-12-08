@@ -121,6 +121,12 @@ function validBook(book) {
   );
 }
 
+const plainCounts = v =>
+  !!v &&
+  typeof v === 'object' &&
+  !Array.isArray(v) &&
+  Object.values(v).every(n => Number.isInteger(n) && n >= 0);
+
 export function validCharacter(state) {
   return (
     !!state &&
@@ -173,6 +179,27 @@ export function validCharacter(state) {
     optional(state.tips, v => typeof v === 'object' && !Array.isArray(v)) &&
     optional(state.bossLosses, n => Number.isInteger(n) && n >= 0 && n <= 1000) &&
     optional(state.freeroamChapter, n => Number.isInteger(n) && n >= 0 && n <= 10) &&
+    // After the campaign (endgame.js, market.js).
+    optional(state.freeroamTier, n => Number.isInteger(n) && n >= 0) &&
+    optional(state.shards, n => Number.isSafeInteger(n) && n >= 0) &&
+    optional(state.endgame, v => !!v && typeof v === 'object' && Number.isInteger(v.tier) && v.tier >= 1) &&
+    optional(state.spire, v => !!v && typeof v === 'object' && Number.isInteger(v.open) && v.open >= 1) &&
+    optional(state.renown, plainCounts) &&
+    optional(
+      state.masterwork,
+      v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(plainCounts)
+    ) &&
+    optional(
+      state.spireRun,
+      v =>
+        !!v &&
+        typeof v === 'object' &&
+        Number.isInteger(v.floor) &&
+        v.floor >= 1 &&
+        nonnegative(v.left) &&
+        Number.isInteger(v.cleared) &&
+        v.cleared >= 0
+    ) &&
     (!state.pendingReward || (state.reward && validPendingReward(state.pendingReward))) &&
     optional(state.routeMiles, nonnegative) &&
     validRoute(state.route) &&

@@ -17,6 +17,7 @@ import {
 import { loadQuestModule } from './quest-loader.mjs';
 const inns = await loadQuestModule('inns.js');
 const market = await loadQuestModule('market.js');
+const endgame = await loadQuestModule('endgame.js');
 const progression = await loadQuestModule('progression.js');
 const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
 function fn(name) {
@@ -70,7 +71,7 @@ function fixture(state = {}) {
     notice() {}
   };
   c.parentSend = m => c.sent.push(m);
-  Object.assign(c, progression);
+  Object.assign(c, progression, endgame);
   vm.createContext(c);
   vm.runInContext(
     [
@@ -84,6 +85,8 @@ function fixture(state = {}) {
       'healParty',
       'award',
       'restoreRewardState',
+      'liveSpire',
+      'coinBoost',
       'finish',
       'choose',
       'seekRoute'
@@ -202,11 +205,11 @@ test('session readouts use host session values instead of character lifetime tot
 });
 
 test('earned XP cannot cross the save validator limit and make the next load fail', () => {
-  const c = fixture({ xp: 9999990 });
+  const c = fixture({ xp: 999999990 });
   vm.runInContext('award(150)', c);
-  assert.equal(c.s.xp, 10000000);
+  assert.equal(c.s.xp, 1000000000);
   vm.runInContext('award(1)', c);
-  assert.equal(c.s.xp, 10000000);
+  assert.equal(c.s.xp, 1000000000);
 });
 
 test('mixed-level victory grants the summed 800 XP once and never scales by rider level', () => {

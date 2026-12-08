@@ -209,7 +209,42 @@ export function marketFor(state) {
 // The percent a part gives someone (0 for stock).
 export function partBonus(state, who, part) {
   const t = state.gear?.[who]?.[part];
-  return Number.isInteger(t) && t >= 0 ? PARTS[part].values[t] : 0;
+  return Number.isInteger(t) && t >= 0 ? PARTS[part].values[t] + masterworkBonus(state, who, part) : 0;
+}
+
+// ---- Masterworking (after the campaign) ----------------------------------------------------
+// Dragonbone Shards from the Spire take a CARBON DRAGONBONE part past its cap: twelve ranks on
+// a fixed path, every fourth a bigger step (D4's masterwork milestones, no randomness).
+export const MASTERWORK = Object.freeze({
+  ranks: 12,
+  // Percent per rank, and the extra at ranks 4, 8 and 12.
+  perRank: { frame: 2, saddle: 1, wheels: 2, tires: 1 },
+  milestone: { frame: 3, saddle: 2, wheels: 3, tires: 2 },
+  // Shards for rank r: 4 + 2r (204 for all twelve); party parts cost 60%.
+  cost: r => 4 + 2 * r
+});
+const TOP_TIER = 4;
+export const masterworkRank = (state, who, part) => {
+  const r = state.masterwork?.[who]?.[part];
+  return Number.isInteger(r) && r > 0 ? Math.min(MASTERWORK.ranks, r) : 0;
+};
+export function masterworkBonus(state, who, part, rank = masterworkRank(state, who, part)) {
+  if (state.gear?.[who]?.[part] !== TOP_TIER || !MASTERWORK.perRank[part]) return 0;
+  return MASTERWORK.perRank[part] * rank + MASTERWORK.milestone[part] * Math.floor(rank / 4);
+}
+export const masterworkCost = (who, rank) =>
+  who === 'you' ? MASTERWORK.cost(rank) : Math.ceil(MASTERWORK.cost(rank) * PARTY_PRICE_SHARE);
+export function masterworkPart(state, who, part) {
+  if (state.gear?.[who]?.[part] !== TOP_TIER)
+    return { ok: false, reason: 'Masterwork needs a ' + TIERS[TOP_TIER].name + ' part.' };
+  const now = masterworkRank(state, who, part);
+  if (now >= MASTERWORK.ranks) return { ok: false, reason: 'Fully masterworked.' };
+  const cost = masterworkCost(who, now + 1),
+    have = Math.floor(Number(state.shards)) || 0;
+  if (have < cost) return { ok: false, reason: 'Not enough Dragonbone Shards.' };
+  state.shards = have - cost;
+  ((state.masterwork ||= {})[who] ||= {})[part] = now + 1;
+  return { ok: true, rank: now + 1, milestone: (now + 1) % 4 === 0 };
 }
 
 export function partPrice(who, tier) {
@@ -376,6 +411,7 @@ export function marketMenu(state, path, party = {}) {
           note: i <= owned ? (i === owned ? 'RIDING' : 'OWNED') : coins(partPrice(owner, i)),
           disabled: i <= owned || state.coins < partPrice(owner, i)
         })),
+        ...(owned === TOP_TIER ? [masterworkRow(state, owner, part)] : []),
         back()
       ]
     };
@@ -417,6 +453,27 @@ export function marketMenu(state, path, party = {}) {
     };
   }
   return marketMenu(state, [], party);
+}
+
+function masterworkRow(state, who, part) {
+  const rank = masterworkRank(state, who, part),
+    info = PARTS[part];
+  if (rank >= MASTERWORK.ranks)
+    return {
+      id: 'masterwork',
+      label: 'MASTERWORKED +' + rank,
+      detail: info.sign + (info.values[TOP_TIER] + masterworkBonus(state, who, part)) + '% ' + info.does,
+      disabled: true
+    };
+  const cost = masterworkCost(who, rank + 1),
+    next = info.values[TOP_TIER] + masterworkBonus(state, who, part, rank + 1);
+  return {
+    id: 'masterwork',
+    label: 'MASTERWORK +' + rank + ' → +' + (rank + 1),
+    detail: info.sign + next + '% ' + info.does + ((rank + 1) % 4 === 0 ? ' · MILESTONE' : ''),
+    note: cost + ' SHARDS',
+    disabled: (Math.floor(Number(state.shards)) || 0) < cost
+  };
 }
 
 // The bag: what you carry, and what can be used right now. `context` says where you are:

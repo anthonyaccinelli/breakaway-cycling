@@ -274,7 +274,7 @@ test('random encounters wait on descents steeper than -3% and resume when the ro
   const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
   assert.match(
     game,
-    /s\.nextEncounter <= 0 &&\s*encounterAllowedOnGrade\(m\.grade\) &&\s*!storyScene &&[^)]*\)?[\s\S]{0,120}encounter\('enemy'\)/
+    /s\.nextEncounter <= 0 &&\s*encounterAllowedOnGrade\(m\.grade\) &&\s*!storyScene &&[^)]*\)?[\s\S]{0,160}encounter\((?:'enemy'|nextEncounterKind\(\))\)/
   );
 });
 
@@ -328,7 +328,7 @@ test('random encounters come every 75–120 s, and the first within 60–90 s of
   const game = await (
     await import('node:fs/promises')
   ).readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
-  assert.match(game, /s\.nextEncounter = encounterDelay\(true\)/);
+  assert.match(game, /s\.nextEncounter = (?:liveSpire\(\) \? SPIRE\.gap : )?encounterDelay\(true\)/);
 });
 
 test('big monsters cap their encounter group: trios up to 64×48, pairs up to 96×64, else alone', async () => {

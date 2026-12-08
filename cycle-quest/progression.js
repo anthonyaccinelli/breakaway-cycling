@@ -2,7 +2,8 @@
 // Everything that needs a rider level (HUD, level-ups, stamina) imports from here.
 // Tuned with scripts/simulate-balance.mjs: about one level per hour of riding at any fitness.
 
-export const MAX_XP = 10_000_000;
+// Past the campaign the World Tiers keep going, so levels do too (about level 2,500 here).
+export const MAX_XP = 1_000_000_000;
 
 // XP needed to go from `level` to `level + 1`.
 const FIRST_LEVEL_COST = 5000;

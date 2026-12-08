@@ -201,9 +201,9 @@ test('asset allowlist rejects inherited object properties even with a valid beta
 });
 
 test('over-limit legacy XP recovers into a valid character instead of invalidating the save', () => {
-  const saved = { ...fresh(), xp: 10000001 };
+  const saved = { ...fresh(), xp: 1000000001 };
   const recovered = readCharacter(JSON.stringify(saved));
-  assert.equal(recovered.xp, 10000000);
+  assert.equal(recovered.xp, 1000000000);
   assert(validCharacter(recovered));
   assert.throws(() => readCharacter(JSON.stringify({ ...saved, hp: -1 })));
 });

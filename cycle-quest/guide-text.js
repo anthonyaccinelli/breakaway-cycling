@@ -385,6 +385,36 @@ export const MANUAL = Object.freeze([
     ]
   },
   {
+    title: 'AFTER THE CAMPAIGN',
+    lede: 'Clear Chapter 5 and the road keeps going: harder tiers, the Spire, and levels without end.',
+    cards: [
+      {
+        title: 'WORLD TIERS',
+        text: 'Pick a tier in Freeroam. Each tier adds 3 enemy levels, +15% XP and +20% coins. Ride 10 miles at your highest tier and its guardian finds you; beat it to open the next.',
+        tag: 'ENDLESS'
+      },
+      {
+        title: 'THE SPIRE',
+        text: '4 fights and a floor guardian in 20 minutes. Each floor adds 7% enemy HP. Clear it with 5+ minutes left to climb 2 floors, 8+ minutes for 3.',
+        tag: 'CHARACTER → THE SPIRE'
+      },
+      {
+        title: 'WHAT GETS YOU HIGHER',
+        text: 'Tiers raise enemy attack, so levels carry you. Spire floors raise enemy HP, so watts and wheels carry you: your best floor is a fitness number.'
+      },
+      {
+        title: 'MASTERWORK',
+        text: 'Spire floors pay Dragonbone Shards. Take a Carbon Dragonbone part to +12 in the market; ranks 4, 8 and 12 are bigger steps.',
+        tag: 'SHARDS'
+      },
+      {
+        title: 'RENOWN',
+        text: 'A point every level past 40: Vigor, Second Wind, Fortune or Alchemy. Never damage. Reset free any time.',
+        tag: 'LV 40+'
+      }
+    ]
+  },
+  {
     title: 'THE STORY',
     lede: 'A dying woman pressed a vial of silver into your hand: "Deliver this to the Healer... and no one else."',
     cards: [

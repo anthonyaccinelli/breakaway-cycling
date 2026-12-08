@@ -495,3 +495,35 @@ More coins: Spindle's shiny finds are coins again ((25 + 25 × chapter) × 1–2
 (`coinPurseFind`: (20 + 4 × level) × 1–2), and Workout mode pays each interval as it ends
 (`intervalCoins`: minutes × (20 + 2 × level) × the target's share of FTP × the share held in
 range) plus a 20% bonus for finishing the workout, in Structured and Guided alike.
+
+## After the campaign: World Tiers, the Spire, masterwork, Renown
+
+`cycle-quest/endgame.js` (rules) and `market.js` (masterwork), wired in `game.js`. Modeled on
+Diablo 4's world tiers, Pit and Paragon, without loot.
+
+The split: **tiers raise enemy level** (attack grows 6% a level, the same as rider HP), so
+levels answer them and grinding alone climbs tiers forever. **Spire floors raise enemy HP**,
+and damage is watts, so floors answer to watts and wheels: the best floor is a fitness number.
+Renown never adds damage, to keep that true.
+
+- **World Tiers.** Clearing Chapter 5 sets `s.endgame.tier = 2`. Freeroam's ENEMIES picker
+  lists TIER II up to the highest unlocked (`s.freeroamTier`). Tier t: enemies at Chapter 5's
+  top level + 3(t − 1) (− 0 to 2), rosters from all five chapters, battle XP × (1 + 0.15(t − 1))
+  and coins × (1 + 0.2(t − 1)). Ten miles at your highest tier (`s.endgame.gateMiles`) brings
+  its guardian (Chapter 5's boss at the tier's top level + 2, `battle.gate`); a win opens the
+  next tier, a loss brings it back 5 miles on. Levels go to about 2,500 now (`MAX_XP` 1e9):
+  Tier 100 wants about level 320, a few thousand hours.
+- **The Spire.** Character → The Spire picks a floor (the highest opened, −5, −10, 1). A run
+  loads an endless climbing route, heals the party, and starts a 20-minute clock on ride
+  time (`s.spireRun`). Four fights 10 s apart, then an alpha guardian (summit-style fight).
+  Enemies: your level + 1 per 5 floors, HP × (1 + 0.07(floor − 1)), roster by floor
+  (chapters in turn). Guardian down with 8+ min left opens +3 floors, 5+ min +2, else +1
+  (`s.spire.open`); `s.spire.best` is the best floor cleared. Pays 2 + floor/5 Dragonbone
+  Shards (`s.shards`). Falling, the clock, or riding away from the guardian ends the run; the
+  floor stays open. The run's average watts (`spireRun.watts`) are kept for the leaderboard.
+- **Masterwork.** A CARBON DRAGONBONE part shows MASTERWORK in its market list: 12 ranks,
+  4 + 2r shards each (party parts 60%), +2%/rank frame and wheels, +1%/rank saddle and tires,
+  plus +3/+2 at ranks 4, 8, 12 (`partBonus` includes it).
+- **Renown.** Character → Renown: a point a level past 40 for Vigor (+1% max HP, no cap),
+  Second Wind (−1% stamina drain), Fortune (+2% coins), Alchemy (+2% potion healing), 25 max
+  each. Reset is free.

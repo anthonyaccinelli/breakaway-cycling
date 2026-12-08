@@ -34,12 +34,43 @@ import {
   itemById,
   marketFor,
   marketMenu,
+  masterworkPart,
   partBonus,
   pickRestore,
   takeItem,
   usable
 } from '/api/cycle-quest?asset=market.js';
 import { mountQuestBaseline } from '/api/cycle-quest?asset=shared-ui.js';
+import {
+  SPIRE,
+  TIER,
+  activeTier,
+  campaignDone,
+  clearFloor,
+  endgameFor,
+  failSpire,
+  gateLevel,
+  gateTick,
+  loseGate,
+  renownBonus,
+  renownLeft,
+  renownMenu,
+  resetRenown,
+  spendRenown,
+  spireChapter,
+  spireFor,
+  spireHP,
+  spireLevel,
+  spireMenu,
+  spireNext,
+  startSpire,
+  spireTick,
+  tierChapter,
+  tierEncounterLevel,
+  tierName,
+  tierRewards,
+  winGate
+} from '/api/cycle-quest?asset=endgame.js';
 import {
   generateRoute,
   parseGPX,
@@ -362,6 +393,25 @@ const bagButton = document.createElement('button');
 bagButton.textContent = 'Bag';
 characterMenu().append(bagButton);
 bagButton.onclick = () => openMenu('bag');
+// After the campaign: the Spire's door and Renown.
+const spireButton = document.createElement('button');
+spireButton.textContent = 'The Spire';
+characterMenu().append(spireButton);
+spireButton.onclick = () => {
+  if (!campaignDone(s)) {
+    notice('The Spire opens once all five chapters are cleared.', 5000);
+    return render();
+  }
+  if (s.battle || s.reward || levelUp) {
+    notice('Finish your fight first.', 4000);
+    return render();
+  }
+  openMenu('spire');
+};
+const renownButton = document.createElement('button');
+renownButton.textContent = 'Renown';
+characterMenu().append(renownButton);
+renownButton.onclick = () => openMenu('renown');
 summaryDialog.querySelector('#cq-summary-market').onclick = () => {
   summaryDialog.close();
   openMenu('market');
@@ -772,7 +822,9 @@ function threshold(L) {
   return xpForLevel(L);
 }
 function maxHP(L = level()) {
-  return Math.round(baseMaxHP(L) * (1 + partBonus(s, 'you', 'frame') / 100));
+  return Math.round(
+    baseMaxHP(L) * (1 + partBonus(s, 'you', 'frame') / 100) * (1 + renownBonus(s, 'vigor') / 100)
+  );
 }
 // ---- Party HP (market.js gear, techs.js party) -----------------------------------------
 // Maren and Dame Tamsin have HP of their own. Enemies mostly hit you; Tamsin steps in front
@@ -866,6 +918,8 @@ function load() {
   // The market (market.js): coins, gear and items; Spindle's old potions move into the bag.
   if (!invalidStoredSave) {
     marketFor(s);
+    // Riders who already cleared the campaign find Tier II and the Spire waiting.
+    if (campaignDone(s)) endgameFor(s);
     const sp = s.spindle;
     if (sp && sp.potions > 0) {
       s.items['potion-s'] = (s.items['potion-s'] || 0) + Math.floor(sp.potions);
@@ -1100,7 +1154,15 @@ function encounter(kind, forcedCount = null) {
     return;
   }
   showEncounterView();
-  const contentChapter = s.mode === 'adventure' ? Math.min(s.chapter, CHAPTER_COUNT) : freeroamChapter(),
+  const run = liveSpire(),
+    tier = run ? 1 : activeTier(s);
+  const contentChapter = run
+      ? spireChapter(run.floor)
+      : tier > 1
+        ? tierChapter()
+        : s.mode === 'adventure'
+          ? Math.min(s.chapter, CHAPTER_COUNT)
+          : freeroamChapter(),
     contentMiles = s.mode === 'adventure' ? s.miles : null;
   if (kind === 'boss') {
     if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT) return;
@@ -1118,6 +1180,24 @@ function encounter(kind, forcedCount = null) {
     // A mid-chapter mini-boss (Gorrath, Skarr): its own mechanic, fought where it stands.
     if (s.mode !== 'adventure' || !chapterMiniBoss(s.chapter)) return;
     s.battle = makeBattle('boss', { chapter: s.chapter, mini: true, ftp: riderFTP(s) });
+  } else if (kind === 'guardian') {
+    // The Spire floor's guardian: an alpha at the floor's level and HP.
+    if (!run) return;
+    s.battle = makeBattle('summit', {
+      chapter: contentChapter,
+      level: spireLevel(level(), run.floor),
+      ftp: riderFTP(s),
+      form: 'alpha'
+    });
+    scaleFoes(s.battle, spireHP(run.floor));
+    s.battle.spire = run.floor;
+    s.battle.spireGuardian = true;
+  } else if (kind === 'gate') {
+    // The guardian of your highest tier: Chapter 5's boss, three levels a tier stronger.
+    const t = endgameFor(s).tier;
+    s.battle = makeBattle('boss', { chapter: CHAPTER_COUNT, level: gateLevel(t), ftp: riderFTP(s) });
+    s.battle.gate = t;
+    scaleFoes(s.battle, 1, tierRewards(t).xp);
   } else if (kind === 'enemy') {
     const roll = Math.random(),
       count = forcedCount ?? (roll < 0.1 ? 3 : roll < 0.3 ? 2 : 1),
@@ -1126,14 +1206,25 @@ function encounter(kind, forcedCount = null) {
     const fights = group.monsterIds.map(monsterId =>
       makeBattle('enemy', {
         chapter: contentChapter,
-        level: freeroamScaled()
-          ? scaledEncounterLevel(level())
-          : encounterLevel(contentChapter, contentMiles),
+        level: run
+          ? spireLevel(level(), run.floor)
+          : tier > 1
+            ? tierEncounterLevel(tier)
+            : freeroamScaled()
+              ? scaledEncounterLevel(level())
+              : encounterLevel(contentChapter, contentMiles),
         monsterId,
         ftp: riderFTP(s)
       })
     );
     s.battle = enemyGroup(fights);
+    if (run) {
+      scaleFoes(s.battle, spireHP(run.floor));
+      s.battle.spire = run.floor;
+    } else if (tier > 1) {
+      scaleFoes(s.battle, 1, tierRewards(tier).xp);
+      s.battle.tier = tier;
+    }
   } else
     s.battle = makeBattle(
       'summit',
@@ -1144,11 +1235,103 @@ function encounter(kind, forcedCount = null) {
   message =
     kind === 'summit'
       ? 'SUMMIT BOSS! Resistance held for battle.'
-      : kind === 'boss' || kind === 'mini'
-        ? bossIntro(s.battle)
-        : 'An enemy stands in your way.';
+      : kind === 'guardian'
+        ? 'FLOOR ' + run.floor + ' GUARDIAN! Beat it before the clock runs out.'
+        : kind === 'gate'
+          ? tierName(s.battle.gate) + ' GUARDIAN! Win to open ' + tierName(s.battle.gate + 1) + '.'
+          : kind === 'boss' || kind === 'mini'
+            ? bossIntro(s.battle)
+            : 'An enemy stands in your way.';
   save();
   render();
+}
+// ---- After the campaign (endgame.js): World Tiers, the Spire, Renown -------------------
+function nextEncounterKind() {
+  const run = liveSpire();
+  if (run) return spireNext(run) === 'guardian' ? 'guardian' : 'enemy';
+  const e = s.mode === 'training' && campaignDone(s) ? endgameFor(s) : null;
+  return e && e.tier >= 2 && activeTier(s) === e.tier && e.gateMiles >= TIER.gateMiles ? 'gate' : 'enemy';
+}
+function liveSpire() {
+  return s.spireRun && !s.spireRun.done ? s.spireRun : null;
+}
+const potionBoost = () => 1 + renownBonus(s, 'alchemy') / 100;
+// Enemy HP times `hp` (the Spire), XP times `xp` (tiers). A group's total stays its parts' sum.
+function scaleFoes(b, hp = 1, xp = 1) {
+  if (Array.isArray(b.enemies)) {
+    for (const e of b.enemies) {
+      e.max = Math.round(e.max * hp);
+      e.hp = Math.min(e.max, Math.round(e.hp * hp));
+      if (Number.isFinite(e.reward)) e.reward = Math.round(e.reward * xp);
+    }
+    b.hp = b.enemies.reduce((n, e) => n + e.hp, 0);
+    b.max = b.enemies.reduce((n, e) => n + e.max, 0);
+  } else {
+    b.max = Math.round(b.max * hp);
+    b.hp = Math.min(b.max, Math.round(b.hp * hp));
+  }
+  b.reward = Math.round((b.reward || 0) * xp);
+}
+// Coins: a tier pays more coins than XP, and Fortune adds its share.
+function coinBoost(b) {
+  const t = b.tier || b.gate || 0,
+    r = t > 1 ? tierRewards(t) : null;
+  return (r ? r.coins / r.xp : 1) * (1 + renownBonus(s, 'fortune') / 100);
+}
+const spireClock = seconds => {
+  const n = Math.max(0, Math.ceil(seconds));
+  return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+};
+function enterSpire(floor) {
+  if (!campaignDone(s)) {
+    notice('The Spire opens once all five chapters are cleared.', 5000);
+    return false;
+  }
+  if (!canPlan()) return false;
+  const route = generateRoute(5, 'climbing');
+  route.endless = true;
+  route.windowStart = 0;
+  route.name = 'The Spire';
+  useRoute(route);
+  const run = startSpire(s, floor);
+  // Every run starts fresh: full HP for you and the party.
+  s.hp = maxHP();
+  healParty(1, { revive: true });
+  s.nextEncounter = SPIRE.gap;
+  message =
+    'THE SPIRE · FLOOR ' +
+    run.floor +
+    '. ' +
+    SPIRE.fights +
+    ' fights and the guardian in ' +
+    SPIRE.seconds / 60 +
+    ' minutes. The clock starts when you pedal.';
+  save();
+  render();
+  return true;
+}
+function endSpire(text, card) {
+  s.spireRun = null;
+  s.nextEncounter = encounterDelay(false);
+  message = text;
+  notice(text, 9000);
+  if (card) shareCard(card[0], card.slice(1));
+}
+function spireTimeUp() {
+  const run = s.spireRun,
+    out = failSpire(s, run, 'time');
+  if (s.battle?.spire) {
+    music.endBattle('death');
+    s.battle = null;
+  }
+  endSpire(
+    "TIME'S UP on floor " +
+      out.floor +
+      '. The Spire spits you out. Floor ' +
+      out.floor +
+      ' stays open: try again.'
+  );
+  save();
 }
 function restoreRewardState() {
   // A victory screen saved without details (very old saves): show a plain one.
@@ -1188,7 +1371,7 @@ function finish(win) {
     award(rewards.xp);
     // The reward is a choice (choose()): heal the party, or take the win's coins.
     const healed = 0;
-    rewards.coins = coinsForWin(rewards.xp);
+    rewards.coins = Math.round(coinsForWin(rewards.xp) * coinBoost(b));
     // Fallen companions dust themselves off at 10% HP once the fight is won.
     const hp = partyHP(),
       joined = currentParty();
@@ -1222,7 +1405,7 @@ function finish(win) {
       s.pendingReward.afterScenes = [
         chapterScene(Math.min(s.chapter, CHAPTER_COUNT), 'mini-after')?.id
       ].filter(Boolean);
-    } else if (b.kind === 'boss') {
+    } else if (b.kind === 'boss' && !b.gate) {
       // The after-boss scene (and, after Chapter 5, the ending) play once the reward is chosen.
       s.pendingReward.afterScenes = ['after', 'end']
         .map(at => chapterScene(Math.min(s.chapter, CHAPTER_COUNT), at)?.id)
@@ -1238,10 +1421,11 @@ function finish(win) {
         parentSend({ type: 'route', route: s.route, restoreMiles: 0 });
       } else {
         s.mode = 'training';
+        endgameFor(s);
         parentSend({ type: 'story-complete' });
       }
     }
-    if (b.kind !== 'enemy')
+    if (b.kind !== 'enemy' && !b.spire && !b.gate)
       shareCard(
         b.kind === 'summit'
           ? 'SUMMIT BOSS DEFEATED'
@@ -1261,6 +1445,59 @@ function finish(win) {
       '% or ' +
       fmt(rewards.coins) +
       ' coins.';
+    if (b.spire && liveSpire()) {
+      const run = s.spireRun;
+      if (b.spireGuardian) {
+        const out = clearFloor(s, run);
+        endSpire(
+          'FLOOR ' +
+            out.floor +
+            ' CLEARED with ' +
+            spireClock(run.left) +
+            ' left! +' +
+            out.shards +
+            ' Dragonbone Shards. Floor ' +
+            out.next +
+            ' is open.',
+          [
+            'SPIRE FLOOR ' + out.floor + ' CLEARED',
+            spireClock(run.left) + ' LEFT · +' + out.skip + ' FLOOR' + (out.skip > 1 ? 'S' : ''),
+            'BEST FLOOR ' + out.best,
+            'LEVEL ' + level()
+          ]
+        );
+      } else {
+        run.cleared++;
+        s.nextEncounter = SPIRE.gap;
+        message =
+          'FLOOR ' +
+          run.floor +
+          ' · ' +
+          run.cleared +
+          '/' +
+          SPIRE.fights +
+          (spireNext(run) === 'guardian' ? ' · THE GUARDIAN IS NEXT.' : ' · KEEP CLIMBING.');
+      }
+    } else if (b.gate) {
+      const opened = winGate(s, b.gate);
+      message =
+        tierName(b.gate) +
+        ' GUARDIAN FALLS! ' +
+        (opened ? tierName(b.gate + 1) + ' IS OPEN: pick it in Freeroam. ' : '') +
+        message;
+      if (opened)
+        shareCard(tierName(b.gate + 1) + ' UNLOCKED', [
+          b.name + ' DEFEATED',
+          'XP EARNED  +' + rewards.xp,
+          'LEVEL ' + level()
+        ]);
+    }
+  } else if (b.spire && liveSpire()) {
+    // Down in the Spire: the run ends, the floor stays open. You wake outside, rested.
+    const out = failSpire(s, s.spireRun, 'down');
+    s.hp = maxHP();
+    healParty(1, { revive: true });
+    endSpire('You fall on floor ' + out.floor + '. The run ends; floor ' + out.floor + ' stays open.');
   } else if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
     // Adventure: you wake at the last inn, rested, with the miles since then to ride again.
     // The mini-boss or chapter boss waits where it was.
@@ -1285,16 +1522,19 @@ function finish(win) {
       // A mini-boss never blocks the road: it waits a little further on for a rematch.
       const mini = (s.minis ||= {})[s.chapter] || {};
       s.minis[s.chapter] = { ...mini, next: s.miles + MINI_REMATCH_MILES };
-    } else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
+    } else if (b.gate) loseGate(s);
+    else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
     message =
       'Battle lost. No XP. You limp on at ' +
       HEALING.lossHPPercent +
       '% HP. ' +
-      (b.kind !== 'boss'
-        ? 'Keep riding.'
-        : b.mini
-          ? b.name + ' waits ' + MINI_REMATCH_MILES + ' miles down the road.'
-          : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
+      (b.gate
+        ? 'The ' + tierName(b.gate) + ' guardian waits ' + TIER.gateRetryMiles + ' miles on.'
+        : b.kind !== 'boss'
+          ? 'Keep riding.'
+          : b.mini
+            ? b.name + ' waits ' + MINI_REMATCH_MILES + ' miles down the road.'
+            : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
   }
   if (fresh.length) message += ' NEW IN THE BESTIARY: ' + fresh.join(', ') + '.';
   save();
@@ -1328,7 +1568,7 @@ function autoItems(dt) {
     if (!(max > 0) || now / max >= AUTO_USE_BELOW) continue;
     const potion = pickRestore(s.items, 'heal', now / max);
     if (!potion || !takeItem(s, potion.id)) continue;
-    const gain = Math.round(Math.min(max - now, max * potion.amount));
+    const gain = Math.round(Math.min(max - now, max * potion.amount * potionBoost()));
     if (who === 'you') s.hp += gain;
     else hp[who] += gain;
     hud.pop?.({ amount: gain, kind: 'heal', tag: '+' + fmt(gain) });
@@ -1375,7 +1615,7 @@ function useItem(id) {
     for (const role of ['knight', 'healer'])
       if (joined[role] && hp[role] > 0) people.push([role, hp[role], partyMaxHP(role)]);
     const [who, now, max] = people.reduce((a, b) => (b[1] / b[2] < a[1] / a[2] ? b : a));
-    const gain = Math.round(Math.min(max - now, max * item.amount));
+    const gain = Math.round(Math.min(max - now, max * item.amount * potionBoost()));
     if (who === 'you') s.hp += gain;
     else hp[who] += gain;
     notice((who === 'you' ? 'You' : PARTY[who].name) + ' +' + fmt(gain) + ' HP', 4000);
@@ -1434,6 +1674,8 @@ holdBadge.addEventListener('click', () => openMenu(marketReady() ? 'market' : 'b
 const marketReady = () => !running || performance.now() < marketOpenUntil;
 function menuModel() {
   if (!menu) return null;
+  if (menu.kind === 'spire') return spireMenu(s);
+  if (menu.kind === 'renown') return renownMenu(s, level());
   return menu.kind === 'market'
     ? marketMenu(s, menu.path, currentParty())
     : bagMenu(s, menu.path, bagContext());
@@ -1463,8 +1705,10 @@ function renderMenu() {
     '<div class="cq-menu-head"><h2>' +
     safeText(model.title) +
     '</h2><span class="cq-gold">' +
-    fmt(s.coins || 0) +
-    ' COINS</span></div><div class="cq-menu-rows">' +
+    safeText(
+      model.currency || fmt(s.coins || 0) + ' COINS' + (s.shards > 0 ? ' · ' + fmt(s.shards) + ' SHARDS' : '')
+    ) +
+    '</span></div><div class="cq-menu-rows">' +
     model.rows
       .map(
         (r, i) =>
@@ -1483,7 +1727,9 @@ function renderMenu() {
           '</button>'
       )
       .join('') +
-    '</div><p class="cq-menu-help">CLICK − NEXT · + SELECT · ↑↓ ENTER ESC</p>';
+    '</div>' +
+    (model.help ? '<p class="cq-menu-note">' + safeText(model.help) + '</p>' : '') +
+    '<p class="cq-menu-help">CLICK − NEXT · + SELECT · ↑↓ ENTER ESC</p>';
   const focused = menuDialog.querySelector('.focused');
   focused?.scrollIntoView?.({ block: 'nearest' });
   // Keep keyboard focus on the highlighted row (the redraw replaced the old one).
@@ -1516,8 +1762,44 @@ function menuPick(id) {
     return renderMenu();
   }
   if (row.disabled) return;
+  if (menu.kind === 'spire') {
+    if (row.id.startsWith('floor-')) {
+      closeMenu();
+      enterSpire(Number(row.id.slice(6)));
+    }
+    return;
+  }
+  if (menu.kind === 'renown') {
+    if (row.id === 'reset') resetRenown(s);
+    else {
+      const out = spendRenown(s, row.id, level());
+      if (!out.ok) notice(out.reason, 3000);
+    }
+    s.hp = Math.min(s.hp, maxHP());
+    save();
+    renderMenu();
+    return render();
+  }
   if (menu.kind === 'market') {
     const [section, part] = menu.path;
+    if (row.id === 'masterwork') {
+      const who = MARKET_PARTS[part].party ? menu.path[2] : 'you',
+        out = masterworkPart(s, who, part);
+      notice(
+        out.ok
+          ? 'MASTERWORKED +' +
+              out.rank +
+              (out.milestone ? ' · MILESTONE!' : '') +
+              ' · ' +
+              fmt(s.shards) +
+              ' shards left.'
+          : out.reason,
+        4000
+      );
+      if (out.ok) save();
+      renderMenu();
+      return render();
+    }
     if (row.id === 'buy') {
       const info = MARKET_PARTS[part],
         who = info.party ? menu.path[2] : 'you',
@@ -1749,7 +2031,9 @@ function step(dt) {
     s.stamina,
     effortShare(power, riderFTP(s)),
     dt,
-    staminaEfficiency(level()) / (1 - partBonus(s, 'you', 'saddle') / 100)
+    staminaEfficiency(level()) /
+      (1 - partBonus(s, 'you', 'saddle') / 100) /
+      (1 - renownBonus(s, 'wind') / 100)
   );
   if (power > 0 && live.cadence > 0) {
     award(dt * RIDING_XP_PER_SECOND);
@@ -1771,6 +2055,8 @@ function step(dt) {
     workoutTick(dt);
     return;
   }
+  // The Spire's clock runs on ride time: fights and victory screens included.
+  if (liveSpire() && !tipView && spireTick(s.spireRun, dt, power)) spireTimeUp();
   if (s.reward || introView || tipView) return;
   if (warmupSeconds > 0) {
     if (power > 0 && live.cadence > 0) warmupSeconds = Math.max(0, warmupSeconds - dt);
@@ -1805,7 +2091,7 @@ function step(dt) {
       save();
     }
   }
-  storyTick(dt);
+  if (!liveSpire()) storyTick(dt);
   secretsTick(dt);
   // Like Spindlkin: a random battle already underway pauses on a descent of -3% or steeper
   // (riders are coasting and can't fight) and resumes when the road levels out. Nothing is lost.
@@ -2321,7 +2607,14 @@ function damagePops(before, after, dive, dt, effort, shielded, ended) {
 }
 function fleeSummit() {
   music.endBattle('flee');
+  const spireGuardian = !!s.battle?.spireGuardian;
   s.battle = null;
+  if (spireGuardian && liveSpire()) {
+    const out = failSpire(s, s.spireRun, 'fled');
+    endSpire('You turn back from the floor ' + out.floor + ' guardian. The run ends.');
+    save();
+    return;
+  }
   if (!s.route?.endless) parentSend({ type: 'summit-resolved' });
   message = 'Summit battle escaped. No bonus reward.';
   save();
@@ -2512,7 +2805,16 @@ function patchMarkup(host, markup) {
 }
 // One text card per living enemy (overlay battle view). No artwork.
 // The compact overlay names each enemy on its card, so the heading only says what kind of fight it is.
+// What kind of fight this is, for headings: the Spire and tier guardians have their own.
+function battleKind(b) {
+  if (b.spireGuardian) return 'FLOOR ' + b.spire + ' GUARDIAN';
+  if (b.gate) return tierName(b.gate) + ' GUARDIAN';
+  if (b.spire) return 'SPIRE FLOOR ' + b.spire;
+  if (b.mini) return 'MINI-BOSS';
+  return { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
+}
 function compactBattleTitle(b) {
+  if (b.spireGuardian || b.gate) return battleKind(b);
   if (b.kind === 'summit') return 'SUMMIT BOSS';
   if (b.kind === 'boss') return b.mini ? 'MINI-BOSS' : 'CHAPTER BOSS';
   const count = Array.isArray(b.enemies) ? b.enemies.filter(e => e.hp > 0).length : 1;
@@ -2968,11 +3270,13 @@ function eventMarkup(compact = false) {
     const b = s.battle;
     html =
       '<div class="cq-battleheading"><span>' +
-      (b.mini
-        ? 'MINI-BOSS'
-        : { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind]) +
+      battleKind(b) +
       '</span><span>' +
-      (b.kind === 'boss' ? chapterBossView(b, riderFTP(s)).skill.toUpperCase() : 'NO TIME LIMIT') +
+      (b.kind === 'boss'
+        ? chapterBossView(b, riderFTP(s)).skill.toUpperCase()
+        : liveSpire()
+          ? spireClock(s.spireRun.left) + ' LEFT'
+          : 'NO TIME LIMIT') +
       '</span></div>' +
       (Array.isArray(b.enemies) && b.enemies.length > 1 ? '' : '<h3>' + safeText(b.name) + '</h3>') +
       bossPrompt(b) +
@@ -4120,7 +4424,7 @@ function renderHud(session, L, remaining) {
     'boss-in':
       adventure && s.miles < chapterLength()
         ? 'BOSS IN ' + (chapterLength() - s.miles).toFixed(1) + ' MI'
-        : '',
+        : endgameGoal(),
     'cq-hud-hp-value': fmt(s.hp) + '<em> / ' + fmt(hpMax) + '</em>',
     'cq-hud-hp-label': 'HP',
     'cq-hud-stamina-value': stamina + '<em> %</em>',
@@ -4180,9 +4484,7 @@ function renderHud(session, L, remaining) {
   if (encounter) {
     const b = s.battle;
     if (b) {
-      text.kind = b.mini
-        ? 'MINI-BOSS'
-        : { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
+      text.kind = battleKind(b);
       text.title =
         enemyTitle(b) +
         (b.kind === 'boss' ? ' \xB7 ' + chapterBossView(b, riderFTP(s)).skill.toUpperCase() : '');
@@ -4238,8 +4540,11 @@ function renderHud(session, L, remaining) {
 const freeroamSelect = $('#freeroam-chapter');
 function syncFreeroamPicker() {
   if (!freeroamSelect) return;
-  const reached = Math.min(s.chapter, CHAPTER_COUNT);
-  if (freeroamSelect.options.length !== reached + 1)
+  const reached = Math.min(s.chapter, CHAPTER_COUNT),
+    tiers = campaignDone(s) ? endgameFor(s).tier : 1;
+  // After the campaign, World Tiers II and up follow the chapters.
+  if (freeroamSelect.dataset.key !== reached + '/' + tiers) {
+    freeroamSelect.dataset.key = reached + '/' + tiers;
     freeroamSelect.innerHTML =
       '<option value="0">Scaled to me</option>' +
       Array.from(
@@ -4252,9 +4557,18 @@ function syncFreeroamPicker() {
           ' · ' +
           safeText(chapterInfo(i + 1).title) +
           '</option>'
+      ).join('') +
+      Array.from(
+        { length: Math.max(0, tiers - 1) },
+        (_, i) => '<option value="t' + (i + 2) + '">' + tierName(i + 2) + '</option>'
       ).join('');
+  }
   freeroamSelect.value =
-    Number(s.freeroamChapter) >= 1 ? String(Math.min(reached, Math.floor(s.freeroamChapter))) : '0';
+    activeTier(s) > 1
+      ? 't' + activeTier(s)
+      : Number(s.freeroamChapter) >= 1
+        ? String(Math.min(reached, Math.floor(s.freeroamChapter)))
+        : '0';
   freeroamSelect.disabled = !!s.battle || s.reward;
   // Only Freeroam uses the picker; hiding it in Adventure keeps the side column short.
   freeroamSelect.closest('label').hidden = s.mode !== 'training';
@@ -4262,10 +4576,25 @@ function syncFreeroamPicker() {
 if (freeroamSelect)
   freeroamSelect.onchange = () => {
     if (externalSaveChanged || s.battle || s.reward) return;
-    s.freeroamChapter = Number(freeroamSelect.value);
-    message = s.freeroamChapter
-      ? 'Freeroam enemies now come from Chapter ' + s.freeroamChapter + ' at its fixed levels.'
-      : 'Freeroam enemies now scale to your level.';
+    const v = freeroamSelect.value;
+    s.freeroamTier = v.startsWith('t') ? Number(v.slice(1)) : 0;
+    s.freeroamChapter = s.freeroamTier ? 0 : Number(v);
+    const r = tierRewards(s.freeroamTier || 1);
+    message = s.freeroamTier
+      ? tierName(s.freeroamTier) +
+        ': enemies level ' +
+        tierEncounterLevel(s.freeroamTier, () => 1) +
+        ', +' +
+        Math.round((r.xp - 1) * 100) +
+        '% XP and +' +
+        Math.round((r.coins - 1) * 100) +
+        '% coins.' +
+        (s.freeroamTier === endgameFor(s).tier
+          ? ' Its guardian finds you after ' + TIER.gateMiles + ' miles.'
+          : '')
+      : s.freeroamChapter
+        ? 'Freeroam enemies now come from Chapter ' + s.freeroamChapter + ' at its fixed levels.'
+        : 'Freeroam enemies now scale to your level.';
     save();
     render();
   };
@@ -4564,7 +4893,27 @@ function shareFTP(watts) {
 }
 const workoutAdjust = () => s.workoutRun?.adjust ?? 1;
 function modeName() {
+  if (liveSpire()) return 'SPIRE ' + s.spireRun.floor;
+  if (activeTier(s) > 1) return tierName(activeTier(s));
   return s.mode === 'workout' ? 'WORKOUT' : s.mode === 'training' ? 'FREEROAM' : 'ADVENTURE';
+}
+// The top-right goal line after the campaign: the Spire clock, or the tier guardian.
+function endgameGoal() {
+  const run = liveSpire();
+  if (run)
+    return (
+      'FLOOR ' +
+      run.floor +
+      ' · ' +
+      spireClock(run.left) +
+      ' · ' +
+      (spireNext(run) === 'guardian' ? 'GUARDIAN' : run.cleared + '/' + SPIRE.fights)
+    );
+  const t = activeTier(s),
+    e = t > 1 ? endgameFor(s) : null;
+  if (!e || t !== e.tier) return '';
+  const left = TIER.gateMiles - e.gateMiles;
+  return left > 0 ? 'GUARDIAN IN ' + left.toFixed(1) + ' MI' : 'GUARDIAN NEAR';
 }
 function isWorkoutRoute() {
   return s.route?.workout === true;
@@ -5368,7 +5717,7 @@ window.addEventListener('message', e => {
       secretTrack = { streak: markRideDay(rumorsFor(s)), startHour: new Date().getHours(), ridden: 0 };
       rumorNoteIn = 30;
       // The first fight of a ride comes quickly, so short rides get into the action.
-      if (!s.battle && !s.reward) s.nextEncounter = encounterDelay(true);
+      if (!s.battle && !s.reward) s.nextEncounter = liveSpire() ? SPIRE.gap : encounterDelay(true);
       powerWindow = createPowerWindow();
     }
     if (s.session && !s.session.completed && m.running && dt > 0) {
@@ -5458,6 +5807,9 @@ window.addEventListener('message', e => {
     if (Number.isFinite(sessionM)) lastSessionDistance = sessionM;
     if (running) {
       s.rideMiles += rideDelta / METERS_PER_MILE;
+      // The tier guardian comes within seconds of its 10 miles, not at the next random fight.
+      if (s.mode === 'training' && !s.battle && !s.reward && gateTick(s, rideDelta / METERS_PER_MILE))
+        s.nextEncounter = Math.min(s.nextEncounter, 5);
       const milesBefore = s.miles;
       if (s.mode === 'adventure') s.miles = Math.min(chapterLength(), s.miles + delta / METERS_PER_MILE);
       if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) reachInn(milesBefore, s.miles);
@@ -5486,9 +5838,9 @@ window.addEventListener('message', e => {
             encounterAllowedOnGrade(m.grade) &&
             !storyScene &&
             !menu &&
-            !(s.rideMiles < (s.repelUntil || 0))
+            (liveSpire() || !(s.rideMiles < (s.repelUntil || 0)))
           )
-            encounter('enemy');
+            encounter(nextEncounterKind());
           else if (delta > 0) {
             const find = roadsideFind(s, delta / METERS_PER_MILE);
             if (find) {
