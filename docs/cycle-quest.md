@@ -557,8 +557,9 @@ own save: their own level and HP, and damage from their effort against their own
 your FTP's scale (`mateDamagePerSecond`). Maren and Dame Tamsin stay home in a party: no
 healing or tanking. A party fight scales enemy HP and damage by the riders who start it
 (`partyScaleFight`) and shares every hit evenly among riders still up, so each rider faces
-the fight they would solo. A teammate who goes down sits the fight out and gets back on at
-25% HP after it; you going down still ends the fight. The battle readout shows your damage,
+the fight they would solo. Any rider who goes down (you included) sits the fight out and
+gets back on at 25% HP if the party wins; a Revive Potion in your bag brings you back at 50%
+mid-fight. The fight is lost only when all three riders are down. The battle readout shows your damage,
 the party's, and your share of the hits.
 
 On the road (game.js `partyTick`, `BAND`, `SPRINT`):

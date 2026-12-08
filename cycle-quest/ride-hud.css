@@ -2588,6 +2588,7 @@
   background: linear-gradient(90deg, #32e05a var(--ally-hp), #0b1640 var(--ally-hp));
   outline: 1px solid #0b1640;
 }
+#cq-preview .cq-fld-rider.down,
 #cq-preview .cq-fld-ally.down {
   opacity: 0.35;
   filter: grayscale(1);

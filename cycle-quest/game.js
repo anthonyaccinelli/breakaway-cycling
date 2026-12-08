@@ -1580,8 +1580,14 @@ function finish(win) {
   const b = s.battle;
   if (!b) return;
   // A teammate who went down climbs back on the bike at 25% once the fight is over.
-  if (PARTY_PREVIEW)
+  if (PARTY_PREVIEW) {
     for (const m of MATES) if (mateHP(m) <= 0) partySim.hp[m.role] = Math.round(mateMaxHP(m) * 0.25);
+    // You too, when the party won without you.
+    if (win && (b.youDown || s.hp <= 0)) {
+      s.hp = Math.round(maxHP() * 0.25);
+      delete b.youDown;
+    }
+  }
   // An Auto Revive (market.js): you and your party get up at 50% HP and fight on.
   if (!win && takeItem(s, 'auto-revive')) {
     s.hp = Math.round(maxHP() * 0.5);
@@ -1804,6 +1810,15 @@ function autoItems(dt) {
       autoItemCd = 4;
       return;
     }
+  if (PARTY_PREVIEW && s.battle?.youDown) {
+    if (takeItem(s, 'revive')) {
+      s.hp = Math.round(maxHP() * 0.5);
+      delete s.battle.youDown;
+      notice('A REVIVE POTION. YOU ARE BACK IN THE FIGHT!', 5000);
+      autoItemCd = 4;
+    }
+    return;
+  }
   const people = [['you', s.hp, maxHP()]];
   for (const role of ['knight', 'healer'])
     if (joined[role] && hp[role] > 0) people.push([role, hp[role], partyMaxHP(role)]);
@@ -2205,7 +2220,11 @@ function hurtMate(m, damage) {
   }
 }
 // Party preview only: a handle for trying gaps from the browser console.
-if (PARTY_PREVIEW) window.cqParty = partySim;
+if (PARTY_PREVIEW) {
+  window.cqParty = partySim;
+  // And the game state, for trying a fallen rider (not saved with the party state).
+  Object.defineProperty(partySim, 'game', { get: () => s, enumerable: false });
+}
 function partyTogether() {
   return !PARTY_PREVIEW || MATES.every(m => Math.abs(partySim.gap[m.role]) <= BAND.free);
 }
@@ -2625,7 +2644,9 @@ function step(dt) {
       maxHP: maxHP(),
       hpShare: s.hp / maxHP()
     });
-    const riderDamage = baseDamage * tech.multiplier;
+    // In a party a fallen rider sits the fight out: no damage, no hits (see youDown below).
+    const youDown = PARTY_PREVIEW && !!s.battle.youDown;
+    const riderDamage = youDown ? 0 : baseDamage * tech.multiplier;
     // Shield Charge, waiting from a stagger last step, and this step's tech blows.
     // A party's other riders hit too (party preview): their damage rides in with the blows.
     const blow = tech.blow + (techState.charge || 0) + mateDamagePerSecond() * dt;
@@ -2657,6 +2678,17 @@ function step(dt) {
       );
     const damage = riderDamage + (dive + blow) / dt;
     const before = s.battle.kind === 'summit' ? bossPhase(s.battle) : null;
+    // Combat counts a loss when the HP it is given reaches 1. When others share the hits, it is
+    // given your HP scaled up by your share, so the whole step plays out and a loss means
+    // your own share took you to the bottom. (Given just your HP, it stopped short every step
+    // once you were near 1, and the fight stalled.) While you are down it runs on a stand-in
+    // HP, and every hit goes to the others.
+    const realHP = s.hp,
+      yourShare = PARTY_PREVIEW
+        ? 1 / (1 + aliveMates().length)
+        : 1 - (party.knight ? TECH.knightShare : 0) - (party.healer ? TECH.healerShare : 0);
+    if (youDown) s.hp = maxHP();
+    else if (yourShare < 1) s.hp = 1 + Math.max(0, realHP - 1) / yourShare;
     const hpBefore = s.battle.hp,
       shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
     const out =
@@ -2698,17 +2730,17 @@ function step(dt) {
       const toHealer = party.healer ? Math.min(taken - toKnight, taken * TECH.healerShare) : 0;
       // In a party the hit is shared evenly by every rider still up.
       const standing = aliveMates(),
-        share = (taken - toKnight - toHealer) / (1 + standing.length);
+        share = (taken - toKnight - toHealer) / Math.max(1, (youDown ? 0 : 1) + standing.length);
       for (const m of standing) hurtMate(m, share);
-      let toYou = share * (1 - partBonus(s, 'you', 'tires') / 100);
+      let toYou = youDown ? 0 : share * (1 - partBonus(s, 'you', 'tires') / 100);
       const guarded = Math.min(techState.guard || 0, toYou);
       techState.guard = (techState.guard || 0) - guarded;
       toYou -= guarded;
-      out.hp = Math.max(0, Math.min(maxHP(), s.hp - toYou));
+      out.hp = Math.max(0, Math.min(maxHP(), realHP - toYou));
       if (out.outcome === 'loss' && out.hp > 0.5) out.outcome = null;
       hurtAlly('knight', toKnight);
       hurtAlly('healer', toHealer);
-    }
+    } else out.hp = Math.min(maxHP(), realHP);
     if (tech.heal > 0 && out.outcome !== 'loss') {
       const healed = Math.min(Math.round(tech.heal), maxHP() - out.hp);
       out.hp += Math.max(0, healed);
@@ -2722,6 +2754,20 @@ function step(dt) {
     if (party.knight && out.stagger && !out.outcome) {
       techState.charge = baseDamage * TECH.chargeBlow;
       hud.pop?.({ amount: 0, kind: 'knock', tag: 'SHIELD CHARGE!' });
+    }
+    // A party fight ends in a loss only when every rider is down.
+    if (PARTY_PREVIEW) {
+      if (youDown) {
+        out.hp = 0;
+        out.outcome = out.outcome === 'win' ? 'win' : aliveMates().length ? null : 'loss';
+        out.battle.youDown = out.outcome ? undefined : true;
+      } else if (out.outcome === 'loss' && aliveMates().length) {
+        out.outcome = null;
+        out.hp = 0;
+        out.battle.youDown = true;
+        hud.pop?.({ amount: 0, kind: 'knock', tag: 'YOU ARE DOWN' });
+        notice("You're down! The party fights on. A revive potion gets you back up.", 6000);
+      }
     }
     s.battle = out.battle;
     s.battle.tech = techState;
@@ -4675,13 +4721,14 @@ function hudField(b) {
         '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
-    '<div class="cq-fld-rider">' +
+    '<div class="cq-fld-rider' +
+    (PARTY_PREVIEW && s.battle?.youDown ? ' down' : '') +
+    '">' +
     (PARTY_PREVIEW
       ? '<span class="cq-fld-matetag">' +
         safeText(s.boardName || 'YOU') +
-        ' ' +
-        Math.round(running ? power : 0) +
-        'W</span>'
+        (s.battle?.youDown ? ' DOWN' : ' ' + Math.round(running ? power : 0) + 'W') +
+        '</span>'
       : '') +
     '<canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     partyMarkup() +
@@ -4845,6 +4892,13 @@ function staggerTarget(b) {
   return Array.isArray(b.enemies) ? b.enemies.find(e => e.hp > 0) || null : b;
 }
 function hudPrompt(b) {
+  if (PARTY_PREVIEW && b?.youDown)
+    return {
+      big: "YOU'RE DOWN",
+      small: 'THE PARTY FIGHTS ON \xB7 BACK UP AT 25% IF THEY WIN',
+      countdown: '',
+      state: ''
+    };
   const foe = staggerTarget(b);
   if (isWindingUp(foe)) {
     const pushing = effortShare(displayedPower(), riderFTP(s)) >= HEAVY.breakEffort;
