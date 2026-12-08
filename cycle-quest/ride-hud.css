@@ -2602,3 +2602,76 @@
   -webkit-mask-mode: alpha;
   mask-mode: alpha;
 }
+
+/* Party preview (game.js PARTY_PREVIEW): teammates on bikes in battle, and a party panel on
+   the road. */
+#cq-preview .cq-fld-mate {
+  width: calc(34 * var(--fp));
+  height: calc(32 * var(--fp));
+}
+#cq-preview .cq-fld-mate.cq-fld-healer {
+  left: calc(4 * var(--fp));
+  top: calc(48 * var(--fp));
+}
+#cq-preview .cq-fld-mate.cq-fld-knight {
+  left: calc(72 * var(--fp));
+  top: calc(62 * var(--fp));
+}
+#cq-preview .cq-fld-matebike {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-fld-matetag {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: calc(5 * var(--fp));
+  line-height: 1;
+  color: var(--mate);
+  text-shadow: calc(0.5 * var(--fp)) calc(0.5 * var(--fp)) 0 #0b1640;
+}
+#cq-preview .cq-fld-rider .cq-fld-matetag {
+  --mate: #7ee08e;
+}
+#cq-preview .cq-hud-party {
+  position: absolute;
+  left: 18px;
+  top: 108px;
+  z-index: 2;
+}
+#cq-preview .cq-party-panel {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  background: rgba(11, 22, 64, 0.82);
+  border: 2px solid #c8d2ff;
+  display: grid;
+  gap: 6px;
+  min-width: 15em;
+  font-size: clamp(14px, 1.4vw, 24px);
+}
+#cq-preview .cq-party-panel li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  color: #fff;
+}
+#cq-preview .cq-party-panel b {
+  color: var(--mate);
+}
+#cq-preview .cq-party-panel em {
+  font-style: normal;
+  font-size: 0.75em;
+  color: var(--mate);
+  margin-right: 0.4em;
+}
+#cq-preview .cq-party-panel i {
+  grid-column: 1 / -1;
+  height: 5px;
+  background: linear-gradient(90deg, #32e05a var(--mate-hp), #0b1640 var(--mate-hp));
+  outline: 1px solid #5969a2;
+}

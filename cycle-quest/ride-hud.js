@@ -48,6 +48,8 @@ const MARKUP =
   // Grade in a window in the top left; BOSS IN under the buttons on the right.
   `<span class="cq-hud-grade cq-hud-window" data-h="grade"></span>` +
   `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span></div>` +
+  // Party preview (game.js partyPanel): the three riders' names, watts and HP.
+  `<div class="cq-hud-party" data-h-block="party"></div>` +
   // RPG-style XP bar along the bottom edge of the scene: chapter and level, the bar, XP to go.
   `<div class="cq-hud-xpstrip"><span class="cq-hud-gold" data-h="level"></span>` +
   `<div class="cq-hud-xp" role="img" data-h-aria="xp"><i data-h-fill="xp"></i></div>` +

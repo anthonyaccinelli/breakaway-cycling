@@ -71,6 +71,37 @@ import {
   tierRewards,
   winGate
 } from '/api/cycle-quest?asset=endgame.js';
+// Party preview flag and the two sample teammates (see partyPanel).
+const PARTY_PREVIEW = (() => {
+  try {
+    return (
+      /[?&]party=preview\b/.test(location.search) || localStorage.getItem('cycle-quest-party-preview') === '1'
+    );
+  } catch {
+    return false;
+  }
+})();
+const MATES = [
+  {
+    role: 'healer',
+    name: 'KIKI',
+    ftp: 230,
+    gap: 31,
+    phase: 1.7,
+    jersey: ['#d9468f', '#9c2a63', '#ffe0f0'],
+    tag: '#ff9ccb'
+  },
+  {
+    role: 'knight',
+    name: 'BRUNO',
+    ftp: 310,
+    gap: 62,
+    phase: 3.9,
+    jersey: ['#3a6fd8', '#22448f', '#f2f2f2'],
+    tag: '#9cc3ff'
+  }
+];
+const mateLive = {};
 import {
   generateRoute,
   parseGPX,
@@ -577,6 +608,21 @@ async function openBoard() {
     list.innerHTML = '<p>The leaderboard is not available right now (' + safeText(error.message) + ').</p>';
   }
 }
+// Party preview switch (see PARTY_PREVIEW): reloads the game with two sample teammates.
+const partyButton = document.createElement('button');
+partyButton.textContent = 'Party preview: ' + (PARTY_PREVIEW ? 'ON' : 'OFF');
+characterMenu().append(partyButton);
+partyButton.onclick = () => {
+  if (s.battle || s.reward) return (notice('Finish your fight first.', 4000), render());
+  try {
+    if (PARTY_PREVIEW) localStorage.removeItem('cycle-quest-party-preview');
+    else localStorage.setItem('cycle-quest-party-preview', '1');
+  } catch {
+    return;
+  }
+  save();
+  location.reload();
+};
 const boardButton = document.createElement('button');
 boardButton.textContent = 'Leaderboard';
 characterMenu().append(boardButton);
@@ -2068,7 +2114,52 @@ function hurtAlly(role, damage) {
   }
 }
 // Who rides with you (techs.js → PARTY): Maren from Chapter 2, Dame Tamsin from Chapter 4.
+// ---- Party preview (Dec 2026) ----------------------------------------------------------
+// A look at a 3-rider party before any networking: with ?party=preview on the game's URL,
+// two computer-ridden teammates ride with you, on the road and in battle. They stand in for
+// Maren (healer) and Dame Tamsin (knight), so fights play exactly as they do now; only the
+// look changes. Their watts follow your effort against their own FTPs.
+function mateWatts(m) {
+  const effort = running && power > 0 ? power / Math.max(1, riderFTP(s)) : 0,
+    wobble = 0.97 + 0.06 * Math.sin(performance.now() / 2300 + m.phase * 3),
+    target = Math.round(m.ftp * effort * wobble);
+  mateLive[m.role] =
+    mateLive[m.role] === undefined
+      ? target
+      : Math.round(mateLive[m.role] + (target - mateLive[m.role]) * 0.35);
+  return mateLive[m.role];
+}
+function partyPanel() {
+  if (!PARTY_PREVIEW) return '';
+  const hp = partyHP(),
+    row = (name, color, watts, share, role) =>
+      '<li style="--mate:' +
+      color +
+      ';--mate-hp:' +
+      Math.max(0, Math.min(100, share)).toFixed(1) +
+      '%"><b>' +
+      safeText(name) +
+      '</b><span>' +
+      (role ? '<em>' + role + '</em>' : '') +
+      watts +
+      ' W</span><i></i></li>';
+  return (
+    '<ul class="cq-party-panel">' +
+    row(s.boardName || 'YOU', '#7ee08e', Math.round(running ? power : 0), (s.hp / maxHP()) * 100, '') +
+    MATES.map(m =>
+      row(
+        m.name,
+        m.tag,
+        mateWatts(m),
+        (hp[m.role] / partyMaxHP(m.role)) * 100,
+        m.role === 'healer' ? 'HEAL ' : 'TANK '
+      )
+    ).join('') +
+    '</ul>'
+  );
+}
 function currentParty() {
+  if (PARTY_PREVIEW) return { healer: true, knight: true };
   const chapter = s.mode === 'adventure' ? s.chapter : Math.max(s.chapter || 1, 1);
   return partyFor(chapter, storyFor(s).seen || {});
 }
@@ -3864,6 +3955,11 @@ function fieldFrame(t) {
   fieldCrank += (cadence / 60) * Math.PI * 2 * dt;
   fieldWheel += (speed / 0.34) * dt;
   drawCyclist(canvas, fieldCrank, fieldWheel, undefined, riderHasPack());
+  if (PARTY_PREVIEW)
+    for (const m of MATES) {
+      const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
+      if (c) drawCyclist(c, fieldCrank + m.phase, fieldWheel, m.jersey, false);
+    }
 }
 // How many times faster than real life the explore road scrolls (looks only).
 const ROAD_SPEED_SCALE = 2.5;
@@ -3908,7 +4004,10 @@ function roadFrame(t) {
     pack: riderHasPack(),
     // The road scrolls faster than real life so riding feels quick; miles, grade and the
     // rider's place on the route stay exact (road-view.js → speedScale).
-    speedScale: ROAD_SPEED_SCALE
+    speedScale: ROAD_SPEED_SCALE,
+    mates: PARTY_PREVIEW
+      ? MATES.map(m => ({ gap: m.gap, jersey: m.jersey, name: m.name, phase: m.phase, color: m.tag }))
+      : null
   });
 }
 requestAnimationFrame(roadFrame);
@@ -4328,7 +4427,15 @@ function hudField(b) {
         '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
-    '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    '<div class="cq-fld-rider">' +
+    (PARTY_PREVIEW
+      ? '<span class="cq-fld-matetag">' +
+        safeText(s.boardName || 'YOU') +
+        ' ' +
+        Math.round(running ? power : 0) +
+        'W</span>'
+      : '') +
+    '<canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     partyMarkup() +
     fieldMeter(b) +
     foes +
@@ -4341,6 +4448,28 @@ function hudField(b) {
 // art when drawn (PARTY_ART) and a black box with the name until then.
 const PARTY_ART = {};
 function partyMarkup() {
+  // Party preview: the teammates are riders on bikes, with their name and watts.
+  if (PARTY_PREVIEW)
+    return MATES.map(m => {
+      const hp = partyHP()[m.role],
+        share = Math.max(0, Math.min(100, (hp / partyMaxHP(m.role)) * 100));
+      return (
+        '<div class="cq-fld-ally cq-fld-mate cq-fld-' +
+        m.role +
+        (hp <= 0 ? ' down' : '') +
+        '" style="--ally-hp:' +
+        share.toFixed(1) +
+        '%;--mate:' +
+        m.tag +
+        '"><span class="cq-fld-matetag">' +
+        safeText(m.name) +
+        ' ' +
+        mateWatts(m) +
+        'W</span><canvas class="cq-fld-matebike" data-mate="' +
+        m.role +
+        '" width="34" height="32"></canvas><i class="cq-fld-allyhp"></i></div>'
+      );
+    }).join('');
   const party = currentParty();
   return ['healer', 'knight']
     .filter(role => party[role])
@@ -4646,6 +4775,7 @@ function renderHud(session, L, remaining) {
     model.blocks.story =
       storyMarkup(true) ||
       (line ? '<div class="cq-story cq-story-line"><p>' + safeText(line) + '</p></div>' : '');
+    model.blocks.party = partyPanel();
     text.toast = '';
     workoutHud(model, text);
   }

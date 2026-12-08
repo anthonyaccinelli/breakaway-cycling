@@ -792,6 +792,37 @@ export class RoadRenderer {
     };
     this.riderAngle += (slopeAt(RX, 9) - this.riderAngle) * Math.min(1, f.dt * 8);
     sp.clearRect(0, 0, ROAD_SCREEN.width, ROAD_SCREEN.height);
+    // Party riders (f.mates: { gap, jersey, name, phase }): single file behind the rider, each
+    // pitched to the road under its own wheels, with a name tag.
+    (Array.isArray(f.mates) ? f.mates : []).forEach((m, i) => {
+      const canvas =
+        (this.mateCanvases ||= [])[i] ||
+        (this.mateCanvases[i] = this.riderCanvas.ownerDocument.createElement('canvas'));
+      canvas.width = 34;
+      canvas.height = 32;
+      drawCyclist(canvas, this.crank + (m.phase || 0), this.wheel, m.jersey, false);
+      const x = Math.max(12, RX - Math.round(m.gap || 26 * (i + 1)));
+      sp.save();
+      sp.translate(x * S, (ry[x] + 7) * S);
+      sp.rotate(slopeAt(x, 9));
+      sp.fillStyle = 'rgba(0,0,0,.25)';
+      sp.fillRect(-22 * K, -2 * K, 44 * K, 4 * K);
+      sp.drawImage(canvas, -32 * K, -58 * K, 68 * K, 64 * K);
+      sp.restore();
+      if (m.name) {
+        sp.save();
+        sp.font = Math.round(11 * K) + "px 'Press Start 2P', 'VT323', monospace";
+        sp.textAlign = 'center';
+        sp.textBaseline = 'bottom';
+        sp.lineWidth = 2 * K;
+        sp.strokeStyle = '#0b1640';
+        sp.fillStyle = m.color || '#fff';
+        const ty = (ry[x] + 7) * S - 60 * K;
+        sp.strokeText(m.name, x * S, ty);
+        sp.fillText(m.name, x * S, ty);
+        sp.restore();
+      }
+    });
     this.drawRider(['#2f9a5a', '#1f6e40', '#f4d17d']);
     const rgy = (ry[RX] + 7) * S;
     sp.save();
