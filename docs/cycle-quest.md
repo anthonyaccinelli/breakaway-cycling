@@ -527,3 +527,21 @@ Renown never adds damage, to keep that true.
 - **Renown.** Character → Renown: a point a level past 40 for Vigor (+1% max HP, no cap),
   Second Wind (−1% stamina drain), Fortune (+2% coins), Alchemy (+2% potion healing), 25 max
   each. Reset is free.
+
+### Ramp test and the Spire leaderboard
+
+- **Ramp FTP Test** (Coach's workout list, `rampTest()` in `src/coach-engine.ts`): 5 min easy,
+  then 1-minute steps from 50% FTP up 6% a minute (25 steps) until the rider can't hold it;
+  FTP = 75% of the best minute. It counts once the rider is past the warm-up and 5 steps.
+  Results go to `breakaway.coach.ftp-tests.v1` and Coach offers the new FTP. Coach's history
+  page also keeps 95% of the best 20 minutes in `breakaway.coach.ftp-estimate.v1`.
+- **Leaderboard** (Character → Leaderboard, `api/_quest-board.js`, table from
+  `database/cycle-quest-leaderboard.sql`). Ride Breakaway has no sign-in, so riders are known
+  by their cloud-save code (hashed, like cloud saves) and a name they pick. On a cleared floor
+  the game posts the floor, the run's average watts and length, its Cycle Quest FTP, and the
+  Coach tests and estimate from this browser. The server keeps the run off the board unless:
+  a ramp test from the last 8 weeks exists; the run's FTP is at least 95% of the board FTP
+  (the higher of the test and the 20-minute estimate); the run averaged no more than 115% of
+  that FTP; and the floor is at most 3 above the rider's posted best. GET
+  `?board=top` returns the top 50. Everything is client-reported, so this stops the easy ways
+  to cheat, not a determined cheater.

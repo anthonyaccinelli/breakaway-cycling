@@ -205,6 +205,10 @@ export function createCloudSave({ root, getSnapshot, onLoad, onChange = () => {}
   });
 
   return {
+    // The save code, if cloud save is on (the Spire leaderboard knows riders by it).
+    code() {
+      return config?.code || null;
+    },
     open() {
       if (!dialog.open) dialog.showModal();
       render();

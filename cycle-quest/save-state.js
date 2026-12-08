@@ -181,6 +181,7 @@ export function validCharacter(state) {
     optional(state.freeroamChapter, n => Number.isInteger(n) && n >= 0 && n <= 10) &&
     // After the campaign (endgame.js, market.js).
     optional(state.freeroamTier, n => Number.isInteger(n) && n >= 0) &&
+    optional(state.boardName, v => typeof v === 'string' && v.length <= 20) &&
     optional(state.shards, n => Number.isSafeInteger(n) && n >= 0) &&
     optional(state.endgame, v => !!v && typeof v === 'object' && Number.isInteger(v.tier) && v.tier >= 1) &&
     optional(state.spire, v => !!v && typeof v === 'object' && Number.isInteger(v.open) && v.open >= 1) &&

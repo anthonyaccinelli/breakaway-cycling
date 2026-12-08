@@ -62,9 +62,54 @@ export function workoutLibrary(profile: CoachProfile): CoachWorkout[] {
       segments:[block('Warm up',10,.45,.7),block('Sweet Spot 1',8,.88,.94),block('Recovery',5,.45,.58),block('Sweet Spot 2',8,.88,.94),block('Cool down',8,.4,.55)] },
     { id:'vo2', name:'VO2 Intervals', description:'Short hard efforts separated by easy recovery.', category:'High intensity',
       segments:[block('Warm up',10,.45,.7),block('Work 1',3,1.05,1.15),block('Recovery 1',4,.43,.55),block('Work 2',3,1.05,1.15),block('Recovery 2',4,.43,.55),block('Work 3',3,1.05,1.15),block('Cool down',8,.4,.5)] },
+    rampTest(),
     { id:'preview', name:'Coach Test Ride', description:'A short session to try live coaching and trainer control.', category:'Test',
       segments:[block('Warm up',2,.45,.55),block('Steady',2,.65,.75),block('Recovery',1,.4,.5),block('Tempo',2,.77,.85),block('Cool down',1,.4,.5)] }
   ];
+}
+// ---- Ramp FTP test ----------------------------------------------------------------------
+// 5 minutes easy, then 1-minute steps from 50% FTP up 6% a minute until you can't hold it.
+// FTP = 75% of the best minute. Riders stop when they fail; the result counts once they
+// have passed the warmup and five steps. Results are kept (and synced to the account)
+// under COACH_FTP_TESTS_KEY; the Cycle Quest leaderboard needs one from the last 8 weeks.
+export const COACH_FTP_TESTS_KEY = 'breakaway.coach.ftp-tests.v1';
+export const COACH_FTP_ESTIMATE_KEY = 'breakaway.coach.ftp-estimate.v1';
+export const RAMP = Object.freeze({ warmup: 5, start: .5, step: .06, steps: 25, cooldown: 5, ftpShare: .75, minSteps: 5 });
+export type FtpTest = { date: string; ftp: number; bestMinute: number; protocol: 'ramp' };
+export function rampTest(): CoachWorkout {
+  const steps = Array.from({ length: RAMP.steps }, (_, i) => {
+    const center = RAMP.start + RAMP.step * i;
+    return block('Step ' + (i + 1) + ' · ' + Math.round(center * 100) + '%', 1, center - .03, center + .03);
+  });
+  return { id: 'ramp-test', name: 'Ramp FTP Test', category: 'Test',
+    description: 'One-minute steps that climb until you cannot hold the target. Stop when you fail; your FTP is 75% of your best minute.',
+    segments: [block('Warm up', RAMP.warmup, .45, .55), ...steps, block('Cool down', RAMP.cooldown, .35, .45)] };
+}
+// Best 60-second average power, from one-second bins.
+export type MinuteTracker = { bins: number[]; acc: number; accT: number; best: number };
+export const newMinuteTracker = (): MinuteTracker => ({ bins: [], acc: 0, accT: 0, best: 0 });
+export function trackMinute(t: MinuteTracker, watts: number, dt: number): void {
+  let left = Math.max(0, Number(dt) || 0);
+  const w = Math.max(0, Number(watts) || 0);
+  while (left > 1e-9) {
+    const take = Math.min(left, 1 - t.accT);
+    t.acc += w * take; t.accT += take; left -= take;
+    if (t.accT >= 1 - 1e-9) {
+      t.bins.push(t.acc / t.accT);
+      if (t.bins.length > 60) t.bins.shift();
+      if (t.bins.length === 60) t.best = Math.max(t.best, t.bins.reduce((a, b) => a + b, 0) / 60);
+      t.acc = 0; t.accT = 0;
+    }
+  }
+}
+export function rampResult(bestMinute: number, elapsedSeconds: number, date = new Date()): FtpTest | null {
+  if (!(bestMinute >= 100) || elapsedSeconds < (RAMP.warmup + RAMP.minSteps) * 60) return null;
+  return { date: date.toISOString(), ftp: Math.round(bestMinute * RAMP.ftpShare), bestMinute: Math.round(bestMinute), protocol: 'ramp' };
+}
+export function validFtpTests(raw: unknown): FtpTest[] {
+  return (Array.isArray(raw) ? raw : []).filter((t): t is FtpTest =>
+    !!t && typeof t === 'object' && typeof t.date === 'string' && Number.isFinite(Date.parse(t.date)) &&
+    Number.isInteger(t.ftp) && t.ftp >= 50 && t.ftp <= 700 && Number.isFinite(t.bestMinute) && t.protocol === 'ramp');
 }
 export function workoutDuration(workout: CoachWorkout): number {
   return Math.round(workout.segments.reduce((sum,s) => sum + s.minutes*60,0));

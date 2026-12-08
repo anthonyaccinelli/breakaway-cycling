@@ -17,7 +17,8 @@ test('all coach workouts have safe, ordered and finite intervals',()=>{
   for(const workout of list){
     assert.ok(coach.workoutDuration(workout)>0);
     for(const s of workout.segments) {
-      assert.ok(s.minutes>0&&s.low>0&&s.low<s.high&&s.high<1.5);
+      // The ramp FTP test climbs past 150% on purpose: riders stop when they fail.
+      assert.ok(s.minutes>0&&s.low>0&&s.low<s.high&&(s.high<1.5||workout.id==='ramp-test'));
     }
     assert.equal(coach.segmentAt(workout,0).index,0);
     assert.equal(coach.segmentAt(workout,coach.workoutDuration(workout)).done,true);
@@ -79,4 +80,22 @@ test('recommendToday and fatigueSignals agree on switching to recovery',()=>{
  const rec=coach.recommendToday(coach.defaultProfile,day,hard);
  assert.equal(coach.fatigueSignals(coach.defaultProfile,day.getTime(),hard).fatigued,true);
  assert.equal(rec.status,'recovery');
+});
+
+test('the ramp FTP test climbs 6% a minute and FTP is 75% of the best minute',()=>{
+  const ramp=coach.workoutLibrary(coach.defaultProfile).find(w=>w.id==='ramp-test');
+  assert.ok(ramp,'the ramp test is in Coach\'s list');
+  const steps=ramp.segments.filter(s=>s.name.startsWith('Step'));
+  assert.equal(steps.length,coach.RAMP.steps);
+  assert.ok(steps.every(s=>s.minutes===1));
+  assert.ok(Math.abs((steps[1].low+steps[1].high)/2-(steps[0].low+steps[0].high)/2-.06)<1e-9);
+  // 10 minutes at 200 W, then a minute at 400 W: the best minute is 400 W.
+  const t=coach.newMinuteTracker();
+  for(let i=0;i<600;i++)coach.trackMinute(t,200,1);
+  for(let i=0;i<40;i++)coach.trackMinute(t,400,1.5);
+  assert.equal(Math.round(t.best),400);
+  const result=coach.rampResult(t.best,11*60,new Date('2026-12-08T12:00:00Z'));
+  assert.deepEqual(result,{date:'2026-12-08T12:00:00.000Z',ftp:300,bestMinute:400,protocol:'ramp'});
+  assert.equal(coach.rampResult(400,5*60),null,'too short to count');
+  assert.equal(coach.validFtpTests([result,{ftp:'x'}]).length,1);
 });

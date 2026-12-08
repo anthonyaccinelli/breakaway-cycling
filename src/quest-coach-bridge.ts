@@ -20,7 +20,8 @@ export type CoachPanelReader=(id:string)=>{text:string;hidden:boolean}|null;
 export function coachLibraryFromStorage(storage:Pick<Storage,'getItem'>|null):CoachWorkout[]{
   let raw:unknown=null;
   try{raw=JSON.parse(storage?.getItem(COACH_PROFILE_KEY)||'null');}catch{raw=null;}
-  return workoutLibrary(validProfile(raw));
+  // The ramp test lives in Coach, where its result is recorded; not in Cycle Quest's library.
+  return workoutLibrary(validProfile(raw)).filter(w=>w.id!=='ramp-test');
 }
 
 const clean=(text:string|undefined)=>(text||'').replace(/\s+/g,' ').trim();

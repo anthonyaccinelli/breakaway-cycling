@@ -1,4 +1,5 @@
 import {historySummary,mergeRides} from './coach-history-core';
+import {COACH_FTP_ESTIMATE_KEY} from './coach-engine';
 import type {HistoricalRide} from './coach-history-core';
 import {clearHistoricalRides,collectRiderFiles,loadHistoricalRides,saveHistoricalRides} from './coach-history-import';
 import {escapeHtml as esc} from './coach-dom';
@@ -25,6 +26,8 @@ export function mountCoachHistory(host:HTMLElement,callbacks:HistoryCallbacks){
  const clear=$('coachHistoryClear') as HTMLButtonElement;
  function renderSummary(){
   const s=historySummary(activities);
+  // The leaderboard reads this (synced with the account) next to the rider's ramp test.
+  try{localStorage.setItem(COACH_FTP_ESTIMATE_KEY,JSON.stringify({ftp:s.suggestedFtp,date:new Date().toISOString()}));}catch{}
   const weeks=s.weeks.map((w,i)=>({hours:w.hours,week:new Date(w.start).toLocaleDateString(undefined,{month:'short',day:'numeric'}),height:Math.max(2,Math.round(w.hours/Math.max(1,...s.weeks.map(a=>a.hours))*100)),index:i}));
   $('coachHistoryStats').innerHTML=
    '<div class="coach-history-stats">'+

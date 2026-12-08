@@ -412,6 +412,179 @@ const renownButton = document.createElement('button');
 renownButton.textContent = 'Renown';
 characterMenu().append(renownButton);
 renownButton.onclick = () => openMenu('renown');
+// ---- The Spire leaderboard (api/_quest-board.js) ------------------------------------------
+// Riders join with a name and their cloud-save code. The board takes runs judged against a
+// Coach ramp test from the last 8 weeks (read from this browser), or the rider's 20-minute
+// estimate if higher.
+const FTP_TESTS_KEY = 'breakaway.coach.ftp-tests.v1',
+  FTP_ESTIMATE_KEY = 'breakaway.coach.ftp-estimate.v1',
+  TEST_DAYS = 56;
+function readJSON(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function coachTests() {
+  const tests = readJSON(FTP_TESTS_KEY, []);
+  return Array.isArray(tests) ? tests : [];
+}
+// The latest ramp test still counting, and the FTP the board will use.
+function boardStanding() {
+  const now = Date.now(),
+    test = coachTests()
+      .filter(
+        t =>
+          t?.protocol === 'ramp' && Number.isInteger(t.ftp) && now - Date.parse(t.date) <= TEST_DAYS * 864e5
+      )
+      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+  if (!test) return null;
+  const estimate = readJSON(FTP_ESTIMATE_KEY, null),
+    ftp = Math.max(test.ftp, Number.isFinite(estimate?.ftp) ? Math.round(estimate.ftp) : 0);
+  return { test, ftp, until: new Date(Date.parse(test.date) + TEST_DAYS * 864e5) };
+}
+async function postFloor(out, run) {
+  if (!s.boardName) return;
+  const code = cloud?.code?.();
+  if (!code) {
+    notice('Turn on cloud save (Character → Cloud save) to post Spire floors to the leaderboard.', 8000);
+    return;
+  }
+  try {
+    const r = await fetch('/api/cycle-quest?board=submit', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        name: s.boardName,
+        floor: out.floor,
+        watts: Math.round(run.watts || 0),
+        seconds: Math.round(run.seconds || 0),
+        ftp: riderFTP(s),
+        tests: coachTests().slice(-24),
+        estimate: readJSON(FTP_ESTIMATE_KEY, null)
+      })
+    });
+    const body = await r.json().catch(() => ({}));
+    notice(
+      r.ok
+        ? body.improved
+          ? 'LEADERBOARD: floor ' + body.best + (body.rank ? ' · rank ' + body.rank : '') + '!'
+          : 'Leaderboard best stays floor ' + body.best + '.'
+        : 'LEADERBOARD: ' + (body.error || 'that run was not posted.'),
+      9000
+    );
+  } catch {
+    notice('The leaderboard did not respond. Your floor is still saved in your game.', 6000);
+  }
+}
+const boardDialog = document.createElement('dialog');
+boardDialog.className = 'cq-route-dialog cq-board-dialog';
+boardDialog.innerHTML =
+  '<h2>SPIRE LEADERBOARD</h2><div class="cq-board" id="cq-board-content"></div><div class="cq-eventactions"><button id="cq-board-close">CLOSE</button></div>';
+root.append(boardDialog);
+boardDialog.querySelector('#cq-board-close').onclick = () => boardDialog.close();
+const day = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+function boardStatusHTML() {
+  const stand = boardStanding(),
+    code = cloud?.code?.(),
+    low = stand && riderFTP(s) < stand.ftp * 0.95;
+  const line = (ok, text) =>
+    '<li class="' + (ok ? 'cq-ok' : 'cq-todo') + '">' + (ok ? '✓ ' : '• ') + text + '</li>';
+  return (
+    '<ul class="cq-board-steps">' +
+    line(
+      !!stand,
+      stand
+        ? 'Ramp test ' +
+            day(stand.test.date) +
+            ': FTP ' +
+            stand.test.ftp +
+            ' W, counts until ' +
+            day(stand.until) +
+            (stand.ftp > stand.test.ftp ? ' (board uses your 20-min estimate, ' + stand.ftp + ' W)' : '')
+        : 'Take the Ramp FTP Test in Coach (pick it in the workout list). It counts for 8 weeks.'
+    ) +
+    line(
+      !!code,
+      code
+        ? 'Cloud save is on.'
+        : 'Turn on cloud save (Character → Cloud save): the board knows you by your save code.'
+    ) +
+    line(
+      !low,
+      low
+        ? 'Your Cycle Quest FTP (' + riderFTP(s) + ' W) is below your tested FTP: set it to match.'
+        : 'Cycle Quest FTP ' + riderFTP(s) + ' W.'
+    ) +
+    line(!!s.boardName, s.boardName ? 'Posting as ' + safeText(s.boardName) + '.' : 'Pick a name to join.') +
+    '</ul><label class="cq-board-name">Leaderboard name <input id="cq-board-name" maxlength="20" autocomplete="off" value="' +
+    safeText(s.boardName || '') +
+    '"></label><button id="cq-board-save">SAVE NAME</button><button id="cq-board-leave"' +
+    (s.boardName ? '' : ' hidden') +
+    '>LEAVE BOARD</button><p class="cq-sub">Your best floor: ' +
+    spireFor(s).best +
+    '. Floors post when you clear them. A run averaging over 115% of your FTP stays off the board until you retest.</p>'
+  );
+}
+async function openBoard() {
+  const body = boardDialog.querySelector('#cq-board-content');
+  body.innerHTML =
+    boardStatusHTML() + '<div class="cq-bestiary-table" id="cq-board-list"><p>Loading…</p></div>';
+  body.querySelector('#cq-board-save').onclick = () => {
+    const name = String(body.querySelector('#cq-board-name').value || '')
+      .replace(/[^\p{L}\p{N} ._\-']/gu, '')
+      .trim()
+      .slice(0, 20);
+    if (name.length < 2) return notice('Pick a name of 2–20 letters or numbers.', 4000);
+    s.boardName = name;
+    save();
+    openBoard();
+  };
+  body.querySelector('#cq-board-leave').onclick = () => {
+    delete s.boardName;
+    save();
+    openBoard();
+  };
+  if (!boardDialog.open) boardDialog.showModal();
+  const list = body.querySelector('#cq-board-list');
+  try {
+    const r = await fetch('/api/cycle-quest?board=top', { credentials: 'same-origin' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !Array.isArray(data.entries)) throw Error(data.error || 'unavailable');
+    const rows = data.entries;
+    list.innerHTML = rows.length
+      ? '<table><thead><tr><th>#</th><th>RIDER</th><th>FLOOR</th><th>FTP</th><th>TESTED</th></tr></thead><tbody>' +
+        rows
+          .map(
+            (e, i) =>
+              '<tr' +
+              (e.name === s.boardName ? ' class="cq-me"' : '') +
+              '><td>' +
+              (i + 1) +
+              '</td><td>' +
+              safeText(e.name) +
+              '</td><td>' +
+              safeText(e.floor) +
+              '</td><td>' +
+              safeText(e.ftp) +
+              ' W</td><td>' +
+              safeText(day(e.tested_at)) +
+              '</td></tr>'
+          )
+          .join('') +
+        '</tbody></table>'
+      : '<p>No floors posted yet. Be the first.</p>';
+  } catch (error) {
+    list.innerHTML = '<p>The leaderboard is not available right now (' + safeText(error.message) + ').</p>';
+  }
+}
+const boardButton = document.createElement('button');
+boardButton.textContent = 'Leaderboard';
+characterMenu().append(boardButton);
+boardButton.onclick = () => openBoard();
 summaryDialog.querySelector('#cq-summary-market').onclick = () => {
   summaryDialog.close();
   openMenu('market');
@@ -1449,6 +1622,7 @@ function finish(win) {
       const run = s.spireRun;
       if (b.spireGuardian) {
         const out = clearFloor(s, run);
+        postFloor(out, run);
         endSpire(
           'FLOOR ' +
             out.floor +

@@ -3244,3 +3244,54 @@ body {
   inset: 0 0 0 0;
   transition: inset 3s linear;
 }
+
+/* The Spire leaderboard. */
+.cq-board {
+  max-width: 850px;
+  max-height: 80dvh;
+  overflow: auto;
+}
+.cq-board-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.cq-board-steps .cq-ok {
+  color: #9be79b;
+}
+.cq-board-steps .cq-todo {
+  color: #ffe777;
+}
+.cq-board-name {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 18px;
+  margin-right: 8px;
+}
+.cq-board-name input {
+  font: inherit;
+  width: 14em;
+}
+.cq-board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 19px;
+  text-align: left;
+}
+.cq-board th {
+  position: sticky;
+  top: 0;
+  background: #102052;
+  color: #ffe777;
+}
+.cq-board th,
+.cq-board td {
+  padding: 6px;
+  border-bottom: 1px solid #5969a2;
+}
+.cq-board .cq-me td {
+  color: #ffe777;
+}

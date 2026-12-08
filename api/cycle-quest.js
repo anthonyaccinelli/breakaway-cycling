@@ -3,6 +3,7 @@ import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { handleCloud } from './_quest-cloud.js';
+import { handleBoard } from './_quest-board.js';
 const COOKIE = 'breakaway_quest_beta';
 const safeEqual = (a, b) =>
   timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
@@ -46,6 +47,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid request' });
     }
     // Cloud saves (?cloud=load|save) need an unlocked beta session, like every asset.
+    // The Spire leaderboard: posting a floor needs the beta session and the rider's save code.
+    if (url.searchParams.get('board') === 'submit') {
+      if (!validSession(readCookie(req), secret))
+        return res.status(401).json({ error: 'Cycle Quest requires the beta password.' });
+      const [status, payload] = await handleBoard('submit', { body });
+      return res.status(status).json(payload);
+    }
     const cloudAction = url.searchParams.get('cloud');
     if (cloudAction) {
       if (!validSession(readCookie(req), secret))
@@ -71,6 +79,10 @@ export default async function handler(req, res) {
   if (!validSession(readCookie(req), secret))
     return res.status(401).json({ error: 'Cycle Quest requires the beta password.' });
   if (asset === 'status') return res.status(200).json({ ok: true });
+  if (url.searchParams.get('board') === 'top') {
+    const [status, payload] = await handleBoard('top');
+    return res.status(status).json(payload);
+  }
   const assets = QUEST_ASSETS;
   if (!Object.hasOwn(assets, asset)) return res.status(404).end();
   try {
