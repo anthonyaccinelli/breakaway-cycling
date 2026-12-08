@@ -576,3 +576,13 @@ On the road (game.js `partyTick`, `BAND`, `SPRINT`):
   their watts show the same effort. The party panel shows watts and gaps; teammates are drawn
   at their real gap (1 px a metre), with an edge arrow when off screen.
 - `window.cqParty` (preview only) exposes the gaps for trying splits from the console.
+
+### Decided for real party mode (Dec 8)
+
+- **Co-op story:** the host's story runs the ride (chapter, miles, scenes, choices) and only
+  the host's story advances. Guests keep the XP, coins, Bestiary entries and items they earn.
+- **Maren and Dame Tamsin** join co-op story rides as in the host's save, keeping their
+  support jobs (Maren heals any rider, Tamsin shares hits). Fights scale with the human
+  riders only. They stay out of Freeroam, World Tiers and the Spire: those are 3-rider
+  parties, as in the preview.
+- **Any rider can go down** without ending the fight; it ends only when all three are down.
