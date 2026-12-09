@@ -1,4 +1,4 @@
-// Spindle the raven: Cycle Quest's one companion. A messenger raven of the Order of Stillwater
+// Spindle the raven: Pedalborne's one companion. A messenger raven of the Order of Stillwater
 // who joins at mile 12 of Chapter 2. Pure rules (no DOM or saving), so they can be tested.
 //  - Finds: about every 10 minutes of riding between battles, Spindle brings shiny coins,
 //    sometimes a small potion (it goes into the bag), now and then a silver trinket (a lot of

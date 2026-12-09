@@ -20,7 +20,7 @@ test('Coach is a subfeature of Classic, not a fourth home mode',()=>{
  assert.match(css,/\[data-ride-experience="classic"\]\[data-breakaway-screen="route"\]/);
  assert.match(main,/id="chooseClassic"/);
 });
-test('No Coach intervals, ERG commands, or game target adjustments are available in Survival and Cycle Quest',()=>{
+test('No Coach intervals, ERG commands, or game target adjustments are available in Survival and Pedalborne',()=>{
  assert.match(engine,/export type CoachMode = 'classic';/);
  assert.doesNotMatch(coach,/data-coach-mode="survival"|data-coach-mode="cyclequest"|Guided pursuit|Adventure coaching/);
  assert.doesNotMatch(main,/coachRuntime\.isRecovery\(\)|coachRuntime\.onTarget\(power\)/);

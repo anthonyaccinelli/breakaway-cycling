@@ -1,4 +1,4 @@
-// Cycle Quest cloud saves, keyed by a private save code instead of an account.
+// Pedalborne cloud saves, keyed by a private save code instead of an account.
 // The code itself is never stored: rows are keyed by its SHA-256 hash, so a database
 // leak does not reveal anyone's code. Only this server (service role key) can read or
 // write the table; row level security has no policies for anyone else.
@@ -74,7 +74,7 @@ export async function handleCloud(action, body, { config = cloudConfig(), fetchI
     }
     if (action !== 'save') return [400, { error: 'Unknown cloud action.' }];
     if (!validSave(body.save) || !validHistory(body.history))
-      return [400, { error: 'That save is too large or not a Cycle Quest character.' }];
+      return [400, { error: 'That save is too large or not a Pedalborne character.' }];
     const base = Number.isInteger(body.baseRevision) && body.baseRevision >= 0 ? body.baseRevision : 0;
     const updatedAt = new Date().toISOString();
     const fields = { save: body.save, history: body.history ?? null, updated_at: updatedAt };
@@ -110,7 +110,7 @@ export async function handleCloud(action, body, { config = cloudConfig(), fetchI
     if (!written) return conflict(await current());
     return [200, { revision: written.revision, updatedAt: written.updated_at }];
   } catch (error) {
-    console.error('Cycle Quest cloud save failed', error);
+    console.error('Pedalborne cloud save failed', error);
     return [
       502,
       { error: 'The cloud save service did not respond. Your progress is still saved on this device.' }

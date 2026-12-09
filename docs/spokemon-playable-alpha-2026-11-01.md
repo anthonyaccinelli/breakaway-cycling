@@ -33,7 +33,7 @@ Approved visuals:
 - This is an alpha: Bluetooth behavior with the user's real hardware and end-to-end ride recording need user hardware validation. Do not claim verified by a real trainer test.
 
 ## Development / QA workflow
-- Always check GitHub branch diff against main; preserve unrelated Classic, Survival, Cycle Quest, Coach changes.
+- Always check GitHub branch diff against main; preserve unrelated Classic, Survival, Pedalborne, Coach changes.
 - Deploy to existing Vercel project. Verify state READY and exact SHA. Merge to main after explicit user approval or release instruction, then verify production deployment alias ridebreakaway.com.
 - Keep recovery branch recovery/spokemon-pre-new-chat-2026-11-01 and exact SVG baseline feature/spokemon-exact-svg-2026-11-01 untouched.
 - Previous full visual recovery and SVG hashes: docs/spokemon-exact-svg-baseline-2026-11-01.md.

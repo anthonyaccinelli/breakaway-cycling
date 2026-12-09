@@ -895,12 +895,12 @@ export function mountCoach(bridge:CoachBridge){
       const hours=recent.reduce((total,r)=>total+Math.max(0,r.elapsed),0)/3600;
       const modes=['classic','survival','cyclequest'] as const;
       output.innerHTML='<p class="coach-small">'+platformRides.length+' locally saved rides · '+hours.toFixed(1)+' hours in the last 7 days. All three riding modes contribute to your training history. Only Classic uses prescribed workouts.</p>'+
-       modes.map(mode=>'<div class="coach-history-row"><strong>'+({classic:'CLASSIC',survival:'SURVIVAL',cyclequest:'CYCLE QUEST'}[mode])+'</strong><span>'+recent.filter(r=>r.mode===mode).length+' rides · '+(recent.filter(r=>r.mode===mode).reduce((total,r)=>total+r.elapsed,0)/3600).toFixed(1)+' hours this week</span></div>').join('')+
+       modes.map(mode=>'<div class="coach-history-row"><strong>'+({classic:'CLASSIC',survival:'SURVIVAL',cyclequest:'PEDALBORNE'}[mode])+'</strong><span>'+recent.filter(r=>r.mode===mode).length+' rides · '+(recent.filter(r=>r.mode===mode).reduce((total,r)=>total+r.elapsed,0)/3600).toFixed(1)+' hours this week</span></div>').join('')+
        '<p class="coach-small">Older rides without a mode label count toward total hours. A potential hard-game-day alert uses duration and average power, not a clinical recovery assessment.</p>';
       render();
     }catch(error){output.textContent='Local ride history could not be loaded: '+String(error instanceof Error?error.message:error);}
   }
-  // A ramp test's result: kept with the account (Cycle Quest's leaderboard reads it), and
+  // A ramp test's result: kept with the account (Pedalborne's leaderboard reads it), and
   // offered as the rider's FTP.
   function recordRamp(s:Session):string{
     if(!s.minute||isDemo)return '';

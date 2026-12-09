@@ -1,6 +1,6 @@
-/** Cycle Quest's Workout mode rides Coach's workouts. This builds what the game needs: Coach's
+/** Pedalborne's Workout mode rides Coach's workouts. This builds what the game needs: Coach's
  *  library (the same workouts Coach shows, sized to the rider's Coach profile) and today's pick.
- *  Today's pick is read from the Coach panel itself, so Cycle Quest always agrees with Coach
+ *  Today's pick is read from the Coach panel itself, so Pedalborne always agrees with Coach
  *  (adaptive week, moved and skipped days, morning check-in), including a shortened session.
  */
 import {COACH_PROFILE_KEY,shortenWorkout,validProfile,workoutDuration,workoutLibrary} from './coach-engine';
@@ -20,7 +20,7 @@ export type CoachPanelReader=(id:string)=>{text:string;hidden:boolean}|null;
 export function coachLibraryFromStorage(storage:Pick<Storage,'getItem'>|null):CoachWorkout[]{
   let raw:unknown=null;
   try{raw=JSON.parse(storage?.getItem(COACH_PROFILE_KEY)||'null');}catch{raw=null;}
-  // The ramp test lives in Coach, where its result is recorded; not in Cycle Quest's library.
+  // The ramp test lives in Coach, where its result is recorded; not in Pedalborne's library.
   return workoutLibrary(validProfile(raw)).filter(w=>w.id!=='ramp-test');
 }
 

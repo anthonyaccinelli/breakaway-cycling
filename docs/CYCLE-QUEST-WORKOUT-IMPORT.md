@@ -1,4 +1,4 @@
-# Cycle Quest workout rewards
+# Pedalborne workout rewards
 
 Use **Add workout** for completed activity imports; **Upload GPX** remains a route-planning tool and does not award XP.
 

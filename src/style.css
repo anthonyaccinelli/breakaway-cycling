@@ -2400,7 +2400,7 @@ body[data-ride-experience="survival"][data-breakaway-screen="route"] .route-stud
 .survive-game-hud.is-prepare #surviveGameState{color:#08283a!important;background:#9ddaff!important;padding:4px 12px;border-radius:6px;font-weight:1000}
 @media(prefers-reduced-motion:reduce){.survive-game-hud{transition:none!important}}
 
-/* Cycle Quest private beta: three independent ride modes. */
+/* Pedalborne private beta: three independent ride modes. */
 .mode-landing-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mode-card-quest{background:linear-gradient(140deg,#253a82,#101c4f)!important;border-color:#aebee8!important;color:#fff!important}
 .mode-card-quest .mode-card-number,.mode-card-quest .mode-card-action{color:#ffe777!important}

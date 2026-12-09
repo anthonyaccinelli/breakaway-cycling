@@ -19,7 +19,7 @@ export function mountTitleScreen({
   const layer = document.createElement('div');
   layer.className = 'cq-title';
   layer.setAttribute('role', 'dialog');
-  layer.setAttribute('aria-label', 'Cycle Quest title screen');
+  layer.setAttribute('aria-label', 'Pedalborne title screen');
   root.append(layer);
   let view = { screen: 'home' };
 
@@ -37,7 +37,7 @@ export function mountTitleScreen({
     const slots = listSlots(storage, summarize),
       current = slots.find(s => s.active && s.occupied);
     return (
-      '<div class="cq-title-brand">CYCLE QUEST</div><div class="cq-title-sub">THE COURIER’S ROAD</div>' +
+      '<div class="cq-title-brand">PEDALBORNE</div><div class="cq-title-sub">ONE COURIER, ONE VIAL, ONE CHANCE TO SAVE HUMANITY</div>' +
       '<div class="cq-title-menu">' +
       (current
         ? '<button type="button" data-title="continue" class="cq-title-big">CONTINUE<small>' +

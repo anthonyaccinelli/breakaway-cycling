@@ -1,15 +1,15 @@
-// The Spire leaderboard (Cycle Quest endgame). Riders post their best Spire floor; the board
+// The Spire leaderboard (Pedalborne endgame). Riders post their best Spire floor; the board
 // only takes riders with a tested FTP, and checks every run against it:
 // - a ramp test in Coach in the last 8 weeks (Coach syncs it to the account), and
 // - the board FTP is the higher of that test and 95% of the rider's best 20 minutes, also
 //   synced by Coach, so an easy test loses to the rider's own ride history;
-// - the run's Cycle Quest FTP may not be below the board FTP (enemy HP is set by it);
+// - the run's Pedalborne FTP may not be below the board FTP (enemy HP is set by it);
 // - a 20-minute run averaging over 115% of the board FTP means the FTP is stale or low:
 //   it is kept off the board until the rider tests again;
 // - a new best can be at most three floors above the last posted one (one run's best climb).
 // Nothing stops a determined cheater in a browser game; this stops the easy ways.
 //
-// Riders are known by their Cycle Quest cloud-save code (stored only as its hash, like cloud
+// Riders are known by their Pedalborne cloud-save code (stored only as its hash, like cloud
 // saves), since Ride Breakaway has no sign-in. Coach's ramp tests and 20-minute estimate are
 // read by the game from the same browser and sent with the run.
 //
@@ -66,11 +66,11 @@ export function judgeRun(run, board, previous) {
   if (!(run.seconds >= 60 && run.seconds <= 1260)) return 'That run is not a Spire run.';
   if (!(run.ftp >= board.ftp * BOARD.minRunShare))
     return (
-      'Your Cycle Quest FTP (' +
+      'Your Pedalborne FTP (' +
       Math.round(run.ftp) +
       ' W) is below your tested FTP (' +
       board.ftp +
-      ' W). Set it in Cycle Quest and climb again.'
+      ' W). Set it in Pedalborne and climb again.'
     );
   if (!(run.watts > 0) || run.watts > board.ftp * BOARD.maxEffort)
     return (
@@ -161,7 +161,7 @@ export async function handleBoard(action, { body } = {}, { config = cloudConfig(
       { ok: true, best: run.floor, improved: true, rank: Number.isFinite(total) ? total + 1 : null }
     ];
   } catch (error) {
-    console.error('Cycle Quest leaderboard failed', error);
+    console.error('Pedalborne leaderboard failed', error);
     return [502, { error: 'The leaderboard did not respond. Your floor is still saved in your game.' }];
   }
 }

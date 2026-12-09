@@ -1,4 +1,4 @@
-/* 02 Devices lives in THE SAME Cycle Quest iframe, .cq-game and theme as
+/* 02 Devices lives in THE SAME Pedalborne iframe, .cq-game and theme as
    Route and Ride. No parent Classic layout, duplicate header, or font cascade. */
 #cq-preview .cq-unified-devices {
   display: none;
@@ -404,7 +404,7 @@
    The game's shared layout is sized at 100dvh; the beta HTML also has 10px
    vertical padding on desktop. Account for that padding to avoid a 20px
    document scrollbar, then reduce ONLY Devices panel spacing at normal
-   desktop heights. Other Cycle Quest pages are untouched. */
+   desktop heights. Other Pedalborne pages are untouched. */
 @media (min-width: 901px) {
   body:has(#cq-preview .cq-game[data-cq-page='devices']) {
     overflow: hidden !important;

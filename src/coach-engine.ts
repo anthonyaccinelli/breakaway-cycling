@@ -71,7 +71,7 @@ export function workoutLibrary(profile: CoachProfile): CoachWorkout[] {
 // 5 minutes easy, then 1-minute steps from 50% FTP up 6% a minute until you can't hold it.
 // FTP = 75% of the best minute. Riders stop when they fail; the result counts once they
 // have passed the warmup and five steps. Results are kept (and synced to the account)
-// under COACH_FTP_TESTS_KEY; the Cycle Quest leaderboard needs one from the last 8 weeks.
+// under COACH_FTP_TESTS_KEY; the Pedalborne leaderboard needs one from the last 8 weeks.
 export const COACH_FTP_TESTS_KEY = 'breakaway.coach.ftp-tests.v1';
 export const COACH_FTP_ESTIMATE_KEY = 'breakaway.coach.ftp-estimate.v1';
 export const RAMP = Object.freeze({ warmup: 5, start: .5, step: .06, steps: 25, cooldown: 5, ftpShare: .75, minSteps: 5 });

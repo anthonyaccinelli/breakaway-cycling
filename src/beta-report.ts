@@ -1,4 +1,4 @@
-export const REPORT_MODES=['Classic','Survival','Cycle Quest'] as const;
+export const REPORT_MODES=['Classic','Survival','Pedalborne'] as const;
 export type ReportMode=typeof REPORT_MODES[number];
 export type BugReport={trainer:string;browser:string;mode:ReportMode;description:string;build:string};
 export function validateBugReport(input:Record<string,unknown>):BugReport{

@@ -1819,7 +1819,7 @@ body {
   background: #1b3732;
 }
 
-/* Cycle Quest battle HUD fixes: keep every enemy health bar in-flow and visible. */
+/* Pedalborne battle HUD fixes: keep every enemy health bar in-flow and visible. */
 #cq-preview .cq-route > .cq-event:has(.cq-group),
 #cq-preview .cq-route > .cq-event:has(img.cq-enemyart) {
   min-height: 0;

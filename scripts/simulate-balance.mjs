@@ -1,4 +1,4 @@
-// Cycle Quest balance check: plays all five chapters (with their mini-bosses) with the real game rules for three
+// Pedalborne balance check: plays all five chapters (with their mini-bosses) with the real game rules for three
 // kinds of riders and prints one row per chapter. Run: npm run simulate:quest
 // Exits non-zero if any rider cannot finish, so tuning mistakes are caught before release.
 // The rider model: steady effort with small wobbles; after a win it heals 20% under 60% HP, else

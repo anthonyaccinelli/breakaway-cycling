@@ -109,7 +109,7 @@ function installWatchers():void{
   oldRemove.call(this,key);
   if(this===localStorage&&trackedKey(key))schedule();
  };
- // Cycle Quest lives in a same-origin iframe; it writes directly to its own
+ // Pedalborne lives in a same-origin iframe; it writes directly to its own
  // Storage object. The parent observes those writes via the storage event.
  window.addEventListener('storage',event=>{
   if(event.storageArea!==localStorage)return;

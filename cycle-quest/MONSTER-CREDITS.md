@@ -1,10 +1,10 @@
-# Cycle Quest monster sources
+# Pedalborne monster sources
 
 This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 314 SRD 5.1 creatures are cross-matched by slug against the SRD entries in https://pocketdm.com.br/monsters (retrieved October 26, 2026). Numerical source data comes from https://github.com/5e-bits/5e-database/blob/main/src/2014/en/5e-SRD-Monsters.json. Community monsters, duplicate transformation forms, Pocket DM editorial descriptions, translations and token artwork are excluded.
 
-`monsters.js` retains name, CR, source HP, highest basic attack bonus, strongest basic attack's average damage, creature type and a Cycle Quest tier. Source attack damage is not a full tabletop damage-per-round simulation. No spells, armor, resistances, dice rolls, or status effects enter gameplay.
+`monsters.js` retains name, CR, source HP, highest basic attack bonus, strongest basic attack's average damage, creature type and a Pedalborne tier. Source attack damage is not a full tabletop damage-per-round simulation. No spells, armor, resistances, dice rolls, or status effects enter gameplay.
 
 ## Adaptation
 
@@ -16,4 +16,4 @@ CR 0, 1/8, 1/4, 1/2 and 1 become tiers 1, 2, 3, 4 and 5. Higher CR becomes tier 
 - All damage remains watts multiplied by existing character attack power. Chapter boss identity, HP and attack freeze when first reached and persist across retries, allowing grinding to help.
 - Beyond the highest SRD tier, high-tier creatures return as Ascended enemies. Cycling stats continue to scale; battles keep their time caps.
 
-Cycling HP, attack, tiers, role selection and endless variants are Cycle Quest adaptations, not tabletop D&D rules. The in-game Bestiary & credits dialog displays this attribution and example regular encounter stats.
+Cycling HP, attack, tiers, role selection and endless variants are Pedalborne adaptations, not tabletop D&D rules. The in-game Bestiary & credits dialog displays this attribution and example regular encounter stats.

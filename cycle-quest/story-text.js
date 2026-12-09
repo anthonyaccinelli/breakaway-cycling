@@ -1,4 +1,4 @@
-// Cycle Quest story text: scenes, quiet-stretch lines, downhill lines and Spindle's lines.
+// Pedalborne story text: scenes, quiet-stretch lines, downhill lines and Spindle's lines.
 // Five chapters (folded from the original ten-chapter outline); edit the words freely.
 // A scene plays at `share` of the chapter (0.25 = a quarter of the way), at a fixed `mile`,
 // or `at` a fight: 'boss' (during the chapter boss warmup), 'after' (after the chapter boss),
@@ -6,7 +6,7 @@
 // Quiet lines come in four bands, one per quarter of the chapter; Spindle's lines likewise.
 // The opening crawl (intro.js): plays once, when a new game's first ride starts.
 export const STORY_INTRO = Object.freeze({
-  title: 'CYCLE QUEST',
+  title: 'PEDALBORNE',
   lines: [
     "It's been eons since the Calamity. Since the time when monsters roamed the Wilds, ravenous with hunger, unsatiated from their hunts.",
     "Recently, the kingdom's couriers have noticed a change. Safe routes between the salt coast and the high mountains have now become rife with danger.",

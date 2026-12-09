@@ -53,8 +53,8 @@ export function drawRideCard(canvas, data, art = {}) {
   // Wordmark and where the rider is.
   c.fillStyle = GOLD;
   c.textAlign = 'center';
-  fitText(c, 'CYCLE QUEST', W - 160, 78, BLOCK, '700');
-  c.fillText('CYCLE QUEST', W / 2, 122);
+  fitText(c, 'PEDALBORNE', W - 160, 78, BLOCK, '700');
+  c.fillText('PEDALBORNE', W / 2, 122);
   c.fillStyle = PALE;
   const where = data.chapter
     ? 'CHAPTER ' + data.chapter + (data.chapterTitle ? ' \xB7 ' + data.chapterTitle : '')

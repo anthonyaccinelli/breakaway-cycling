@@ -1,6 +1,6 @@
 # Creature Collector — Ideas Catalogue
 
-A running collection of creative ideas for the new Zone 2–first creature-collecting cycling game. This is a **separate game** from Cycle Quest.
+A running collection of creative ideas for the new Zone 2–first creature-collecting cycling game. This is a **separate game** from Pedalborne.
 
 ## Game name ideas
 

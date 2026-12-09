@@ -1,5 +1,5 @@
-/* Survival cockpit v2: a single, Cycle Quest-inspired visual language.
-   All rules are scoped to Survival; Classic and Cycle Quest remain untouched. */
+/* Survival cockpit v2: a single, Pedalborne-inspired visual language.
+   All rules are scoped to Survival; Classic and Pedalborne remain untouched. */
 body[data-ride-experience="survival"].sc-cockpit-mounted {
  --sc-bg:#09070a;--sc-panel:#190b11;--sc-raised:#270f19;
  --sc-border:#713043;--sc-text:#fbeef0;--sc-muted:#d4a7af;

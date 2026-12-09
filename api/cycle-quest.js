@@ -33,7 +33,7 @@ export default async function handler(req, res) {
   const password = process.env.CYCLE_QUEST_PASSWORD,
     secret = process.env.CYCLE_QUEST_SESSION_SECRET;
   if (!password || !secret)
-    return res.status(503).json({ error: 'Cycle Quest beta access is not configured.' });
+    return res.status(503).json({ error: 'Pedalborne beta access is not configured.' });
   const url = new URL(req.url, 'https://' + req.headers.host),
     asset = url.searchParams.get('asset') || 'index.html';
   if (req.method === 'POST') {
@@ -50,14 +50,14 @@ export default async function handler(req, res) {
     // The Spire leaderboard: posting a floor needs the beta session and the rider's save code.
     if (url.searchParams.get('board') === 'submit') {
       if (!validSession(readCookie(req), secret))
-        return res.status(401).json({ error: 'Cycle Quest requires the beta password.' });
+        return res.status(401).json({ error: 'Pedalborne requires the beta password.' });
       const [status, payload] = await handleBoard('submit', { body });
       return res.status(status).json(payload);
     }
     const cloudAction = url.searchParams.get('cloud');
     if (cloudAction) {
       if (!validSession(readCookie(req), secret))
-        return res.status(401).json({ error: 'Cycle Quest requires the beta password.' });
+        return res.status(401).json({ error: 'Pedalborne requires the beta password.' });
       const [status, payload] = await handleCloud(cloudAction, body);
       return res.status(status).json(payload);
     }
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'GET') return res.status(405).end();
   if (!validSession(readCookie(req), secret))
-    return res.status(401).json({ error: 'Cycle Quest requires the beta password.' });
+    return res.status(401).json({ error: 'Pedalborne requires the beta password.' });
   if (asset === 'status') return res.status(200).json({ ok: true });
   if (url.searchParams.get('board') === 'top') {
     const [status, payload] = await handleBoard('top');
@@ -94,6 +94,6 @@ export default async function handler(req, res) {
     res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
     return res.status(200).send(content);
   } catch {
-    return res.status(500).json({ error: 'Cycle Quest could not be loaded.' });
+    return res.status(500).json({ error: 'Pedalborne could not be loaded.' });
   }
 }

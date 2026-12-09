@@ -1,6 +1,6 @@
-# Cycle Quest: how the game works
+# Pedalborne: how the game works
 
-Cycle Quest is the RPG mode of Ride Breakaway. It runs in a same-origin iframe served
+Pedalborne is the RPG mode of Ride Breakaway. It runs in a same-origin iframe served
 through the beta-password endpoint `api/cycle-quest.js`. Code lives in `cycle-quest/`.
 
 ## Core loop
@@ -26,7 +26,7 @@ then starts. Random encounters wait while the road descends more steeply than �
 (no damage either way) and resumes when the grade comes back above −3%, as in Spindlkin.
 Summit and chapter bosses keep their places.
 
-Cycle Quest never uses ERG or a fixed power target: while it is open the trainer always
+Pedalborne never uses ERG or a fixed power target: while it is open the trainer always
 follows the route grade in SIM (`controlMode()` in `src/main.ts`). Other ride modes keep the
 rider's own trainer setting.
 
@@ -167,7 +167,7 @@ under HP.
 
 ## FTP (rider profile)
 
-Cycle Quest keeps its own FTP in the character save (`rider-profile.js`), separate from
+Pedalborne keeps its own FTP in the character save (`rider-profile.js`), separate from
 Ride Breakaway's settings. Three ways to set it: type it in; estimate it from weight ×
 rider type (1.5 / 2.0 / 2.7 / 3.5 W/kg); or accept the post-ride offer when 95% of the
 best 20 minutes is higher than the current FTP. Until set, the game uses 200 W.
@@ -233,7 +233,7 @@ So far: Wolf (145×86).
 ## Workout mode
 
 The third tab on 01 SETUP (ADVENTURE / FREEROAM / WORKOUT). Coach's structured workouts ridden
-in the Cycle Quest world: no monsters, no summit or chapter bosses, no finds, no story and no
+in the Pedalborne world: no monsters, no summit or chapter bosses, no finds, no story and no
 chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywhere else.
 
 * **Picker.** WORKOUT opens a list: Coach's pick for today on top, then the library (Recovery
@@ -258,7 +258,7 @@ chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywher
   easier (50–150%, saved as `adjust`); the app does not shift gears for those presses. In GUIDED
   the buttons shift gears as usual. When the workout
   ends, or the rider leaves Workout mode, the game sends `watts: null` and the app goes back to
-  SIM; leaving Cycle Quest restores the rider's own trainer mode and ERG watts.
+  SIM; leaving Pedalborne restores the rider's own trainer mode and ERG watts.
 * **Ride.** An endless flat road. The card in the sky shows the interval, its time left, the
   target (or IN RANGE / PUSH / EASE OFF in guided) and what comes next. The interval chart
   replaces the route profile, the power readout's border shows in/low/high, and the top right
@@ -323,12 +323,12 @@ Note: the demo serves the full game code without the beta password.
 
 ## Development
 
-* `npm run format:quest` / `npm run lint:quest`: Prettier for Cycle Quest code.
-* `npm test`: all tests (Cycle Quest tests are `tests/cycle-quest*.test.mjs`).
+* `npm run format:quest` / `npm run lint:quest`: Prettier for Pedalborne code.
+* `npm test`: all tests (Pedalborne tests are `tests/cycle-quest*.test.mjs`).
 
 ## Title screen and save slots
 
-Cycle Quest opens on a title screen (`title-ui.js`): CONTINUE (the last game, shown only when
+Pedalborne opens on a title screen (`title-ui.js`): CONTINUE (the last game, shown only when
 one exists), NEW GAME and LOAD GAME, over three save slots (`save-slots.js`), like Spindlkin's.
 The game keeps playing from its usual keys (`cycle-quest-character-v1` and the cloud config);
 the active slot mirrors them every 30 s and on page close. New Game picks a slot (a full slot
@@ -541,7 +541,7 @@ Renown never adds damage, to keep that true.
 - **Leaderboard** (Character → Leaderboard, `api/_quest-board.js`, table from
   `database/cycle-quest-leaderboard.sql`). Ride Breakaway has no sign-in, so riders are known
   by their cloud-save code (hashed, like cloud saves) and a name they pick. On a cleared floor
-  the game posts the floor, the run's average watts and length, its Cycle Quest FTP, and the
+  the game posts the floor, the run's average watts and length, its Pedalborne FTP, and the
   Coach tests and estimate from this browser. The server keeps the run off the board unless:
   a ramp test from the last 8 weeks exists; the run's FTP is at least 95% of the board FTP
   (the higher of the test and the 20-minute estimate); the run averaged no more than 115% of

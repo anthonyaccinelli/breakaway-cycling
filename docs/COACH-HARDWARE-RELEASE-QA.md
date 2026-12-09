@@ -41,7 +41,7 @@ Using a real Bluetooth FTMS trainer (Elite Direto XR-T preferred):
 - [ ] Reach workout completion: Coach says complete, trainer target settles to an easy level, and the rider can manually finish the ride normally.
 - [ ] Finish and review feedback. Verify **one** saved ride, **one** Coach session record, and TCX power/cadence/duration/distance/elevation fields consistent with the actual ride.
 - [ ] Leave Coach and verify ERG is released back to SIM as intended. Try a normal Classic ride and confirm no Coach overlay/commands remain.
-- [ ] Confirm Survival, Cycle Quest, and Pedalkin are unchanged after switching modes.
+- [ ] Confirm Survival, Pedalborne, and Pedalkin are unchanged after switching modes.
 
 A simulated Trainer Test Lab or standalone Coach demo **does not satisfy** these checks.
 

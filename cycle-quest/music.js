@@ -28,7 +28,7 @@ export function createQuestMusic({
           rest: 'rest.mp3',
           level: 'take-flight.mp3',
           death: 'game-over.mp3',
-          // The opening crawl (intro.js), the same Largo as the app's Cycle Quest title.
+          // The opening crawl (intro.js), the same Largo as the app's Pedalborne title.
           intro: 'largo.mp3'
         }[name],
         audio = makeAudio('/audio/cycle-quest/' + file);

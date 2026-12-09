@@ -25,15 +25,15 @@ test('outdoor workouts credit chapter miles only up to the chapter length', () =
   assert.equal(r.bossReady, true);
 });
 
-test('Cycle Quest never runs ERG: SIM while it is open, the rider\'s own mode afterwards', () => {
+test('Pedalborne never runs ERG: SIM while it is open, the rider\'s own mode afterwards', () => {
   const main = fs.readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /function syncQuestTrainerMode\(\)/);
   assert.match(main, /if\(quest&&questSavedTrainerMode===null\)\{questSavedTrainerMode=trainerMode;if\(trainerMode!=='sim'\)next='sim';\}/);
-  // Entering Cycle Quest and going back to another mode both re-sync the trainer mode.
+  // Entering Pedalborne and going back to another mode both re-sync the trainer mode.
   assert.match(main, /rideExperience='cyclequest';document\.body\.dataset\.rideExperience='cyclequest';syncQuestTrainerMode\(\);/);
   assert.match(main, /document\.body\.dataset\.rideExperience=mode;syncQuestTrainerMode\(\);/);
-  // Choosing ERG while in Cycle Quest is refused, and the saved setting keeps the rider's choice.
-  assert.match(main, /Cycle Quest always rides in SIM/);
+  // Choosing ERG while in Pedalborne is refused, and the saved setting keeps the rider's choice.
+  assert.match(main, /Pedalborne always rides in SIM/);
   assert.match(main, /if\(questSavedTrainerMode\)values\.trainerMode=questSavedTrainerMode;/);
 });
 

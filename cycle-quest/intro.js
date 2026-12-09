@@ -1,4 +1,4 @@
-// Cycle Quest opening crawl. A new game's first ride opens with the prologue scrolling up the
+// Pedalborne opening crawl. A new game's first ride opens with the prologue scrolling up the
 // screen over the coast at night, like a Super Nintendo intro. It only moves while the rider
 // pedals ("PEDAL TO READ ON" when they stop), the route waits until it ends, and SKIP (or
 // Enter / Escape) ends it at once. The words live in story-text.js (STORY_INTRO).

@@ -242,6 +242,6 @@ export function readCharacter(text) {
   }
   if (state && Number.isFinite(state.xp) && state.xp > MAX_XP) state.xp = MAX_XP;
   if (state && Number.isFinite(state.nextEncounter) && state.nextEncounter < 0) state.nextEncounter = 0;
-  if (!validCharacter(state)) throw Error('Invalid Cycle Quest save');
+  if (!validCharacter(state)) throw Error('Invalid Pedalborne save');
   return migrateCombatSave(state);
 }

@@ -218,7 +218,7 @@ test('Click + / − nudge every target 5% in a structured workout, between 50% a
   assert.match(main, /if\(questReward\|\|questWorkoutTarget!==null\)\{questButtonLatch=plus\|\|minus;return true;\}/, 'ERG presses never shift gears');
 });
 
-test('one FTP everywhere: Coach and Cycle Quest share it, and it can be changed from either', () => {
+test('one FTP everywhere: Coach and Pedalborne share it, and it can be changed from either', () => {
   const store = values => ({ getItem: k => values[k] ?? null });
   assert.deepEqual(bridge.coachFTPFromStorage(store({})), { watts: 200, known: false });
   assert.deepEqual(

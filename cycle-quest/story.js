@@ -1,4 +1,4 @@
-// Cycle Quest story pacing. Scenes play at fixed places in each chapter; between battles,
+// Pedalborne story pacing. Scenes play at fixed places in each chapter; between battles,
 // quiet-stretch lines fill the road every few minutes, and descents (where no battles happen)
 // get downhill lines. Nothing here ever pauses the trainer or the ride: a scene is read while
 // riding, and its choices only change words, never difficulty.

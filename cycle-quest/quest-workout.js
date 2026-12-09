@@ -1,4 +1,4 @@
-// Workout mode: Coach's structured workouts ridden in the Cycle Quest world. No enemies,
+// Workout mode: Coach's structured workouts ridden in the Pedalborne world. No enemies,
 // no chapter miles and no story: the road scrolls, the intervals tick by and pedaling earns
 // XP as always. The rider picks STRUCTURED (ERG holds each interval's target) or GUIDED
 // (SIM; the rider matches the target). Workouts come from the app (Coach's library and
@@ -115,7 +115,7 @@ export function nudgeText(adjust = 1) {
   return pct ? (pct > 0 ? '+' : '\u2212') + Math.abs(pct) + '%' : '';
 }
 
-// Targets use Coach's FTP when Coach has one; otherwise the rider's Cycle Quest FTP.
+// Targets use Coach's FTP when Coach has one; otherwise the rider's Pedalborne FTP.
 export function cleanFTP(value) {
   const n = Math.round(Number(value));
   return Number.isFinite(n) && n >= 50 && n <= 2000 ? n : null;

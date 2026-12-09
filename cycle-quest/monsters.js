@@ -1,4 +1,4 @@
-// Names/types adapted from SRD 5.1; numerical bases are authored Cycle Quest stats.
+// Names/types adapted from SRD 5.1; numerical bases are authored Pedalborne stats.
 // tier is a content-placement hint, never a rider level or a combat multiplier.
 // art (optional): a pixel PNG listed in assets.js, drawn at its native width × height and
 // shown at 2× in battle (up to 128 px tall; 136 px wide fits three across in any layout).
@@ -2715,7 +2715,7 @@ export const MONSTERS = Object.freeze([
   }
 ]);
 
-// The URL of a Cycle Quest asset, next to this module: through the beta endpoint
+// The URL of a Pedalborne asset, next to this module: through the beta endpoint
 // (/api/cycle-quest?asset=…) in the app, or a plain file in the autoplay demo.
 export function questAssetUrl(file) {
   try {

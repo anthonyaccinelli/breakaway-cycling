@@ -122,7 +122,7 @@ export const TIPS = Object.freeze({
 export const MANUAL = Object.freeze([
   {
     title: 'GETTING STARTED',
-    lede: 'Cycle Quest is a role-playing game you play by riding. Your pedaling powers everything: the road, the fights and the story.',
+    lede: 'Pedalborne is a role-playing game you play by riding. Your pedaling powers everything: the road, the fights and the story.',
     cards: [
       {
         title: 'WHAT YOU NEED',

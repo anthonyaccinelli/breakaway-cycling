@@ -1,6 +1,6 @@
 /**
  * Separate creature-collector gameplay primitives.
- * Not connected to Cycle Quest, Classic or Survival; the future collector mode
+ * Not connected to Pedalborne, Classic or Survival; the future collector mode
  * will be the sole caller. Trainer FTMS ownership remains in src/main.ts.
  */
 export type CreaturePersonality =

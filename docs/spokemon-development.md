@@ -4,7 +4,7 @@ _Last updated: 2026-11-02. Repository: `anthonyaccinelli/breakaway-cycling`._
 > **Read this at the beginning of every Spokemon development session.** This document records user-approved design intentions and reported behavior. It is **not** proof that every feature is implemented, merged, deployed, or working. Compare against the current source, tests, main branch, and live browser before reporting status.
 
 ## Identity, objectives, and boundaries
-- Working name **Spokemon** (also previously **Pedalkin**). Browser-based creature-collecting mode in Ride Breakaway, separate from Classic, Survival, Cycle Quest, and Breakaway Coach.
+- Working name **Spokemon** (also previously **Pedalkin**). Browser-based creature-collecting mode in Ride Breakaway, separate from Classic, Survival, Pedalborne, and Breakaway Coach.
 - Primary design objective: make longer, mostly Zone-2 indoor cycling enjoyable, approachable, and low-stress. No conventional monster combat.
 - Core loop: pedal to explore a procedurally generated route, encounter a creature, meet its riding/cadence challenge, build **Trust** to 100%, and recruit it as a buddy. Capture is not universally guaranteed; distinguish legitimate failure *before* completion from a bug after reaching 100% Trust.
 - Rare **Chaotic** temperament may require a short near-max effort, with an intended frequency around 1–2 encounters per 50 miles. Most encounters should not require sprints.
@@ -23,7 +23,7 @@ _Last updated: 2026-11-02. Repository: `anthonyaccinelli/breakaway-cycling`._
 - Overlay launch button must function from Ride; full-screen option requested. Preserve consistent screen style.
 
 ## Route generator (01)
-- Reuse the overall Classic/Survival/Cycle Quest layout but change primary dark teal to `#0f292f` (replacing `#074ce0`).
+- Reuse the overall Classic/Survival/Pedalborne layout but change primary dark teal to `#0f292f` (replacing `#074ce0`).
 - Terrain, Distance, Total Elevation share one row; Route Seed below with **one** lock icon/button at right.
 - Remove Difficulty field and duplicate Upload GPX field.
 - Generate Route, Surprise Me, Endless, Recovery, Rolling, Climb aligned with consistent sizes and no overlap. Check for route lock/checkmark collision.
@@ -36,7 +36,7 @@ _Last updated: 2026-11-02. Repository: `anthonyaccinelli/breakaway-cycling`._
 - **Trust** progresses from 0 to 100%. At **100% the encounter must result in capture/recruitment**, not an unexplained wander-away. On success, update collection, buddy selection, companion artwork and UI consistently; avoid duplicate rewards and stale state.
 - **Patience** is a separate indicator governing opportunity/escape before full Trust. Both bars must remain inside their user-designed border bounding boxes; clearly communicate why an encounter failed.
 - Temperament and Trust/Patience values need to be visible at the correct stage and accessible from encounter UI.
-- Companion earns XP by pedaling, using the Cycle Quest continuous riding XP approach; prominent XP/level-up feedback and progression bar. The **green XP bar lives in the lower-right companion/buddy box**, not the top center, using the SVG's bar border.
+- Companion earns XP by pedaling, using the Pedalborne continuous riding XP approach; prominent XP/level-up feedback and progression bar. The **green XP bar lives in the lower-right companion/buddy box**, not the top center, using the SVG's bar border.
 - Capture/selection must immediately populate the companion/Buddy Art slot; a placeholder green circle or unclickable buddy is a bug.
 - Encounter animation/visual assets must be the original approved artwork where supplied, not arbitrary replacement art.
 - First biome creature artwork/names approved: **Dear, Bob Moss, Hedgie** (left-to-right from user art). These replace three preexisting entries; verify image paths and catalog entries in source before claiming live.
@@ -67,7 +67,7 @@ _Last updated: 2026-11-02. Repository: `anthonyaccinelli/breakaway-cycling`._
 ## Safe development workflow
 1. Inspect the latest `main` commit, relevant mode files, branches/PRs, and deployment state. Documentation may be ahead of or behind code.
 2. Before editing, locate the real Explore/Encounter SVGs, Minecraft font, PNW background, creature assets, and BLE/FTMS abstractions. Do not silently substitute placeholders for user-provided assets.
-3. Keep Spokemon changes isolated from Classic, Survival, Cycle Quest, and Coach unless shared-code changes are explicitly necessary; regression test shared routes, controls, ride stats, and BLE.
+3. Keep Spokemon changes isolated from Classic, Survival, Pedalborne, and Coach unless shared-code changes are explicitly necessary; regression test shared routes, controls, ride stats, and BLE.
 4. Develop on a focused branch; run unit tests/typecheck/build, then browser-interaction tests. Report checks actually performed, not imagined.
 5. Publish preview for review; only promote to `main` on user approval. Provide actual preview link and commit/PR details.
 6. Update **this file** as part of approved changes: decisions, exact file paths, reproducible bugs, tests, preview URL, branch/commit, and verified production status.

@@ -1,4 +1,4 @@
-/* Native Cycle Quest 02 Devices. Rendered IN the same game document as Route/Ride.
+/* Native Pedalborne 02 Devices. Rendered IN the same game document as Route/Ride.
  * Calls the same-origin Breakaway parent synchronously during a user click,
  * preserving transient user activation for Web Bluetooth requestDevice.
  * Never sends a BluetoothDevice across postMessage or duplicates BLE logic.
@@ -44,7 +44,7 @@ export function mountQuestDevices({ root, requestPage }) {
       </div>
     </div>
    </div>
-   <div class="cq-dev-routebar"><span data-cq-status="message">Connect your smart trainer to begin the quest.</span><strong>✦ CYCLE QUEST</strong></div>`;
+   <div class="cq-dev-routebar"><span data-cq-status="message">Connect your smart trainer to begin the quest.</span><strong>✦ PEDALBORNE</strong></div>`;
   const footer = game.querySelector('.cq-footer');
   footer.before(section);
   const bridge = () => {
@@ -60,7 +60,7 @@ export function mountQuestDevices({ root, requestPage }) {
     try {
       return b.activate(name, value) === true;
     } catch (e) {
-      console.warn('Cycle Quest trainer action failed', e);
+      console.warn('Pedalborne trainer action failed', e);
       return false;
     }
   };
@@ -77,7 +77,7 @@ export function mountQuestDevices({ root, requestPage }) {
     }
     if (!state) {
       section.querySelector('[data-cq-status="message"]').textContent =
-        'Trainer controls unavailable. Reload Cycle Quest.';
+        'Trainer controls unavailable. Reload Pedalborne.';
       return;
     }
     lastState = state;

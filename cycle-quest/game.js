@@ -309,10 +309,10 @@ function updateMusicButton(state) {
   musicButton.setAttribute(
     'aria-label',
     state.blocked
-      ? 'Enable Cycle Quest music'
+      ? 'Enable Pedalborne music'
       : state.enabled
-        ? 'Mute Cycle Quest music'
-        : 'Turn on Cycle Quest music'
+        ? 'Mute Pedalborne music'
+        : 'Turn on Pedalborne music'
   );
   musicButton.setAttribute('aria-pressed', String(state.enabled));
   const routeControl = root.querySelector('#quest-route-music');
@@ -403,7 +403,7 @@ function shareCard(title, lines, saveCard = true) {
     c.strokeRect(18, 18, 1164, 594);
     c.fillStyle = '#ffe777';
     c.font = 'bold 54px monospace';
-    c.fillText('CYCLE QUEST', 62, 95);
+    c.fillText('PEDALBORNE', 62, 95);
     c.fillStyle = '#fff';
     c.font = 'bold 56px monospace';
     c.fillText(title.slice(0, 30), 62, 190);
@@ -573,8 +573,8 @@ function boardStatusHTML() {
     line(
       !low,
       low
-        ? 'Your Cycle Quest FTP (' + riderFTP(s) + ' W) is below your tested FTP: set it to match.'
-        : 'Cycle Quest FTP ' + riderFTP(s) + ' W.'
+        ? 'Your Pedalborne FTP (' + riderFTP(s) + ' W) is below your tested FTP: set it to match.'
+        : 'Pedalborne FTP ' + riderFTP(s) + ' W.'
     ) +
     line(!!s.boardName, s.boardName ? 'Posting as ' + safeText(s.boardName) + '.' : 'Pick a name to join.') +
     '</ul><label class="cq-board-name">Leaderboard name <input id="cq-board-name" maxlength="20" autocomplete="off" value="' +
@@ -840,7 +840,7 @@ function canShareImage() {
 }
 summaryDialog.querySelector('#cq-summary-share').onclick = () => {
   if (!canShareImage()) return;
-  navigator.share({ files: [cardFile()], title: 'Cycle Quest' }).catch(() => {});
+  navigator.share({ files: [cardFile()], title: 'Pedalborne' }).catch(() => {});
 };
 summaryDialog.addEventListener('close', () => {
   summaryDialog.querySelector('#cq-summary-share').hidden = true;
@@ -957,7 +957,7 @@ async function finishQuestSummary(retry = false) {
   body.replaceChildren();
   const cardImg = document.createElement('img');
   cardImg.className = 'cq-ride-card';
-  cardImg.alt = 'Shareable Cycle Quest ride card';
+  cardImg.alt = 'Shareable Pedalborne ride card';
   body.append(cardImg);
   for (const line of lines) {
     const row = document.createElement('p');
@@ -3890,7 +3890,7 @@ function renderRideReadouts(session, L, remaining) {
   if (s.route) setStat('tile-ascent', fmt(routeAscent()) + ' <em>FT</em>', true);
   setHTML(
     $('.cq-overlayhead>span'),
-    'CYCLE QUEST <span class="cq-gold">LV ' +
+    'PEDALBORNE <span class="cq-gold">LV ' +
       L +
       '</span> <span class="cq-overlay-xp" aria-label="Experience remaining to next level"><span class="cq-overlay-xpfill" style="width:' +
       Math.max(0, Math.min(100, (remaining / cost(L)) * 100)) +
@@ -5547,7 +5547,7 @@ async function openFloating() {
     }
     const doc = floating.document;
     doc.head.replaceChildren();
-    doc.title = 'Cycle Quest — Overlay';
+    doc.title = 'Pedalborne — Overlay';
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => doc.head.append(e.cloneNode(true)));
     const style = doc.createElement('style');
     style.textContent =
@@ -5728,7 +5728,7 @@ function useRoute(route) {
 }
 
 // ---- Workout mode (quest-workout.js) -----------------------------------------------------
-// Coach's workouts in the Cycle Quest world: an endless flat road, no monsters, no chapter
+// Coach's workouts in the Pedalborne world: an endless flat road, no monsters, no chapter
 // progress. Pedaling earns XP as always. The app sends Coach's library and today's pick
 // ('coach-workouts'); the trainer holds each target in STRUCTURED (ERG) or follows the
 // road in GUIDED (SIM) while the rider matches the target.
@@ -5738,7 +5738,7 @@ let coachLibrary = [],
   coachFTP = null, // Coach's FTP, when the rider has set one in Coach
   coachFTPHeld = null; // a Coach FTP not to adopt: the game's own change could not reach Coach
 // One FTP everywhere: battles, workouts and Coach. Coach's FTP (once the rider has set one)
-// comes in with 'coach-workouts' and becomes Cycle Quest's; every FTP change made in Cycle
+// comes in with 'coach-workouts' and becomes Pedalborne's; every FTP change made in Cycle
 // Quest (FTP & WEIGHT, the post-ride offer, the workout list) is saved to Coach too.
 function workoutFTP() {
   return riderFTP(s);
@@ -5759,7 +5759,7 @@ function shareFTP(watts) {
   else {
     // Coach takes 75–550 W. Keep the game's value rather than letting Coach's overwrite it.
     coachFTPHeld = coachFTP;
-    notice('FTP saved in Cycle Quest. Coach only takes 75\u2013550 W, so Coach keeps its own.', 8000);
+    notice('FTP saved in Pedalborne. Coach only takes 75\u2013550 W, so Coach keeps its own.', 8000);
   }
 }
 const workoutAdjust = () => s.workoutRun?.adjust ?? 1;
@@ -6055,7 +6055,7 @@ function renderWorkoutPicker() {
   list.innerHTML = coachLibrary.length
     ? '<h3>LIBRARY</h3>' + coachLibrary.map(w => workoutItem(w, w.id)).join('')
     : coachLoaded
-      ? '<p class="cq-workout-note">No workouts found. Open Cycle Quest from Ride Breakaway to load Coach’s library.</p>'
+      ? '<p class="cq-workout-note">No workouts found. Open Pedalborne from Ride Breakaway to load Coach’s library.</p>'
       : '';
 }
 function openWorkoutPicker() {

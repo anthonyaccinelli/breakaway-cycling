@@ -1,4 +1,4 @@
-// Rider profile: the FTP Cycle Quest uses to turn watts into effort.
+// Rider profile: the FTP Pedalborne uses to turn watts into effort.
 // Kept inside the character save and separate from Ride Breakaway's own settings.
 // Three ways to set it: type it in, estimate it from weight and rider type, or accept
 // an offer after a ride when the rider's best 20 minutes shows a higher FTP.
@@ -105,7 +105,7 @@ export function mountRiderProfile({ root, getRider, onSave }) {
     RIDER_TYPES.map(t => '<option value="' + t.id + '">' + escapeHTML(t.label) + '</option>').join('') +
     '</select></label>' +
     '<button type="button" data-estimate>Estimate my FTP</button></fieldset>' +
-    '<p class="cq-sub">After each ride, Cycle Quest checks your best 20 minutes and offers to raise your FTP if you rode stronger.</p>' +
+    '<p class="cq-sub">After each ride, Pedalborne checks your best 20 minutes and offers to raise your FTP if you rode stronger.</p>' +
     '<p role="alert" class="cq-rider-error"></p>' +
     '<div class="cq-dialogactions"><button type="button" data-save-rider>Save profile</button><button value="cancel">Cancel</button></div>' +
     '</form>';

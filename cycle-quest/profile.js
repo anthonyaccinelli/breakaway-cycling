@@ -1,4 +1,4 @@
-// Exact left-to-right swatches supplied for Cycle Quest.
+// Exact left-to-right swatches supplied for Pedalborne.
 export const GRADE_COLORS = ['#5969a2', '#3f4e86', '#333f78', '#27336b', '#132057'];
 export function gradeColor(g) {
   return GRADE_COLORS[g < 0 ? 0 : g < 3 ? 1 : g < 6 ? 2 : g < 9 ? 3 : 4];
