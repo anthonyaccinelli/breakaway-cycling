@@ -60,7 +60,8 @@ export const MONSTERS = Object.freeze([
     tier: 1,
     baseHP: 7400,
     baseAttack: 0.18,
-    size: [48, 48]
+    size: [48, 48],
+    art: { file: 'monster-scorpion.png', width: 48, height: 48 }
   },
   {
     id: 'owl',
@@ -450,7 +451,8 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 8400,
     baseAttack: 0.19,
-    size: [48, 48]
+    size: [48, 48],
+    art: { file: 'monster-boar.png', width: 48, height: 48 }
   },
   {
     id: 'giant-wolf-spider',
@@ -486,8 +488,9 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 8400,
     baseAttack: 0.21,
-    // Chapter 2's desert rattler (took the Worg's place, Dec 8): long and low, up to two.
-    size: [64, 32]
+    // Chapter 2's desert rattler (took the Worg's place, Dec 8): drawn rearing, up to two.
+    size: [64, 64],
+    art: { file: 'monster-giant-poisonous-snake.png', width: 64, height: 64 }
   },
   {
     id: 'giant-badger',
@@ -1050,7 +1053,8 @@ export const MONSTERS = Object.freeze([
     tier: 5,
     baseHP: 8800,
     baseAttack: 0.21,
-    size: [48, 48]
+    size: [48, 48],
+    art: { file: 'monster-giant-eagle.png', width: 48, height: 48 }
   },
   {
     id: 'giant-spider',
@@ -1564,7 +1568,8 @@ export const MONSTERS = Object.freeze([
     tier: 11,
     baseHP: 8700,
     baseAttack: 0.21,
-    size: [48, 48]
+    size: [48, 48],
+    art: { file: 'monster-basilisk.png', width: 48, height: 48 }
   },
   {
     id: 'bearded-devil',
@@ -1625,7 +1630,8 @@ export const MONSTERS = Object.freeze([
     tier: 11,
     baseHP: 9000,
     baseAttack: 0.21,
-    size: [64, 64]
+    size: [64, 64],
+    art: { file: 'monster-owlbear.png', width: 64, height: 64 }
   },
   {
     id: 'gold-dragon-wyrmling',
