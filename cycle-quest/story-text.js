@@ -353,7 +353,7 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['Pipes play somewhere in the willows.', 'A satyr grins down from a fence rail.'],
     text: [
       'A satyr sits on a fence rail above the river, playing a tune that makes your legs feel lighter.',
-      '"The devils are buying up the hills," he says. "Every bear, every wolf, every worg. Paying them to watch the road for a rider with silver." He tips his head. "I don\'t sell."'
+      '"The devils are buying up the hills," he says. "Every bear, every wolf, every snake. Paying them to watch the road for a rider with silver." He tips his head. "I don\'t sell."'
     ],
     choices: [
       {
@@ -1022,7 +1022,7 @@ export const STORY_LINES = Object.freeze({
         "A vulture watches from a ledge. It doesn't follow. Yet.",
         'Something that smells like a hot coal is paying the animals. You think about that.',
         'Wren\'s journal: "Ondine says devils cannot cross running water. I hope that is true."',
-        'A worg tracks you along the canyon rim, keeping its distance.',
+        'A rattle from the sagebrush. You pedal a little faster.',
         'Your water bottle is as warm as tea.',
         'A coyote laughs somewhere. Then a second coyote laughs back.',
         'Wren\'s journal: "The Warden taught me to ride. He laughed at my wobbles."',

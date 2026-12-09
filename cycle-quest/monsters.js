@@ -485,7 +485,9 @@ export const MONSTERS = Object.freeze([
     type: 'beast',
     tier: 3,
     baseHP: 8400,
-    baseAttack: 0.21
+    baseAttack: 0.21,
+    // Chapter 2's desert rattler (took the Worg's place, Dec 8): long and low, up to two.
+    size: [64, 32]
   },
   {
     id: 'giant-badger',

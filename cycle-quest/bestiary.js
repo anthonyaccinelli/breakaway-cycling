@@ -26,7 +26,7 @@ export const LORE = Object.freeze({
   boar: 'Charges anything that moves through the juniper. Including you.',
   scorpion: 'Hides under sagebrush and strikes at spinning spokes.',
   goat: 'Butts heads with anything on its mountain, bikes included.',
-  worg: 'A wolf grown cruel and clever. It talks, and none of it is kind.',
+  'giant-poisonous-snake': 'A rattler as long as your bike. Sleeps on hot asphalt and wakes up angry.',
   'giant-eagle': 'Wings wider than a pickup. Rules the rimrock and the thermals above it.',
   'giant-scorpion': 'The scorpion that ate the other scorpions.',
   ironhoof: "Chained to the King's prison wagon and made to fight. Free now, and he keeps his word.",

@@ -38,7 +38,16 @@ export const CHAPTERS = Object.freeze([
     chapter: 2,
     title: 'EMBERWOOD TO THE ASHFALL FLATS',
     route: { seed: 829101002, miles: 40, gainFeet: 3000, terrain: 'mountain' },
-    newMonsters: ['owlbear', 'basilisk', 'boar', 'scorpion', 'goat', 'worg', 'giant-eagle', 'giant-scorpion'],
+    newMonsters: [
+      'owlbear',
+      'basilisk',
+      'boar',
+      'scorpion',
+      'goat',
+      'giant-poisonous-snake',
+      'giant-eagle',
+      'giant-scorpion'
+    ],
     carriedOver: ['wolf', 'hawk', 'raven', 'bat'],
     boss: 'ironhoof',
     bossName: 'IRONHOOF',
