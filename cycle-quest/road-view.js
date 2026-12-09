@@ -300,12 +300,14 @@ function line(P, x0, y0, x1, y1, c) {
 // Also the rider on the 3/4 battlefield.
 export const CYCLIST_SIZE = Object.freeze({ width: 34, height: 32 });
 // pack: the courier's light-leather backpack (chapter 1 story), worn on the rider's back.
+// tire: the tire colour (game.js → tireColor shows effort with it).
 export function drawCyclist(
   canvas,
   crank = 0,
   wheel = 0,
   jersey = ['#2f9a5a', '#1f6e40', '#f4d17d'],
-  pack = false
+  pack = false,
+  tire = '#1b1d22'
 ) {
   const rg = canvas.getContext('2d');
   rg.clearRect(0, 0, 34, 32);
@@ -317,7 +319,7 @@ export function drawCyclist(
   const wheelAt = (cx, cy) => {
     for (let a = 0; a < 64; a++) {
       const t = (a / 64) * Math.PI * 2;
-      P(cx + Math.cos(t) * 4.6, cy + Math.sin(t) * 4.6, '#1b1d22');
+      P(cx + Math.cos(t) * 4.6, cy + Math.sin(t) * 4.6, tire);
     }
     for (let k = 0; k < 2; k++) {
       const t = wheel + (k * Math.PI) / 2;
@@ -619,8 +621,8 @@ export class RoadRenderer {
     const p = this.pickEntry(list, q);
     return p ? p.v[Math.floor(near * p.v.length)] || null : null;
   }
-  drawRider(jersey) {
-    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey, !!this.pack);
+  drawRider(jersey, tire) {
+    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey, !!this.pack, tire);
   }
   // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration, pack, speedScale }
   // speedScale (default 1) makes the road look faster without moving the rider: the world
@@ -800,7 +802,7 @@ export class RoadRenderer {
         (this.mateCanvases[i] = this.riderCanvas.ownerDocument.createElement('canvas'));
       canvas.width = 34;
       canvas.height = 32;
-      drawCyclist(canvas, this.crank + (m.phase || 0), this.wheel, m.jersey, false);
+      drawCyclist(canvas, this.crank + (m.phase || 0), this.wheel, m.jersey, false, m.tire);
       const x = RX + Math.round(Number.isFinite(m.dx) ? m.dx : -(m.gap || 26 * (i + 1)));
       if (x < 10 || x > W - 10) {
         // Off screen: an arrow at that edge with the name and the gap.
@@ -843,7 +845,7 @@ export class RoadRenderer {
         sp.restore();
       }
     });
-    this.drawRider(f.jersey || ['#2f9a5a', '#1f6e40', '#f4d17d']);
+    this.drawRider(f.jersey || ['#2f9a5a', '#1f6e40', '#f4d17d'], f.tire);
     const rgy = (ry[RX] + 7) * S;
     sp.save();
     sp.translate(RX * S, rgy);

@@ -4330,6 +4330,29 @@ function fitRoad() {
 function riderHasPack() {
   return !!storyFor(s).seen?.['1-the-courier-s-satchel'] || (s.chapter || 1) > 1;
 }
+// Tire colour shows effort, from watts averaged over the last few seconds against FTP:
+// black under 90% (endurance and tempo), orange from 90% (threshold and VO2 max), red from
+// 150% (anaerobic and sprints).
+const TIRES = Object.freeze({
+  seconds: 3,
+  steps: [
+    { from: 1.5, color: '#e0342b' },
+    { from: 0.9, color: '#f08a24' },
+    { from: 0, color: '#1b1d22' }
+  ]
+});
+const tireColorFor = share => TIRES.steps.find(t => share >= t.from).color;
+let tireWatts = 0,
+  tireLast = 0;
+function tireColor() {
+  const now = performance.now(),
+    dt = Math.min(1, Math.max(0, (now - (tireLast || now)) / 1000));
+  tireLast = now;
+  const watts = running ? Math.max(0, Number(live.power) || 0) : 0;
+  tireWatts += (watts - tireWatts) * Math.min(1, dt / TIRES.seconds);
+  return tireColorFor(tireWatts / Math.max(1, riderFTP(s)));
+}
+const mateTire = m => tireColorFor(mateWatts(m) / m.ftp);
 // The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
 let fieldCrank = 0,
   fieldWheel = 0,
@@ -4343,11 +4366,18 @@ function fieldFrame(t) {
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
   fieldCrank += (cadence / 60) * Math.PI * 2 * dt;
   fieldWheel += (speed / 0.34) * dt;
-  drawCyclist(canvas, fieldCrank, fieldWheel, PARTY_PREVIEW ? riderKit('you') : undefined, riderHasPack());
+  drawCyclist(
+    canvas,
+    fieldCrank,
+    fieldWheel,
+    PARTY_PREVIEW ? riderKit('you') : undefined,
+    riderHasPack(),
+    tireColor()
+  );
   if (PARTY_PREVIEW)
     for (const m of MATES) {
       const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
-      if (c) drawCyclist(c, fieldCrank + m.phase, fieldWheel, riderKit(m.role), false);
+      if (c) drawCyclist(c, fieldCrank + m.phase, fieldWheel, riderKit(m.role), false, mateTire(m));
     }
 }
 // How many times faster than real life the explore road scrolls (looks only).
@@ -4395,12 +4425,14 @@ function roadFrame(t) {
     // rider's place on the route stay exact (road-view.js → speedScale).
     speedScale: ROAD_SPEED_SCALE,
     jersey: PARTY_PREVIEW ? riderKit('you') : undefined,
+    tire: tireColor(),
     // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.
     mates: PARTY_PREVIEW
       ? MATES.map(m => ({
           dx: partySim.gap[m.role] - m.gap,
           meters: partySim.gap[m.role],
           jersey: riderKit(m.role),
+          tire: mateTire(m),
           name: m.name,
           phase: m.phase,
           color: m.tag
