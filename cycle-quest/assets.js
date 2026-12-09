@@ -48,6 +48,7 @@ export const QUEST_ASSETS = Object.freeze({
       'rumors',
       'market',
       'endgame',
+      'red-zone',
       'guide-text',
       'manual',
       'road-view'

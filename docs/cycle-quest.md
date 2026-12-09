@@ -601,3 +601,10 @@ no potions are used). Then Ironhoof charges in from the left and finishes the ar
 5 s. It counts as the rider's win, with a full heal; `3-iron-repaid` plays before
 `3-rest-warden`. Once per save (`storyFor(s).repaid`). Losing before 25% is an ordinary
 loss and rematch.
+
+## Effort visuals (Dec 9)
+
+- Tires: black under 90% of FTP, orange from 90%, red from 150% (watts averaged over about 3 s).
+- Red zone (`cycle-quest/red-zone.js`): after 3 s at 150% of FTP or more (raw watts, a dip under
+  1 s doesn't reset it), fire, explosions and lightning land on the enemies and the rider glows.
+  Looks only, no extra damage. Battlefield only; off with reduced motion.

@@ -145,6 +145,13 @@ import {
   storyFor,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
+import {
+  redZoneTimer,
+  drawRedZone,
+  spriteEdges,
+  isStrikeFrame,
+  RED_ZONE
+} from '/api/cycle-quest?asset=red-zone.js';
 import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import {
@@ -4353,6 +4360,73 @@ function tireColor() {
   return tireColorFor(tireWatts / Math.max(1, riderFTP(s)));
 }
 const mateTire = m => tireColorFor(mateWatts(m) / m.ftp);
+// The red zone (red-zone.js): after 3 s at 150% of FTP or more, fire, explosions and
+// lightning land on the enemies. Looks only. Uses raw watts, so it starts 3 s into the effort.
+const redTimer = redZoneTimer(),
+  REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const foeMasks = new Map();
+let redOn = false;
+// A sprite's alpha at the size it is shown, and its outline (cached per image and size).
+function foeMask(img, w, h) {
+  const key = img.currentSrc + '|' + w + '|' + h;
+  if (foeMasks.has(key)) return foeMasks.get(key);
+  if (!img.complete || !img.naturalWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.drawImage(img, 0, 0, w, h);
+  const data = x.getImageData(0, 0, w, h).data,
+    alpha = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) alpha[i] = data[i * 4 + 3] > 0 ? 1 : 0;
+  const mask = { alpha, edges: spriteEdges(alpha, w, h), img };
+  foeMasks.set(key, mask);
+  return mask;
+}
+function redZoneFrame(cyclist, t, dt) {
+  const fx = hud.element.querySelector('.cq-fld-fx');
+  if (!fx) return;
+  const g = fx.getContext('2d');
+  const watts = running ? Math.max(0, Number(live.power) || 0) : 0;
+  const on = redTimer.step(watts / Math.max(1, riderFTP(s)), dt) && !REDUCED_MOTION?.matches;
+  if (!on) {
+    if (redOn) g.clearRect(0, 0, 320, 120);
+    redOn = false;
+    return;
+  }
+  redOn = true;
+  const foes = [];
+  for (const el of hud.element.querySelectorAll('.cq-fld-foe')) {
+    const v = n => parseFloat(el.style.getPropertyValue('--' + n)) || 0,
+      w = Math.round(v('w')),
+      h = Math.round(v('h')),
+      img = el.querySelector('.cq-fld-body img'),
+      mask = img && foeMask(img, w, h);
+    if (mask) foes.push({ left: Math.round(v('x') - w / 2), top: Math.round(v('feet') - h), w, h, ...mask });
+  }
+  const data = cyclist.getContext('2d').getImageData(0, 0, 34, 32).data,
+    alpha = new Uint8Array(34 * 32);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3] > 0 ? 1 : 0;
+  const frame = Math.floor(t / RED_ZONE.frameMs) % RED_ZONE.frames;
+  drawRedZone(g, frame, foes, { left: 37, top: 56, alpha });
+  // On strike frames the enemies flash white and jolt: a white silhouette, shaken a pixel or two.
+  if (isStrikeFrame(frame))
+    for (const f of foes) {
+      const c = document.createElement('canvas');
+      c.width = f.w;
+      c.height = f.h;
+      const x = c.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      x.drawImage(f.img, 0, 0, f.w, f.h);
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, f.w, f.h);
+      g.globalCompositeOperation = 'destination-over';
+      g.drawImage(c, f.left + (frame % 2 ? 2 : -2), f.top);
+      g.globalCompositeOperation = 'source-over';
+    }
+}
 // The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
 let fieldCrank = 0,
   fieldWheel = 0,
@@ -4374,6 +4448,7 @@ function fieldFrame(t) {
     riderHasPack(),
     tireColor()
   );
+  redZoneFrame(canvas, t, dt);
   if (PARTY_PREVIEW)
     for (const m of MATES) {
       const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
@@ -4873,6 +4948,8 @@ function hudField(b) {
     foes +
     hordeBar +
     fieldIntro(b) +
+    // The red zone's fire, explosions and lightning (red-zone.js), drawn by fieldFrame.
+    '<canvas class="cq-fld-fx" width="320" height="120" aria-hidden="true"></canvas>' +
     '</div>'
   );
 }
