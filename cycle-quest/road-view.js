@@ -79,16 +79,38 @@ export const ROAD_MANIFEST = Object.freeze({
     }
   }
 });
-export const ROAD_BIOMES = Object.freeze(['forest', 'coast', 'desert', 'mountain']);
-// Art for each chapter's setting. Chapters without their own art yet borrow the closest set.
-export const CHAPTER_BIOMES = Object.freeze({
-  1: 'coast',
-  2: 'forest',
-  3: 'forest',
-  4: 'mountain',
-  5: 'mountain'
+// The world's biomes, in the order the story rides through them (Dec 9). Each draws one art
+// set from ROAD_MANIFEST (cycle-quest/road/<art>/). Biomes still waiting for their own art
+// borrow the closest set (placeholder), and may hide layers or props that don't fit:
+//   hide: big layers left out ('far', 'mid' or 'near'); skipProps: back props left out.
+// When a biome's own art arrives: add its folder to ROAD_MANIFEST and set `art` to it.
+export const BIOMES = Object.freeze({
+  coast: { art: 'coast' },
+  forest: { art: 'forest' },
+  plains: { art: 'forest', hide: ['near'], skipProps: ['pine'], placeholder: true },
+  redrock: { art: 'desert', placeholder: true },
+  highdesert: { art: 'desert', hide: ['mid'], placeholder: true },
+  mountain: { art: 'mountain' },
+  dragonlair: { art: 'mountain', placeholder: true }
 });
-export const chapterBiome = chapter => CHAPTER_BIOMES[chapter] || 'forest';
+export const ROAD_BIOMES = Object.freeze(Object.keys(BIOMES));
+// The art set a biome draws (an art set's own name passes through).
+export const artSet = biome => BIOMES[biome]?.art || (ROAD_MANIFEST.biomes[biome] ? biome : 'forest');
+// Each chapter's biomes, in riding order. A chapter with two changes biome at its midpoint
+// (where the mini-boss waits), blending over a few hundred metres.
+export const CHAPTER_BIOMES = Object.freeze({
+  1: ['coast'],
+  2: ['forest', 'plains'],
+  3: ['redrock'],
+  4: ['highdesert', 'mountain'],
+  5: ['dragonlair']
+});
+export const chapterBiomes = chapter => CHAPTER_BIOMES[chapter] || ['forest'];
+export const chapterBiome = chapter => chapterBiomes(chapter)[0];
+// Where on a route (metres) each biome starts: [{ from, biome }], first from 0.
+export function biomeStops(biomes, splitMeters) {
+  return biomes.map((biome, i) => ({ from: i ? splitMeters * i : 0, biome }));
+}
 // URL of a file next to this module: the beta endpoint (?asset=) or a plain folder (autoplay).
 export function roadAssetUrl(file) {
   try {
@@ -120,11 +142,16 @@ export function roadArtFiles() {
 // Order: downhill, 0–1%, 1–4%, 4–8%, 8–12%, 12%+. Climbs use one race-profile set in every
 // setting; downhill and flat take the setting's own colour.
 const RACE_CLIMB = ['#e9d77f', '#e9a865', '#d8695a', '#9a4752'];
-export const ROAD_GRADE_PALETTES = Object.freeze({
+const ART_GRADE_PALETTES = {
   forest: ['#5f9a6a', '#8cbf8a', ...RACE_CLIMB],
   coast: ['#e3cfa0', '#efdfb8', ...RACE_CLIMB],
   mountain: ['#eef2f7', '#dbe4ee', ...RACE_CLIMB],
   desert: ['#b86b4b', '#d39a6c', ...RACE_CLIMB]
+};
+// By art set and by biome (a biome uses its art set's colours).
+export const ROAD_GRADE_PALETTES = Object.freeze({
+  ...ART_GRADE_PALETTES,
+  ...Object.fromEntries(Object.keys(BIOMES).map(b => [b, ART_GRADE_PALETTES[artSet(b)]]))
 });
 export const gradeBucket = grade =>
   grade < 0 ? 0 : grade < 1 ? 1 : grade < 4 ? 2 : grade < 8 ? 3 : grade < 12 ? 4 : 5;
@@ -151,7 +178,23 @@ export function gradeAt(route, meters) {
   if (after - before < 1) return 0;
   return ((elevationAt(route, after) - elevationAt(route, before)) / (after - before)) * 100;
 }
-const biomeAt = route => (ROAD_BIOMES.includes(route.biomeId) ? route.biomeId : 'forest');
+// The biome at a point on the route: from route.biomeStops when set, else route.biomeId.
+export function biomeAt(route, meters = 0) {
+  const stops = route?.biomeStops;
+  if (Array.isArray(stops) && stops.length) {
+    let b = stops[0].biome;
+    for (const st of stops) if (meters >= st.from) b = st.biome;
+    return ROAD_BIOMES.includes(b) ? b : 'forest';
+  }
+  return ROAD_BIOMES.includes(route?.biomeId) ? route.biomeId : 'forest';
+}
+// Every biome a route passes through.
+const routeBiomes = route =>
+  Array.isArray(route?.biomeStops) && route.biomeStops.length
+    ? [...new Set(route.biomeStops.map(st => biomeAt({ biomeId: st.biome })))]
+    : [biomeAt(route)];
+const BLEND = 240; // metres over which two biomes' backdrops dither together (Spindlkin's)
+const GROUND_BLEND = 80; // metres over which the road, verge and props hand over
 // Every climb: at least 3% average over at least 300 m, held together while the grade stays
 // at 2% or more, with dips of up to 100 m allowed.
 export function findClimbs(route) {
@@ -474,6 +517,7 @@ export class RoadRenderer {
   }
   // Loads one setting's art (and the mile marker) the first time it is needed.
   load(biome) {
+    biome = artSet(biome);
     if (this.art[biome]) return Promise.resolve();
     this.loading ||= {};
     if (this.loading[biome]) return this.loading[biome];
@@ -539,8 +583,20 @@ export class RoadRenderer {
   setSeed(seed) {
     this.seed = Number.isFinite(seed) ? seed | 0 : 1;
   }
+  // A biome's art: its art set, less any layers and props the biome leaves out (BIOMES).
   biomeArt(b) {
-    return this.art[b] || Object.values(this.art)[0];
+    const set = artSet(b),
+      base = this.art[set];
+    if (!base) return Object.values(this.art)[0];
+    this.views ||= {};
+    if (this.views[b]?.base !== base) {
+      const spec = BIOMES[b] || {},
+        view = { ...base, ground: GROUND[set] || [] };
+      for (const k of spec.hide || []) view[k] = null;
+      if (spec.skipProps) view.back = base.back.filter(p => !spec.skipProps.includes(p.name));
+      this.views[b] = { base, view };
+    }
+    return this.views[b].view;
   }
   blit(buf, s, x, y) {
     x |= 0;
@@ -636,9 +692,9 @@ export class RoadRenderer {
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * f.dt;
     const scale = Math.max(1, Number(f.speedScale) || 1);
     this.wheel += ((Math.max(0, f.speedMps) * scale) / 0.34) * f.dt;
-    const biome = biomeAt(f.route);
-    if (!this.art[biome]) {
-      this.load(biome).catch(() => {});
+    const needed = routeBiomes(f.route);
+    if (needed.some(b => !this.art[artSet(b)])) {
+      for (const b of needed) this.load(b).catch(() => {});
       ctx.fillStyle = '#0b1a44';
       ctx.fillRect(0, 0, W, H);
       return;
@@ -679,9 +735,65 @@ export class RoadRenderer {
       -120,
       Math.min(120, -(camElev - elevationAt(route, 0)) * f.verticalExaggeration * 0.25)
     );
-    this.background(buf, biome, camPx, es);
-    const art = this.biomeArt(biome),
-      shades = g => gradeShades(ROAD_GRADE_PALETTES[biome][g]);
+    // Backdrop: two biomes dither together across a boundary (Spindlkin's blend). Biome
+    // positions are real route metres.
+    const center = real(camM + W * MPP * 0.5),
+      here = biomeAt(route, center);
+    let from = here,
+      to = null,
+      t = 0;
+    const ahead = biomeAt(route, center + BLEND / 2),
+      behind = biomeAt(route, center - BLEND / 2);
+    const boundary = (lo, hi, after) => {
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        if (biomeAt(route, mid) === after) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    };
+    if (ahead !== here) {
+      to = ahead;
+      t = 0.5 - (boundary(center, center + BLEND / 2, ahead) - center) / BLEND;
+    } else if (behind !== here) {
+      from = behind;
+      to = here;
+      t = 0.5 + (center - boundary(center - BLEND / 2, center, here)) / BLEND;
+    }
+    t = Math.max(0, Math.min(1, t));
+    this.lastBackdrop = to && to !== from ? { from, to, t } : { from, to: from, t: 0 };
+    this.background(buf, from, camPx, es);
+    if (to && to !== from) {
+      this.alt ||= new Uint32Array(W * H);
+      this.background(this.alt, to, camPx, es);
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) if (bay(x, y) < t) buf[y * W + x] = this.alt[y * W + x];
+    }
+    // Per-column biome, handing over across GROUND_BLEND metres at a boundary: cb is the
+    // column's biome, cbo the one behind it, ctt how far into the new one (1 = all new).
+    const cb = new Array(W),
+      cbo = new Array(W),
+      ctt = new Float32Array(W);
+    for (let x = 0; x < W; x++) {
+      const m = real((camPx + x) * MPP);
+      cb[x] = biomeAt(route, m);
+      cbo[x] = biomeAt(route, m - GROUND_BLEND);
+      if (cbo[x] !== cb[x]) {
+        let lo = m - GROUND_BLEND,
+          hi = m;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) / 2;
+          if (biomeAt(route, mid) === cb[x]) hi = mid;
+          else lo = mid;
+        }
+        ctt[x] = (m - hi) / GROUND_BLEND;
+      } else ctt[x] = 1;
+    }
+    const pb = (x, y) => (bay(x, y) < ctt[x] ? cb[x] : cbo[x]);
+    const colB = x => {
+      const xc = Math.max(0, Math.min(W - 1, x));
+      return hash2(camPx + xc, 0, 77) < ctt[xc] ? cb[xc] : cbo[xc];
+    };
     // Back verge (6 rows above the road).
     for (let x = 0; x < W; x++) {
       const tx = (((camPx + x) % 64) + 64) % 64,
@@ -689,7 +801,7 @@ export class RoadRenderer {
       for (let k = 0; k < 6; k++) {
         const y = y0 - 6 + k;
         if (y < 0 || y >= H) continue;
-        const v = art.verge;
+        const v = this.biomeArt(pb(x, y)).verge;
         buf[y * W + x] = v.d[Math.min(5, k) * v.w + tx];
       }
     }
@@ -703,7 +815,9 @@ export class RoadRenderer {
         k > 0 &&
         this.marker &&
         Math.floor(real(k * 5) / (MILE / 2)) !== Math.floor(real(k * 5 + 5) / (MILE / 2));
-      const entry = isMarker ? null : this.pickEntry(art.back, hash2(k, 2, this.seed + 11));
+      const entry = isMarker
+        ? null
+        : this.pickEntry(this.biomeArt(colB(x)).back, hash2(k, 2, this.seed + 11));
       if (entry?.cluster) {
         const [lo, hi] = entry.cluster,
           extra = lo + Math.floor(hash2(k, 4, this.seed + 17) * (hi - lo + 1));
@@ -732,15 +846,24 @@ export class RoadRenderer {
       const mg = real((Math.floor(wx / 4) * 4 + 2) * MPP),
         gg = mg >= 0 ? gradeBucket(gradeAt(route, mg)) : 1,
         edge = ((wx % 4) + 4) % 4 === 3;
-      const sh = shades(gg),
-        road = art.road;
+      // Colours are fixed for a column unless it straddles a biome boundary.
+      const mixed = ctt[x] < 1,
+        sh0 = gradeShades(ROAD_GRADE_PALETTES[cb[x]][gg]),
+        sh1 = mixed ? gradeShades(ROAD_GRADE_PALETTES[cbo[x]][gg]) : sh0,
+        road0 = this.biomeArt(cb[x]).road,
+        road1 = mixed ? this.biomeArt(cbo[x]).road : road0;
       for (let y = Math.max(0, y0); y < H; y++) {
-        const k = y - y0;
+        const k = y - y0,
+          fresh = !mixed || bay(x, y) < ctt[x];
         let c;
         if (k >= 10) {
-          const d = k - 10;
+          const sh = fresh ? sh0 : sh1,
+            d = k - 10;
           c = d < 2 ? sh[1] : edge ? sh[3] : bay(x, y) < Math.min(0.6, d / 260) ? sh[2] : sh[0];
-        } else c = road.d[k * road.w + tx];
+        } else {
+          const r = fresh ? road0 : road1;
+          c = r.d[k * r.w + tx];
+        }
         buf[y * W + x] = c;
       }
     }
@@ -751,7 +874,8 @@ export class RoadRenderer {
       const m = k * 4 + hash2(k, 22, this.seed) * 3,
         x = Math.round(m / MPP) - camPx,
         xc = Math.max(0, Math.min(W - 1, x));
-      const list = art.back.filter(p => GROUND[biome].includes(p.name));
+      const ga = this.biomeArt(colB(x)),
+        list = ga.back.filter(p => ga.ground.includes(p.name));
       if (!list.length) continue;
       const tot = list.reduce((s, p) => s + p.weight, 0),
         q = hash2(k, 23, this.seed) * tot;
@@ -775,7 +899,7 @@ export class RoadRenderer {
     for (let k = Math.floor(camM / 7) - 2; k <= Math.floor((camM + W * MPP) / 7) + 2; k++) {
       const x = Math.round((k * 7) / MPP) - camPx,
         xc = Math.max(0, Math.min(W - 1, x));
-      const sp = this.pickProp(art.front, hash2(k, 6, this.seed), hash2(k, 8, this.seed));
+      const sp = this.pickProp(this.biomeArt(colB(x)).front, hash2(k, 6, this.seed), hash2(k, 8, this.seed));
       if (sp)
         this.blit(
           buf,

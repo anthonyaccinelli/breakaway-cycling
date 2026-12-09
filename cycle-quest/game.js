@@ -159,7 +159,10 @@ import {
   drawCyclist,
   ROAD_GRADE_PALETTES,
   ROAD_RIDER,
-  chapterBiome,
+  chapterBiomes,
+  biomeStops,
+  biomeAt,
+  artSet,
   roadAssetUrl,
   findClimbs,
   categorizedClimbInFocus,
@@ -1331,24 +1334,47 @@ riderButton.onclick = () => riderProfile.open();
 const hudProfileMiles = 0;
 // The road and the route profiles share Spindlkin's road geometry: the route resampled every
 // 10 m in the chapter's setting, and its climbs. Cached per route and setting.
-function roadBiome() {
+// The chapter's biomes (road-view.js CHAPTER_BIOMES). A chapter with two changes at its
+// midpoint, where the mini-boss waits; other routes change at their own midpoint, and endless
+// routes keep the first.
+function roadChapter() {
   const chapter =
     s.mode === 'adventure'
       ? s.chapter
       : Number(s.freeroamChapter) >= 1
         ? Math.floor(s.freeroamChapter)
         : s.chapter || 1;
-  return chapterBiome(Math.min(10, Math.max(1, chapter || 1)));
+  return Math.min(5, Math.max(1, chapter || 1));
+}
+function roadStops() {
+  const biomes = chapterBiomes(roadChapter());
+  if (biomes.length < 2 || !s.route || s.route.endless) return biomeStops(biomes.slice(0, 1), 0);
+  const split =
+    s.mode === 'adventure'
+      ? (chapterLength() * METERS_PER_MILE) / biomes.length - (s.route.windowStart || 0)
+      : s.route.distance / biomes.length;
+  return biomeStops(biomes, split);
+}
+// The biome under the rider right now.
+function roadBiome() {
+  const meters = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - (s.route?.windowStart || 0));
+  return biomeAt({ biomeStops: roadStops() }, meters);
 }
 let roadCache = { key: '', shape: null, climbs: [] };
 function roadRoute() {
   if (!s.route?.points?.length || !(s.route.distance > 0)) return null;
-  const biome = roadBiome(),
-    key = [s.route.name, s.route.distance, s.route.points.length, s.route.windowStart || 0, biome].join('|');
+  const stops = roadStops(),
+    key = [
+      s.route.name,
+      s.route.distance,
+      s.route.points.length,
+      s.route.windowStart || 0,
+      JSON.stringify(stops)
+    ].join('|');
   if (roadCache.key !== key) {
     const n = Math.max(2, Math.ceil(s.route.distance / 10) + 1),
       samples = Array.from({ length: n }, (_, i) => sample(s.route, (i / (n - 1)) * s.route.distance));
-    const shape = { samples, totalMeters: s.route.distance, biomeId: biome };
+    const shape = { samples, totalMeters: s.route.distance, biomeId: stops[0].biome, biomeStops: stops };
     roadCache = { key, shape, climbs: findClimbs(shape) };
   }
   return roadCache;
@@ -4326,8 +4352,11 @@ function fitRoad() {
     c.style.height = (240 * scale) / k + 'px';
     c.style.top = top / k + 'px';
   }
-  roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[biome] || '#3f8fd0');
-  roadHost.style.setProperty('--road-sky-art', "url('" + roadAssetUrl('road/' + biome + '/sky.png') + "')");
+  roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[artSet(biome)] || '#3f8fd0');
+  roadHost.style.setProperty(
+    '--road-sky-art',
+    "url('" + roadAssetUrl('road/' + artSet(biome) + '/sky.png') + "')"
+  );
   roadHost.style.backgroundSize = (580 * scale) / k + 'px ' + (430 * scale) / k + 'px';
   roadHost.style.backgroundPosition = '0 ' + (top - 70 * scale) / k + 'px';
   roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;

@@ -608,3 +608,23 @@ loss and rematch.
 - Red zone (`cycle-quest/red-zone.js`): after 3 s at 150% of FTP or more (raw watts, a dip under
   1 s doesn't reset it), fire, explosions and lightning land on the enemies and the rider glows.
   Looks only, no extra damage. Battlefield only; off with reduced motion.
+
+## Biomes (Dec 9)
+
+The road rides through seven biomes in story order: coast → forest → plains → red rock river →
+high desert → snow-capped mountains → dragon's lair (`BIOMES` in `cycle-quest/road-view.js`).
+
+| Chapter | Biomes | Art now |
+| --- | --- | --- |
+| 1 · Coastal Beginnings | coast | coast |
+| 2 · Emberwood to the Ashfall Flats | forest → plains | forest; plains borrows forest without the near pines |
+| 3 · Serpent River Country | redrock | borrows desert |
+| 4 · Highlands to the Frostcrown | highdesert → mountain | highdesert borrows desert without the mid mesas; mountain |
+| 5 · Dragonmire | dragonlair | borrows mountain |
+
+- **Mid-chapter switch:** two-biome chapters change at the chapter midpoint (where the mini-boss
+  waits); other routes change at their own midpoint, endless routes keep the first biome.
+- **Blending (ported from Spindlkin):** the backdrops dither together over 240 m; the road,
+  verge, ground colours and props hand over across 80 m.
+- **New art:** put it in `cycle-quest/road/<biome>/` with the usual file names, add the folder
+  to `ROAD_MANIFEST`, and set that biome's `art` to it.
