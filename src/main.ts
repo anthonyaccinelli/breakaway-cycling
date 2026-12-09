@@ -1269,12 +1269,23 @@ function parseCyclingPowerMeasurement(v:DataView){
  update();
 }
 let lastSnapCrank:{rev:number;time:number}|null=null;
+// Keep the screen on while a trainer is connected: an iPad (or a laptop) left alone mid-ride
+// otherwise locks after a few minutes and can drop Bluetooth. Not every browser has it.
+let screenWakeLock:any=null;
+async function syncWakeLock(){
+ try{
+  const want=connected&&document.visibilityState==='visible';
+  if(want&&!screenWakeLock&&'wakeLock' in navigator){screenWakeLock=await (navigator as any).wakeLock.request('screen');screenWakeLock?.addEventListener?.('release',()=>{screenWakeLock=null;});}
+  else if(!want&&screenWakeLock){const lock=screenWakeLock;screenWakeLock=null;await lock.release();}
+ }catch{screenWakeLock=null;}
+}
+document.addEventListener('visibilitychange',()=>{void syncWakeLock();});
 async function connectLegacyCyclingPower(server:any,selected:any){
  const service=await server.getPrimaryService(CYCLING_POWER);
  const measurement=await service.getCharacteristic(CYCLING_POWER_MEASUREMENT);
  await measurement.startNotifications();
  measurement.addEventListener('characteristicvaluechanged',(event:any)=>parseCyclingPowerMeasurement(event.target.value));
- connected=true;
+ connected=true;void syncWakeLock();
  controlGranted=false;
  status('Wahoo '+(selected.name||'trainer')+' connected: cycling power telemetry only. SIM/ERG resistance control is not yet supported. This is a diagnostic connection, not a ride-ready trainer.');
 }
@@ -1283,7 +1294,7 @@ async function connectTrainerDevice(selected:any){try{
  if(device?.gatt?.connected&&device.id!==selected.id)device.gatt.disconnect();
  const bluetooth=(navigator as any).bluetooth;if(!bluetooth)throw Error('Use desktop Chrome or Edge over localhost/HTTPS.');
  device=selected;
- device.addEventListener('gattserverdisconnected',()=>{if(rideStart&&!rideEnd){pauseRide();saveRideRecovery();}connected=false;controlGranted=false;realTelemetry=false;running=false;setRideFocus(false);resetSimController();speed=0;power=0;cadence=0;$('start').textContent='Let’s Ride!';update();status('Trainer disconnected — ride paused and saved. Reconnect to resume.');});
+ device.addEventListener('gattserverdisconnected',()=>{if(rideStart&&!rideEnd){pauseRide();saveRideRecovery();}connected=false;void syncWakeLock();controlGranted=false;realTelemetry=false;running=false;setRideFocus(false);resetSimController();speed=0;power=0;cadence=0;$('start').textContent='Let’s Ride!';update();status('Trainer disconnected — ride paused and saved. Reconnect to resume.');});
  const server=await device.gatt.connect();
  let service:any;
  try{service=await server.getPrimaryService(FTMS);}catch(err){
@@ -1305,7 +1316,7 @@ async function connectTrainerDevice(selected:any){try{
  const bike=await service.getCharacteristic(BIKE);
  await bike.startNotifications();
  bike.addEventListener('characteristicvaluechanged',(event:any)=>parseBikeData(event.target.value));
- connected=true;controlGranted=await command([0x00]);
+ connected=true;void syncWakeLock();controlGranted=await command([0x00]);
  status(controlGranted?'Trainer connected via FTMS; waiting for live power/cadence':'Trainer connected, but FTMS control not granted');
  }catch(err){status('Trainer connection error: '+String(err));throw err;}
 }
@@ -2551,14 +2562,20 @@ applyDrivetrainMode();
  const chrome=document.getElementById('browserCompatibilityChrome');
  const dismiss=document.getElementById('browserCompatibilityDismiss');
  if(!message||!title||!chrome||!dismiss)return;
- if(safari){
+ // Decide by what the browser can do, not by its name: Bluefy on iPad identifies as Safari
+ // but has Web Bluetooth, so riding works there.
+ if(!webBluetooth&&isIOS){
+  title.textContent='On iPad or iPhone? Open this page in Bluefy to ride';
+  message.textContent='Safari and Chrome on iPad and iPhone can’t connect to Bluetooth trainers. Install the free Bluefy browser from the App Store, open this page in it, and connect your trainer there. You can still plan routes here.';
+ }else if(!webBluetooth&&safari){
   title.textContent='Safari: route planning available; riding requires a compatible browser';
-  message.textContent=isIOS
-   ?'You can build and edit routes here. Bluetooth trainer connections and the always-on-top ride overlay are not available in this browser. For riding, use desktop Chrome or Edge on a supported computer; Chrome on iPhone/iPad does not enable Web Bluetooth.'
-   :'You can build and edit routes here. Safari does not support this app’s Web Bluetooth trainer connections or Chrome’s always-on-top ride overlay. For riding, open Breakaway in desktop Chrome or Edge.';
+  message.textContent='You can build and edit routes here. Safari does not support this app’s Web Bluetooth trainer connections or Chrome’s always-on-top ride overlay. For riding, open Breakaway in desktop Chrome or Edge.';
  }else if(!webBluetooth){
   title.textContent='Bluetooth trainer connections unavailable in this browser';
   message.textContent='Route planning remains available. To connect a Bluetooth trainer or heart-rate monitor, use a compatible desktop browser such as Chrome or Edge over HTTPS.';
+ }else if(isIOS){
+  title.textContent='Ready to ride on iPad';
+  message.textContent='Your trainer can connect in this browser. The floating overlay isn’t available on iPad, so rides play full screen. To keep the screen on, set Auto-Lock to Never in Settings › Display & Brightness.';
  }else if(!documentPip){
   title.textContent='Floating ride overlay may be unavailable';
   message.textContent='Bluetooth connections may work, but this browser does not support Breakaway’s Chrome always-on-top overlay. Desktop Chrome is recommended for the complete riding experience.';
@@ -3105,8 +3122,8 @@ modeLanding.innerHTML = `
     <button type="button" id="chooseSurvival" class="mode-nav-link" aria-label="Survival — outride the undead">
       <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Survival</strong><span class="mode-nav-description">Stay ahead of the threat. Every pedal stroke counts.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
-    <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedal Quest — a retro cycling RPG">
-      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedal Quest</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborne — a retro cycling RPG">
+      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Pedalkin — ride, explore and befriend creatures">
       <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>

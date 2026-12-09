@@ -24,6 +24,13 @@ export function mountQuestBaseline({
   top.innerHTML =
     '<div class="cq-unified-brand"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="cq-wordmark-gold" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  5 0 0 0 -1"/></filter></defs></svg><img class="cq-wordmark" src="/branding/pedalborne-wordmark.png" alt="Pedalborne" width="632" height="102"></div><nav class="cq-unified-nav" aria-label="Ride workflow"><button type="button" data-cq-page="route">01 SETUP</button><button type="button" data-cq-page="ride">02 RIDE</button><button type="button" data-cq-page="overlay">OVERLAY</button></nav><button type="button" class="cq-change-mode">CHANGE MODE</button>';
   game.prepend(top);
+  // iPad and iPhone can't float an always-on-top window, so the OVERLAY page has nothing to
+  // offer there: hide its tab. (The game is in the app's iframe; check both windows.)
+  const floats = 'documentPictureInPicture' in window || 'documentPictureInPicture' in (window.parent || {});
+  const ios =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !floats) top.querySelector('[data-cq-page="overlay"]')?.setAttribute('hidden', '');
   // 01 SETUP: route, devices ("party"), character and RIDE on one screen, in the same framed
   // windows as the ride display (Final Fantasy VI party-menu style).
   const section = document.createElement('section');
