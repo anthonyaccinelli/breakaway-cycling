@@ -131,17 +131,7 @@ export const FX_SHEETS = Object.freeze({
     ox: 24,
     oy: 47
   },
-  appear: {
-    file: 'fx/appear-purple-64.png',
-    w: 64,
-    h: 64,
-    n: 20,
-    fps: 20,
-    loop: false,
-    ox: 32,
-    oy: 63
-  },
-  death: {
+  'death-smoke': {
     file: 'fx/smoke-dust-48.png',
     w: 48,
     h: 48,
@@ -150,6 +140,66 @@ export const FX_SHEETS = Object.freeze({
     loop: false,
     ox: 24,
     oy: 24
+  },
+  'death-blast': {
+    file: 'fx/blast-fire-48.png',
+    w: 48,
+    h: 48,
+    n: 12,
+    fps: 12,
+    loop: false,
+    ox: 24,
+    oy: 24
+  },
+  'death-debris': {
+    file: 'fx/debris-fire-48.png',
+    w: 48,
+    h: 48,
+    n: 12,
+    fps: 12,
+    loop: false,
+    ox: 24,
+    oy: 24
+  },
+  'death-cluster': {
+    file: 'fx/cluster-fire-48.png',
+    w: 48,
+    h: 48,
+    n: 12,
+    fps: 12,
+    loop: false,
+    ox: 24,
+    oy: 24
+  },
+  'death-plasma': {
+    file: 'fx/plasma-arcane-48.png',
+    w: 48,
+    h: 48,
+    n: 12,
+    fps: 12,
+    loop: false,
+    ox: 24,
+    oy: 24
+  },
+  'death-shock': {
+    file: 'fx/shockwave-gold-48.png',
+    w: 48,
+    h: 48,
+    n: 12,
+    fps: 12,
+    loop: false,
+    ox: 24,
+    oy: 24
+  },
+  tirefire: {
+    file: 'fx/projectile-fire-32.png',
+    w: 32,
+    h: 32,
+    n: 8,
+    fps: 12,
+    loop: true,
+    ox: 21,
+    oy: 16
   },
   burn: {
     file: 'fx/burn-fire-48.png',

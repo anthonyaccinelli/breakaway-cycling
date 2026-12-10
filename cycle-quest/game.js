@@ -4460,6 +4460,13 @@ function tireColor() {
   return tireColorFor(tireWatts / Math.max(1, riderFTP(s)));
 }
 const mateTire = m => tireColorFor(mateWatts(m) / m.ftp);
+// The tires are red (150% of FTP or more, averaged): they burn.
+const tiresRed = () => tireWatts / Math.max(1, riderFTP(s)) >= TIRES.steps[0].from;
+// The wheels' hubs in the 34 × 32 cyclist sprite (road-view.js drawCyclist).
+const RIDER_WHEELS = [
+  [7, 24],
+  [25, 24]
+];
 function fieldFx(t, dt) {
   const canvas = hud.element.querySelector('.cq-fld-fx');
   if (!canvas) return;
@@ -4467,7 +4474,7 @@ function fieldFx(t, dt) {
   g.clearRect(0, 0, 320, 120);
   if (REDUCED_MOTION?.matches) return;
   const foes = fieldFoes();
-  // A new fight: every enemy appears in a burst of magic. An enemy that's gone: a puff of smoke.
+  // An enemy that's gone (in the same fight) goes out in a burst: see deathFx.
   // The battle object is rebuilt every tick, so a fight is known by what doesn't change in it.
   const b = s.battle,
     fight = b
@@ -4480,16 +4487,30 @@ function fieldFx(t, dt) {
         ].join('|')
       : null,
     fresh = fight && fight !== fxBattle;
-  if (fresh) foes.forEach((f, n) => fx.play('appear', f.x, f.feet, { scale: fxScale(f.h), delay: n * 0.12 }));
-  else
-    for (const [i, f] of fxFoes)
-      if (!foes.some(e => e.i === i)) fx.play('death', f.x, f.feet - f.h / 2, { scale: fxScale(f.h) });
+  if (!fresh) for (const [i, f] of fxFoes) if (!foes.some(e => e.i === i)) deathFx(f);
   fxBattle = fight;
   fxFoes = new Map(foes.map(f => [f.i, f]));
   const watts = running ? Math.max(0, Number(live.power) || 0) : 0;
   if (redTimer.step(watts / Math.max(1, riderFTP(s)), dt))
     redZoneFrame(g, fx, t, dt, redState, foes, FIELD_SPOTS.you, fxScale);
+  // Burning tires at 150% of FTP and up: a fireball on each wheel, its trail streaming back.
+  if (tiresRed()) for (const [wx, wy] of RIDER_WHEELS) fx.loop(g, 'tirefire', 37 + wx, 56 + wy, t);
   fx.draw(g, t);
+}
+// An enemy falls: one of these at random, sometimes two at once.
+const DEATHS = ['death-smoke', 'death-blast', 'death-debris', 'death-cluster', 'death-plasma', 'death-shock'];
+function deathFx(f) {
+  const scale = fxScale(f.h),
+    first = DEATHS[Math.floor(Math.random() * DEATHS.length)];
+  fx.play(first, f.x, f.feet - f.h / 2, { scale });
+  if (Math.random() < 0.4) {
+    const others = DEATHS.filter(d => d !== first),
+      second = others[Math.floor(Math.random() * others.length)];
+    fx.play(second, f.x + (Math.random() - 0.5) * f.w * 0.4, f.feet - f.h * (0.3 + Math.random() * 0.4), {
+      scale,
+      delay: 0.15
+    });
+  }
 }
 // The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
 let fieldCrank = 0,
@@ -4565,6 +4586,7 @@ function roadFrame(t) {
     speedScale: ROAD_SPEED_SCALE,
     jersey: PARTY_PREVIEW ? riderKit('you') : undefined,
     tire: tireColor(),
+    tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null,
     // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.
     mates: PARTY_PREVIEW
       ? MATES.map(m => ({

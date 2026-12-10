@@ -977,6 +977,25 @@ export class RoadRenderer {
     sp.fillStyle = 'rgba(0,0,0,.25)';
     sp.fillRect(-22 * K, -2 * K, 44 * K, 4 * K);
     sp.drawImage(this.riderCanvas, -32 * K, -58 * K, 68 * K, 64 * K);
+    // Burning tires (f.tireFire, a frame of the effects' fireball): one on each wheel hub, at
+    // the rider sprite's scale (2K per sprite pixel).
+    const tf = f.tireFire;
+    if (tf?.img)
+      for (const [wx, wy] of [
+        [7, 24],
+        [25, 24]
+      ])
+        sp.drawImage(
+          tf.img,
+          tf.sx,
+          0,
+          tf.w,
+          tf.h,
+          -32 * K + (wx - tf.ox) * 2 * K,
+          -58 * K + (wy - tf.oy) * 2 * K,
+          tf.w * 2 * K,
+          tf.h * 2 * K
+        );
     sp.restore();
     this.lastRoadRow = ry[RX];
   }

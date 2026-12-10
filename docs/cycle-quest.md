@@ -647,7 +647,8 @@ effects canvas.
 | Maren's healing | green heal on you (at most every 1.5 s) |
 | Potion · tonic · revive · elixir | blue heal · gold mana · gold revive · revive on everyone |
 | Level up | gold level-up on you |
-| Fight starts · enemy defeated | purple appear on each enemy · dust smoke |
+| Enemy defeated | one at random, sometimes two: dust smoke, fire blast, fire debris, fire chain, arcane plasma, gold shockwave |
+| Tires red (150% FTP, averaged) | a fire projectile on each wheel hub, trail streaming back (battlefield and road) |
 | Red zone (3 s at 150% FTP) | fire aura on you; every enemy burns, yellow thunder on each every 1.6 s, fire blasts |
 | December | big crits become the festive tree star; Spindle throws snowballs |
 

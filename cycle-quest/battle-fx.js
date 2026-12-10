@@ -57,6 +57,14 @@ export function createFx(assetUrl) {
         return true;
       });
     },
+    // The current frame of a looping sheet, to draw somewhere else (the road's rider).
+    frameOf(key, now) {
+      const sheet = FX_SHEETS[key],
+        img = image(key);
+      if (!sheet || !img) return null;
+      const frame = Math.floor((now / 1000) * sheet.fps) % sheet.n;
+      return { img, sx: frame * sheet.w, w: sheet.w, h: sheet.h, ox: sheet.ox, oy: sheet.oy };
+    },
     busy: () => active.length > 0,
     clear() {
       active = [];
