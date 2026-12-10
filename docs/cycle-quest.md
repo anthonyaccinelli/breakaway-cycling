@@ -628,3 +628,27 @@ high desert → snow-capped mountains → dragon's lair (`BIOMES` in `cycle-ques
   verge, ground colours and props hand over across 80 m.
 - **New art:** put it in `cycle-quest/road/<biome>/` with the usual file names, add the folder
   to `ROAD_MANIFEST`, and set that biome's `art` to it.
+
+## Battle effects (Dec 9)
+
+Sprite effects from the bought packs (Pixel Battle Effects Complete and Pixel Christmas
+Effects; license: use in games, not redistribution as assets). The sheets used are copied to
+`cycle-quest/fx/`; `cycle-quest/fx-sheets.js` lists each one's frame size, count, fps and anchor
+(from the packs' JSON). `cycle-quest/battle-fx.js` plays them on the battlefield's 320 × 120
+effects canvas.
+
+| Moment | Effect |
+| --- | --- |
+| Hit / crit / big crit (≥ +50%) | steel hit · gold crit · fire crit |
+| Spindle's dive | steel claw |
+| Shielded enemy | frost hit |
+| Heavy blow on you · Tamsin's share | steel cleave on you · gold barrier on her |
+| Shield charge | gold shockwave on the enemy |
+| Maren's healing | green heal on you (at most every 1.5 s) |
+| Potion · tonic · revive · elixir | blue heal · gold mana · gold revive · revive on everyone |
+| Level up | gold level-up on you |
+| Fight starts · enemy defeated | purple appear on each enemy · dust smoke |
+| Red zone (3 s at 150% FTP) | fire aura on you; every enemy burns, yellow thunder on each every 1.6 s, fire blasts |
+| December | big crits become the festive tree star; Spindle throws snowballs |
+
+Effects scale ×2 on targets 80 px or taller (bosses). Off with reduced motion.

@@ -145,13 +145,8 @@ import {
   storyFor,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
-import {
-  redZoneTimer,
-  drawRedZone,
-  spriteEdges,
-  isStrikeFrame,
-  RED_ZONE
-} from '/api/cycle-quest?asset=red-zone.js';
+import { redZoneTimer, redZoneFrame } from '/api/cycle-quest?asset=red-zone.js';
+import { createFx, fxScale, fxAtFeet } from '/api/cycle-quest?asset=battle-fx.js';
 import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
 import {
@@ -222,6 +217,60 @@ import {
   workoutAt,
   workoutSeconds
 } from '/api/cycle-quest?asset=quest-workout.js';
+// Battle effects (battle-fx.js): sprite animations from the effect packs on the field's effects
+// canvas. Hits, crits, heals, blocks, potions and level-ups play where they land; enemies
+// appear in a burst of magic and leave in a puff of smoke.
+const fx = createFx(questAssetUrl),
+  REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+// December swaps a few effects for the holiday ones.
+const festive = () => new Date().getMonth() === 11;
+// Where things stand on the field, in field pixels: the rider, Maren and Dame Tamsin by their
+// fixed slots (anchored at the feet), enemies from the field's own markup.
+const FIELD_SPOTS = { you: { x: 54, feet: 88 }, healer: { x: 22, feet: 82 }, knight: { x: 88, feet: 92 } };
+function fieldFoes() {
+  const foes = [];
+  for (const el of hud.element.querySelectorAll('.cq-fld-foe')) {
+    const v = n => parseFloat(el.style.getPropertyValue('--' + n)) || 0;
+    foes.push({
+      i: el.dataset.i,
+      x: v('x'),
+      feet: v('feet') - v('lift'),
+      w: v('w'),
+      h: v('h'),
+      active: el.classList.contains('cq-fld-active')
+    });
+  }
+  return foes;
+}
+const fieldOn = () =>
+  !!hud.element.querySelector('.cq-fld-fx') && !REDUCED_MOTION?.matches && !hud.element.hidden;
+// An effect on the enemy being fought: at its feet (spells, heals) or the middle of its body.
+function fxOnFoe(key) {
+  if (!fieldOn()) return;
+  const foes = fieldFoes(),
+    f = foes.find(e => e.active) || foes[0];
+  if (f) fx.play(key, f.x, fxAtFeet(key) ? f.feet : f.feet - f.h / 2, { scale: fxScale(f.h) });
+}
+// An effect on the rider or a companion ('you', 'healer', 'knight'), the same way.
+function fxOn(who, key) {
+  const spot = FIELD_SPOTS[who];
+  if (spot && fieldOn()) fx.play(key, spot.x, fxAtFeet(key) ? spot.feet : spot.feet - 16);
+}
+// Throttle for effects that could fire every tick (Maren's healing, small hits).
+const fxLast = {};
+function fxEvery(key, seconds) {
+  const now = performance.now();
+  if (now - (fxLast[key] || 0) < seconds * 1000) return false;
+  fxLast[key] = now;
+  return true;
+}
+// The red zone (red-zone.js): after 3 s at 150% of FTP or more, fire, explosions and lightning
+// land on the enemies. Looks only. Uses raw watts, so it starts 3 s into the effort.
+const redTimer = redZoneTimer(),
+  redState = {};
+let fxBattle = null,
+  fxFoes = new Map();
+
 // Party preview flag and the two sample teammates (see partyPanel).
 const PARTY_PREVIEW = (() => {
   try {
@@ -1270,6 +1319,7 @@ function award(x) {
     s.hp = maxHP();
     healParty(1, { revive: true });
     levelUps.enqueue(before, level());
+    fxOn('you', 'levelup');
     message = 'LEVEL UP! Level ' + level() + '.';
     shareCard('LEVEL UP!', [
       'LEVEL ' + before + ' → ' + level(),
@@ -1845,6 +1895,7 @@ function autoItems(dt) {
   for (const role of ['knight', 'healer'])
     if (joined[role] && hp[role] <= 0 && takeItem(s, 'revive')) {
       hp[role] = Math.round(partyMaxHP(role) * 0.5);
+      fxOn(role, 'revive');
       notice(itemGiver(PARTY[role].name) + 'A REVIVE POTION. ' + PARTY[role].name + ' IS BACK UP!', 5000);
       autoItemCd = 4;
       return;
@@ -1855,6 +1906,7 @@ function autoItems(dt) {
     if (takeItem(s, 'revive')) {
       s.hp = Math.round(maxHP() * 0.5);
       delete s.battle.youDown;
+      fxOn('you', 'revive');
       notice('A REVIVE POTION. YOU ARE BACK IN THE FIGHT!', 5000);
       autoItemCd = 4;
     }
@@ -1871,6 +1923,7 @@ function autoItems(dt) {
     if (who === 'you') s.hp += gain;
     else hp[who] += gain;
     hud.pop?.({ amount: gain, kind: 'heal', tag: '+' + fmt(gain) });
+    fxOn(who, 'potion');
     notice(
       itemGiver(who === 'you' ? 'you' : PARTY[who].name) + 'A ' + potion.name + ' · +' + fmt(gain) + ' HP',
       4000
@@ -1882,6 +1935,7 @@ function autoItems(dt) {
     const tonic = pickRestore(s.items, 'stamina', s.stamina / 100);
     if (tonic && takeItem(s, tonic.id)) {
       s.stamina = Math.min(STAMINA.max, s.stamina + tonic.amount);
+      fxOn('you', 'tonic');
       notice(itemGiver('you') + 'A ' + tonic.name + ' · +' + tonic.amount + '% STAMINA', 4000);
       autoItemCd = 4;
     }
@@ -1917,18 +1971,22 @@ function useItem(id) {
     const gain = Math.round(Math.min(max - now, max * item.amount * potionBoost()));
     if (who === 'you') s.hp += gain;
     else hp[who] += gain;
+    fxOn(who, 'potion');
     notice((who === 'you' ? 'You' : PARTY[who].name) + ' +' + fmt(gain) + ' HP', 4000);
   } else if (item.kind === 'stamina') {
     s.stamina = Math.min(STAMINA.max, s.stamina + item.amount);
+    fxOn('you', 'tonic');
     notice('+' + item.amount + '% stamina', 4000);
   } else if (item.kind === 'revive') {
     const role = ['knight', 'healer'].find(r => joined[r] && hp[r] <= 0);
     hp[role] = Math.round(partyMaxHP(role) * 0.5);
+    fxOn(role, 'revive');
     notice(PARTY[role].name + ' is back up!', 4000);
   } else if (item.kind === 'elixir') {
     s.hp = maxHP();
     s.stamina = STAMINA.max;
     healParty(1, { revive: true });
+    for (const who of ['you', 'healer', 'knight']) if (who === 'you' || joined[who]) fxOn(who, 'revive');
     notice('ELIXIR! The whole party is restored.', 5000);
   } else if (item.kind === 'whetstone') {
     s.battle.whet = true;
@@ -2782,10 +2840,16 @@ function step(dt) {
       if (out.outcome === 'loss' && out.hp > 0.5) out.outcome = null;
       hurtAlly('knight', toKnight);
       hurtAlly('healer', toHealer);
+      // A heavy blow lands: a cleave on you, and Dame Tamsin's barrier as she takes her share.
+      if (out.heavy?.kind === 'hit' && fxEvery('heavy', 1)) {
+        if (!youDown) fxOn('you', 'heavy');
+        if (party.knight) fxOn('knight', 'block');
+      }
     } else out.hp = Math.min(maxHP(), realHP);
     if (tech.heal > 0 && out.outcome !== 'loss') {
       const healed = Math.min(Math.round(tech.heal), maxHP() - out.hp);
       out.hp += Math.max(0, healed);
+      if (healed > 0 && fxEvery('heal', 1.5)) fxOn('you', 'heal');
       if (healed > 0)
         hud.pop?.({
           amount: healed,
@@ -2796,6 +2860,7 @@ function step(dt) {
     if (party.knight && out.stagger && !out.outcome) {
       techState.charge = baseDamage * TECH.chargeBlow;
       hud.pop?.({ amount: 0, kind: 'knock', tag: 'SHIELD CHARGE!' });
+      fxOnFoe('charge');
     }
     // A party fight ends in a loss only when every rider is down.
     if (PARTY_PREVIEW) {
@@ -3225,6 +3290,12 @@ let popDamage = 0,
 function showDamage(opts) {
   hud.pop(opts);
   overlayPop(opts);
+  // The matching effect on the enemy: a slash for hits, a big crit burst, Spindle's claws.
+  const { kind = 'hit', crit = 0 } = opts;
+  if (kind === 'crit') fxOnFoe(crit >= 0.5 ? (festive() ? 'xmas-crit' : 'megacrit') : 'crit');
+  else if (kind === 'dive') fxOnFoe(festive() ? 'xmas-dive' : 'dive');
+  else if (kind === 'shield') fxOnFoe('shielded');
+  else if (kind === 'hit') fxOnFoe('hit');
 }
 let overlayPopCount = 0;
 function overlayPop({ amount, kind = 'hit', crit = 0, tag = '' }) {
@@ -4389,72 +4460,36 @@ function tireColor() {
   return tireColorFor(tireWatts / Math.max(1, riderFTP(s)));
 }
 const mateTire = m => tireColorFor(mateWatts(m) / m.ftp);
-// The red zone (red-zone.js): after 3 s at 150% of FTP or more, fire, explosions and
-// lightning land on the enemies. Looks only. Uses raw watts, so it starts 3 s into the effort.
-const redTimer = redZoneTimer(),
-  REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-const foeMasks = new Map();
-let redOn = false;
-// A sprite's alpha at the size it is shown, and its outline (cached per image and size).
-function foeMask(img, w, h) {
-  const key = img.currentSrc + '|' + w + '|' + h;
-  if (foeMasks.has(key)) return foeMasks.get(key);
-  if (!img.complete || !img.naturalWidth) return null;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const x = c.getContext('2d');
-  x.imageSmoothingEnabled = false;
-  x.drawImage(img, 0, 0, w, h);
-  const data = x.getImageData(0, 0, w, h).data,
-    alpha = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) alpha[i] = data[i * 4 + 3] > 0 ? 1 : 0;
-  const mask = { alpha, edges: spriteEdges(alpha, w, h), img };
-  foeMasks.set(key, mask);
-  return mask;
-}
-function redZoneFrame(cyclist, t, dt) {
-  const fx = hud.element.querySelector('.cq-fld-fx');
-  if (!fx) return;
-  const g = fx.getContext('2d');
+function fieldFx(t, dt) {
+  const canvas = hud.element.querySelector('.cq-fld-fx');
+  if (!canvas) return;
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, 320, 120);
+  if (REDUCED_MOTION?.matches) return;
+  const foes = fieldFoes();
+  // A new fight: every enemy appears in a burst of magic. An enemy that's gone: a puff of smoke.
+  // The battle object is rebuilt every tick, so a fight is known by what doesn't change in it.
+  const b = s.battle,
+    fight = b
+      ? [
+          b.kind,
+          b.name,
+          b.monsterId,
+          b.max,
+          ...(Array.isArray(b.enemies) ? b.enemies.map(e => e.max) : [])
+        ].join('|')
+      : null,
+    fresh = fight && fight !== fxBattle;
+  if (fresh) foes.forEach((f, n) => fx.play('appear', f.x, f.feet, { scale: fxScale(f.h), delay: n * 0.12 }));
+  else
+    for (const [i, f] of fxFoes)
+      if (!foes.some(e => e.i === i)) fx.play('death', f.x, f.feet - f.h / 2, { scale: fxScale(f.h) });
+  fxBattle = fight;
+  fxFoes = new Map(foes.map(f => [f.i, f]));
   const watts = running ? Math.max(0, Number(live.power) || 0) : 0;
-  const on = redTimer.step(watts / Math.max(1, riderFTP(s)), dt) && !REDUCED_MOTION?.matches;
-  if (!on) {
-    if (redOn) g.clearRect(0, 0, 320, 120);
-    redOn = false;
-    return;
-  }
-  redOn = true;
-  const foes = [];
-  for (const el of hud.element.querySelectorAll('.cq-fld-foe')) {
-    const v = n => parseFloat(el.style.getPropertyValue('--' + n)) || 0,
-      w = Math.round(v('w')),
-      h = Math.round(v('h')),
-      img = el.querySelector('.cq-fld-body img'),
-      mask = img && foeMask(img, w, h);
-    if (mask) foes.push({ left: Math.round(v('x') - w / 2), top: Math.round(v('feet') - h), w, h, ...mask });
-  }
-  const data = cyclist.getContext('2d').getImageData(0, 0, 34, 32).data,
-    alpha = new Uint8Array(34 * 32);
-  for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3] > 0 ? 1 : 0;
-  const frame = Math.floor(t / RED_ZONE.frameMs) % RED_ZONE.frames;
-  drawRedZone(g, frame, foes, { left: 37, top: 56, alpha });
-  // On strike frames the enemies flash white and jolt: a white silhouette, shaken a pixel or two.
-  if (isStrikeFrame(frame))
-    for (const f of foes) {
-      const c = document.createElement('canvas');
-      c.width = f.w;
-      c.height = f.h;
-      const x = c.getContext('2d');
-      x.imageSmoothingEnabled = false;
-      x.drawImage(f.img, 0, 0, f.w, f.h);
-      x.globalCompositeOperation = 'source-in';
-      x.fillStyle = '#fff';
-      x.fillRect(0, 0, f.w, f.h);
-      g.globalCompositeOperation = 'destination-over';
-      g.drawImage(c, f.left + (frame % 2 ? 2 : -2), f.top);
-      g.globalCompositeOperation = 'source-over';
-    }
+  if (redTimer.step(watts / Math.max(1, riderFTP(s)), dt))
+    redZoneFrame(g, fx, t, dt, redState, foes, FIELD_SPOTS.you, fxScale);
+  fx.draw(g, t);
 }
 // The battlefield's cyclist: the same sprite, pedaling at the rider's cadence while fighting.
 let fieldCrank = 0,
@@ -4477,7 +4512,7 @@ function fieldFrame(t) {
     riderHasPack(),
     tireColor()
   );
-  redZoneFrame(canvas, t, dt);
+  fieldFx(t, dt);
   if (PARTY_PREVIEW)
     for (const m of MATES) {
       const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
@@ -4868,7 +4903,9 @@ function hudField(b) {
         stagPct = stag.left > 0 ? (stag.left / STAGGER.seconds) * 100 : stag.bar;
       return [
         feet,
-        '<div class="cq-fld-foe' +
+        '<div data-i="' +
+          i +
+          '" class="cq-fld-foe' +
           (i === active ? ' cq-fld-active' : '') +
           (canStagger && stag.left > 0 ? ' cq-fld-staggered' : '') +
           (canStagger && isWindingUp(e) ? ' cq-fld-windingup' : '') +
@@ -5115,7 +5152,9 @@ function hudVictoryField(r) {
     (st.healed ? row('HP RESTORED', '+' + fmt(st.healed)) : '') +
     '</dl><div class="cq-fld-bonus">' +
     rewardButtons(r, false, rewardChoice?.selected) +
-    '</div></section></div>'
+    '</div></section>' +
+    '<canvas class="cq-fld-fx" width="320" height="120" aria-hidden="true"></canvas>' +
+    '</div>'
   );
 }
 // Crit and exhaustion notes for the prompt band (the power tile already shows % FTP).

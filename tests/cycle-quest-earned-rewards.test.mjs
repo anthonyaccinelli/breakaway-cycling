@@ -74,6 +74,8 @@ function fixture(state = {}) {
   Object.assign(c, progression, endgame);
   // The party preview is off in these fights.
   Object.assign(c, { PARTY_PREVIEW: false, MATES: [], aliveMates: () => [] });
+  // Battle effects are looks only; the extracted functions call them, so stub them out.
+  Object.assign(c, { fxOn() {}, fxOnFoe() {}, fxEvery: () => false, festive: () => false });
   vm.createContext(c);
   vm.runInContext(
     [
