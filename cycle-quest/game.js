@@ -6490,7 +6490,20 @@ questBaseline.sync();
 {
   const extras = document.createElement('div');
   extras.className = 'cq-setup-extras';
-  extras.append(musicButton, $('#save-tools'));
+  const tools = $('#save-tools');
+  extras.append(musicButton, tools);
+  // The Character list opens upward. Fit it to the room above the button inside whatever
+  // clips it (the Party panel), and let it scroll when it is taller than that.
+  tools?.addEventListener('toggle', () => {
+    const list = tools.querySelector(':scope > div');
+    if (!tools.open || !list) return;
+    let clip = tools.parentElement;
+    while (clip && clip !== document.body && getComputedStyle(clip).overflow === 'visible')
+      clip = clip.parentElement;
+    const top = Math.max(0, clip && clip !== document.body ? clip.getBoundingClientRect().top : 0);
+    list.style.maxHeight = Math.max(160, tools.getBoundingClientRect().top - top - 10) + 'px';
+    list.scrollTop = list.scrollHeight;
+  });
   root.querySelector('.cq-setup-charbuttons')?.after(extras);
 }
 if (!s.route) {
@@ -6966,7 +6979,8 @@ manualButton.textContent = 'Manual';
 manualButton.onclick = () => manual.open();
 // The setup screen's MANUAL pill clicks this (shared-ui.js → data-setup-open="manual").
 characterMenu().append(manualButton);
-root.querySelector('.cq-setup-extras')?.append(tipsButton);
+// Market sits beside Tips on 01 SETUP, out of the Character menu, where it was hard to find.
+root.querySelector('.cq-setup-extras')?.append(tipsButton, marketButton);
 lastLiveDistance = (s.routeMiles || 0) * METERS_PER_MILE;
 if (!invalidStoredSave) render();
 if (!invalidStoredSave) parentSend({ type: 'route', route: s.route, restoreMiles: s.routeMiles || 0 });

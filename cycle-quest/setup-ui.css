@@ -415,10 +415,19 @@
   text-transform: uppercase;
 }
 #cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div {
-  left: 0;
-  right: auto;
+  /* Grows leftward over the panel, so it is never cut off at the panel's right edge. */
+  left: auto;
+  right: 0;
   bottom: calc(100% + 4px);
   top: auto;
+  /* The list opens upward and is taller than the space above it on most screens: it scrolls. */
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-wrap: nowrap;
+}
+#cq-preview .cq-setup .cq-setup-extras .cq-save-tools > div > button {
+  flex: none;
 }
 /* The ride page is only the ride display now: the classic screen under it stays hidden. */
 #cq-preview .cq-game[data-cq-page='ride'] > .cq-controls,

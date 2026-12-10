@@ -86,5 +86,5 @@ test('the old classic ride screen is gone: MENU opens 01 SETUP and the ride page
   assert(!game.includes('hudDismissed'), 'no way to dismiss the HUD onto the classic screen');
   assert.match(css, /\.cq-game\[data-cq-page='ride'\] > \.cq-layout/, 'the classic screen stays hidden');
   // Its tools moved to setup: music and the Character menu (saves, ride highlights, workouts).
-  assert.match(game, /extras\.append\(musicButton, \$\('#save-tools'\)\)/);
+  assert.match(game, /const tools = \$\('#save-tools'\);\s*extras\.append\(musicButton, tools\)/);
 });
