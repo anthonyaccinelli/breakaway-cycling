@@ -253,6 +253,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .classes.subs{grid-template-columns:repeat(2,minmax(0,1fr))}.classes.subs button{min-height:0}
 .tm .st{display:flex;justify-content:center;gap:clamp(12px,1.6vw,24px);margin-top:2px;font:700 clamp(20px,3.6vh,32px)/1.05 Rajdhani,sans-serif;text-shadow:0 2px 0 #081418,0 0 10px #081418;white-space:nowrap}
 .pots{display:flex;gap:5px;flex:none}
+.mp{margin:10px 0 4px}.mpnote{color:#9fb0b4;font-size:14px;margin:6px 0 10px}
+.mpjoin{display:flex;gap:8px;margin-top:10px}.mpjoin input{flex:1;font:700 22px Rajdhani,sans-serif;letter-spacing:4px;text-transform:uppercase;text-align:center;padding:8px;border-radius:10px;border:1px solid #ffffff33;background:#0b1418;color:#fff}
+.mpjoin button,.mpcode button,.mpleave{padding:8px 14px;border-radius:10px;border:1px solid #ffffff33;background:#16252a;color:#fff;font:700 15px Rajdhani,sans-serif;cursor:pointer}
+.mpcode{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.mpcode span{color:#9fb0b4;font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.mpcode b{font:700 40px/1 Rajdhani,sans-serif;letter-spacing:6px;color:#ffd166}.mpleave{margin-top:6px;background:transparent}
+#classes button[disabled]{opacity:.45;cursor:not-allowed}.go[disabled]{opacity:.55;cursor:not-allowed}
 .pots b{width:26px;height:30px;background:url(art/ui/potion.png) center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 6px #ff3b3077)}
 .pots b.used{background-image:url(art/ui/potion-empty.png);filter:none;opacity:.7}
 .tm .tmh{display:flex;align-items:center;gap:8px}.tm .tmh .bx{flex:1}.tm .pots b{width:22px;height:26px}
@@ -295,10 +301,16 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     </div>
     <div class="card">
       <h2>Raid lobby</h2>
-      <div class="seg" id="mode"><button aria-pressed="true">Solo with 2 bots</button><button disabled aria-disabled="true">Invite friends · coming soon</button></div>
+      <div class="seg" id="mode"><button data-m="solo" aria-pressed="true">Solo with 2 bots</button><button data-m="friends" aria-pressed="false">Ride with friends</button></div>
+      <div id="mp" class="mp" hidden>
+        <div id="mpOut"><p class="mpnote">One rider creates the raid and shares the code. Up to 3 riders: one tank, one DPS, one healer. Bots fill any empty role.</p>
+          <button id="mpCreate" class="go">Create a raid</button>
+          <div class="mpjoin"><input id="mpCode" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raid code"><button id="mpJoin">Join</button></div></div>
+        <div id="mpIn" hidden><div class="mpcode"><span>Raid code</span><b id="mpShow">—</b><button id="mpCopy">Copy invite link</button></div><p id="mpStatus" class="mpnote"></p><button id="mpLeave" class="mpleave">Leave this raid</button></div>
+      </div>
       <h3>Your party</h3>
       <ul id="slots" class="slots"></ul>
-      <div class="invite"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Invite-only multiplayer will appear here once the server is built.</p></div>
+      <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
       <button id="go" class="go">Start raid</button>
       <p class="note">The route: ride in, two trash pulls, a Gatekeeper, then the world's boss. Each pull teaches one class its job. Between pulls you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that pull.</p>
     </div>
@@ -483,7 +495,7 @@ function buildRoute(k,dk,lap){
 
 let me={name:'',ftp:250,cls:'dps',len:'full',diff:'medium',mhr:185,world:'random',subs:{tank:'guardian',dps:'mage',healer:'cleric'}};
 try{Object.assign(me,JSON.parse(localStorage.getItem('raid-me')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}};
+const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}if(window.wbNetSave)window.wbNetSave()};
 
 /* ---------- power input ---------- */
 const pw={hrLive:false,hr:null,hrAt:0,live:false,w:0,cad:null,at:0,lastCrank:null,sim:Math.round(me.ftp*.85)};
@@ -542,7 +554,12 @@ function lobby(){
   {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.time;$('db').textContent=d.blurb}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Trash pulls are random every run.';
-  $('slots').innerHTML=ORDER.map(k=>{const mine=k===me.cls;return `<li style="--c:${CLS[k].c}"><b>${mine?esc(me.name||'You'):BOT[k]}</b><span style="color:${CLS[k].c}">${mine?SUB[(me.subs||{})[k]||SUBS[k][0]].name:CLS[k].name}</span><small>${mine?'You':'Bot · random class'}</small></li>`}).join('');
+  $('slots').innerHTML=ORDER.map(k=>{
+    const uid=NET.on&&NET.roster?NET.roster[k]:null,mine=NET.on?uid===ME_UID:k===me.cls,mem=uid&&!mine?NET.members[uid]:null;
+    const nm=mine?esc(me.name||'You'):mem?esc(mem.name||'Rider'):BOT[k],sb=mine?SUB[(me.subs||{})[k]||SUBS[k][0]].name:mem&&SUB[mem.sub]?SUB[mem.sub].name:CLS[k].name;
+    const tag=mine?(NET.on&&NET.host?'You · leader':'You'):mem?(uid===NET.hostUid?'Leader':'Rider'):'Bot · random class';
+    return `<li style="--c:${CLS[k].c}"><b>${nm}</b><span style="color:${CLS[k].c}">${sb}</span><small>${tag}</small></li>`}).join('');
+  netLobbyUI();
 }
 $('subs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.subs=me.subs||{};me.subs[me.cls]=b.dataset.s;save();lobby()});
 $('classes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.cls=b.dataset.c;save();lobby()});
@@ -553,7 +570,7 @@ $('ftp').addEventListener('change',e=>{me.ftp=clamp(+e.target.value||250,80,600)
 $('bt').addEventListener('click',connect);
 $('hrbt').addEventListener('click',connectHR);
 $('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
-$('go').addEventListener('click',start);
+$('go').addEventListener('click',()=>{if(NET.on){if(NET.host)netStart()}else start()});
 
 /* ---------- route and loot ---------- */
 let ROUTE=buildRoute('headwind','medium');
@@ -593,8 +610,149 @@ const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])
 
 /* ---------- game ---------- */
 let G=null,timer=null,speed=1,evId=0;
-function rider(cls){const r=rider0(cls);r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:me.ftp;r.sub=r.bot?pick(SUBS[cls]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;return r}
-function rider0(cls){const bot=cls!==me.cls;return{hr:88,mhr:bot?Math.round(rnd(178,192)):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:(me.name||'You'),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
+/* ---------- multiplayer ----------
+   Supabase Realtime relays messages; the party leader's browser runs the raid.
+   Followers send watts + heart rate every second and draw the leader's snapshots. */
+const SB_URL='https://kfzoherzlaypqrportir.supabase.co',SB_KEY='sb_publishable_z1W0dGL0ckU-PcQMndtwNQ_IvIXf_c4';
+const ME_UID=(()=>{const t=/[?&]net=local/.test(location.search)&&location.search.match(/[?&]as=(\w+)/);if(t)return t[1];try{let u=localStorage.getItem('wb-uid');if(!u){u=(crypto.randomUUID?crypto.randomUUID():'u'+Math.random().toString(36).slice(2));localStorage.setItem('wb-uid',u)}return u}catch(e){return 'u'+Math.random().toString(36).slice(2)}})();
+const NET={on:false,host:false,room:null,hostUid:null,members:{},seen:{},roster:null,inputs:{},fxq:[],rec:false,started:false,sentLap:-1,tx:null,sendT:null,beat:null,lastHost:0};
+const isMe=r=>r.uid?r.uid===ME_UID:!r.bot;
+window.wbNetSave=()=>{if(NET.on&&!NET.started){if(NET.host)setTimeout(netAssign,0);else setTimeout(()=>netSend('hello',meInfo()),0)}};
+function rider(cls){const r=rider0(cls),mem=r.remote?NET.members[r.uid]||{}:null;r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:mem?clamp(+mem.ftp||250,80,600):me.ftp;r.sub=r.bot?pick(SUBS[cls]):mem?(SUB[mem.sub]&&SUB[mem.sub].role===cls?mem.sub:SUBS[cls][0]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;return r}
+function rider0(cls){const uid=NET.on&&NET.roster?NET.roster[cls]:null,mine=NET.on?uid===ME_UID:cls===me.cls,mem=uid&&!mine?NET.members[uid]:null,bot=!mine&&!mem;return{uid:mine&&NET.on?ME_UID:mem?uid:undefined,remote:!!mem,hr:88,mhr:bot?Math.round(rnd(178,192)):mem?clamp(+mem.mhr||185,120,230):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:mem?(mem.name||'Rider'):(me.name||(NET.on?'Rider':'You')),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
+function netLobbyUI(){
+  const fr=NET.on||me.mode==='friends';
+  for(const b of $('mode').querySelectorAll('button'))b.setAttribute('aria-pressed',String((b.dataset.m==='friends')===fr));
+  $('mp').hidden=!fr;$('soloNote').hidden=fr;$('mpOut').hidden=NET.on;$('mpIn').hidden=!NET.on;
+  if(NET.on){
+    $('mpShow').textContent=NET.room;
+    const n=Object.keys(NET.members).length;
+    $('mpStatus').textContent=NET.host?(n<2?'Share the code. Start whenever you like; bots fill empty roles.':n+' riders in the raid. Start when everyone is ready.'):(NET.hostUid?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':'Connecting to the raid…');
+    // roles taken by other riders can't be picked
+    for(const b of $('classes').querySelectorAll('button')){const k=b.dataset.c,u=NET.roster&&NET.roster[k];const taken=!!u&&u!==ME_UID;b.disabled=taken;b.title=taken?'Taken by '+((NET.members[u]||{}).name||'a rider'):''}
+    // only the leader sets world and difficulty
+    $('dif').disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
+  }else{for(const b of $('classes').querySelectorAll('button'))b.disabled=false;$('dif').disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
+  const go=$('go');go.disabled=fr&&(!NET.on||!NET.host);go.textContent=fr&&NET.on&&!NET.host?'Waiting for the leader':fr&&!NET.on?'Create or join a raid first':'Start raid';
+}
+function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr}}
+const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
+/* transport: Supabase Realtime by default; ?net=local uses BroadcastChannel (same-browser testing) */
+async function netConnect(room,onMsg,onLeave){
+  if(/[?&]net=local/.test(location.search)){
+    const bc=new BroadcastChannel('wattbound-'+room);bc.onmessage=e=>onMsg(e.data);
+    return{send:m=>bc.postMessage(m),close:()=>bc.close()};
+  }
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:20}}});
+  const ch=sb.channel('wattbound:'+room,{config:{broadcast:{self:false,ack:false},presence:{key:ME_UID}}});
+  ch.on('broadcast',{event:'m'},({payload})=>onMsg(payload));
+  ch.on('presence',{event:'leave'},({key})=>onLeave(key));
+  await new Promise((ok,bad)=>{const t=setTimeout(()=>bad(new Error('timeout')),12000);ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(t);ok()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(t);bad(new Error(st))}})});
+  try{await ch.track({uid:ME_UID})}catch(e){}
+  return{send:m=>ch.send({type:'broadcast',event:'m',payload:m}),close:()=>{try{ch.unsubscribe();sb.removeChannel(ch)}catch(e){}}};
+}
+function netSend(t,p){if(NET.tx)try{NET.tx.send({t,p,from:ME_UID,room:NET.room})}catch(e){}}
+async function netOpen(room,host){
+  netClose();NET.room=room;NET.host=host;NET.hostUid=host?ME_UID:null;NET.members={[ME_UID]:meInfo()};NET.seen={[ME_UID]:Date.now()};NET.roster=null;NET.inputs={};NET.started=false;NET.lastHost=Date.now();
+  me.mode='friends';$('mpStatus').textContent='Connecting…';$('mpOut').hidden=true;$('mpIn').hidden=false;$('mpShow').textContent=room;
+  try{NET.tx=await netConnect(room,netMsg,netGone)}catch(e){NET.tx=null;$('mpOut').hidden=false;$('mpIn').hidden=true;alert('Could not reach the raid server. Check your connection and try again.');return}
+  NET.on=true;try{history.replaceState(null,'',location.pathname+'?room='+room+(/net=local/.test(location.search)?'&net=local':''))}catch(e){}
+  if(host)netAssign();
+  netSend('hello',meInfo());
+  clearInterval(NET.beat);NET.beat=setInterval(netBeat,2000);
+  if(!host)setTimeout(()=>{if(NET.on&&NET.room===room&&!NET.hostUid){netClose();lobby();alert('No raid found with code '+room+'. Check the code with your leader.')}},8000);
+  lobby();
+}
+function netClose(){clearInterval(NET.beat);clearInterval(NET.sendT);if(NET.tx){netSend('bye',{uid:ME_UID});const tx=NET.tx;setTimeout(()=>{try{tx.close()}catch(e){}},300)}NET.tx=null;NET.on=false;NET.host=false;NET.room=null;NET.hostUid=null;NET.roster=null;NET.members={};NET.started=false;try{history.replaceState(null,'',location.pathname+(/net=local/.test(location.search)?'?net=local':''))}catch(e){}}
+function netBeat(){
+  const now=Date.now();
+  if(!NET.started)netSend('hello',meInfo());
+  if(NET.host){
+    if(!NET.started){let ch=false;for(const u in NET.seen)if(u!==ME_UID&&now-NET.seen[u]>9000){delete NET.seen[u];delete NET.members[u];ch=true}if(ch)netAssign();else netSend('lobby',netLobby())}
+    else netSend('lobby',netLobby());
+  }else if(NET.hostUid&&now-NET.lastHost>12000){netHostLost()}
+}
+function netLobby(){return{host:ME_UID,world:me.world||'random',diff:me.diff,roster:NET.roster,members:NET.members,started:NET.started}}
+/* the leader gives each rider one role, first come first served; a rider whose role is taken gets the first free one */
+function netAssign(){
+  if(!NET.on&&!NET.host)return;
+  NET.members[ME_UID]=Object.assign(NET.members[ME_UID]||{joined:0},meInfo(),{joined:0});const ro={tank:null,dps:null,healer:null};
+  const order=[ME_UID].concat(Object.keys(NET.members).filter(u=>u!==ME_UID).sort((a,b)=>(NET.members[a].joined||0)-(NET.members[b].joined||0)));
+  for(const u of order){const m=NET.members[u];m.full=false;let k=ro[m.cls]===null?m.cls:ORDER.find(c=>ro[c]===null);if(!k){m.full=true;continue}ro[k]=u;m.cls=k}
+  NET.roster=ro;netSend('lobby',netLobby());if(!G)lobby();
+}
+function netMsg(m){
+  if(!m||m.room!==NET.room||m.from===ME_UID)return;const p=m.p||{};
+  if(m.t==='hello'){
+    NET.seen[m.from]=Date.now();
+    if(NET.host){if(NET.started){netSend('lobby',netLobby());return}const old=NET.members[m.from];NET.members[m.from]=Object.assign({},p,{joined:old?old.joined:Date.now()});if(!old||old.cls!==p.cls||old.name!==p.name||old.sub!==p.sub||old.ftp!==p.ftp)netAssign()}
+  }else if(m.t==='lobby'&&!NET.host){
+    NET.lastHost=Date.now();NET.hostUid=p.host;NET.members=p.members||{};NET.roster=p.roster;
+    const mineK=ORDER.find(k=>p.roster&&p.roster[k]===ME_UID);
+    if(p.started&&!NET.started&&!G&&!mineK){netClose();lobby();alert('That raid has already started.');return}
+    if(!mineK&&NET.members[ME_UID]&&NET.members[ME_UID].full){netClose();lobby();alert('That raid is full (3 riders).');return}
+    let ch=false;if(mineK&&mineK!==me.cls){me.cls=mineK;ch=true}if(me.world!==p.world||me.diff!==p.diff){me.world=p.world;me.diff=p.diff;ch=true}
+    if(ch){try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}}
+    if(!G)lobby();
+  }else if(m.t==='in'&&NET.host){NET.inputs[m.from]={w:+p.w||0,hr:p.hr?+p.hr:null,at:Date.now()};NET.seen[m.from]=Date.now()}
+  else if(m.t==='start'&&!NET.host){NET.lastHost=Date.now();netFollowStart(p)}
+  else if(m.t==='snap'&&!NET.host){NET.lastHost=Date.now();netApply(p)}
+  else if(m.t==='end'&&!NET.host){NET.lastHost=Date.now();if(p.G)G=p.G;NET.started=false;clearInterval(NET.sendT);if(G&&!$('raid').hidden)finish(!!p.win,p.why||'')}
+  else if(m.t==='bye'){if(m.from===NET.hostUid&&!NET.host)return netHostLost();netGone(m.from)}
+}
+function netGone(uid){
+  if(!NET.on||uid===ME_UID)return;
+  if(!NET.host){if(uid===NET.hostUid)netHostLost();return}
+  delete NET.seen[uid];
+  if(!NET.started){delete NET.members[uid];netAssign();return}
+  if(NET.inputs[uid])NET.inputs[uid].at=0;// a bot takes over on the next tick
+}
+function netHostLost(){
+  const inRaid=!!G&&!$('raid').hidden;clearInterval(timer);netClose();if(inRaid){G=null;$('raid').hidden=true;$('result').hidden=true;$('lobby').hidden=false}lobby();
+  alert(inRaid?'The party leader left or lost connection, so the raid ended.':'The party leader closed the raid.');
+}
+/* leader: start, run every tick, broadcast what everyone needs to draw */
+function netStart(){netAssign();NET.started=true;start();netSend('start',{route:ROUTE,world:WK,G:netG()});NET.sentLap=G.lap}
+function netG(){return G}
+function netTick(){
+  if(!G)return;
+  const now=Date.now();
+  for(const r of G.riders)if(r.remote){const i=NET.inputs[r.uid];if((i&&now-i.at>15000)||(!i&&G.t>20)){r.remote=false;r.bot=true;r.uid=undefined;r.b={e:.7,rec:0,seed:Math.random()*200,ok:{}};say(r.name+' lost connection. A bot takes over as '+CLS[r.cls].name+'.','bad')}}
+  NET.fxq=[];NET.rec=true;try{tick()}finally{NET.rec=false}
+  if(!G||!NET.on||$('raid').hidden)return;
+  const pl={G:netG(),fx:NET.fxq};if(NET.sentLap!==G.lap){pl.route=ROUTE;pl.world=WK;NET.sentLap=G.lap}
+  netSend('snap',pl);
+}
+/* follower: never ticks; it sends watts + heart rate and draws the leader's snapshots */
+function netFollowStart(p){
+  NET.started=true;if(p.world)applyWorld(p.world);if(p.route)ROUTE=p.route;G=p.G;
+  $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;$('party').innerHTML='';
+  clearInterval(timer);syncSim();pw.hist=[];
+  clearInterval(NET.sendT);NET.sendT=setInterval(()=>netSend('in',{w:Math.round(curWatts()),hr:pw.hr&&Date.now()-pw.hrAt<5000?Math.round(pw.hr):null}),1000);
+  draw();FX.start();
+}
+function netApply(p){
+  if(!NET.started)return;
+  if(p.world&&p.world!==WK)applyWorld(p.world);if(p.route)ROUTE=p.route;
+  G=p.G;
+  for(const [o,k,a] of p.fx||[]){try{(o==='S'?SPR:FX)['_'+k](...a)}catch(e){}}
+  draw();
+}
+function netQuit(){
+  if(NET.host&&G)netSend('end',{win:false,why:'',G:netG()});
+  clearInterval(timer);clearInterval(NET.sendT);netClose();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby();
+}
+/* record effect calls the leader makes during a tick so followers can replay them */
+function netWrapFx(){for(const [o,tag] of [[FX,'F'],[SPR,'S']])for(const k of tag==='F'?['ev','num']:['ev']){const f=o[k];if(typeof f!=='function'||o['_'+k])continue;o['_'+k]=f;o[k]=function(...a){if(NET.rec)NET.fxq.push([tag,k,a]);return f.apply(o,a)}}}
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||NET.on)return;me.mode=b.dataset.m;save();lobby()});
+$('mpCreate').addEventListener('click',()=>netOpen(newCode(),true));
+$('mpJoin').addEventListener('click',()=>{const c=$('mpCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4)return $('mpCode').focus();netOpen(c,false)});
+$('mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpJoin').click()});
+$('mpLeave').addEventListener('click',()=>{netClose();lobby()});
+$('mpCopy').addEventListener('click',async()=>{const u=location.origin+location.pathname+'?room='+NET.room;try{await navigator.clipboard.writeText(u);$('mpCopy').textContent='Link copied'}catch(e){prompt('Copy this invite link:',u)}setTimeout(()=>{$('mpCopy').textContent='Copy invite link'},2000)});
+window.addEventListener('pagehide',()=>{if(NET.on)netSend('bye',{uid:ME_UID})});
 function start(){
   const wk=WORLDS[me.world]?me.world:pick(Object.keys(WORLDS));applyWorld(wk);if(!DIFF[me.diff])me.diff='medium';ROUTE=buildRoute(wk,me.diff,0);
   G={world:wk,diff:me.diff,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
@@ -603,11 +761,11 @@ function start(){
   syncSim();setSpeed(1);nextSeg();draw();FX.start();
 }
 function setSpeed(s){
-  speed=pw.live?1:s;for(const b of $('spdctl').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.s===speed);
-  clearInterval(timer);timer=setInterval(tick,1000/speed);
+  speed=pw.live||NET.on?1:s;for(const b of $('spdctl').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.s===speed);
+  clearInterval(timer);timer=setInterval(NET.on?netTick:tick,1000/speed);
 }
 function syncSim(){
-  $('simctl').style.display=pw.live?'none':'';$('simps').style.display=pw.live?'none':'';$('spdctl').style.display=pw.live?'none':'';
+  $('simctl').style.display=pw.live?'none':'';$('simps').style.display=pw.live?'none':'';$('spdctl').style.display=pw.live||NET.on?'none':'';$('pause').style.display=NET.on?'none':'';
   const s=$('sw');s.max=Math.round(me.ftp*2);s.value=pw.sim;$('swo').textContent=pw.sim+' W';
   if(pw.live&&G)setSpeed(1);
 }
@@ -615,9 +773,9 @@ function say(txt,cls=''){if(!G)return;G.log.unshift({txt:mmss(G.t)+'  '+txt,cls}
 const up=()=>G.riders.filter(r=>!r.down);
 const byCls=c=>G.riders.find(r=>r.cls===c);
 const seg=()=>ROUTE[G.si];
-const meR=()=>G.riders.find(r=>!r.bot);
+const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
-function hurt(r,a,aura){if(r.down||a<=0)return;a*=(G&&G.dm)||1;if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((r.bot?r.name+' drinks':'You drink')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function hurt(r,a,aura){if(r.down||a<=0)return;a*=(G&&G.dm)||1;if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
 function heal(r,a){if(r.down)return 0;const v=Math.min(a,r.max-r.hp);r.hp+=v;return v}
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
@@ -735,6 +893,7 @@ function botEffort(r){
   }
   b.e+=(tgt-b.e)*.35;return clamp(b.e+rnd(-.03,.03),0,2);
 }
+function remoteEffort(r){const i=NET.inputs[r.uid],w=i&&Date.now()-i.at<5000?i.w:0;r.nh=r.nh||[];r.nh.push(w);if(r.nh.length>3)r.nh.shift();return r.nh.reduce((a,b)=>a+b,0)/r.nh.length/r.ftp}
 function youEffort(){pw.hist.push(curWatts());if(pw.hist.length>3)pw.hist.shift();return pw.hist.reduce((a,b)=>a+b,0)/pw.hist.length/me.ftp}
 
 /* mechanics */
@@ -810,17 +969,17 @@ function drawCards(){
   for(const r of G.riders){
     const el=box.querySelector(`[data-c="${r.cls}"]`);if(!el)continue;const q=k=>el.querySelector(k),c=CLS[r.cls];
     const job=G.mode==='fight'&&v&&involved(v,r.cls),all=job&&EV[v.type].who==='all',hot=r.hot>=10;
-    el.className='pf'+(r.bot?'':' me')+(r.down?' down':'')+(job?' job':'')+(all?' all':'')+(hot?' hot':'');
-    q('.cn').textContent=c.name+(r.bot?'':' · You');
+    el.className='pf'+(isMe(r)?' me':'')+(r.down?' down':'')+(job?' job':'')+(all?' all':'')+(hot?' hot':'');
+    q('.cn').textContent=c.name+(isMe(r)?' · You':'');
     const sub=r.cls==='dps'?(r.furyOn?'FURY '+r.furyOn+'s':'Fury '+Math.round(r.fury)+'%'):r.cls==='healer'?(r.gh>=100?'Heal READY':'Heal '+Math.round(r.gh)+'%'):'Absorb '+Math.round(mitOf(r)*100)+'%';
-    if(r.bot)q('.sub').textContent=(r.hr!=null?'♥ '+Math.round(r.hr)+(hot?' · ease off!':'')+' · ':'')+(hot?'':sub);
+    if(!isMe(r))q('.sub').textContent=(r.hr!=null?'♥ '+Math.round(r.hr)+(hot?' · ease off!':'')+' · ':'')+(hot?'':sub);
     const hf=r.hp/r.max,hi=q('.hpb i');hi.style.width=(hf*100)+'%';hi.className=hf<=.3?'low':hf<=.6?'mid':'';
-    if(!r.bot){q('.big').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.wv').textContent=Math.round(curWatts());q('.hpt').textContent=Math.round(r.hp)+' / '+r.max+' HP';
+    if(isMe(r)){q('.big').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.wv').textContent=Math.round(curWatts());q('.hpt').textContent=Math.round(r.hp)+' / '+r.max+' HP';
       q('.sub').textContent=sub+(pw.live&&pw.cad!=null?' · '+Math.round(pw.cad)+' rpm':'');
       q('.zb i').style.left=clamp(r.e/1.6*100,0,100)+'%';const tg=target(r),zs=q('.zb s');zs.style.display=tg?'block':'none';if(tg)zs.style.left=(tg/1.6*100)+'%';}
     else{q('.ftp').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.mini i').style.width=(r.cls==='dps'?(r.furyOn?r.furyOn/r.m.furyDur*100:r.fury):r.cls==='healer'?r.gh:mitOf(r)*100)+'%';}
     if(job){const d=EV[v.type],need=holdFor(v);
-      q('.jw').textContent=all?"Everyone's job":r.bot?c.name+"'s job":'Your job';
+      q('.jw').textContent=all?"Everyone's job":!isMe(r)?c.name+"'s job":'Your job';
       q('.jn').textContent=d.name;q('.jt').textContent=v.st==='warn'?'in '+v.left+'s':v.left+'s';
       q('.jh').textContent=v.type==='adds'?(r.cls==='dps'?'Burn the '+WD().adds.short+': push hard':(v.taunt?'Holding the '+WD().adds.short:'Pull them: above 100% FTP')):up5(SHORT[v.type]||'',v.type)+(v.tgt?' · '+v.tgt.name:'');
       let pr=0;if(v.st==='on'){if(d.hold&&need)pr=v.prog/need;else if(v.type==='adds'&&G.adds){const t=G.adds.reduce((a,x)=>a+x.max,0);pr=1-G.adds.reduce((a,x)=>a+Math.max(0,x.hp),0)/t}else if(v.type==='shield'&&G.shield)pr=1-Math.max(0,G.shield.hp)/G.shield.max;else pr=1-v.left/d.dur}
@@ -841,17 +1000,18 @@ function drawCards(){
 }
 /* heart rate: real from a strap or the trainer; simulated for bots and for the simulator; none when riding a real trainer without HR */
 function hrStep(r){
-  if(!r.bot&&pw.live){r.hrSim=false;r.hr=(pw.hr&&Date.now()-pw.hrAt<5000)?pw.hr:null}
+  if(r.remote){const i=NET.inputs[r.uid];if(i&&i.hr&&Date.now()-i.at<5000){r.hrSim=false;r.hr=i.hr}else{r.hrSim=true;const tg=90+(r.mhr-90)*clamp(.22+.66*r.e,0,1.04);r.hr=(r.hr||88)+(tg-(r.hr||88))*(tg>(r.hr||88)?.05:.035)}}
+  else if(!r.bot&&pw.live){r.hrSim=false;r.hr=(pw.hr&&Date.now()-pw.hrAt<5000)?pw.hr:null}
   else if(!r.bot&&pw.hrLive){r.hrSim=false;r.hr=Date.now()-pw.hrAt<5000?pw.hr:null}
   else{r.hrSim=!r.bot;const tg=90+(r.mhr-90)*clamp(.22+.66*r.e,0,1.04);r.hr=(r.hr||88)+(tg-(r.hr||88))*(tg>(r.hr||88)?.05:.035)}
-  if(r.hr!=null&&r.hr>=r.mhr*.95){if(++r.hot===10&&!r.bot)say('Your heart rate is very high. Ease off for a bit. The raid can wait.','bad')}else r.hot=Math.max(0,r.hot-2);
+  if(r.hr!=null&&r.hr>=r.mhr*.95){if(++r.hot===10&&isMe(r))say('Your heart rate is very high. Ease off for a bit. The raid can wait.','bad')}else r.hot=Math.max(0,r.hot-2);
 }
 const hrZone=r=>{const p=r.hr/r.mhr;return p<.6?1:p<.7?2:p<.8?3:p<.9?4:5};
 function tick(){
   if(!G||G.paused)return;
   G.t++;G.segT++;
   for(const r of G.riders)hrStep(r);
-  for(const r of G.riders){r.e=r.bot?botEffort(r):youEffort();r.sumE+=r.e;r.n++;r.hist.push(r.e);if(r.hist.length>20)r.hist.shift()}
+  for(const r of G.riders){r.e=r.bot?botEffort(r):r.remote?remoteEffort(r):youEffort();r.sumE+=r.e;r.n++;r.hist.push(r.e);if(r.hist.length>20)r.hist.shift()}
   if(G.mode==='travel'){
     for(const r of G.riders)heal(r,r.max*.03);
     choiceTick();
@@ -1063,7 +1223,7 @@ function drawMC(){
   q('.mc').className='mc'+(r.hot>=10?' hot':'');
   let t,k='';
   if(r.down){t='DOWN · 100%+ to get up · '+r.sw+'/'+r.m.revive+'s';k='job'}
-  else if(G.mode==='travel'){t=myLoot()?'Choose with your pedals':seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
+  else if(G.mode==='travel'){t=myLoot()?(NET.on&&!NET.host?'The party leader picks':'Choose with your pedals'):seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
   else if(G.mode==='fight'&&G.inter>0){t='INTERMISSION · '+G.inter+'s';k='gold'}
   else if(G.mode==='regroup'){t='Regrouping · '+G.regT+'s'}
   else if(G.mode==='dying'){t='Victory!';k='gold'}
@@ -1390,7 +1550,7 @@ function drawRest(){const el=$('rest');if(!el||!el.querySelector)return;const on
 function drawLoot(){
   const box=$('loot');
   if(G.mode==='travel'&&G.drop&&!G.ch&&G.segT>=1){const mine=G.drop[me.cls];if(mine){box.hidden=false;const key='drop|'+G.si;if(box.dataset.k===key)return;box.dataset.k=key;
-    const mates=G.riders.filter(r=>r.bot&&G.drop[r.cls]).map(r=>esc(r.name)+': '+esc(G.drop[r.cls].name)).join(' · ');
+    const mates=G.riders.filter(r=>!isMe(r)&&G.drop[r.cls]).map(r=>esc(r.name)+': '+esc(G.drop[r.cls].name)).join(' · ');
     box.innerHTML=`<b class="lt">Loot drop!</b><div class="lcs done" style="grid-template-columns:minmax(0,460px);justify-content:center;padding:10px 0"><div class="lc taken"><small>${mine.cls?CLS[mine.cls].name:'Any class'}</small><b>${esc(mine.name)}</b><span>${esc(mine.txt)}</span><em class="got">Yours for the rest of the raid</em></div></div><p class="lh">${mates}</p>`;return}}
   const C=G.mode==='travel'&&G.ch;
   const show=C&&(!C.done||G.segT-C.doneAt<3);
@@ -1450,7 +1610,7 @@ function draw(dealt,crit){
   if(dealt>0)floater(dealt,crit);
 }
 function finish(win,why){
-  clearInterval(timer);
+  clearInterval(timer);if(NET.on&&NET.host&&G){netSend('end',{win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
   $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.rh?' Today '+WD().boss.name+' fought like '+RHYTHMS[G.rh].name+': '+RHYTHMS[G.rh].desc+'.':'');
@@ -1463,7 +1623,7 @@ $('sw').addEventListener('input',e=>{pw.sim=+e.target.value;$('swo').textContent
 $('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pw.sim=Math.round(me.ftp*+b.dataset.p);syncSim()});
 $('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
 $('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
-$('quit').addEventListener('click',()=>{clearInterval(timer);G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby()});
+$('quit').addEventListener('click',()=>{if(NET.on){netQuit();return}clearInterval(timer);G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby()});
 $('again').addEventListener('click',()=>{$('result').hidden=true;$('lobby').hidden=false;lobby()});
 document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return;
   const L=myLoot();
@@ -1473,7 +1633,11 @@ document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return
   if(e.key==='ArrowUp'){pw.sim=Math.min(me.ftp*2,pw.sim+10);syncSim();e.preventDefault()}
   if(e.key==='ArrowDown'){pw.sim=Math.max(0,pw.sim-10);syncSim();e.preventDefault()}});
 $('loot').addEventListener('click',e=>{const b=e.target.closest('.lc');const L=myLoot();if(!b||!L)return;choose(+b.dataset.i);draw()});
+netWrapFx();
+if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){return NET},nextSeg,seg:()=>seg()};
 lobby();
+/* invite links: ?room=CODE joins that raid */
+{const m=location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);if(m)netOpen(m[1].toUpperCase(),false)}
 }
 </script>
 </body>
