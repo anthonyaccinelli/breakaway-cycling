@@ -36,6 +36,7 @@ begin
   if auth.uid() is null then
     raise exception 'not signed in';
   end if;
+  delete from public.account_settings where user_id = auth.uid();
   delete from auth.users where id = auth.uid();
 end;
 $$;
