@@ -3015,22 +3015,19 @@ modeLanding.id='modeLanding';
 modeLanding.className='mode-landing';
 modeLanding.innerHTML = `
   <div class="mode-landing-brand"><span>RIDE BREAKAWAY</span><div class="mode-landing-meta"><small>CREATE. CONNECT. RIDE.</small></div></div>
-  <div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1><p>Five ways to ride. One platform. Find your next adventure.</p></div>
+  <div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1><p>Four ways to ride. One platform. Find your next adventure.</p></div>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
       <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
-    <button type="button" id="chooseSurvival" class="mode-nav-link" aria-label="Survival — outride the undead">
-      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Survival</strong><span class="mode-nav-description">Stay ahead of the threat. Every pedal stroke counts.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborn — a retro cycling RPG">
+      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborn</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
-    <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedal Quest — a retro cycling RPG">
-      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedal Quest</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
-    </button>
-    <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Pedalkin — ride, explore and befriend creatures">
-      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Spindlkin — ride, explore and befriend creatures">
+      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Wattbound — a boss raid powered by your watts">
-      <span class="mode-nav-number" aria-hidden="true">05</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound</strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound</strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
   </nav>
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
@@ -3135,7 +3132,6 @@ modeLanding.querySelector('#modeDevices')!.addEventListener('click',()=>{
  modeLanding.hidden=true;modeHomeButton.hidden=false;showBreakawayScreen('setup');
 });
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
-modeLanding.querySelector('#chooseSurvival')!.addEventListener('click',()=>chooseRideExperience('survival'));
 // Pedalkin now ships independently. Keep the legacy engine temporarily as a
 // rollback path while the standalone launch and hardware are validated.
 modeLanding.querySelector('#choosePedalkin')!.addEventListener('click',()=>{
@@ -3152,7 +3148,7 @@ modeLanding.querySelector('#chooseCycleQuest')!.addEventListener('click',enterCy
 // Preview starts with mode selection, not the existing route editor.
 openModeLanding();
 history.replaceState({...(history.state||{}),breakawayPage:'home'},'');
-// ridebreakaway.com/pedalborn opens Pedal Quest directly (same beta gate as the homepage link).
+// ridebreakaway.com/pedalborn opens Pedalborn (the Cycle Quest engine) directly (same beta gate as the homepage link).
 if(/^\/pedalborn\/?$/i.test(location.pathname))void enterCycleQuest();
 window.addEventListener('popstate',event=>{
  const state=event.state;

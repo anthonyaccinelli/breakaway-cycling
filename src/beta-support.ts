@@ -18,7 +18,7 @@ export function mountBetaSupport({home,getMode,getTrainer}:{home:HTMLElement;get
  browser.value=browserDescription();
  const headerButton=document.createElement('button');headerButton.type='button';headerButton.className='beta-report-open';headerButton.textContent='Report a bug';home.querySelector('.mode-landing-meta')!.append(headerButton);
  const globalButton=headerButton.cloneNode(true) as HTMLButtonElement;globalButton.classList.add('beta-report-global');document.body.append(globalButton);
- const accessLine=document.createElement('p');accessLine.className='beta-access-line';accessLine.append('Curious about Cycle Quest? ');const accessButton=document.createElement('button');accessButton.type='button';accessButton.textContent='Get the beta password →';accessLine.append(accessButton);home.querySelector('.mode-landing-cards')!.after(accessLine);
+ const accessLine=document.createElement('p');accessLine.className='beta-access-line';accessLine.append('Curious about Pedalborn? ');const accessButton=document.createElement('button');accessButton.type='button';accessButton.textContent='Get the beta password →';accessLine.append(accessButton);home.querySelector('.mode-landing-cards')!.after(accessLine);
  function openReport(){
   find('report-entry').hidden=false;find('report-success').hidden=true;find('report-error').hidden=true;
   mode.value=({classic:'Classic',survival:'Survival',cyclequest:'Cycle Quest'} as Record<string,ReportMode>)[getMode()]||'Classic';
