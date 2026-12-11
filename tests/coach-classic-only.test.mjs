@@ -25,7 +25,11 @@ test('No Coach intervals, ERG commands, or game target adjustments are available
  assert.doesNotMatch(coach,/data-coach-mode="survival"|data-coach-mode="cyclequest"|Guided pursuit|Adventure coaching/);
  assert.doesNotMatch(main,/coachRuntime\.isRecovery\(\)|coachRuntime\.onTarget\(power\)/);
  assert.match(main,/\/\/ SURVIVE is independent of the rider's pause state/);
- assert.match(main,/launchMode:\(_mode\)=>\{showBreakawayScreen\('setup'\);\}/);
+ // Coach 5 (2026-12-01): Coach may open a paired game mode, but only opens it.
+ // No ERG targets or Coach commands are sent into Cycle Quest or Pedalkin.
+ assert.match(main,/if\(mode==='cyclequest'\)\{void enterCycleQuest\(\);return;\}/);
+ assert.match(main,/if\(mode==='pedalkin'\)\{chooseRideExperience\('pedalkin'\);return;\}/);
+ assert.match(main,/if\(rideExperience!=='classic'\)chooseRideExperience\('classic'\);\n  showBreakawayScreen\('setup'\);/);
 });
 test('All three riding modes tag saved activities for training awareness only',()=>{
  assert.match(main,/mode:rideExperience,meters:sessionDistanceMeters\(\)/);

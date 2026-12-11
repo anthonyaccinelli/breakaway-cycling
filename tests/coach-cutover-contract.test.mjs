@@ -7,7 +7,10 @@ import {readFileSync} from 'node:fs';
 const bundle=readFileSync(new URL('../src/vendor/breakaway-coach/breakaway-coach.js',import.meta.url),'utf8');
 const host=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
 
-const persistentStorageNames=[
+// Coach 5 (approved 2026-12-01) is a fresh start: it keeps its plan under one new key and
+// reads the rider's FTP from the Coach 4 profile once. Coach 4 data must never be deleted or
+// overwritten, so a rollback to the Coach 4 bundle finds everything where it was.
+const coach4StorageNames=[
   'breakaway.coach.profile.v1',
   'breakaway.coach.history.v1',
   'breakaway.coach.event-goal.v1',
@@ -20,13 +23,16 @@ const persistentStorageNames=[
   'breakaway-coach-training-history-v1',
 ];
 
-test('Coach cutover keeps the existing local training-data identifiers',()=>{
-  for(const name of persistentStorageNames){
-    assert.ok(bundle.includes(name),`Coach bundle no longer references saved data identifier: ${name}. Add a tested migration before cutover.`);
-  }
+test('Coach 5 uses its own storage key and leaves Coach 4 saved data untouched',()=>{
+  assert.ok(bundle.includes('breakaway.coach5.state'));
+  assert.ok(bundle.includes('breakaway.coach.profile.v1'),'Coach 5 should carry the FTP over from Coach 4');
   assert.match(bundle,/localStorage\.getItem\(/);
   assert.match(bundle,/localStorage\.setItem\(/);
-  assert.match(bundle,/indexedDB\.open\(/);
+  assert.doesNotMatch(bundle,/localStorage\.(?:removeItem|clear)\(/);
+  assert.doesNotMatch(bundle,/indexedDB\.deleteDatabase\(/);
+  for(const name of coach4StorageNames.filter(n=>n!=='breakaway.coach.profile.v1')){
+    assert.ok(!bundle.includes(name),`Coach 5 should not write Coach 4 data (${name})`);
+  }
 });
 
 test('Classic loads bundled Coach on its own origin, rather than the legacy module or a remote iframe',()=>{
@@ -34,7 +40,9 @@ test('Classic loads bundled Coach on its own origin, rather than the legacy modu
   assert.match(host,/import '\.\/vendor\/breakaway-coach\/breakaway-coach\.css'/);
   assert.doesNotMatch(host,/from ['"]\.\/coach['"]/);
   assert.match(host,/coachRuntime=mountCoach\(\{/);
-  assert.match(host,/launchMode:\(_mode\)=>\{showBreakawayScreen\('setup'\);\}/);
+  assert.match(host,/launchMode:\(mode\)=>\{/);
+  assert.match(host,/if\(mode==='cyclequest'\)\{void enterCycleQuest\(\);return;\}/);
+  assert.match(host,/if\(mode==='pedalkin'\)\{chooseRideExperience\('pedalkin'\);return;\}/);
   assert.doesNotMatch(bundle,/(?:fetch|import)\s*\(\s*['"`]https?:\/\/[^'"`]*breakaway\.coach/i);
 });
 
