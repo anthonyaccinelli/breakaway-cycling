@@ -1,0 +1,98 @@
+// Spindle the raven: Pedalborne's one companion. A messenger raven of the Order of Stillwater
+// who joins at mile 12 of Chapter 2. Pure rules (no DOM or saving), so they can be tested.
+//  - Finds: about every 10 minutes of riding between battles, Spindle brings shiny coins,
+//    sometimes a small potion (it goes into the bag), now and then a silver trinket (a lot of
+//    XP and coins).
+//  - Dives: in every battle, bosses included, Spindle dives about every 10 seconds for one
+//    second's worth of the rider's current damage (about +10%), so it follows the rider's effort.
+
+export const SPINDLE = Object.freeze({
+  joinChapter: 2,
+  joinMile: 12,
+  findSeconds: [480, 720],
+  potionChance: 0.25,
+  trinketChance: 0.05,
+  maxPotions: 3,
+  potionHealShare: 0.3,
+  autoDrinkBelow: 0.25,
+  diveEverySeconds: 10,
+  diveDamageSeconds: 1
+});
+
+const roll = random => Math.min(1 - Number.EPSILON, Math.max(0, Number(random()) || 0));
+const nextFind = random =>
+  SPINDLE.findSeconds[0] + roll(random) * (SPINDLE.findSeconds[1] - SPINDLE.findSeconds[0]);
+
+export function freshSpindle(random = Math.random) {
+  return { joined: false, potions: 0, findIn: nextFind(random), diveIn: SPINDLE.diveEverySeconds };
+}
+
+// Old saves and fresh characters get a valid companion record.
+export function spindleFor(rider, random = Math.random) {
+  const sp = rider.spindle;
+  if (!sp || typeof sp !== 'object') return (rider.spindle = freshSpindle(random));
+  sp.joined = !!sp.joined;
+  sp.potions = Math.max(0, Math.min(SPINDLE.maxPotions, Math.floor(Number(sp.potions) || 0)));
+  if (!(Number(sp.findIn) >= 0)) sp.findIn = nextFind(random);
+  if (!(Number(sp.diveIn) >= 0)) sp.diveIn = SPINDLE.diveEverySeconds;
+  return sp;
+}
+
+// Spindle joins at Chapter 2, mile 12 (riders already past that point have it at once).
+export function spindleShouldJoin(chapter, miles) {
+  const c = Math.floor(Number(chapter) || 1);
+  return c > SPINDLE.joinChapter || (c === SPINDLE.joinChapter && Number(miles) >= SPINDLE.joinMile);
+}
+
+// Riding time between battles. Returns a find when one is due, otherwise null.
+export function advanceSpindleFind(rider, dt, chapter = 1, random = Math.random) {
+  const sp = spindleFor(rider, random);
+  if (!sp.joined || !(dt > 0)) return null;
+  sp.findIn -= dt;
+  if (sp.findIn > 0) return null;
+  const c = Math.max(1, Math.min(5, Math.floor(Number(chapter) || 1)));
+  const r = roll(random);
+  sp.findIn = nextFind(random);
+  if (r < SPINDLE.trinketChance) {
+    const xp = 300 + 200 * c,
+      coins = 150 * c;
+    return {
+      kind: 'trinket',
+      xp,
+      coins,
+      text: 'Spindle brings a silver trinket \xB7 +' + xp + ' XP \xB7 +' + coins + ' coins'
+    };
+  }
+  if (r < SPINDLE.trinketChance + SPINDLE.potionChance && sp.potions < SPINDLE.maxPotions) {
+    sp.potions++;
+    return { kind: 'potion', text: 'Spindle brings a healing potion · ' + sp.potions + ' carried' };
+  }
+  const coins = Math.round((25 + 25 * c) * (1 + roll(random)));
+  return { kind: 'shiny', coins, text: 'Spindle drops shiny coins in your hand \xB7 +' + coins + ' coins' };
+}
+
+// In a battle: the extra damage Spindle's dive deals during this step (0 when no dive is due).
+export function spindleDive(rider, dt, damagePerSecond) {
+  const sp = spindleFor(rider);
+  if (!sp.joined || !(dt > 0)) return 0;
+  sp.diveIn -= dt;
+  if (sp.diveIn > 0) return 0;
+  sp.diveIn += SPINDLE.diveEverySeconds;
+  return Math.max(0, Number(damagePerSecond) || 0) * SPINDLE.diveDamageSeconds;
+}
+
+// In a battle: drinks a potion when HP is below 25%. Returns the HP healed (0 if none).
+export function spindleAutoDrink(rider, hp, maxHP) {
+  const sp = spindleFor(rider);
+  if (sp.potions <= 0 || !(maxHP > 0) || hp >= maxHP * SPINDLE.autoDrinkBelow) return 0;
+  sp.potions--;
+  return Math.min(maxHP - hp, Math.round(maxHP * SPINDLE.potionHealShare));
+}
+
+// Between rides, from the menu.
+export function drinkPotion(rider, hp, maxHP) {
+  const sp = spindleFor(rider);
+  if (sp.potions <= 0 || hp >= maxHP) return 0;
+  sp.potions--;
+  return Math.min(maxHP - hp, Math.round(maxHP * SPINDLE.potionHealShare));
+}

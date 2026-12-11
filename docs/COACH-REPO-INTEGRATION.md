@@ -25,7 +25,7 @@
 - Existing browser profile, event goal, strength setup, skipped days and ride history remain unchanged
 - Adaptation after out-of-plan rides remains correct
 - Normal FTMS session: workout routes, ERG setTarget, interval transitions, pause/resume, finish/review and TCX export
-- Overlay displays the active workout without affecting Survival, Cycle Quest or Pedalkin
+- Overlay displays the active workout without affecting Survival, Pedalborne or Pedalkin
 - Check browser console for module/CSS errors and confirm no duplicate Coach screen/HUD
 
 ## Cutover / rollback

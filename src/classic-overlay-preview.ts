@@ -1,4 +1,4 @@
-/** Classic design-system overlay only. Survival and Cycle Quest untouched. */
+/** Classic design-system overlay only. Survival and Pedalborne untouched. */
 export const CLASSIC_DESIGN_OVERLAY_CSS=String.raw`
 body.classic-design-overlay {
  --dp-color-ground:#fcfcfd;--dp-color-panel:#fff;--dp-color-rule:#dde0e6;
@@ -63,7 +63,7 @@ body.classic-design-overlay #overlaySettings{
  border:1px solid #dde0e6!important;border-radius:9px!important;
  box-shadow:0 8px 20px #16191f22!important;
 }
-/* Cycle Quest compact window proportions: 170px height × 80% available
+/* Pedalborne compact window proportions: 170px height × 80% available
    screen width (600–1600px). Keep the full original real telemetry layout:
    compact side readouts and a wide center elevation profile. */
 body.classic-design-overlay:not(.expanded){

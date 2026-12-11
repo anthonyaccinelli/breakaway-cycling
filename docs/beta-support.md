@@ -1,6 +1,6 @@
 # Beta support
 
-The homepage shows a concise compatibility notice and separate capability checks for Web Bluetooth and Document Picture-in-Picture. These check API availability only; they do not claim a trainer is connected. Cycle Quest access instructions show the existing beta password and retain the original gate.
+The homepage shows a concise compatibility notice and separate capability checks for Web Bluetooth and Document Picture-in-Picture. These check API availability only; they do not claim a trainer is connected. Pedalborne access instructions show the existing beta password and retain the original gate.
 
 The report button appears in the home header and as a floating button in the main app's other screens. It opens four fields: trainer model, editable browser/OS, current mode, and what happened. No trainer telemetry, character saves, or ride recordings are collected. The release identifier is `4.0.9-beta-support-20261029`.
 

@@ -1,5 +1,5 @@
 /** Approved SPOKEMON overlay: 170px compact skin.
- * Scoped to Pedalkin, leaves Classic, Survival and Cycle Quest unchanged.
+ * Scoped to Pedalkin, leaves Classic, Survival and Pedalborne unchanged.
  * Tiles are real data from Breakaway's existing overlay telemetry bridge.
  */
 export const PEDALKIN_OVERLAY_CSS=String.raw`

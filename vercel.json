@@ -52,6 +52,21 @@
       "source": "/pedalborn/",
       "destination": "/pedalborn",
       "permanent": true
+    },
+    {
+      "source": "/Pedalborne/:path*",
+      "destination": "/pedalborne",
+      "permanent": true
+    },
+    {
+      "source": "/Pedalborne",
+      "destination": "/pedalborne",
+      "permanent": true
+    },
+    {
+      "source": "/pedalborne/",
+      "destination": "/pedalborne",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -74,6 +89,10 @@
     {
       "source": "/wattbound/:path*",
       "destination": "https://wattbound.vercel.app/:path*"
+    },
+    {
+      "source": "/pedalborne",
+      "destination": "/index.html"
     }
   ]
 }

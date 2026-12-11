@@ -105,7 +105,7 @@ export async function bootAccount():Promise<void>{
  '<span class="account-eyebrow">CREATE. CONNECT. RIDE.</span>',
  '<h1>YOUR RIDE.<br><em>YOUR RULES.</em></h1>',
  '<p>One account for every ride. Pick up your training wherever you left off.</p>',
- '<div class="account-feature-row"><span>01 <b>CLASSIC + COACH</b></span><span>02 <b>PEDALBORN</b></span><span>03 <b>SPINDLKIN</b></span><span>04 <b>WATTBOUND</b></span></div>',
+ '<div class="account-feature-row"><span>01 <b>CLASSIC</b></span><span>02 <b>SURVIVAL</b></span><span>03 <b>PEDALBORNE</b></span></div>',
  '</div>',
  '<div class="account-story-bottom"><span>YOUR SETTINGS</span><span>YOUR PROGRESS</span><span>BREAKAWAY COACH</span></div>',
  '</section>',
@@ -162,7 +162,7 @@ export async function bootAccount():Promise<void>{
   confirm.required=next==='signup';
   const content={
    login:['WELCOME BACK','Ready to ride?','Sign in to open your modes, settings, and training plans.','SIGN IN →','Create an account','Forgot password?'],
-   signup:['JOIN THE RIDE','Create your account.','One login for Classic, Breakaway Coach, Pedalborn, Spindlkin and Wattbound.','CREATE ACCOUNT →','Already have an account? Sign in',''],
+   signup:['JOIN THE RIDE','Create your account.','One login for Classic, Survival, Pedalborne, and Breakaway Coach.','CREATE ACCOUNT →','Already have an account? Sign in',''],
    forgot:['ACCOUNT RECOVERY','Reset your password.','Enter your email and we’ll send you a recovery link.','SEND RESET LINK →','Back to sign in',''],
    reset:['SECURE YOUR ACCOUNT','Choose a new password.','Your recovery link is verified. Set a new password to continue.','UPDATE PASSWORD →','Back to sign in','']
   }[next];

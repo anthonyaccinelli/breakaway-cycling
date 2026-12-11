@@ -1,8 +1,8 @@
 # Creature collector — Zone 2 first (prototype contract)
 
-This is a **new game**, not a Cycle Quest redesign. Reuse the existing Ride
+This is a **new game**, not a Pedalborne redesign. Reuse the existing Ride
 Breakaway trainer interface, route progression, physics and account
-infrastructure without affecting Classic, Survival or Cycle Quest.
+infrastructure without affecting Classic, Survival or Pedalborne.
 
 ## Goal
 Make long Zone 2 indoor rides enjoyable through discovery, collecting,
@@ -20,7 +20,7 @@ pause the authored route and override resistance with a flat 0% grade.
   existing ride engine, regardless of creature appearance, temperament,
   successful capture, escape, or dismissal.
 - Never call encounter-specific `setGrade`, override
-  `simRequestedGrade` / `setVirtualGearResistance`, enter a Cycle Quest
+  `simRequestedGrade` / `setVirtualGearResistance`, enter a Pedalborne
   battle hold, freeze route progress, or insert flat terrain into the route.
 - Speed, distance, elevation, ascent, elapsed time, moving time, history,
   summary and TCX/FIT samples continue using the original ride pipeline.
@@ -77,7 +77,7 @@ pressuring riders toward high intensity.
 - Short rides share a persistent Chaotic schedule without rerolling skipped
   or already processed encounters.
 - Only deliberate opt-in riders receive Chaotic near-max capture prompts.
-- Classic, Survival and Cycle Quest remain unchanged.
+- Classic, Survival and Pedalborne remain unchanged.
 
 ## Status
 This branch contains isolated creature-collector personality and Chaotic

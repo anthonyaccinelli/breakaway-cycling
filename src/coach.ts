@@ -1,9 +1,10 @@
 import {
   COACH_HISTORY_KEY, COACH_PROFILE_KEY, defaultProfile, availableControls,
   fatigueSignals, feedbackRecommendation, inTargetRange, intervalRequirements, recommendToday, recommendWeek, shortenWorkout, segmentAt, targetWatts,
-  validProfile, workoutDuration, workoutLibrary
+  validProfile, workoutDuration, workoutLibrary,
+  COACH_FTP_TESTS_KEY, newMinuteTracker, rampResult, trackMinute, validFtpTests
 } from './coach-engine';
-import type {CoachControl, CoachMode, CoachProfile, CoachRecentFeedback, CoachRecentRide, CoachSessionRecord, CoachWorkout} from './coach-engine';
+import type {CoachControl, CoachMode, CoachProfile, CoachRecentFeedback, CoachRecentRide, CoachSessionRecord, CoachWorkout, MinuteTracker} from './coach-engine';
 import './coach.css';
 import {mountCoachHistory} from './coach-history-ui';
 import {loadHistoricalRides} from './coach-history-import';
@@ -36,6 +37,8 @@ type Session = {
   workout:CoachWorkout; mode:CoachMode; control:CoachControl; ftp:number;
   elapsed:number; adjusted:number; measured:number; inRange:number;
   sumWatts:number; countWatts:number; done:boolean; previousIndex:number;
+  /** Ramp FTP test only: the best minute so far. */
+  minute?:MinuteTracker;
 };
 function historyRecords():CoachSessionRecord[]{
   const x=readJson(COACH_HISTORY_KEY);
@@ -892,13 +895,31 @@ export function mountCoach(bridge:CoachBridge){
       const hours=recent.reduce((total,r)=>total+Math.max(0,r.elapsed),0)/3600;
       const modes=['classic','survival','cyclequest'] as const;
       output.innerHTML='<p class="coach-small">'+platformRides.length+' locally saved rides · '+hours.toFixed(1)+' hours in the last 7 days. All three riding modes contribute to your training history. Only Classic uses prescribed workouts.</p>'+
-       modes.map(mode=>'<div class="coach-history-row"><strong>'+({classic:'CLASSIC',survival:'SURVIVAL',cyclequest:'PEDALBORN'}[mode])+'</strong><span>'+recent.filter(r=>r.mode===mode).length+' rides · '+(recent.filter(r=>r.mode===mode).reduce((total,r)=>total+r.elapsed,0)/3600).toFixed(1)+' hours this week</span></div>').join('')+
+       modes.map(mode=>'<div class="coach-history-row"><strong>'+({classic:'CLASSIC',survival:'SURVIVAL',cyclequest:'PEDALBORNE'}[mode])+'</strong><span>'+recent.filter(r=>r.mode===mode).length+' rides · '+(recent.filter(r=>r.mode===mode).reduce((total,r)=>total+r.elapsed,0)/3600).toFixed(1)+' hours this week</span></div>').join('')+
        '<p class="coach-small">Older rides without a mode label count toward total hours. A potential hard-game-day alert uses duration and average power, not a clinical recovery assessment.</p>';
       render();
     }catch(error){output.textContent='Local ride history could not be loaded: '+String(error instanceof Error?error.message:error);}
   }
+  // A ramp test's result: kept with the account (Pedalborne's leaderboard reads it), and
+  // offered as the rider's FTP.
+  function recordRamp(s:Session):string{
+    if(!s.minute||isDemo)return '';
+    const test=rampResult(s.minute.best,s.elapsed);
+    if(!test)return 'Ramp test too short to count: ride past the warm-up and at least five steps.';
+    const tests=validFtpTests(readJson(COACH_FTP_TESTS_KEY));
+    tests.push(test);writeJson(COACH_FTP_TESTS_KEY,tests.slice(-24));
+    if(test.ftp!==rider.ftp&&confirm('Ramp test: best minute '+test.bestMinute+' W, so your FTP is '+test.ftp+' W. Use '+test.ftp+' W as your FTP?')){
+      rider=validProfile({...rider,ftp:test.ftp});
+      writeJson(COACH_PROFILE_KEY,rider);
+      ftpKnown=true;writeJson(COACH_FTP_KNOWN_KEY,true);
+      syncSettingsForm();render();
+    }
+    return 'Ramp test saved: best minute '+test.bestMinute+' W · FTP '+test.ftp+' W.';
+  }
   function endCoaching(){
+    const ramp=session&&!isDemo?recordRamp(session):'';
     if(session && session.elapsed>0 && !isDemo)saveRecord(session,null);
+    if(ramp)queueMicrotask(()=>{$('coachStatus').textContent=ramp;});
     release();session=null;isDemo=false;stopDemo();hud.hidden=true;close();
   }
   h('coachEnd').addEventListener('click',endCoaching);
@@ -919,6 +940,7 @@ export function mountCoach(bridge:CoachBridge){
     const supported=availableControls(mode);
     const actual=supported.includes(control)?control:'structured';
     session={workout,mode,control:actual,ftp:rider.ftp,elapsed:0,adjusted:1,measured:0,inRange:0,sumWatts:0,countWatts:0,done:false,previousIndex:-1};
+    if(workout.id==='ramp-test')session.minute=newMinuteTracker();
     finishedId='';
     isDemo=demo;
     close();
@@ -992,6 +1014,7 @@ export function mountCoach(bridge:CoachBridge){
     if(step<=0)return;
     if(Number.isFinite(watts) && watts>=0){
       session.sumWatts+=watts*step;session.countWatts+=step;
+      if(session.minute&&!isDemo)trackMinute(session.minute,watts,step);
       session.measured+=step;
       if(inTargetRange(watts,session.ftp,current.segment,session.adjusted))session.inRange+=step;
     }
@@ -1024,13 +1047,14 @@ export function mountCoach(bridge:CoachBridge){
     const s=session;
     release();session=null;hud.hidden=true;
     if(s.elapsed<5)return null;
+    const ramp=recordRamp(s);
     const record=saveRecord(s,null);
     finishedId=record.id;
     const panel=document.createElement('section');
     panel.className='coach-finish-review';
     const pct=s.measured?Math.round(s.inRange/s.measured*100):null;
     panel.innerHTML='<h2>BREAKAWAY COACH / SESSION REVIEW</h2><p><strong>'+escapeHtml(s.workout.name)+'</strong> · '+Math.round(s.elapsed/60)+' minutes of '+Math.round(workoutDuration(s.workout)/60)+' planned</p>'+
-    '<p>'+(pct===null?'No coached power adherence available.':'Time in prescribed power range: '+pct+'% of measured time.')+'</p>'+
+    (ramp?'<p><strong>'+escapeHtml(ramp)+'</strong></p>':'<p>'+(pct===null?'No coached power adherence available.':'Time in prescribed power range: '+pct+'% of measured time.')+'</p>')+
     '<p>How hard did the workout feel? Rate your overall effort.</p><div class="coach-rpe-buttons"><button type="button" data-coach-rpe="2">Easy</button><button type="button" data-coach-rpe="5">Moderate</button><button type="button" data-coach-rpe="8">Hard</button><button type="button" data-coach-rpe="10">Maximal</button></div>'+
     '<p id="coachReviewMessage">Feedback stays in this browser and informs your next suggested week.</p>';
     panel.querySelectorAll<HTMLButtonElement>('[data-coach-rpe]').forEach(button=>button.addEventListener('click',()=>{

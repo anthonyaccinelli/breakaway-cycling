@@ -1,6 +1,6 @@
 # Breakaway Coach — Claude cleanup applied
 
-**Scope:** Coach implementation on preview branch only. No changes to Survival, Cycle Quest, Ride Breakaway production, or `main`.
+**Scope:** Coach implementation on preview branch only. No changes to Survival, Pedalborne, Ride Breakaway production, or `main`.
 
 ## Changes
 - **Unified fatigue decisions** in `src/coach-engine.ts`: `fatigueSignals()` supplies recent-ride and high-effort feedback checks for the Coach recommendation, the strength card, and the guided strength player. Previously these pathways used different thresholds or sources.

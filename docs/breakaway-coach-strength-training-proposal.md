@@ -2,7 +2,7 @@
 
 **Status:** Proposed feature; no application implementation or production release.
 **Repository branch:** `feat/breakaway-coach-rideable-preview`
-**Scope:** Coach is accessible from Classic; Survival and Cycle Quest remain free-play game modes. Ride data from all modes may inform training load without interfering with gameplay.
+**Scope:** Coach is accessible from Classic; Survival and Pedalborne remain free-play game modes. Ride data from all modes may inform training load without interfering with gameplay.
 
 ## Product principle
 
@@ -73,7 +73,7 @@ Ride History: eventually expand to Training History; show exercise session logs 
 ## Implementation roadmap
 
 ### Phase 1: preview MVP
-Equipment intake, exercise catalog & substitutions, two strength templates (full-body A/B), schedule allocation, strength day UI, completion logs. Must not alter Survival / Cycle Quest gameplay or publish to main.
+Equipment intake, exercise catalog & substitutions, two strength templates (full-body A/B), schedule allocation, strength day UI, completion logs. Must not alter Survival / Pedalborne gameplay or publish to main.
 
 ### Phase 2: smart progression
 Individual load/reps/RPE tracking, automatic but conservative progression, exercise preference/exclusion, fatigue-aware schedule changes, flexible calendars and travel equipment changes.
@@ -86,7 +86,7 @@ Training period blocks matching cycling race season, personal strength trends, e
 - Bodyweight-only rider can complete a viable session without a gym.
 - Rack exercises are never offered without required associated equipment (e.g., bench needed for bench press).
 - Strength is optional, not silently added above the user's available training hours.
-- Coach accounts for hard recent game rides without changing Survival / Cycle Quest.
+- Coach accounts for hard recent game rides without changing Survival / Pedalborne.
 - Rest days and rider fatigue are respected; a missed session does not lead to forced catch-up.
 - Strength session can start from Coach without trainer pairing.
 - The session offers manual exercise substitution and does not demand maximal testing.

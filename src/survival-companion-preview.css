@@ -3,7 +3,7 @@
 /* One screenshot-matched masthead for the three Classic screens.
    Header reference: 2048 x 115, #f4f4f4 background, black brand,
    simple navy tabs, blue active tab, bright-blue change-mode control.
-   Scoped to Classic; Survival and Cycle Quest are unaffected. */
+   Scoped to Classic; Survival and Pedalborne are unaffected. */
 @layer classicRouteReference {
   body[data-ride-experience="survival"].sc-cockpit-mounted.sv-companion-mounted:is([data-breakaway-screen="setup"],[data-breakaway-screen="ride"]) {
     --ch-u:clamp(.72px,calc(100vw / 2048),1px);
