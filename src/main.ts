@@ -34,12 +34,15 @@ import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {createClient} from '@supabase/supabase-js';
 import {startRiderPresence} from './rider-presence';
+import {bootAccount,mountAccountControls} from './account';
 import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 
-// Riding opens immediately; settings and progress remain saved on this device.
+// Accounts are optional: a signed-in rider's cloud saves are restored before the app mounts;
+// everyone else rides immediately with progress saved on this device.
 void (async function startBreakawayApplication(){
+await bootAccount();
 
 startRiderPresence(createClient, document.getElementById('liveRidersCount'), document.getElementById('liveRiders'));
 let coachRuntime:ReturnType<typeof mountCoach>|null=null;
@@ -3138,6 +3141,7 @@ modeLanding.innerHTML = `
 const homePresenceBadge=document.getElementById('liveRiders');
 if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(homePresenceBadge);
 document.body.append(modeLanding);
+mountAccountControls();
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const modeHomeButton=document.createElement('button');
 modeHomeButton.type='button';modeHomeButton.id='modeHomeButton';modeHomeButton.textContent='← CHANGE MODE';

@@ -32,6 +32,9 @@ function trackedKey(key:string):boolean{
  if(key===OWNER_KEY||IGNORE.has(key))return false;
  if(key.startsWith('breakaway-ride-recovery'))return false; // Large, device-bound crash checkpoint.
  if(key.startsWith('sb-'))return false; // Never copy authentication tokens into settings.
+ if(key==='raid-me')return true; // Wattbound rider settings (served from this origin at /wattbound/).
+ // Spindlkin progress (served from this origin at /spindlkin/); skip backups and device-bound scratch data.
+ if(/^(pedalkin|spindlkin-|spokemon-)/.test(key))return !/(backup|build-id|live-recorder|recovered|preimport|biome-preview)/.test(key);
  return key.startsWith('breakaway')||key.startsWith('cycle-quest-');
 }
 function snapshot():Map<string,string>{

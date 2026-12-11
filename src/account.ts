@@ -7,11 +7,8 @@ let activeUser:User|null=null;
 let signingOut=false;
 let syncLabel='Saved to your account';
 let syncError=false;
-// Use one stable staging domain for authentication even when a Vercel commit URL changes.
-// Production keeps using its actual ridebreakaway.com origin.
-const AUTH_ORIGIN=window.location.hostname.endsWith('.vercel.app')
- ? 'https://breakaway-login-preview.vercel.app'
- : window.location.origin;
+// Email links return to the site the rider signed up on.
+const AUTH_ORIGIN=window.location.origin;
 const AUTH_REDIRECT=new URL('/',AUTH_ORIGIN).toString();
 const RECOVERY_REDIRECT=new URL('/?account=recovery',AUTH_ORIGIN).toString();
 // Both destinations must be allowlisted under Supabase Auth → URL Configuration.
@@ -51,6 +48,23 @@ async function signOut():Promise<void>{
   console.warn('[Account] Sign-out was cancelled',error);
  }
 }
+/** Permanently remove the rider's account and cloud saves (this device keeps its local copy). */
+async function deleteAccount():Promise<void>{
+ if(!client||signingOut)return;
+ if(!window.confirm('Delete your Ride Breakaway account? Your cloud saves are erased for good. Progress on this device stays here.'))return;
+ signingOut=true;
+ try{
+  const {error}=await client.rpc('delete_my_account');
+  if(error)throw error;
+  await client.auth.signOut({scope:'local'});
+  localStorage.removeItem('breakaway.account.owner.v1');
+  location.replace(location.pathname);
+ }catch(error){
+  signingOut=false;
+  syncLabel='Could not delete the account. Try again.';syncError=true;updateAccountMenus();
+  console.warn('[Account] Delete failed',error);
+ }
+}
 function accountMenu():HTMLElement{
  const shell=document.createElement('details');
  shell.className='account-menu';
@@ -58,13 +72,25 @@ function accountMenu():HTMLElement{
  '<div class="account-menu-sheet"><span class="account-menu-label">SIGNED IN AS</span>'+
  '<strong class="account-person-email"></strong>'+
  '<span class="account-sync-label" role="status">Saved to your account</span>'+
- '<button type="button" class="account-signout">Sign out</button></div>';
- shell.querySelector('button')!.addEventListener('click',()=>{void signOut();});
+ '<button type="button" class="account-signout">Sign out</button>'+
+ '<p class="account-privacy">We store your email and your app settings and saves, only to sync them between your devices. Nothing is sold or shared.</p>'+
+ '<button type="button" class="account-delete">Delete account</button></div>';
+ shell.querySelector('.account-signout')!.addEventListener('click',()=>{void signOut();});
+ shell.querySelector('.account-delete')!.addEventListener('click',()=>{void deleteAccount();});
  return shell;
 }
 /** Insert account controls without disturbing the game's existing navigation. */
 export function mountAccountControls():void{
- if(!activeUser)return;
+ if(!activeUser){
+  if(!client)return; // accounts not configured on this deployment
+  const home=document.querySelector<HTMLElement>('#modeLanding .mode-landing-meta');
+  if(home&&!home.querySelector('.account-signin')){
+   const b=document.createElement('button');b.type='button';b.className='account-signin';b.textContent='Sign in';
+   b.title='Sign in to save your progress across devices';b.addEventListener('click',()=>openAccountScreen('login'));
+   home.append(b);
+  }
+  return;
+ }
  const home=document.querySelector<HTMLElement>('#modeLanding .mode-landing-meta');
  if(home&&!home.querySelector('.account-menu'))home.append(accountMenu());
  if(!document.getElementById('accountGlobalMenu')){
@@ -78,6 +104,9 @@ export function mountAccountControls():void{
  updateAccountMenus();
 }
 export {getAccountUserId};
+let showAccount:(screen:Screen)=>void=()=>{};
+/** Open the sign-in / sign-up panel on top of the app (accounts are optional). */
+export function openAccountScreen(screen:Screen='login'):void{showAccount(screen);}
 
 export async function bootAccount():Promise<void>{
  // Public design playtests use only simulated Spokemon values; they must not
@@ -92,8 +121,7 @@ export async function bootAccount():Promise<void>{
   document.documentElement.dataset.spokemonPreview='guest';
   return;
  }
- document.documentElement.dataset.accountGate='locked';
- const cover=document.createElement('div');
+ const cover=document.createElement('div');cover.hidden=true;
  cover.className='account-gate';
  cover.id='accountGate';
  cover.setAttribute('aria-label','Ride Breakaway account access');
@@ -104,17 +132,17 @@ export async function bootAccount():Promise<void>{
  '<div class="account-story-content">',
  '<span class="account-eyebrow">CREATE. CONNECT. RIDE.</span>',
  '<h1>YOUR RIDE.<br><em>YOUR RULES.</em></h1>',
- '<p>One account for every ride. Pick up your training wherever you left off.</p>',
- '<div class="account-feature-row"><span>01 <b>CLASSIC</b></span><span>02 <b>SURVIVAL</b></span><span>03 <b>PEDALBORNE</b></span></div>',
+ '<p>One free account for every ride. Pick up your training and your games on any device.</p>',
+ '<div class="account-feature-row"><span>01 <b>CLASSIC + COACH</b></span><span>02 <b>PEDALBORNE</b></span><span>03 <b>SPINDLKIN</b></span><span>04 <b>WATTBOUND</b></span></div>',
  '</div>',
  '<div class="account-story-bottom"><span>YOUR SETTINGS</span><span>YOUR PROGRESS</span><span>BREAKAWAY COACH</span></div>',
  '</section>',
  '<section class="account-access" aria-label="Sign in to Ride Breakaway">',
- '<div class="account-access-top"><span>MEMBER ACCESS</span><span class="account-signal"><i aria-hidden="true"></i> CLOUD SYNC</span></div>',
+ '<div class="account-access-top"><span>MEMBER ACCESS</span><span class="account-signal"><i aria-hidden="true"></i> CLOUD SYNC</span><button type="button" class="account-close" id="accountClose" aria-label="Close">✕</button></div>',
  '<div class="account-access-content">',
  '<span class="account-overline" id="accountOverline">WELCOME BACK</span>',
  '<h2 id="accountHeading">Ready to ride?</h2>',
- '<p id="accountExplanation">Sign in to open your modes, settings, and training plans.</p>',
+ '<p id="accountExplanation">Sign in to keep your settings, training and game progress on every device.</p>',
  '<form id="accountForm">',
  '<label class="account-field" for="accountEmail">EMAIL ADDRESS<input id="accountEmail" type="email" name="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"></label>',
  '<label class="account-field" id="accountPasswordField" for="accountPassword">PASSWORD<input id="accountPassword" type="password" name="password" autocomplete="current-password" placeholder="Enter password" required minlength="8"></label>',
@@ -123,7 +151,8 @@ export async function bootAccount():Promise<void>{
  '<button id="accountSubmit" class="account-submit" type="submit">SIGN IN <span aria-hidden="true">→</span></button>',
  '</form>',
  '<div class="account-secondary"><button type="button" id="accountSwitch">Create an account</button><button type="button" id="accountForgot">Forgot password?</button></div>',
- '<div class="account-footnote">Your FTP, trainer preferences and Breakaway Coach history stay with your account.</div>',
+ '<button type="button" class="account-guest" id="accountGuest">Continue without an account</button>',
+ '<div class="account-footnote">Your FTP, trainer preferences, Coach plan and game saves stay with your account. You can play without one; your progress then stays on this device.</div>',
  '</div>',
  '<div class="account-access-foot"><span>POWERED BY YOUR PEDAL STROKES.</span><span>RIDE BREAKAWAY</span></div>',
  '</section>',
@@ -145,6 +174,7 @@ export async function bootAccount():Promise<void>{
  let processing=false;
  let activated=false;
  let resolving:()=>void=()=>{};
+ let booted=false;
  const redirectParams=new URLSearchParams(location.search);
  const authFragment=new URLSearchParams(location.hash.replace(/^#/,''));
  const authLinkError=authFragment.get('error')||redirectParams.get('error');
@@ -161,8 +191,8 @@ export async function bootAccount():Promise<void>{
   confirmField.hidden=next!=='signup';
   confirm.required=next==='signup';
   const content={
-   login:['WELCOME BACK','Ready to ride?','Sign in to open your modes, settings, and training plans.','SIGN IN →','Create an account','Forgot password?'],
-   signup:['JOIN THE RIDE','Create your account.','One login for Classic, Survival, Pedalborne, and Breakaway Coach.','CREATE ACCOUNT →','Already have an account? Sign in',''],
+   login:['WELCOME BACK','Ready to ride?','Sign in to keep your settings, training and game progress on every device.','SIGN IN →','Create an account','Forgot password?'],
+   signup:['JOIN THE RIDE','Create your free account.','One login for Classic, Breakaway Coach, Pedalborne, Spindlkin and Wattbound.','CREATE ACCOUNT →','Already have an account? Sign in',''],
    forgot:['ACCOUNT RECOVERY','Reset your password.','Enter your email and we’ll send you a recovery link.','SEND RESET LINK →','Back to sign in',''],
    reset:['SECURE YOUR ACCOUNT','Choose a new password.','Your recovery link is verified. Set a new password to continue.','UPDATE PASSWORD →','Back to sign in','']
   }[next];
@@ -181,6 +211,11 @@ export async function bootAccount():Promise<void>{
   if(screen==='reset')screenState('login');
  });
  forgotButton.addEventListener('click',()=>screenState('forgot'));
+ const closeCover=()=>{if(processing)return;cover.hidden=true;document.documentElement.dataset.accountGate='ready';if(!booted){booted=true;resolving();}};
+ el<HTMLButtonElement>(cover,'accountClose').addEventListener('click',closeCover);
+ el<HTMLButtonElement>(cover,'accountGuest').addEventListener('click',closeCover);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cover.hidden)closeCover();});
+ showAccount=(next)=>{if(activated)return;screenState(next);cover.hidden=false;document.documentElement.dataset.accountGate='open';setTimeout(()=>email.focus(),0);};
  async function activate(user:User):Promise<void>{
   if(activated||user.is_anonymous)return;
   submit.disabled=true;
@@ -196,6 +231,7 @@ export async function bootAccount():Promise<void>{
    }
    cover.remove();
    document.documentElement.dataset.accountGate='ready';
+   if(booted){location.reload();return;}
    resolving();
   }catch(error){
    submit.disabled=false;
@@ -205,8 +241,8 @@ export async function bootAccount():Promise<void>{
  const url=import.meta.env.VITE_SUPABASE_URL as string|undefined;
  const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string|undefined;
  if(!url||!key){
-  safelyShow('Account connection is not configured for this deployment. Please contact support.',feedback);
-  submit.disabled=true;return gateCompleted;
+  // No Supabase config on this deployment: play as a guest.
+  booted=true;document.documentElement.dataset.accountGate='ready';return;
  }
  client=createClient(url,key,{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
@@ -286,8 +322,13 @@ export async function bootAccount():Promise<void>{
   console.warn('[Account] Session check unavailable',error);
   safelyShow('Can’t check your session right now. Try signing in.',feedback);
  }
- if(!activated){submit.disabled=false;email.focus();}
- return gateCompleted;
+ if(!activated){
+  submit.disabled=false;
+  const linkFlow=recoveryIntent||!!authLinkError||screen!=='login'||!feedback.hidden;
+  if(linkFlow){cover.hidden=false;document.documentElement.dataset.accountGate='open';email.focus();}
+  else{booted=true;document.documentElement.dataset.accountGate='ready';resolving();}
+ }
+ return gateCompleted.then(()=>{booted=true;});
 }
 /** Never merge two users' local ride histories. Legacy migration is first login only. */
 async function migrateLegacyHistory(userId:string):Promise<void>{
