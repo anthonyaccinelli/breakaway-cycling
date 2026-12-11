@@ -1,4 +1,4 @@
-/* Homepage concept / 2026-11: four plain navigation links instead of artwork tiles.
+/* Homepage concept / 2026-11: plain navigation links instead of artwork tiles.
    Scoped to home so game and Coach buttons stay untouched. */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-links {
   grid-column: 1/-1 !important;
@@ -94,6 +94,16 @@ body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:focus-visible {
   }
   body[data-breakaway-screen="home"] #modeLanding .mode-nav-title {
     font-size: clamp(22px, 2.7vw, 34px) !important;
+  }
+}
+/* Five links: shorter laptop screens get tighter rows so the footer never overlaps. */
+@media(max-height:800px) and (min-width:761px) {
+  body[data-breakaway-screen="home"] #modeLanding .mode-nav-link {
+    min-height: 56px !important;
+    padding: 5px 12px !important;
+  }
+  body[data-breakaway-screen="home"] #modeLanding .mode-nav-title {
+    font-size: clamp(21px, 2.4vw, 30px) !important;
   }
 }
 @media(max-width:760px) {

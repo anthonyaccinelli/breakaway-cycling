@@ -3015,7 +3015,7 @@ modeLanding.id='modeLanding';
 modeLanding.className='mode-landing';
 modeLanding.innerHTML = `
   <div class="mode-landing-brand"><span>RIDE BREAKAWAY</span><div class="mode-landing-meta"><small>CREATE. CONNECT. RIDE.</small></div></div>
-  <div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1><p>Four ways to ride. One platform. Find your next adventure.</p></div>
+  <div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1><p>Five ways to ride. One platform. Find your next adventure.</p></div>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
       <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
@@ -3028,6 +3028,9 @@ modeLanding.innerHTML = `
     </button>
     <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Pedalkin — ride, explore and befriend creatures">
       <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Wattbound — a boss raid powered by your watts">
+      <span class="mode-nav-number" aria-hidden="true">05</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound</strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
   </nav>
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
@@ -3138,6 +3141,10 @@ modeLanding.querySelector('#chooseSurvival')!.addEventListener('click',()=>choos
 modeLanding.querySelector('#choosePedalkin')!.addEventListener('click',()=>{
  window.location.assign('/spindlkin/');
 });
+// Wattbound is a standalone static game served from public/wattbound.
+modeLanding.querySelector('#chooseWattbound')!.addEventListener('click',()=>{
+ window.location.assign('/wattbound/');
+});
 modeHomeButton.addEventListener('click',()=>{if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');});
 const questIntroAudio=new Audio('/audio/cycle-quest/largo.mp3');questIntroAudio.hidden=true;questIntroAudio.dataset.questMusic='largo.mp3';document.body.append(questIntroAudio);
 const questIntroMusic=createQuestIntroMusic(questIntroAudio);
@@ -3145,6 +3152,8 @@ modeLanding.querySelector('#chooseCycleQuest')!.addEventListener('click',enterCy
 // Preview starts with mode selection, not the existing route editor.
 openModeLanding();
 history.replaceState({...(history.state||{}),breakawayPage:'home'},'');
+// ridebreakaway.com/pedalborn opens Pedal Quest directly (same beta gate as the homepage link).
+if(/^\/pedalborn\/?$/i.test(location.pathname))void enterCycleQuest();
 window.addEventListener('popstate',event=>{
  const state=event.state;
  if(state?.breakawayPage==='mode'){

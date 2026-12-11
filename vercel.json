@@ -12,6 +12,46 @@
       "source": "/spindlkin",
       "destination": "/spindlkin/",
       "permanent": true
+    },
+    {
+      "source": "/Spindlkin/:path*",
+      "destination": "/spindlkin/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/Spindlkin",
+      "destination": "/spindlkin/",
+      "permanent": true
+    },
+    {
+      "source": "/wattbound",
+      "destination": "/wattbound/",
+      "permanent": true
+    },
+    {
+      "source": "/Wattbound/:path*",
+      "destination": "/wattbound/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/Wattbound",
+      "destination": "/wattbound/",
+      "permanent": true
+    },
+    {
+      "source": "/Pedalborn/:path*",
+      "destination": "/pedalborn",
+      "permanent": true
+    },
+    {
+      "source": "/Pedalborn",
+      "destination": "/pedalborn",
+      "permanent": true
+    },
+    {
+      "source": "/pedalborn/",
+      "destination": "/pedalborn",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -22,6 +62,10 @@
     {
       "source": "/spindlkin/:path*",
       "destination": "https://pedalkin-preview.vercel.app/:path*"
+    },
+    {
+      "source": "/pedalborn",
+      "destination": "/index.html"
     }
   ]
 }

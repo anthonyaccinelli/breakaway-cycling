@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wattbound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game HUD at night, a raid about to start, confident, a little stormy.
+   IDEA: WoW-style raid frames over a Zwift-style race HUD.
+   PICTURE: placeholder panel; the user will supply boss illustrations.
+   COLOUR and TYPE: deep storm teal, coral for the boss, one colour per class; Rajdhani numbers, Barlow text.
+   LAYOUT: boss bar across the top, big arena left, your power and party frames right, log and controls below. */
+:root{color-scheme:dark;--bg:#0b1a1f;--panel:#12262d;--panel2:#183239;--line:#264850;--ink:#e9f2f0;--mute:#9ab3b4;--boss:#ff5a4e;--tank:#6fb1ff;--dps:#ffa24a;--healer:#6fdc8c;--gold:#ffd166}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% -10%,#1b3a42 0,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.num,b.n{font-family:Rajdhani,Barlow,sans-serif}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:24px;margin:0 0 12px;font-weight:700;display:flex;gap:10px;align-items:center}
+h3{font-size:17px;margin:18px 0 8px;color:var(--mute);font-weight:600}
+button{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#3c6b74}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:#21434b;border-color:var(--ink)}
+input{font:16px Barlow,sans-serif;color:var(--ink);background:#0d1f24;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+label{display:block;margin-bottom:10px;color:var(--mute);font-size:14px}label input{margin-top:4px}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.brand p{color:var(--mute);margin:6px 0 24px;font-size:17px}
+.lob{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.classes button{text-align:left;padding:12px;display:grid;gap:4px;min-height:120px;align-content:start}
+.classes button b{font:700 20px Rajdhani,sans-serif}.classes button span{font-weight:400;font-size:14px;color:var(--mute);line-height:1.35}
+.classes button[aria-pressed=true]{border-width:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row span{color:var(--mute);font-size:14px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font:600 13px Barlow;background:#2a1f1f;color:#ffb3ab;border:1px solid #5a2f2b;border-radius:99px;padding:2px 10px}
+.slots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.slots li{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:12px;padding:10px 12px;border-left:5px solid var(--c)}
+.slots li b{font:700 18px Rajdhani}.slots li small{color:var(--mute);margin-left:auto}
+.invite{margin:14px 0;padding:12px;border:1px dashed var(--line);border-radius:12px}.invite p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.go{width:100%;background:var(--boss);border-color:var(--boss);color:#1a0b09;font-size:18px;min-height:52px}
+.go:hover{filter:brightness(1.08);border-color:var(--boss)}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+/* raid: cinematic HUD over a full-screen effects canvas */
+#raid{position:fixed;inset:0;z-index:5;background:#0b1a1f;overflow:hidden}
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud button,.hud input,.loot{pointer-events:auto}
+.fade-t{position:absolute;left:0;right:0;top:0;height:19vh;background:linear-gradient(#0b1a1fee,#0b1a1f00)}
+.fade-b{position:absolute;left:0;right:0;bottom:0;height:37vh;background:linear-gradient(#0b1a1f00,#0b1a1ff2 45%)}
+.route{position:absolute;left:2.5vw;top:2.5vh;display:flex;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0;max-width:26vw}
+.route li{font-size:13px;padding:3px 10px;border-radius:99px;background:#12262dcc;border:1px solid var(--line);color:var(--mute)}
+.route li.done{color:var(--healer)}.route li.cur{color:var(--ink);border-color:var(--boss);background:#2a1513cc}.route li.next{color:var(--ink);border-color:var(--gold)}
+.log{position:absolute;left:2.5vw;top:calc(2.5vh + 70px);list-style:none;margin:0;padding:0;font-size:14px;color:#cfe0de;max-width:26vw;text-shadow:0 1px 3px #000}
+.log li{padding:1px 0}.log li:nth-child(n+4){display:none}.log li.bad{color:#ffb3ab}.log li.good{color:#a9eebd}
+.bossbar{position:absolute;left:50%;top:2.6vh;width:min(760px,50vw);transform:translateX(-50%);text-align:center}
+.bossbar b{font:700 clamp(24px,3.8vh,36px) Rajdhani;display:block;text-shadow:0 2px 6px #000}
+.bhp{position:relative;height:clamp(22px,3.4vh,32px);margin-top:6px;background:#2a1513cc;border:2px solid #e0473b;border-radius:6px;overflow:hidden}
+.bhp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff7b6f,#d63c31);transition:width .4s}
+.bhp s{position:absolute;top:0;bottom:0;width:3px;background:#0b1a1f}
+.bhp em{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(16px,2.6vh,24px) Rajdhani;font-style:normal;text-shadow:0 1px 2px #000}
+.press{display:inline-block!important;margin-top:6px;padding:3px 14px;border-radius:99px;font:700 clamp(16px,2.4vh,22px) Rajdhani;letter-spacing:.02em;border:2px solid}
+.press[hidden]{display:none!important}.press.on{background:#5a1712e6;border-color:#ff5a4e;color:#ffd0cb}.press.press{background:#3a2e10e6;border-color:#ffd166;color:#ffe7a8}.press.lull{background:#123a34e6;border-color:#4fc3b0;color:#c9f2ea}
+.bossbar>span{display:block;font-size:clamp(14px,2vh,18px);color:#d3e3e2;margin-top:4px;text-shadow:0 1px 3px #000}
+.clock{position:absolute;right:2.5vw;top:2.5vh;text-align:right}
+.clock>span{font:700 clamp(36px,5.8vh,56px) Rajdhani;display:block;line-height:1;text-shadow:0 2px 6px #000}.clock>small{color:#d3e3e2;font-size:15px;text-shadow:0 1px 3px #000}
+.tools{display:flex;flex-direction:column;gap:6px;align-items:flex-end;margin-top:10px;opacity:.8}
+.ctl{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tools button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:8px;background:#12262dcc}
+.tools input[type=range]{width:140px;min-height:24px;padding:0;accent-color:var(--gold)}
+.tools output{font:700 16px Rajdhani;min-width:56px;text-align:right}.ctl .k{color:var(--mute);font-size:12px}
+.banner{position:absolute;left:50%;top:calc(2.6vh + clamp(112px,16.5vh,148px));transform:translateX(-50%);width:min(760px,54vw);text-align:center;background:#0b1a1fc7;border:3px solid var(--line);border-radius:16px;padding:8px 20px 10px}
+.banner b{font:700 clamp(28px,5.4vh,50px) Rajdhani;line-height:1.05;display:block}
+.banner p{margin:2px 0 0;font-size:clamp(14px,2.1vh,19px);color:#e1ecea;font-weight:500}
+.banner.warn{border-color:var(--gold)}.banner.warn b{color:var(--gold)}
+.banner.on{border-color:var(--boss)}.banner.on b{color:var(--boss)}
+.banner.good{border-color:#2f6f6a;padding:6px 18px;background:#0b1a1fa6}.banner.good b{color:var(--healer);font-size:clamp(20px,3.2vh,30px)}.banner.good p{font-size:clamp(13px,1.9vh,17px)}
+.banner.mine{box-shadow:0 0 0 4px #ffd16655}
+.banner .who{display:block;font-size:clamp(13px,1.8vh,16px);color:var(--mute);font-weight:600}.banner.mine .who{color:var(--gold)}
+.hb{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:6px;text-align:left}.hb .prog{margin:0}
+.prog{height:10px;background:#0d1f24;border-radius:5px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--tank);transition:width .3s}
+.bar{height:12px;background:#0d1f24;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;transition:width .4s}
+.party{position:absolute;inset:0}
+.pf{position:absolute;width:min(300px,21vw);transform:translateX(-50%);background:#0b1a1fc4;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:7px 12px}
+.pf.me{border-color:var(--c)}.pf.down{opacity:.55}
+.pf header{display:flex;gap:8px;align-items:baseline}.pf header b{font:700 clamp(17px,2.4vh,22px) Rajdhani}.pf header .hrt{font:700 clamp(15px,2.1vh,19px) Rajdhani;color:#ff8f86}.pf header span{font-size:15px}.pf header small{color:#d3e3e2;margin-left:auto;white-space:nowrap;font-size:15px}
+.pf .bar{height:clamp(14px,2.2vh,20px);margin-top:4px}.pf .bar i{background:var(--healer)}
+.pf .mini{height:6px;margin-top:5px}.pf .mini i{background:var(--c)}
+.pf .ml{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#c2d6d6;margin-top:2px;line-height:1.3}.pf .ml .hint{text-align:right;margin-left:auto;font-weight:400}
+.pf .ml.rdy{color:var(--c);font-weight:600}
+.pf .mini.ready{box-shadow:0 0 8px var(--c)}.pf .mini.ready i{animation:pulse 1.2s ease-in-out infinite}
+.pf .bn{display:block;font-size:12px;color:var(--gold);margin-top:2px}
+@keyframes pulse{50%{opacity:.4}}
+.hrbox{position:absolute;left:2.5vw;bottom:4vh;width:min(300px,22vw);background:#0b1a1fc4;border:2px solid #ff8f86;border-radius:16px;padding:10px 16px}
+.hrbox .k{display:block;font-size:clamp(13px,1.9vh,17px);color:#ffcbc6;font-weight:600}
+.hrbox b{display:flex;align-items:center;gap:10px;font:700 clamp(54px,9vh,84px) Rajdhani;line-height:1;color:#ff8f86}
+.hrbox b svg{width:.55em;height:.55em;flex:none}.hrbox b em{font-style:normal;font-size:.35em;color:#ffcbc6}
+.hrbox small{display:block;font-size:clamp(14px,2vh,18px);color:#e1ecea;margin-top:4px}
+.hrbox.hot{border-color:#ff3b30;background:#4a0f0bd9;animation:hot 1s ease-in-out infinite}.hrbox.hot b{color:#ff6a60}
+@keyframes hot{50%{box-shadow:0 0 0 6px #ff3b3066}}
+@media(prefers-reduced-motion:reduce){.hrbox.hot{animation:none}}
+@media(prefers-reduced-motion:reduce){.pf .mini.ready i{animation:none}}
+.you{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(560px,38vw);text-align:center}
+.you>b{font:700 clamp(96px,21vh,190px) Rajdhani;line-height:.85;display:block;color:var(--c);text-shadow:0 4px 14px #000}
+.you>p{margin:6px 0 0;font-size:clamp(16px,2.8vh,26px);color:#e1ecea;text-shadow:0 1px 4px #000}
+.zone{position:relative;height:16px;border-radius:8px;margin-top:12px;background:linear-gradient(90deg,#3a5a60 0 34.4%,#2f7a62 34.4% 47%,#b58b2e 47% 59.4%,#c9632e 59.4% 68.8%,#b8352b 68.8%)}
+.zone i{position:absolute;top:-6px;bottom:-6px;width:8px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 8px #000;transition:left .5s}
+.zone s{position:absolute;top:-10px;bottom:-10px;width:0;border-left:3px dashed var(--gold);display:none}
+.abil{position:absolute;right:2.5vw;bottom:4vh;width:min(320px,24vw);background:#0b1a1fb8;border:2px solid var(--c);border-radius:16px;padding:12px 16px}
+.abil label{display:block;font:700 clamp(22px,3.6vh,34px) Rajdhani;color:var(--c);line-height:1.1;margin:0}
+.abil .bar{height:16px;margin-top:8px}
+.abil small{display:block;font-size:clamp(14px,2.1vh,19px);margin-top:6px;color:#e1ecea}
+.loot{position:absolute;left:50%;top:20vh;transform:translateX(-50%);width:min(920px,72vw);background:#0b1a1ff0;border:3px solid var(--gold);border-radius:18px;padding:14px 18px}
+.loot .lt{font:700 clamp(26px,4.4vh,40px) Rajdhani;color:var(--gold)}
+.lcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.lc{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--panel2);border:3px solid var(--line);border-radius:14px;padding:12px 14px;min-height:150px}
+.lc{transition:transform .25s ease,background .25s,border-color .25s,opacity .3s}
+.lc.on,.lc:hover{border-color:var(--gold);background:#4a3a12;box-shadow:0 0 0 4px #ffd16677,0 8px 24px #000a;transform:scale(1.04)}
+.lc.on b{color:var(--gold)}
+.lcs.done .lc{opacity:.3;transform:scale(.94)}
+.lcs.done .lc.taken{opacity:1;transform:scale(1.12);background:#163f2e;border-color:#6fdc8c;box-shadow:0 0 0 5px #6fdc8c66,0 10px 30px #000c;animation:pop .45s ease-out;position:relative;z-index:1}
+.lc.taken b{color:#8ff0aa}.lc .got{margin-top:auto;font:700 18px Rajdhani;font-style:normal;color:#081418;background:#6fdc8c;border-radius:99px;padding:2px 12px;align-self:flex-start}
+@keyframes pop{0%{transform:scale(1)}60%{transform:scale(1.18)}100%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.lc,.lcs.done .lc.taken{transition:none;animation:none}}
+.lc small{color:var(--mute);font-size:14px;font-weight:500}.lc b{font:700 clamp(22px,3.6vh,32px) Rajdhani;line-height:1.1}.lc span{font-weight:400;font-size:clamp(15px,2.2vh,19px);color:#cfe0de;line-height:1.35}
+.lc .hold{display:block;height:10px;background:#0d1f24;border-radius:5px;margin-top:auto;overflow:hidden}.lc .hold i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.lh{margin:8px 0 0;font-size:15px;color:#c2d6d6}
+@media(max-width:700px){.lcs{grid-template-columns:minmax(0,1fr)}.lc{min-height:0}.party{width:44vw}.abil{width:40vw}.route,.log{display:none}}
+/* approved layout: thin boss line, slim cards, job callouts drop below the card */
+.banner b{font-size:clamp(20px,3.2vh,30px)!important}.banner p{font-size:clamp(13px,1.9vh,17px)!important}
+.party .pf{position:absolute;width:min(330px,23vw);transform:translateX(-50%);background:none;border:0;padding:0}
+.pf .pc{position:relative;z-index:1;background:#0b1a1fd9;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:6px 12px 7px}
+.pf.me .pc{border:2px solid var(--c);border-left-width:6px}
+.pf .pc header{display:flex;align-items:baseline;gap:8px;min-width:0}
+.pf .pc header b{font:700 clamp(17px,2.4vh,22px) Rajdhani;color:var(--c);white-space:nowrap}
+.pf .sub{font-size:14px;color:#c2d6d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pf .ftp{margin-left:auto;font:700 clamp(18px,2.6vh,22px) Rajdhani;line-height:1;color:#e1ecea;white-space:nowrap}
+.pf.me .ftp{font-size:clamp(32px,5vh,46px);color:var(--c)}
+.pf .hpb{height:clamp(12px,1.8vh,16px);margin-top:5px}.pf .hpb i{background:var(--healer)}
+.pf .mini{height:5px;margin-top:4px}.pf .mini i{background:var(--c)}
+.pf .tab{margin:0 8px;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.9,.25,1),opacity .3s ease,padding .45s cubic-bezier(.2,.9,.25,1)}
+.pf .nx{max-height:44px;opacity:.95;display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#0b1a1fb3;border:2px dashed var(--c);border-top:0;border-radius:0 0 12px 12px;padding:4px 12px 6px;font-size:clamp(13px,1.8vh,15px);color:#d3e3e2}
+.pf .nx b{font:700 clamp(15px,2.2vh,18px) Rajdhani;color:#fff;white-space:nowrap}
+.pf .nx.rdy{color:var(--c);font-weight:600;border-style:solid}
+.pf .jb{max-height:0;opacity:0;padding:0 14px;background:#4a0f0bee;border:3px solid #ff5a4e;border-top:0;border-radius:0 0 14px 14px}
+.pf.job .nx{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-width:0}
+.pf.job .jb{max-height:180px;opacity:1;padding:6px 14px 10px}
+.pf.all .jb{background:#3a2e10ee;border-color:#ffd166}
+.pf .jw{display:block;font-size:13px;font-weight:600;color:#ffb3ab}.pf.all .jw{color:#ffd166}
+.pf .jr{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pf .jn{font:700 clamp(22px,3.4vh,30px) Rajdhani;color:#fff;line-height:1.05}.pf .jt{font:700 clamp(28px,4.4vh,40px) Rajdhani;color:#fff;line-height:1;white-space:nowrap}
+.pf .jh{margin:0;font-size:clamp(13px,1.9vh,15px);color:#e1ecea}
+.pf .jb .prog{height:8px;margin-top:6px}.pf .jb .prog i{background:var(--c)}
+.pf.down{opacity:.6}
+.pf.hot .pc{border-color:#ff3b30;background:#4a0f0bd9;animation:hot 1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.pf .tab{transition:none}.pf.hot .pc{animation:none}}
+/* top: centered boss name + bar; heart rate top left; phase/pressure/clock stacked top right */
+.bossbar{position:absolute;left:50%;top:12px;width:min(760px,50vw);transform:translateX(-50%);text-align:center}
+.bossbar b{display:block;font:700 clamp(22px,3.6vh,34px) Rajdhani;line-height:1.1;text-shadow:0 2px 6px #000}
+/* boss health sits on the boss's floor, under the sprite */
+.bfl{position:absolute;left:50%;top:60%;width:min(620px,44vw);transform:translateX(-50%);pointer-events:none}
+.bfl .bhp{height:clamp(22px,3.4vh,32px);margin:0;box-shadow:0 4px 14px #000a}
+.bfl .bhp em{font-size:clamp(16px,2.6vh,24px)}
+.clock{top:12px!important;right:2.5vw!important}
+.sbox{display:grid;justify-items:end;gap:2px;width:max-content;margin-left:auto;background:#0b1a1fc7;border:1px solid var(--line);border-radius:14px;padding:6px 14px 8px}
+.sbox #clk{font:700 clamp(36px,5.6vh,52px) Rajdhani;line-height:1;text-shadow:0 2px 6px #000}
+.sbox small{color:#d3e3e2;font-size:14px}
+.sbox #ph{font-size:clamp(13px,1.9vh,16px);color:#e1ecea;white-space:nowrap}
+.sbox .press{margin:0!important;font-size:clamp(14px,2vh,18px)!important}
+.you,.abil{display:none!important}
+.hrbox{left:2.5vw!important;top:12px!important;bottom:auto!important;width:min(300px,22vw)!important;padding:8px 14px 10px!important;border-width:3px!important}
+.hrbox b{font-size:clamp(48px,7.6vh,72px)!important}
+.hrbox .hz{position:relative;height:12px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,#4a7a8a 0 20%,#2f7a62 20% 40%,#b58b2e 40% 60%,#c9632e 60% 80%,#d6332a 80%)}
+.hrbox .hz i{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 6px #000;transition:left .6s}
+.hrbox .hz s{position:absolute;left:90%;top:-6px;bottom:-6px;border-left:3px dashed #ffffff88}
+.hrbox small:empty{display:none}
+.hrbox .hzl{display:flex;justify-content:space-between;font-size:11px;color:#9ab3b4;margin-top:2px}
+.hrbox.caution{border-color:#ffd166!important;background:#3a2e10e6!important}.hrbox.caution small{color:#fff;font-weight:700}
+.hrbox.danger{border-color:#ff3b30!important;background:#5a1712f0!important;animation:hot 1s ease-in-out infinite}.hrbox.danger b{color:#ff6a60}.hrbox.danger small{color:#fff;font-weight:700}
+.route{top:calc(12px + clamp(150px,21vh,196px))!important;flex-direction:column!important;align-items:flex-start;gap:4px!important;max-width:none!important;overflow:visible}.route li{font-size:13px!important;padding:2px 10px!important;white-space:nowrap}
+.log{top:calc(12px + clamp(150px,21vh,196px) + 116px)!important;max-width:24vw!important}
+.fade-t{height:20vh!important}.fade-b{height:26vh!important}
+.banner{top:calc(12px + clamp(60px,9vh,78px))!important;width:min(640px,46vw)!important;padding:6px 16px 8px!important}
+/* slim hero card (you) */
+.party .pf.me{width:min(390px,28vw)}.pf .hero .big,.pf .hero .big2,.pf .hero .meta b{white-space:nowrap}
+.pf .hero .hr1{display:flex;align-items:center;gap:12px}
+.pf .hero .big{font:700 clamp(40px,6.2vh,56px) Rajdhani;line-height:.95;color:var(--c)}
+.pf .hero .big2{font:700 clamp(30px,4.6vh,42px) Rajdhani;line-height:.95}.pf .hero .big2 small{font-size:.5em;color:#c2d6d6}
+.pf .hero .meta{margin-left:auto;text-align:right;line-height:1.2;min-width:0}.pf .hero .meta b{font:700 clamp(16px,2.3vh,20px) Rajdhani;color:var(--c)}.pf .hero .meta small{display:block;font-size:13px;color:#c2d6d6;white-space:nowrap}
+.pf .hero .hpb{position:relative;height:clamp(18px,2.6vh,24px);margin-top:6px}.pf .hero .hpb em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(14px,2vh,17px) Rajdhani;font-style:normal;color:#081418}
+.pf .hero .zb{position:relative;height:6px;border-radius:3px;margin-top:5px;background:linear-gradient(90deg,#3a5a60 0 34.4%,#2f7a62 34.4% 47%,#b58b2e 47% 59.4%,#c9632e 59.4% 68.8%,#b8352b 68.8%)}
+.pf .hero .zb i{position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;background:#fff;border-radius:2px;transition:left .5s}
+.pf .hero .zb s{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed #ffd166;display:none}
+/* health colors: green, yellow, flashing red */
+.hpb i.mid{background:#ffd166!important}.hpb i.low{background:#ff4a3d!important;animation:hplow .7s steps(2) infinite}
+@keyframes hplow{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.hpb i.low{animation:none}}
+/* results */
+.res h1{margin-bottom:6px}.res .sub{color:var(--mute);font-size:17px;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:600;font-size:14px}td{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.lob,.main,.foot{grid-template-columns:minmax(0,1fr)}.ctls,.ctl{justify-items:start;justify-content:flex-start}.top{grid-template-columns:minmax(0,1fr) auto}.bhp{grid-column:1/-1;grid-row:2}}
+@media(max-width:520px){.classes{grid-template-columns:minmax(0,1fr)}.classes button{min-height:0}.arena{min-height:240px}}
+
+/* your card in the centre; teammates shrink to name + health */
+.party{display:none!important}
+.mcw{position:absolute;left:50%;bottom:1.6vh;transform:translateX(-50%);width:min(560px,40vw);pointer-events:none}
+.mname{text-align:center;font:700 clamp(26px,4.8vh,44px)/1.05 Rajdhani,sans-serif;color:var(--c);text-shadow:0 3px 0 #081418,0 0 14px #081418;margin-bottom:4px}
+.mc{margin:0 40px;background:#0b1d20f2;border:3px solid var(--c);border-bottom:0;border-radius:18px 18px 0 0;padding:8px 18px 12px}
+.mc .top{display:flex;align-items:baseline;gap:20px;padding-left:12px}
+.mc .p{font:700 clamp(46px,8.6vh,78px)/1 Rajdhani,sans-serif;color:var(--c);white-space:nowrap}
+.mc .w{flex:1;text-align:right;font:700 clamp(26px,4.6vh,42px)/1 Rajdhani,sans-serif;font-variant-numeric:tabular-nums;color:var(--c);white-space:nowrap;transition:color .5s}
+.mc .br{display:flex;align-items:center;gap:12px;margin-top:7px}
+.mc .br span{width:clamp(64px,6.4vw,92px);text-align:right;font:700 clamp(15px,2.4vh,22px) Rajdhani,sans-serif;letter-spacing:1px;color:#e9f2f0}
+.mc .bx{position:relative;flex:1;height:clamp(16px,2.9vh,26px);border:2px solid #c9a13a;background:#081418;overflow:hidden}
+.mc .bx i{display:block;height:100%;transition:width .4s}
+.mc .f1{background:var(--c)}.mc .f3{background:#7fd18a}
+.mc .ef{background:linear-gradient(90deg,#3a5a60 0 22%,#2f7a62 22% 40%,#c9a13a 40% 55%,#d9692e 55% 75%,#c0392b 75%)}
+.mc .ef .dimL,.mc .ef .dimR{position:absolute;top:0;bottom:0;background:#000c;display:none}.mc .ef .dimL{left:0}
+.mc .ef .tg{position:absolute;top:0;bottom:0;box-shadow:inset 0 0 0 4px #3ff0ff;display:none}
+.mc .ef .mk{position:absolute;top:-2px;bottom:-2px;width:10px;margin-left:-5px;background:#fff;box-shadow:0 0 0 2px #000;transition:left .5s}
+.mc.hot{border-color:#ff3b30;animation:hot 1s ease-in-out infinite}
+.mtab{box-sizing:border-box;text-align:center;padding:8px 16px 10px;background:#081418f5;border:3px solid var(--c);border-radius:18px;font:700 clamp(26px,4.8vh,44px)/1.05 Rajdhani,sans-serif;color:#ffd166;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtab.job{background:#4a0f0bf5;border-color:#ff5a4e;color:#fff}
+.mtab.all,.mtab.gold{background:#3a2e10f5;border-color:#ffd166;color:#ffd166}.mtab.all{color:#fff}
+.mtab.warn{border-color:#ffd166;color:#fff}
+.mname,.mc .br.efr,.mc{display:none}
+/* floating dials: Fury (class meter) left, Health right, your effects in the gap */
+.mcw{--dd:clamp(140px,21vh,196px);width:auto!important}
+.dials{display:flex;align-items:flex-end;justify-content:center;gap:0;margin-bottom:6px;filter:drop-shadow(0 3px 0 #000a)}
+.dials:before{content:'';position:absolute;z-index:-1;left:50%;top:-4%;width:calc(var(--dd)*3.6);height:calc(var(--dd)*1.35);transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 55%,#05080cc8,#05080c00 70%)}
+.dial{position:relative;width:var(--dd);height:var(--dd)}.dmid{width:var(--dd)}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial path{fill:none;stroke-width:13;stroke-linecap:round}.dial .trk{stroke:#ffffff1f}
+.dial .arc{stroke-dasharray:0 100;transition:stroke-dasharray .4s}
+.dfu .arc{stroke:var(--c)}.dhp .arc{stroke:#7fe08a}.dhp.mid .arc{stroke:#f2c14e}.dhp.low .arc{stroke:#ff5a4e}
+.dial .dp,.dial .dw{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);text-align:center;font:700 calc(var(--dd)*.37)/1 Rajdhani,sans-serif;color:var(--c);white-space:nowrap;text-shadow:0 3px 0 #000}
+.dial .dw{font-size:calc(var(--dd)*.25);transition:color .5s}
+.dial .dlab{position:absolute;left:-20%;right:-20%;bottom:-2px;text-align:center;font:700 calc(var(--dd)*.105) Rajdhani,sans-serif;letter-spacing:2px;color:var(--c);text-shadow:0 2px 0 #000;display:flex;justify-content:center;align-items:center;gap:6px}
+.dhp .dlab{color:#7fe08a}
+.dial.hot .arc{animation:hot 1s ease-in-out infinite}
+.mtab{width:calc(var(--dd)*2.7);margin:0 auto}
+.tm{position:absolute;bottom:4vh;width:min(330px,23vw);transform:translateX(-50%);text-align:center;pointer-events:none}
+#tmL{left:15%}#tmR{left:85%}
+.tm b{display:block;font:700 clamp(20px,3.8vh,34px)/1.05 Rajdhani,sans-serif;color:var(--c);text-shadow:0 3px 0 #081418,0 0 12px #081418;white-space:nowrap}
+.tm .bx{height:clamp(14px,2.4vh,22px);margin-top:6px;border:2px solid #000;border-radius:99px;background:#081418;overflow:hidden}
+.tm .bx i{display:block;height:100%;width:100%;background:#7fd18a;transition:width .4s}
+.tm.down{opacity:.6}
+@media(prefers-reduced-motion:reduce){.mc.hot{animation:none}}
+.classes.subs{grid-template-columns:repeat(2,minmax(0,1fr))}.classes.subs button{min-height:0}
+.tm .st{display:flex;justify-content:center;gap:clamp(12px,1.6vw,24px);margin-top:2px;font:700 clamp(20px,3.6vh,32px)/1.05 Rajdhani,sans-serif;text-shadow:0 2px 0 #081418,0 0 10px #081418;white-space:nowrap}
+.pots{display:flex;gap:5px;flex:none}
+.pots b{width:26px;height:30px;background:url(art/ui/potion.png) center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 6px #ff3b3077)}
+.pots b.used{background-image:url(art/ui/potion-empty.png);filter:none;opacity:.7}
+.tm .tmh{display:flex;align-items:center;gap:8px}.tm .tmh .bx{flex:1}.tm .pots b{width:22px;height:26px}
+.tm .st em{font-style:normal}.tm .th{color:#ff8f86}.tm .th.hi{color:#ff3b30;animation:hot 1s ease-in-out infinite}.tm .tw{color:#e9f2f0}
+.suits{font-style:normal;font-weight:600;font-size:14px;color:var(--gold)}
+.dif input{width:100%;accent-color:var(--gold);height:28px}
+.dticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:2px}
+.dnow{margin:8px 0 0;font:700 28px Rajdhani,sans-serif}.dnow b{color:var(--gold)}.dnow span{color:#e1ecea;font-size:22px;margin-left:8px}
+.hud .log{display:none!important}
+.rest{position:absolute;left:50%;top:30vh;transform:translateX(-50%);text-align:center;pointer-events:none;white-space:nowrap;animation:restin .6s ease-out}
+.rest b{display:block;font:700 clamp(56px,11vh,110px)/1 Rajdhani,sans-serif;letter-spacing:4px;color:#ffd166;text-shadow:0 4px 0 #081418,0 0 30px #ffd16688,0 0 60px #081418}
+.rest span{display:block;margin-top:10px;font:700 clamp(28px,5vh,46px)/1 Rajdhani,sans-serif;color:#e9f2f0;text-shadow:0 3px 0 #081418,0 0 18px #081418}
+@keyframes restin{from{opacity:0;transform:translateX(-50%) scale(.85)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.rest{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="lobby" class="band">
+  <header class="brand"><h1>Wattbound</h1><p>Three riders, two trash pulls, a mini-boss and a boss, in 20 to 30 minutes. Everyone's effort counts as a share of their own FTP.</p></header>
+  <div class="lob">
+    <div class="card">
+      <h2>Your rider</h2>
+      <label>Name<input id="nm" maxlength="18" autocomplete="off"></label>
+      <label>FTP (watts)<input id="ftp" type="number" min="80" max="600" inputmode="numeric"></label>
+      <h3>Role</h3>
+      <div id="classes" class="classes"></div>
+      <h3>Class</h3>
+      <div id="subs" class="classes subs"></div>
+      <h3>Power source</h3>
+      <div class="row"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
+      <label style="margin-top:10px">Max heart rate (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label>
+      <div class="row"><button id="bt">Connect trainer</button><span id="btst">Simulator: set watts with a slider or the arrow keys</span></div>
+      <h3>Difficulty</h3>
+      <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
+      <p class="dnow"><b id="dn"></b> <span id="dt"></span></p><p class="note" id="db"></p></div>
+      <h3>World</h3>
+      <div class="seg wseg" id="world"></div>
+      <p class="note" id="wnote"></p>
+    </div>
+    <div class="card">
+      <h2>Raid lobby</h2>
+      <div class="seg" id="mode"><button aria-pressed="true">Solo with 2 bots</button><button disabled aria-disabled="true">Invite friends · coming soon</button></div>
+      <h3>Your party</h3>
+      <ul id="slots" class="slots"></ul>
+      <div class="invite"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Invite-only multiplayer will appear here once the server is built.</p></div>
+      <button id="go" class="go">Start raid</button>
+      <p class="note">The route: ride in, two trash pulls, a Gatekeeper, then the world's boss. Each pull teaches one class its job. Between pulls you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that pull.</p>
+    </div>
+  </div>
+</section>
+
+<section id="raid" hidden>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="hud">
+    <div class="fade-t"></div><div class="fade-b"></div>
+    <ol id="route" class="route" aria-label="Raid route"></ol>
+    <ol id="log" class="log" aria-live="polite"></ol>
+    <div class="bossbar"><b id="bn">Ride in</b></div>
+    <div class="bfl" id="bfl"><div class="bhp" role="meter" aria-label="Enemy health or travel progress"><i id="bhpf" style="width:100%"></i><span id="bmk"></span><em id="bhpt"></em></div></div>
+    <div class="clock"><div class="sbox"><span id="ph"></span><span id="press" class="press" hidden></span><span id="clk">0:00</span><small id="enr"></small></div>
+      <div class="tools">
+        <div class="ctl" id="simctl"><span class="k">Sim</span><input id="sw" type="range" min="0" max="600" step="5" aria-label="Simulated watts"><output id="swo">0 W</output></div>
+        <div class="ctl" id="simps"><button data-p=".5">Coast</button><button data-p=".65">Easy</button><button data-p=".85">Tempo</button><button data-p="1">FTP</button><button data-p="1.25">Surge</button></div>
+        <div class="ctl" id="spdctl"><span class="k">Speed</span><button data-s="1" aria-pressed="true">1×</button><button data-s="4">4×</button><button data-s="10">10×</button></div>
+        <div class="ctl"><button id="pause">Pause</button><button id="quit">Leave raid</button></div>
+      </div>
+    </div>
+    <div id="banner" class="banner" aria-live="polite"></div>
+    <div id="loot" class="loot" hidden></div>
+    <div id="rest" class="rest" hidden><b>REST UP, WARRIORS</b><span></span></div>
+    <div id="party" class="party"></div>
+    <div id="mcw" class="mcw">
+      <div class="mname"></div>
+      <div class="dials"><div class="dial dfu"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dp"></b><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dw"></b><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
+      <div class="mc"><div class="top"><b class="p"></b><b class="w"></b></div>
+        <div class="br"><span class="l1"></span><div class="bx"><i class="f1"></i></div></div>
+        <div class="br efr"><span>EFFORT</span><div class="bx ef"><div class="dimL"></div><div class="dimR"></div><div class="tg"></div><i class="mk"></i></div></div>
+        <div class="br"><span>HEALTH</span><div class="bx hpb"><i class="f3"></i></div></div></div>
+      <div class="mtab"></div>
+    </div>
+    <div class="tm" id="tmL"><b></b><span class="st"><em class="th"></em><em class="tw"></em></span><div class="tmh"><div class="bx hpb"><i></i></div><span class="pots"></span></div></div>
+    <div class="tm" id="tmR"><b></b><span class="st"><em class="th"></em><em class="tw"></em></span><div class="tmh"><div class="bx hpb"><i></i></div><span class="pots"></span></div></div>
+    <div class="hrbox" id="hrbox"><span class="k">Your heart rate · <span id="hrmax"></span></span><b><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.8 3.8 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="hr">–</span><em>bpm</em></b><div class="hz" aria-hidden="true"><i id="hzm"></i><s></s></div><div class="hzl" aria-hidden="true"><span>Z1</span><span>Z2</span><span>Z3</span><span>Z4</span><span>Z5</span></div><small id="hrz">Connect heart rate in the lobby</small></div>
+    <div class="you" id="you"><b id="pc">0%</b><p>of FTP · <span id="w">0</span> W · <span id="cad">–</span> rpm</p><div class="zone" aria-hidden="true"><i id="zf"></i><s id="zt"></s></div></div>
+    <div class="abil" id="abil"><label id="ml">Fury</label><div class="bar"><i id="mf"></i></div><small id="mh"></small></div>
+  </div>
+</section>
+
+<section id="result" class="band res" hidden>
+  <h1 id="rt">Victory</h1>
+  <p class="sub" id="rs"></p>
+  <div class="card scroll"><table><thead><tr><th>Rider</th><th>Avg % FTP</th><th>Damage</th><th>Healing</th><th>Jobs done</th><th>Time down</th><th>Loot</th></tr></thead><tbody id="rb"></tbody></table></div>
+  <p><button id="again" class="go" style="max-width:320px">Back to lobby</button></p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const f=e=>Math.pow(clamp(e,0,1.6),1.5);
+
+const CLS={
+  tank:{name:'Tank',c:'var(--tank)',dmg:.6,role:'Holds the boss and soaks its hits. Surge on Brace to block slams.'},
+  dps:{name:'DPS',c:'var(--dps)',dmg:1.5,role:'Hits hardest. Builds Fury, then sprints to unleash triple damage.'},
+  healer:{name:'Healer',c:'var(--healer)',dmg:.4,role:'Heals constantly. Steady riding charges a group heal that also revives.'}
+};
+const ORDER=['tank','dps','healer'];
+/* classes within each role: the role decides your jobs, the class decides how you fight */
+const SUB={
+  guardian:{role:'tank',name:'Guardian',meter:'BLOCK',dmg:.6,blurb:'Soaks hits and throws shields on the party. Surge on Brace to block slams.'},
+  crusader:{role:'tank',name:'Crusader',meter:'WRATH',dmg:.12,blurb:'Huge health and shield, almost no damage of its own. Holds the boss, cuts the party\'s damage taken by 15% and hurts the boss with thorns every time it is hit. Wrath builds as you take hits: surge above 115% to unleash Retribution.'},
+  mage:{role:'dps',name:'Mage',meter:'FURY',dmg:1.5,blurb:'Fire, ice and lightning from range. Builds Fury, then sprints to unleash triple damage.'},
+  rogue:{role:'dps',name:'Rogue',meter:'COMBO',dmg:1,blurb:'Fast blades, big crits and stacking poison. Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.'},
+  cleric:{role:'healer',name:'White Mage',meter:'HEAL',dmg:.4,blurb:'Pure healing. Steady riding charges a group heal that also revives.'},
+  necro:{role:'healer',name:'Necromancer',meter:'SOULS',dmg:.32,blurb:'Life steal: its damage heals the party. A Wraith follows it everywhere. Riding above 90% gathers Souls: surge above 115% for Soul Harvest, which drains the boss, heals and revives everyone and raises two skeletons to fight. Fallen trash sometimes rises to fight for you too.'}
+};
+const SUBS={tank:['guardian','crusader'],dps:['mage','rogue'],healer:['cleric','necro']};
+const SUITS={guardian:'Time trialists and rouleurs',crusader:'Domestiques',mage:'Puncheurs',rogue:'Sprinters',cleric:'Diesels and endurance riders',necro:'Climbers'};
+const subOf=r=>(r&&r.sub)||SUBS[r.cls][0];
+const BOT={tank:'Bram',dps:'Vela',healer:'Juno'};
+const PHASE=['','Roll-out','The Climb','Sprint finish'];
+const EV={
+  slam:{name:'Gale Slam',who:'tank',dur:20,hold:12,need:1.1,ok:e=>e>=1.1,txt:'Brace: surge above 110% FTP for 12 seconds. If it lands, it hits everyone.'},
+  weak:{name:'Weak Point',who:'dps',dur:25,hold:15,need:1.05,ok:e=>e>=1.05,txt:'{B} leaves itself open. Hold above 105% FTP for 15 seconds to land a huge hit.'},
+  mark:{name:'Squall Mark',who:'healer',dur:25,hold:8,need:1,ok:e=>e>=1,txt:'A rider is marked and burning. Cleanse it by riding above 100% FTP for 8 seconds, or it explodes.'},
+  adds:{name:'Gust Sprites',who:'tank',dur:90,hold:10,need:1,ok:e=>e>=1,txt:'Two {a} attack the party. Tank: ride above 100% for 10s to pull them onto you. DPS: burn them down. All damage goes to them first.'},
+  grip:{name:'Crushing Grip',who:'tank',dur:25,hold:10,need:1.15,ok:e=>e>=1.15,txt:'{B} grabs a rider, who can do no damage. Tank: surge above 115% FTP for 10 seconds to break them free.'},
+  shield:{name:'Storm Shield',who:'dps',dur:30,need:1.2,txt:'The boss shields up and charges a Tempest. Everyone push to break the shield in 30 seconds. DPS do double damage to it.'},
+  sanctuary:{name:'Eye of the Storm',who:'healer',dur:35,hold:25,need:1,below:true,ok:e=>e<1,txt:'Channel Sanctuary: stay below 100% FTP for 25 of the next 35 seconds to shield the party from the blast. Going over 100% breaks the channel.'},
+  scorch:{name:'Scorched Ground',who:'all',dur:60,need:.9,txt:'Everyone: hold above 90% FTP or take burn damage every second.'},
+  stagger:{name:'Stagger',who:'all',dur:30,need:1,txt:'{B} is exposed. All damage is doubled. Attack!'}
+};
+
+/* ---------- worlds: trash from Cursed Kingdom #3 (Tmecat), bosses from Pozac's Giant Boss Packs ---------- */
+const MOBN=k=>k.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const WORLDS={
+  wilds:{name:'The Wilds',blurb:'Beasts of a rotting forest. Ends at Grukk the Warlord.',bg:['#234029','#17301f','#0b170e'],floor:'#12281a',
+    pulls:[{name:'Trail Ambush',pool:['cursed-slime','toxic-slime','rotting-wolf','cave-goblin','fanged-mushroom','dark-spider','hollow-hound','plague-rat']},
+           {name:'Den of Fangs',pool:['rotting-wolf','cave-goblin','dark-spider','hollow-hound','plague-rat','fanged-mushroom']}],
+    gate:{name:'The Thorn Beast',one:'Thorn Beast',mob:'thorn-beast',art:null,yell:'The Thorn Beast tears free of its roots!'},
+    boss:{name:'Grukk the Warlord',one:'Warlord',art:'orc',p2:'"Grukk smash!" Phase 2: The Climb.',p3:'"Grukk crush you ALL!" Phase 3: Sprint finish.'},
+    adds:{name:'Grave Bats',short:'bats',one:'Grave Bat',mob:'grave-bat'},
+    ev:{slam:'Ground Pound',mark:'Venom Mark',grip:'Crushing Grip',shield:'Iron Hide',sanctuary:'Calm Grove',scorch:'Thorn Field'}},
+  crypts:{name:'The Crypts',blurb:'The restless dead under the old city. Ends at the Skeleton King.',bg:['#2b2b42','#1d1d31','#0e0e19'],floor:'#191a2c',
+    pulls:[{name:'Crypt Patrol',pool:['skeleton-warrior','skeleton-archer','zombie-knight','cursed-mummy','headless-reaper','wraith','vampire-spawn','death-priest']},
+           {name:'Bone Choir',pool:['skeleton-archer','cursed-mummy','headless-reaper','wraith','vampire-spawn','death-priest']}],
+    gate:{name:'The Bone Golem',one:'Bone Golem',mob:'bone-golem',yell:'The Bone Golem rebuilds itself, bigger.'},
+    boss:{name:'The Skeleton King',one:'Skeleton King',art:'skel',p2:'"Rise, my servants." Phase 2: The Climb.',p3:'"Kneel before your king!" Phase 3: Sprint finish.'},
+    adds:{name:'Ghost Wisps',short:'wisps',one:'Ghost Wisp',mob:'ghost-wisp'},
+    ev:{slam:'Bone Slam',mark:'Death Mark',grip:'Grave Grip',shield:'Bone Ward',sanctuary:'Holy Circle',scorch:'Cursed Ground'}},
+  abyss:{name:'The Abyss',blurb:'Demons boil up from below. Ends at Vorgath, the Abyssal Wyrm.',bg:['#3d1a20','#2a1116','#13070a'],floor:'#2a0f14',
+    pulls:[{name:'Hellgate Rabble',pool:['hellhound','blood-harpy','abyss-crawler','shadow-stalker','soul-devourer','plague-demon','crimson-horror','infernal-knight']},
+           {name:'Infernal Vanguard',pool:['hellhound','infernal-knight','shadow-stalker','plague-demon','crimson-horror','blood-harpy']}],
+    gate:{name:'The Demon Brute',one:'Demon Brute',mob:'demon-brute',yell:'The Demon Brute bellows and catches fire.'},
+    boss:{name:'Vorgath, the Abyssal Wyrm',one:'Wyrm',art:'wyrmc',p2:'Vorgath coils and burns. Phase 2: The Climb.',p3:'The abyss opens beneath you. Phase 3: Sprint finish.'},
+    adds:{name:'Imps',short:'imps',one:'Imp',mob:'imp'},
+    ev:{slam:'Tail Slam',mark:'Hellfire Mark',grip:'Coil Crush',shield:'Abyss Shield',sanctuary:'Last Light',scorch:'Burning Ground'}},
+  headwind:{name:'Headwind Pass',blurb:'Storm spirits on a wind-blasted pass. Ends at the Headwind Colossus.',bg:['#1b3e47','#12303a','#0b1a1f'],floor:'#0e252c',
+    pulls:[{name:'Gale Wisps',one:'Gale Wisp',pool:['ghost-wisp']},{name:'Stormcallers',one:'Stormcaller',pool:['soul-devourer']}],
+    gate:{name:'The Gatekeeper',one:'Gatekeeper',art:'orcb',yell:'"None shall pass!" The Gatekeeper enrages.'},
+    boss:{name:'The Headwind Colossus',one:'Colossus',art:'wyrma',p2:'"You will not pass the climb." Phase 2: The Climb.',p3:'"The storm takes you all!" Phase 3: Sprint finish.'},
+    adds:{name:'Gust Sprites',short:'sprites',one:'Gust Sprite',mob:'blood-harpy',tint:'g'},
+    ev:{slam:'Gale Slam',mark:'Squall Mark',grip:'Crushing Grip',shield:'Storm Shield',sanctuary:'Eye of the Storm',scorch:'Scorched Ground'}}
+};
+for(const k in EV){EV[k].n0=EV[k].name;EV[k].t0=EV[k].txt}
+let WK='headwind';const WD=()=>WORLDS[WK];
+function applyWorld(k){WK=k;const W=WD();for(const e in EV){EV[e].name=W.ev[e]||(e==='adds'?W.adds.name:EV[e].n0);EV[e].txt=EV[e].t0.replace(/\{B\}/g,'The '+W.boss.one).replace(/\{a\}/g,W.adds.short)}}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+/* difficulty: how long the ride is and how hard everything hits */
+const DIFF={
+  easy:{name:'Easy',time:'Under 20 min',pulls:1,gates:0,bossHp:.6,dmg:.75,warm:60,travel:45,camp:90,blurb:'One pull, a campfire and a short boss. A gentle way in.'},
+  medium:{name:'Medium',time:'20–30 min',pulls:2,gates:1,bossHp:1,dmg:1,warm:90,travel:50,camp:90,blurb:'Two pulls, a Gatekeeper, a campfire and the boss.'},
+  hard:{name:'Hard',time:'30–45 min',pulls:3,gates:1,bossHp:1.75,dmg:1.15,mobHp:1.3,warm:90,travel:60,camp:120,blurb:'Three pulls, a Gatekeeper and a tougher boss that hits harder.'},
+  extreme:{name:'Extreme',time:'45–60 min',pulls:4,gates:2,bossHp:2.5,dmg:1.15,mobHp:1.5,warm:90,travel:60,camp:120,blurb:'Four pulls, two Gatekeepers and a long, brutal boss.'},
+  wtf:{name:'WTF WHY',time:'60+ min',pulls:6,gates:3,bossHp:2.8,dmg:1.28,mobHp:1.6,warm:90,travel:60,camp:120,blurb:'Six pulls, three Gatekeepers and a boss that will not stop. Why are you like this.'},
+  pogacar:{name:'Pogačar',time:'Endless',pulls:2,gates:1,bossHp:1.2,dmg:1.1,warm:90,travel:60,camp:120,endless:true,blurb:'Lap after lap, every lap 30% harder. No regroups: the first wipe ends it. Push until you die.'}
+};
+const DKEYS=Object.keys(DIFF);
+/* boss elements: every phase change is an intermission, and the boss comes back as one of these */
+const ELEM={
+  frost:{name:'Frostbound',col:'#8fd3ff',sig:'slam',filter:'grayscale(1) sepia(1) hue-rotate(165deg) saturate(2.6) brightness(1.05)',txt:'Frost slows your legs. Every attack and Last Stand target is 5% higher.',say:'wreathed in FROST! Attack targets are 5% higher.'},
+  void:{name:'Voidcalled',col:'#b07bff',sig:'adds',filter:'grayscale(1) sepia(1) hue-rotate(225deg) saturate(2.6) brightness(.95)',txt:'The void answers its call. Adds come in threes, and more often.',say:'swollen with the VOID! Adds now come in threes.'},
+  gold:{name:'Gilded',col:'#ffd166',sig:'shield',filter:'grayscale(1) sepia(1) hue-rotate(5deg) saturate(3.2) brightness(1.15)',txt:'Armored in gold. Shields come more often and are 50% tougher.',say:'armored in GOLD! Shields are 50% tougher.'},
+  blood:{name:'Bloodmoon',col:'#ff4e5e',sig:'mark',filter:'grayscale(1) sepia(1) hue-rotate(-40deg) saturate(3.4) brightness(.95)',txt:'Blood boils. Constant damage to the party is 25% higher. Healers, stay sharp.',say:'drenched in BLOOD! Constant damage is 25% higher.'}
+};
+const BPH={easy:2,medium:3,hard:4,extreme:5,wtf:5,pogacar:3};
+const TIERS=[['slam','weak','mark'],['adds','mark','scorch','slam','stagger'],['shield','grip','sanctuary','scorch','slam','stagger']];
+const TIER_OF={2:[0,1],3:[0,1,2],4:[0,1,1,2],5:[0,1,1,2,2]};
+function bossPhases(dk,dm){const n=BPH[dk]||3,tiers=TIER_OF[n],els=Object.keys(ELEM).map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+  const ph=tiers.map((t,i)=>{const el=i?els[(i-1)%els.length]:null,pool=TIERS[t].slice();if(el){const g=ELEM[el].sig;pool.push(g);if(!TIERS[t].includes(g))pool.push(g)}
+    return{at:i?1-i/n:1,name:i?ELEM[el].name:'Roll-out',el,tier:t,pool,first:el?ELEM[el].sig:'slam'}});
+  return{ph,aura:tiers.map(t=>[1.5,3,4.5][t]*dm),pm:tiers.map(t=>[1,1.1,1.2][t])}}
+const curEl=()=>{const S=seg();return S&&S.boss&&S.ph&&S.ph[G.phase]?S.ph[G.phase].el:null};
+const FB=()=>G&&G.mode==='fight'&&curEl()==='frost'?.05:0;
+const up5=(t,type)=>FB()&&type!=='sanctuary'?String(t).replace(/(\d+)% FTP/g,(m,n)=>(+n+5)+'% FTP'):t;
+const ELITE={wilds:['thorn-beast','hollow-hound','fanged-mushroom'],crypts:['bone-golem','headless-reaper','zombie-knight'],abyss:['demon-brute','infernal-knight','crimson-horror'],headwind:['wraith','soul-devourer','blood-harpy']};
+function buildRoute(k,dk,lap){
+  const W=WORLDS[k],D=DIFF[dk||'medium'],L=lap||0,sc=1+.3*L,mh=(D.mobHp||1)*sc,dm=D.dmg*sc*.95;/* .9 and the HP trims below make up for the loot that used to power the party up */
+  const mk=(pl,n)=>{const mobs=[];for(let i=0;i<n;i++)mobs.push(pick(pl.pool));const same=mobs.every(m=>m===mobs[0]);return{name:pl.name,one:pl.one||MOBN(mobs[0]),mobs,mixed:!same&&!pl.one}};
+  const r=[{kind:'travel',name:L?'Lap '+(L+1):'Ride in',dur:L?D.travel:D.warm,warm:!L}];
+  const order=[];const every=D.gates?Math.ceil(D.pulls/D.gates):99;let g=0;
+  for(let i=0;i<D.pulls;i++){order.push('t');if(D.gates&&(i+1)%every===0&&g<D.gates){order.push('g');g++}}
+  while(g<D.gates){order.push('g');g++}
+  let ti=0,gi=0;
+  let chain=0;
+  for(let oi=0;oi<order.length;oi++){const o=order[oi];
+    if(o==='t'){const pl=W.pulls[ti%2],big=ti%2===0,p=mk(pl,big?3:2);
+      const name=pl.name+(ti>=2?' '+['II','III','IV','V'][Math.floor(ti/2)-1]:'');
+      const pool=ti===0?['slam']:ti===1?['mark','slam']:['slam','mark','weak'];
+      r.push({kind:'fight',id:big?'wisps':'callers',name,one:p.one,mobs:p.mobs,mixed:p.mixed,count:big?3:2,hp:(big?1200:1800)*mh,auto:(big?45:50)*dm,aura:[(big?1:1.5)*dm],dm,ph:[{at:1,name:'',pool,first:pool[0]}],
+        teach:ti===0?'Tank job: brace the '+EV.slam.name+'s.':ti===1?'Healer job: cleanse the '+EV.mark.name+'s.':'Every pull gets meaner.'});ti++}
+    else{const first=gi===0,mob=first?W.gate.mob:ELITE[k][gi%3],name=first?W.gate.name:'The '+MOBN(mob);
+      r.push({kind:'fight',id:'gate',name,one:first?W.gate.one:MOBN(mob),mob:first?W.gate.mob:mob,art:first?W.gate.art:null,count:1,hp:7000*mh,auto:60*dm,aura:[2*dm,3*dm],dm,pm:[1,1.2],ph:[{at:1,name:'Guarding',pool:['weak','slam'],first:'weak'},{at:.5,name:'Enraged',pool:['adds','weak','mark'],first:'adds'}],teach:'DPS job: hit the Weak Point, then burn the '+W.adds.short+'.',yell:first?W.gate.yell:'The '+MOBN(mob)+' enrages!'});gi++}
+    const nx=order[oi+1];if(!nx)break;
+    if(o==='t'&&nx==='t'&&!chain){r.push({kind:'travel',name:'Next wave',dur:8,wave:true});chain=1}
+    else{r.push({kind:'travel',name:'Travel',dur:D.travel,fork:true});chain=0}
+  }
+  r.push({kind:'travel',name:'Campfire',dur:D.camp,camp:true,toId:'boss'});
+  r.push({kind:'fight',id:'boss',name:W.boss.name,one:W.boss.one,boss:true,count:1,hp:12000*D.bossHp*sc,loops:Math.max(0,Math.ceil(D.bossHp*sc-.15)-1),auto:70*dm,dm,...bossPhases(dk,dm),
+    teach:'Every job you have learned, all at once.'});
+  for(let i=0;i<r.length;i++)if(r[i].kind==='travel'){const nx=r.slice(i+1).find(x=>x.kind==='fight');if(nx){r[i].to=nx.name;if(nx.id==='gate')r[i].toId='gate'}}
+  return r;
+}
+
+let me={name:'',ftp:250,cls:'dps',len:'full',diff:'medium',mhr:185,world:'random',subs:{tank:'guardian',dps:'mage',healer:'cleric'}};
+try{Object.assign(me,JSON.parse(localStorage.getItem('raid-me')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}};
+
+/* ---------- power input ---------- */
+const pw={hrLive:false,hr:null,hrAt:0,live:false,w:0,cad:null,at:0,lastCrank:null,sim:Math.round(me.ftp*.85)};
+function parseFTMS(dv){
+  const fl=dv.getUint16(0,true);let o=2;
+  if(!(fl&1))o+=2; if(fl&2)o+=2;
+  if(fl&4){pw.cad=dv.getUint16(o,true)/2;o+=2}
+  if(fl&8)o+=2; if(fl&16)o+=3; if(fl&32)o+=2;
+  if(fl&64){pw.w=dv.getInt16(o,true);pw.at=Date.now();o+=2}
+  if(fl&128)o+=2; if(fl&256)o+=5;
+  if((fl&512)&&!pw.hrLive&&o<dv.byteLength){const h=dv.getUint8(o);if(h>0){pw.hr=h;pw.hrAt=Date.now()}}
+}
+function parseCPS(dv){
+  const fl=dv.getUint16(0,true);pw.w=dv.getInt16(2,true);pw.at=Date.now();let o=4;
+  if(fl&1)o+=1; if(fl&4)o+=2; if(fl&16)o+=6;
+  if(fl&32){const rev=dv.getUint16(o,true),t=dv.getUint16(o+2,true);
+    if(pw.lastCrank){const dr=(rev-pw.lastCrank.rev+65536)%65536,dt=((t-pw.lastCrank.t+65536)%65536)/1024;if(dt>0)pw.cad=Math.round(dr/dt*60)}
+    pw.lastCrank={rev,t}}
+}
+async function connect(){
+  const st=$('btst');
+  if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab. The simulator still works.';return}
+  try{
+    st.textContent='Choose your trainer or power meter…';
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1818]}],optionalServices:[0x1826,0x1818]});
+    const srv=await dev.gatt.connect();let ch;
+    try{ch=await (await srv.getPrimaryService(0x1826)).getCharacteristic(0x2AD2);ch.addEventListener('characteristicvaluechanged',e=>parseFTMS(e.target.value))}
+    catch(e){ch=await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2A63);ch.addEventListener('characteristicvaluechanged',e=>parseCPS(e.target.value))}
+    await ch.startNotifications();
+    pw.live=true;st.textContent='Connected: '+(dev.name||'trainer');$('bt').textContent='Trainer connected';
+    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;st.textContent='Trainer disconnected. Simulator is back on.';$('bt').textContent='Connect trainer';syncSim()});
+    syncSim();
+  }catch(e){
+    st.textContent=(e&&e.name==='NotFoundError')?'No device chosen. Simulator is still on.':'Bluetooth was blocked here. Open this page in its own Chrome tab, or host the file on your site. Simulator is still on.';
+  }
+}
+async function connectHR(){
+  const st=$('hrst');
+  if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
+  try{st.textContent='Choose your heart rate strap…';
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x180D]}]});
+    const ch=await (await (await dev.gatt.connect()).getPrimaryService(0x180D)).getCharacteristic(0x2A37);
+    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,fl=v.getUint8(0);pw.hr=(fl&1)?v.getUint16(1,true):v.getUint8(1);pw.hrAt=Date.now()});
+    await ch.startNotifications();pw.hrLive=true;st.textContent='Connected: '+(dev.name||'heart rate');$('hrbt').textContent='Heart rate connected';
+    dev.addEventListener('gattserverdisconnected',()=>{pw.hrLive=false;st.textContent='Heart rate disconnected.';$('hrbt').textContent='Connect heart rate'});
+  }catch(e){st.textContent=(e&&e.name==='NotFoundError')?'No device chosen.':'Bluetooth was blocked here. Open this page in its own Chrome tab.'}
+}
+function curWatts(){return pw.live?(Date.now()-pw.at>3000?0:pw.w):pw.sim}
+
+/* ---------- lobby ---------- */
+function lobby(){
+  $('nm').value=me.name;$('ftp').value=me.ftp;$('mhr').value=me.mhr;
+  $('classes').innerHTML=ORDER.map(k=>`<button data-c="${k}" aria-pressed="${me.cls===k}" style="border-color:${me.cls===k?CLS[k].c:''}"><b style="color:${CLS[k].c}">${CLS[k].name}</b><span>${CLS[k].role}</span></button>`).join('');
+  me.subs=me.subs||{tank:'guardian',dps:'mage',healer:'cleric'};
+  $('subs').innerHTML=SUBS[me.cls].map(k=>`<button data-s="${k}" aria-pressed="${me.subs[me.cls]===k}" style="border-color:${me.subs[me.cls]===k?CLS[me.cls].c:''}"><b style="color:${CLS[me.cls].c}">${SUB[k].name}</b><em class="suits">Suits: ${SUITS[k]}</em><span>${SUB[k].blurb}</span></button>`).join('');
+  {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.time;$('db').textContent=d.blurb}
+  $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
+  $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Trash pulls are random every run.';
+  $('slots').innerHTML=ORDER.map(k=>{const mine=k===me.cls;return `<li style="--c:${CLS[k].c}"><b>${mine?esc(me.name||'You'):BOT[k]}</b><span style="color:${CLS[k].c}">${mine?SUB[(me.subs||{})[k]||SUBS[k][0]].name:CLS[k].name}</span><small>${mine?'You':'Bot · random class'}</small></li>`}).join('');
+}
+$('subs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.subs=me.subs||{};me.subs[me.cls]=b.dataset.s;save();lobby()});
+$('classes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.cls=b.dataset.c;save();lobby()});
+$('world').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.world=b.dataset.v;save();lobby()});
+$('dif').addEventListener('input',e=>{me.diff=DKEYS[+e.target.value]||'medium';save();lobby()});
+$('nm').addEventListener('input',e=>{me.name=e.target.value.trim();save();lobby()});
+$('ftp').addEventListener('change',e=>{me.ftp=clamp(+e.target.value||250,80,600);e.target.value=me.ftp;pw.sim=Math.round(me.ftp*.85);save()});
+$('bt').addEventListener('click',connect);
+$('hrbt').addEventListener('click',connectHR);
+$('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
+$('go').addEventListener('click',start);
+
+/* ---------- route and loot ---------- */
+let ROUTE=buildRoute('headwind','medium');
+/* boss pressure rhythms: the workout shapes when the boss is dangerous, not how hard anyone is told to ride */
+const PRESS={
+  on:{label:'ONSLAUGHT',in:2.6,vuln:1.7,gap:.5,botE:1.1,cls:'on',tip:'It hits 2–3× harder and is exposed. Tank soak, healer pour it on, DPS unload.'},
+  press:{label:'Pressure',in:1.15,vuln:1,gap:1,botE:.92,cls:'press',tip:'Steady pressure. Hold a strong tempo and get ready.'},
+  grind:{label:'Grind',in:1.45,vuln:1.15,gap:.85,botE:.92,cls:'press',tip:'Relentless, steady damage. Control beats spikes.'},
+  lull:{label:'Lull',in:.35,vuln:.6,gap:99,botE:.6,cls:'lull',tip:'The boss is recovering. Ease off and heal up.'},
+  storm:{label:'THE STORM BUILDS',in:2,vuln:1.3,gap:.5,botE:1.05,cls:'on',tip:'Out of time. Its damage climbs every second. Finish it!'}
+};
+const rep2=(n,a)=>{let o=[];for(let i=0;i<n;i++)o=o.concat(a);return o};
+const RHYTHMS={
+  overunder:{name:'over-unders',desc:'pressure blocks broken by 1-minute onslaughts',hp:1.75,on:{botE:1.07},tl:[['press',40]].concat(rep2(3,[['on',60],['press',120]]),[['on',60]])},
+  vo2:{name:'VO2max intervals',desc:'three long 2.5-minute onslaughts with real recovery between',hp:2.05,on:{botE:1.12,in:2},tl:[['lull',40],['on',150],['lull',90],['on',150],['lull',90],['on',150]]},
+  sweet:{name:'sweet spot',desc:'two long grinding blocks with one short break',hp:1.7,tl:[['grind',300],['lull',60],['grind',300]]},
+  sprint:{name:'sprints',desc:'ten brutal 20-second dives with easy riding between',hp:2.85,on:{botE:1.4,in:3.2,vuln:2.4,gap:99},tl:[['lull',40]].concat(rep2(10,[['on',20],['lull',40]]))}
+};
+const BOONS=[
+  {id:'tail',name:'Tailwind',txt:'+10% damage',ap:m=>{m.dmg+=.1}},
+  {id:'lungs',name:'Iron Lungs',txt:'+15% max health',ap:(m,r)=>{r.max+=150;r.hp+=150}},
+  {id:'draft',name:'Drafting',txt:'Take 15% less damage from auras and burns',ap:m=>{m.auraRed+=.15}},
+  {id:'crit',name:'Cadence Crits',txt:'+10% crit chance above FTP',ap:m=>{m.crit+=.1}},
+  {id:'rec',name:'Quick Recovery',txt:'When down, get back up after 12s instead of 20s',ap:m=>{m.revive=12}},
+  {id:'bulwark',cls:'tank',name:'Bulwark',txt:'Absorb 10% more of every hit',ap:m=>{m.absorb+=.1}},
+  {id:'brace',cls:'tank',name:'Quick Brace',txt:'Brace and Grip need 4s less surging',ap:m=>{m.holdCut+=4}},
+  {id:'taunt',cls:'tank',name:'Loud Voice',txt:'Pull adds in 5s instead of 10s',ap:m=>{m.taunt=5}},
+  {id:'blood',cls:'dps',name:'Bloodlust',txt:'Fury charges 35% faster',ap:m=>{m.fury+=.35}},
+  {id:'long',cls:'dps',name:'Long Fury',txt:'Fury lasts 22s instead of 15s',ap:m=>{m.furyDur=22}},
+  {id:'sharp',cls:'dps',name:'Sharpened',txt:'Weak Point hits 50% harder and needs 4s less',ap:m=>{m.weak+=.5;m.holdCut+=4}},
+  {id:'wells',cls:'healer',name:'Deep Wells',txt:'Steady healing +25%',ap:m=>{m.heal+=.25}},
+  {id:'cleanse',cls:'healer',name:'Quick Cleanse',txt:'Cleanse and Sanctuary need 4s less',ap:m=>{m.holdCut+=4}},
+  {id:'mend',cls:'healer',name:'Mass Mend',txt:'Group heal +50%, charges 25% faster',ap:m=>{m.gh+=.5;m.ghRate+=.25}}
+];
+const MODS=()=>({dmg:0,auraRed:0,crit:0,revive:20,absorb:0,holdCut:0,taunt:10,fury:0,furyDur:15,weak:0,heal:0,gh:0,ghRate:0});
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+
+/* ---------- game ---------- */
+let G=null,timer=null,speed=1,evId=0;
+function rider(cls){const r=rider0(cls);r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:me.ftp;r.sub=r.bot?pick(SUBS[cls]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;return r}
+function rider0(cls){const bot=cls!==me.cls;return{hr:88,mhr:bot?Math.round(rnd(178,192)):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:(me.name||'You'),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
+function start(){
+  const wk=WORLDS[me.world]?me.world:pick(Object.keys(WORLDS));applyWorld(wk);if(!DIFF[me.diff])me.diff='medium';ROUTE=buildRoute(wk,me.diff,0);
+  G={world:wk,diff:me.diff,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
+  pw.hist=[];
+  $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;$('party').innerHTML='';
+  syncSim();setSpeed(1);nextSeg();draw();FX.start();
+}
+function setSpeed(s){
+  speed=pw.live?1:s;for(const b of $('spdctl').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.s===speed);
+  clearInterval(timer);timer=setInterval(tick,1000/speed);
+}
+function syncSim(){
+  $('simctl').style.display=pw.live?'none':'';$('simps').style.display=pw.live?'none':'';$('spdctl').style.display=pw.live?'none':'';
+  const s=$('sw');s.max=Math.round(me.ftp*2);s.value=pw.sim;$('swo').textContent=pw.sim+' W';
+  if(pw.live&&G)setSpeed(1);
+}
+function say(txt,cls=''){if(!G)return;G.log.unshift({txt:mmss(G.t)+'  '+txt,cls});G.log.length=Math.min(G.log.length,6)}
+const up=()=>G.riders.filter(r=>!r.down);
+const byCls=c=>G.riders.find(r=>r.cls===c);
+const seg=()=>ROUTE[G.si];
+const meR=()=>G.riders.find(r=>!r.bot);
+const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
+function hurt(r,a,aura){if(r.down||a<=0)return;a*=(G&&G.dm)||1;if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((r.bot?r.name+' drinks':'You drink')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function heal(r,a){if(r.down)return 0;const v=Math.min(a,r.max-r.hp);r.hp+=v;return v}
+function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
+
+function nextSeg(){
+  G.si++;let S=seg();
+  if(!S){if(!DIFF[G.diff].endless)return finish(true);
+    G.lap++;const nk=pick(Object.keys(WORLDS).filter(k=>k!==WK));applyWorld(nk);G.world=nk;ROUTE=buildRoute(nk,G.diff,G.lap);G.si=0;S=seg();G.bossCut=0;G.camp=null;
+    say('Lap '+(G.lap+1)+': '+WD().name+'. Everything is '+Math.round(30*G.lap)+'% tougher.','bad')}
+  G.segT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.loot=null;G.minions=[];G.ch=null;G.inter=0;
+  if(S.kind==='travel'){
+    G.mode='travel';G.dur=S.dur;
+    for(const r of G.riders)if(r.down){r.down=false;r.hp=r.max*.5;r.sw=0}
+    if(S.camp){for(const r of G.riders)r.hp=r.max;G.rhNext=pick(Object.keys(RHYTHMS))}
+    if(!S.wave)G.workT=0;
+    G.drop=null;if(!S.warm&&!S.wave){G.drop={};for(const r of G.riders){const o=lootOpts(r);if(o.length){const b=o[0];r.boons.push(b);b.ap(r.m,r);G.drop[r.cls]=b}}
+      const mine=G.drop[me.cls];if(mine)say('Loot drop! You found '+mine.name+'.','good')}
+    if(S.toId==='gate'&&WD().gate.art)SPR.preload(WD().gate.art);if(S.camp)SPR.preload(WD().boss.art);if(S.toId==='boss')SPR.preload(WD().boss.art);SPR.use(null);
+    if(S.wave){say('Next wave incoming!','bad')}else say(S.warm?'The party rides out. Warm up toward tempo.':S.camp?'Campfire. Everyone is healed. Rest, then choose how to face '+WD().boss.name+'.':'Riding to '+S.to+'. Ride easy, then choose your road.');
+  }else startFight();
+}
+function startFight(){
+  const S=seg();G.mode='fight';G.segT=0;
+  G.rh=null;G.press=null;
+  if(S.boss){const k=Object.keys(RHYTHMS);G.rh=G.rhFixed||G.rhNext||k[Math.floor(Math.random()*k.length)];G.tlI=0;G.tlT=0;G.storm=0;G.loops=S.loops||0;G.press=RHYTHMS[G.rh].tl[0][0]}
+  const fk=G.fork;G.fork=null;G.segFork=fk;
+  G.hpMax=Math.round(S.hp*S.count*(G.rh?RHYTHMS[G.rh].hp:1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
+  G.pois=0;G.minions=[];G.interN=0;G.prevEl=null;G.phase=0;G.rampT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.breather=0;G.q=[];G.first=S.ph[0].first;G.nextEv=S.boss?20:12;
+  for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0}
+  SPR.use(S.boss?WD().boss.art:S.id==='gate'?(S.art||null):null);SPR.ev('spawn');
+  say((S.boss?'Boss: ':S.id==='gate'?'Mini-boss: ':'Pull: ')+S.name+'! '+S.teach,'bad');
+}
+function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
+const NOP={label:'',in:1,vuln:1,gap:1,botE:null,cls:'',tip:''};
+function P(){if(!G||!G.press)return NOP;const R=RHYTHMS[G.rh],b=Object.assign({},PRESS[G.press],G.press==='on'&&R.on?R.on:{});if(G.press==='storm')b.in=2*(1+G.storm*.012);return b}
+const tlDur=i=>Math.max(8,Math.round(RHYTHMS[G.rh].tl[i][1]*(G.quick?.4:1)));
+function tlStep(){
+  if(!G.rh)return;
+  if(G.press==='storm'){G.storm++;return}
+  const tl=RHYTHMS[G.rh].tl;G.tlT++;
+  const left=tlDur(G.tlI)-G.tlT,nx=tl[G.tlI+1];
+  if(left===10&&nx&&nx[0]==='on')say('Onslaught in 10 seconds!','bad');
+  if(left===10&&!nx)say('The storm is about to break. Finish it in 10 seconds!','bad');
+  if(left<=0){G.tlI++;G.tlT=0;
+    if(G.tlI>=tl.length&&G.loops>0){G.loops--;G.tlI=0;G.press=tl[0][0];say('The fight drags on. '+WD().boss.one+' finds its second wind.','bad')}
+    else if(G.tlI>=tl.length){G.press='storm';SPR.ev('storm');say('The storm builds! Its damage climbs every second.','bad')}
+    else{G.press=tl[G.tlI][0];if(G.press==='on')SPR.ev('onslaught');say(G.press==='on'?'ONSLAUGHT! Push!':G.press==='lull'?'Lull. Ease off and recover.':PRESS[G.press].label+'.',G.press==='on'?'bad':'')}}
+}
+const rampOf=()=>P().in;
+const pmOf=()=>{const S=seg();return (S.pm?S.pm[G.phase]:1)*(1+(P().in-1)*.5)};
+function gap(){const S=seg();const g=S.boss?[[50,80],[40,65],[30,50]][S.ph[G.phase].tier!=null?S.ph[G.phase].tier:Math.min(2,G.phase)]:S.id==='gate'?[35,60]:[35,55];return Math.round(rnd(g[0],g[1])*(G.quick?.6:1)*Math.min(3,P().gap))}
+
+/* loot */
+function lootOpts(r){
+  const taken=new Set(r.boons.map(b=>b.id));
+  const cl=shuffle(BOONS.filter(b=>b.cls===r.cls&&!taken.has(b.id))),gen=BOONS.filter(b=>!b.cls&&!taken.has(b.id));
+  const out=cl.length?[cl.shift()]:[];const rest=shuffle(cl.concat(gen));
+  while(out.length<3&&rest.length)out.push(rest.shift());
+  return shuffle(out);
+}
+/* party choices made with the pedals: ride above 50% to move, ease off for 3 seconds to take */
+function offerChoice(S){
+  if(S.camp){const R=RHYTHMS[G.rhNext];G.ch={kind:'camp',title:'Campfire · choose how to face '+WD().boss.name,opts:[
+    {id:'omens',name:'Read the omens',txt:'Learn how the boss will fight before you meet it.'},
+    {id:'blades',name:'Sharpen blades',txt:'The whole party deals 10% more damage to the boss.'},
+    {id:'brace',name:'Bandage up',txt:'The whole party takes 12% less damage in the boss fight.'}],cur:0,mv:0,hold:0,done:null}}
+  else G.ch={kind:'fork',title:'A fork in the road',opts:[
+    {id:'ridge',name:'The Hard Road',txt:'Next pull has 30% more health and hits 30% harder. The boss starts 6% weaker.'},
+    {id:'valley',name:'The Easy Road',txt:'Next pull has 20% less health. No bonus for the boss.'}],cur:0,mv:0,hold:0,done:null};
+}
+function choose(i){const C=G.ch;if(!C||C.done)return;const o=C.opts[i];C.done=o;C.pickI=i;C.doneAt=G.segT;
+  if(C.kind==='fork'){if(o.id==='ridge'){G.fork={hp:1.3,dmg:1.3};G.bossCut+=.06}else G.fork={hp:.8,dmg:1}}
+  else{G.camp=o.id;if(o.id==='omens'){const R=RHYTHMS[G.rhNext];say('The omens show '+R.name+': '+R.desc+'.','good')}}
+  say(meR().name+' chooses '+o.name+'.','good')}
+function choiceTick(){
+  const S=seg();if(!S||S.kind!=='travel'||S.warm||S.wave)return;
+  if(!G.ch&&G.segT>=(S.camp?11:8))offerChoice(S);
+  const C=G.ch;if(!C||C.done)return;
+  const e=curWatts()/me.ftp;
+  if(e>=.5){C.hold=0;if(++C.mv>=2){C.mv=0;C.cur=(C.cur+1)%C.opts.length}}
+  else{C.mv=0;if(++C.hold>=3)choose(C.cur)}
+  if(G.segT>=G.dur-2)choose(C.cur);
+}
+function myLoot(){return G&&G.ch&&!G.ch.done&&G.mode==='travel'?G.ch:null}
+
+/* bots and you */
+function involved(v,cls){const d=EV[v.type];return d.who==='all'||d.who===cls||(v.type==='adds'&&cls==='dps')||v.type==='shield'}
+function botEffort(r){
+  const b=r.b,v=G.ev,S=seg();
+  let tgt;
+  if(G.mode==='travel')tgt=S.warm?.55+.25*Math.min(1,G.segT/G.dur):.65;
+  else if(G.inter>0)tgt=.6;
+  else if(G.mode==='regroup')tgt=.6;
+  else{
+    const pr=P();
+    tgt=(pr.botE!=null?pr.botE:.86)+Math.sin((G.t+b.seed)/40)*(pr.botE!=null?.02:.04);
+    if(b.rec>0){b.rec--;if(pr.botE==null)tgt=.72}
+    const sanct=v&&v.st==='on'&&v.type==='sanctuary'&&r.cls==='healer';
+    if(r.cls==='dps'&&(r.fury>=100||r.furyOn>0))tgt=1.27;
+    if(r.cls==='healer'&&!sanct&&r.gh>=100&&G.riders.some(x=>x.down||x.hp/x.max<.6))tgt=1.2;
+    if((r.sub==='crusader'||r.sub==='necro')&&!sanct&&r.gh>=100)tgt=1.2;
+    if(v&&v.st==='on'){
+      if(b.ok[v.id]===undefined)b.ok[v.id]=Math.random()<.85;
+      if(b.ok[v.id]&&involved(v,r.cls)){
+        const d=EV[v.type];
+        if(v.type==='sanctuary')tgt=.92;
+        else if(v.type==='adds')tgt=r.cls==='dps'?Math.max(tgt,1.15):(v.taunt?.9:1.08);
+        else if(v.type==='shield')tgt=Math.max(tgt,r.cls==='dps'?1.22:1);
+        else if(v.type==='scorch')tgt=Math.max(tgt,.96+FB());
+        else if(v.type==='stagger')tgt=Math.max(tgt,1.1);
+        else tgt=Math.max(tgt,d.need+.08+FB());
+      }
+    }
+    if(G.last&&!sanct)tgt=Math.max(tgt,1.05);
+    if(r.down)tgt=1.05;
+  }
+  b.e+=(tgt-b.e)*.35;return clamp(b.e+rnd(-.03,.03),0,2);
+}
+function youEffort(){pw.hist.push(curWatts());if(pw.hist.length>3)pw.hist.shift();return pw.hist.reduce((a,b)=>a+b,0)/pw.hist.length/me.ftp}
+
+/* mechanics */
+function holdFor(v){const d=EV[v.type],o=d.who!=='all'?byCls(d.who):null;if(!d.hold)return 0;if(v.type==='adds')return o?o.m.taunt:10;return Math.max(4,d.hold-(o?o.m.holdCut:0))}
+function nextType(){
+  if(G.first){const t=G.first;G.first=null;return t}
+  if(!G.q.length){const p=shuffle(seg().ph[G.phase].pool);if(p.length>1&&p[0]===G.lastType)p.push(p.shift());G.q=p}
+  return G.q.shift();
+}
+function startEv(){
+  const type=nextType();G.lastType=type;G.ev={id:++evId,type,st:'warn',left:10,prog:0};SPR.ev('warn_'+type);
+  const d=EV[type];say(d.name+' in 10 seconds. '+(d.who==='all'?'Everyone':CLS[d.who].name)+"'s job.");
+}
+function activate(v){
+  const live=up(),pick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null,H=G.hpMax;
+  if(v.type==='mark')v.tgt=pick(live.filter(r=>r.cls!=='healer'))||pick(live);
+  if(v.type==='grip')v.tgt=pick(live.filter(r=>r.cls!=='tank'))||pick(live);
+  if(v.type==='adds'){const a=Math.round(H*.065);G.adds=[{hp:a,max:a},{hp:a,max:a}];if(curEl()==='void')G.adds.push({hp:a,max:a});v.taunt=false}
+  if(v.type==='shield'){const a=Math.round(H*.08*(curEl()==='gold'?1.5:1));G.shield={hp:a,max:a}}
+  SPR.ev('on_'+v.type);if(curEl())FX.ev('elhit',curEl());
+  say(EV[v.type].name+'!'+(v.tgt?' '+v.tgt.name+' is the target.':''),'bad');
+}
+function done(v,ok,msg){
+  const d=EV[v.type],o=d.who!=='all'?byCls(d.who):null;
+  if(o){o.jobsT++;if(ok)o.jobs++}
+  if(v.type==='adds'||v.type==='shield'){const dp=byCls('dps');if(dp!==o){dp.jobsT++;if(ok)dp.jobs++}}
+  SPR.ev((ok?'ok_':'fail_')+v.type);
+  say(msg,ok?'good':'bad');endEv();
+}
+function endEv(){G.ev=null;G.adds=null;G.shield=null;G.nextEv=G.segT+gap();for(const r of G.riders)if(r.bot)r.b.rec=25}
+function aoe(base,tank,pm){for(const r of up())hurt(r,(r.cls==='tank'?tank:base)*pm)}
+function evStep(v,pm){
+  const d=EV[v.type],o=d.who!=='all'?byCls(d.who):null,tank=byCls('tank'),need=holdFor(v);
+  if(d.hold&&o&&!o.down&&d.ok(o.e-(v.type==='sanctuary'?0:FB())))v.prog++;
+  switch(v.type){
+    case 'slam':if(v.prog>=need){FX.ev('block');return done(v,true,o.name+' braced and blocked the Gale Slam.')}
+      if(v.left<=0){aoe(220,120,pm);FX.ev('slam');return done(v,false,'The Gale Slam lands on the whole party.')}break;
+    case 'weak':if(v.prog>=need){const x=G.hpMax*.06*(1+o.m.weak);G.hp-=x;o.dmg+=x;FX.ev('weak',x);return done(v,true,o.name+' struck the Weak Point for '+Math.round(x)+'!')}
+      if(v.left<=0)return done(v,false,'The crack seals over. Opening missed.');break;
+    case 'mark':hurt(v.tgt,12*pm,true);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the Squall Mark.')}
+      if(v.left<=0){hurt(v.tgt,200*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The Squall Mark explodes on '+v.tgt.name+'.')}break;
+    case 'adds':{
+      if(!v.taunt&&v.prog>=need){v.taunt=true;say(o.name+' pulled the sprites.','good')}
+      const alive=G.adds.filter(a=>a.hp>0);
+      if(!alive.length){FX.ev('kill');return done(v,true,(G.adds.length>2?'All ':'Both ')+WD().adds.name+' are down.')}
+      for(const a of alive){let tg=v.taunt&&!tank.down?tank:null;if(!tg){const c=up().filter(r=>r.cls!=='tank');tg=c.length?c[Math.floor(Math.random()*c.length)]:up()[0]}
+        if(tg){const mit=tg.cls==='tank'?mitOf(tg):0;tg.mit+=6*pm*mit;hurt(tg,6*pm*(1-mit))}}
+      if(v.left<=0){G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.03);return done(v,false,'The sprites merge back in. It heals 3%.')}break;}
+    case 'grip':hurt(v.tgt,10*pm);if(v.prog>=need)return done(v,true,o.name+' broke '+v.tgt.name+' free.');
+      if(v.left<=0){hurt(v.tgt,300*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The Colossus crushes '+v.tgt.name+'.')}break;
+    case 'shield':if(G.shield.hp<=0){G.stagT=15;FX.ev('shatter');return done(v,true,'Storm Shield shattered! Staggered for 15 seconds.')}
+      if(v.left<=0){aoe(280,200,pm);FX.ev('slam');return done(v,false,'The Tempest tears through the party.')}break;
+    case 'sanctuary':if(v.prog>=need){FX.ev('sanct');return done(v,true,o.name+"'s Sanctuary holds. The blast is absorbed.")}
+      if(v.left<=0){aoe(350,250,pm);FX.ev('slam');return done(v,false,'The Eye of the Storm blasts the party.')}break;
+    case 'scorch':for(const r of up())if(r.e<.9+FB())hurt(r,18*pm,true);if(v.left<=0)endEv();break;
+    case 'stagger':if(v.left<=0)endEv();break;
+  }
+}
+
+/* player cards and job callouts */
+const SHORT={slam:'Brace: above 110% FTP',weak:'Hold above 105% FTP',mark:'Cleanse: above 100% FTP',grip:'Break it: above 115% FTP',shield:'Break the shield: push hard',sanctuary:'Stay below 100% FTP',scorch:'Hold above 90% FTP or burn',stagger:'Attack! Double damage'};
+function nextFor(cls){
+  if(G.mode!=='fight'||!G.q)return null;const list=(G.first?[G.first]:[]).concat(G.q);
+  for(let i=0;i<list.length;i++){const t=list[i];if(involved({type:t},cls)){const soon=i===0&&!G.ev;return{t,eta:soon?(G.press==='lull'?'after the lull':mmss(Math.max(0,G.nextEv-G.segT))):'later'}}}
+  return null;
+}
+function buildCards(){
+  const box=$('party');box.innerHTML=ORDER.map(c=>`<div class="pf" data-c="${c}" style="--c:${CLS[c].c};left:${RPOS[c][0]*100}%">${c===me.cls?`<div class="pc hero"><div class="hr1"><b class="big"></b><b class="big2"><span class="wv"></span><small> W</small></b><div class="meta"><b class="cn"></b><small class="sub"></small></div></div><div class="bar hpb"><i></i><em class="hpt"></em></div><div class="zb"><i></i><s></s></div></div>`:`<div class="pc"><header><b class="cn"></b><span class="sub"></span><span class="ftp"></span></header><div class="bar hpb"><i></i></div><div class="bar mini"><i></i></div></div>`}<div class="tab nx"><span class="nxa"></span><b class="nxb"></b></div><div class="tab jb"><small class="jw"></small><div class="jr"><b class="jn"></b><b class="jt"></b></div><p class="jh"></p><div class="prog"><i></i></div></div></div>`).join('');
+}
+function drawCards(){
+  const box=$('party');if(!box.querySelector||box.children.length!==3)buildCards();if(!box.querySelector)return;
+  const v=G.ev;
+  for(const r of G.riders){
+    const el=box.querySelector(`[data-c="${r.cls}"]`);if(!el)continue;const q=k=>el.querySelector(k),c=CLS[r.cls];
+    const job=G.mode==='fight'&&v&&involved(v,r.cls),all=job&&EV[v.type].who==='all',hot=r.hot>=10;
+    el.className='pf'+(r.bot?'':' me')+(r.down?' down':'')+(job?' job':'')+(all?' all':'')+(hot?' hot':'');
+    q('.cn').textContent=c.name+(r.bot?'':' · You');
+    const sub=r.cls==='dps'?(r.furyOn?'FURY '+r.furyOn+'s':'Fury '+Math.round(r.fury)+'%'):r.cls==='healer'?(r.gh>=100?'Heal READY':'Heal '+Math.round(r.gh)+'%'):'Absorb '+Math.round(mitOf(r)*100)+'%';
+    if(r.bot)q('.sub').textContent=(r.hr!=null?'♥ '+Math.round(r.hr)+(hot?' · ease off!':'')+' · ':'')+(hot?'':sub);
+    const hf=r.hp/r.max,hi=q('.hpb i');hi.style.width=(hf*100)+'%';hi.className=hf<=.3?'low':hf<=.6?'mid':'';
+    if(!r.bot){q('.big').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.wv').textContent=Math.round(curWatts());q('.hpt').textContent=Math.round(r.hp)+' / '+r.max+' HP';
+      q('.sub').textContent=sub+(pw.live&&pw.cad!=null?' · '+Math.round(pw.cad)+' rpm':'');
+      q('.zb i').style.left=clamp(r.e/1.6*100,0,100)+'%';const tg=target(r),zs=q('.zb s');zs.style.display=tg?'block':'none';if(tg)zs.style.left=(tg/1.6*100)+'%';}
+    else{q('.ftp').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.mini i').style.width=(r.cls==='dps'?(r.furyOn?r.furyOn/r.m.furyDur*100:r.fury):r.cls==='healer'?r.gh:mitOf(r)*100)+'%';}
+    if(job){const d=EV[v.type],need=holdFor(v);
+      q('.jw').textContent=all?"Everyone's job":r.bot?c.name+"'s job":'Your job';
+      q('.jn').textContent=d.name;q('.jt').textContent=v.st==='warn'?'in '+v.left+'s':v.left+'s';
+      q('.jh').textContent=v.type==='adds'?(r.cls==='dps'?'Burn the '+WD().adds.short+': push hard':(v.taunt?'Holding the '+WD().adds.short:'Pull them: above 100% FTP')):up5(SHORT[v.type]||'',v.type)+(v.tgt?' · '+v.tgt.name:'');
+      let pr=0;if(v.st==='on'){if(d.hold&&need)pr=v.prog/need;else if(v.type==='adds'&&G.adds){const t=G.adds.reduce((a,x)=>a+x.max,0);pr=1-G.adds.reduce((a,x)=>a+Math.max(0,x.hp),0)/t}else if(v.type==='shield'&&G.shield)pr=1-Math.max(0,G.shield.hp)/G.shield.max;else pr=1-v.left/d.dur}
+      q('.jb .prog i').style.width=Math.min(100,pr*100)+'%';
+    }else{
+      let a='',b='',rdy=false;
+      if(r.down){a='Down: ride above 100% FTP';b=r.sw+'/'+r.m.revive+'s'}
+      else if(G.mode==='travel'){const L=G.loot&&G.loot[r.cls];a=L&&!L.done?'Choosing loot…':'Travel · recover';b=''}
+      else if(G.mode==='regroup'){a='Regrouping';b=G.regT+'s'}
+      else if(G.mode==='dying'){a='Victory!';b=''}
+      else if(r.cls==='dps'&&r.furyOn){a='Fury: stay above 110% FTP';b=r.furyOn+'s';rdy=true}
+      else if(r.cls==='dps'&&r.fury>=100){a='Fury READY: sprint above 120%';rdy=true}
+      else if(r.cls==='healer'&&r.gh>=100){a='Group heal READY: surge above 115%';rdy=true}
+      else{const n=nextFor(r.cls);if(n){a='Next: '+EV[n.t].name;b=n.eta}else{a=r.cls==='dps'?'Ride above 90% FTP':r.cls==='healer'?'Ride 70–105% FTP':'Ride hard to block more'}}
+      q('.nxa').textContent=a;q('.nxb').textContent=b;q('.nx').className='tab nx'+(rdy?' rdy':'');
+    }
+  }
+}
+/* heart rate: real from a strap or the trainer; simulated for bots and for the simulator; none when riding a real trainer without HR */
+function hrStep(r){
+  if(!r.bot&&pw.live){r.hrSim=false;r.hr=(pw.hr&&Date.now()-pw.hrAt<5000)?pw.hr:null}
+  else if(!r.bot&&pw.hrLive){r.hrSim=false;r.hr=Date.now()-pw.hrAt<5000?pw.hr:null}
+  else{r.hrSim=!r.bot;const tg=90+(r.mhr-90)*clamp(.22+.66*r.e,0,1.04);r.hr=(r.hr||88)+(tg-(r.hr||88))*(tg>(r.hr||88)?.05:.035)}
+  if(r.hr!=null&&r.hr>=r.mhr*.95){if(++r.hot===10&&!r.bot)say('Your heart rate is very high. Ease off for a bit. The raid can wait.','bad')}else r.hot=Math.max(0,r.hot-2);
+}
+const hrZone=r=>{const p=r.hr/r.mhr;return p<.6?1:p<.7?2:p<.8?3:p<.9?4:5};
+function tick(){
+  if(!G||G.paused)return;
+  G.t++;G.segT++;
+  for(const r of G.riders)hrStep(r);
+  for(const r of G.riders){r.e=r.bot?botEffort(r):youEffort();r.sumE+=r.e;r.n++;r.hist.push(r.e);if(r.hist.length>20)r.hist.shift()}
+  if(G.mode==='travel'){
+    for(const r of G.riders)heal(r,r.max*.03);
+    choiceTick();
+    if(G.segT>=G.dur){if(G.ch&&!G.ch.done)choose(G.ch.cur);nextSeg()}
+    if(G)draw();return;
+  }
+  if(G.mode==='dying'){if(--G.dieT<=0){if(seg().boss&&!DIFF[G.diff].endless)return finish(true);nextSeg()}if(G)draw();return}
+  if(G.mode==='regroup'){for(const r of G.riders){if(r.down){r.down=false;r.hp=r.max*.5}heal(r,r.max*.05)}if(--G.regT<=0)startFight();draw();return}
+  fightTick();
+}
+function hitBoss(x,dps){const add=G.adds&&G.adds.find(a=>a.hp>0);if(add)add.hp-=x*(dps?1.5:1);else if(G.shield&&G.shield.hp>0)G.shield.hp-=x*(dps?2:1);else G.hp-=x*P().vuln}
+function fightTick(){
+  if(G.inter>0){G.inter--;for(const r of G.riders){if(r.down)continue;heal(r,r.max*.02)}
+    if(G.inter===0){const S0=seg(),el=curEl();if(S0.boss&&el){say(S0.name+' returns '+ELEM[el].say,'bad');G.breather=14;G.nextEv=G.segT+14;SPR.ev('phase');FX.ev('elem',el)}else say(S0.name+' is back. Fight!','bad')}return draw()}
+  const S=seg(),t=G.segT,pm=pmOf(),v=G.ev;G.workT=(G.workT||0)+1;
+  /* only bosses take intermissions: one on every phase change */
+  if(G.stagT>0)G.stagT--;
+  if(S.boss)tlStep();
+  const PR=P();
+  const stag=(v&&v.type==='stagger'&&v.st==='on')||G.stagT>0;
+  let dealt=0,crit=false;
+  for(const r of G.riders){
+    if(r.down){r.downT++;r.sw=r.e>=1?r.sw+1:Math.max(0,r.sw-1);if(r.sw>=r.m.revive)revive(r,.3,'second wind');continue}
+    const sb=subOf(r);let m=10*SUB[sb].dmg*f(r.e)*(1+r.m.dmg)*(S.boss&&G.camp==='blades'?1.1:1);
+    if(stag)m*=2; if(G.last)m*=1.5;
+    if(r.cls==='dps'){
+      const ab=sb==='rogue'?'Backstab':'Fury';
+      if(r.furyOn>0){m*=r.e>=1.1?3:1.5;if(sb==='rogue')crit=true;if(--r.furyOn===0){r.fury=0;say(r.name+"'s "+ab+" fades.")}}
+      else if(r.fury>=100){if(r.e>=1.2){r.furyOn=sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur;say(r.name+' unleashes '+ab+'!','good');FX.ev(sb==='rogue'?'backstab':'fury')}}
+      else r.fury=Math.min(100,r.fury+(r.e>=.9?1.2*r.e:.3*r.e)*(1+r.m.fury)*(sb==='rogue'?1.4:1));
+      if(sb==='rogue'&&r.e>=.9)G.pois=Math.min(12,(G.pois||0)+1);
+    }
+    {const cc=sb==='rogue'?(r.e>.85?.2+(r.e-.85)*1.2:0):(r.e>1?(r.e-1)*1.2:0);if(cc>0&&Math.random()<Math.min(.7,cc+r.m.crit)){m*=sb==='rogue'?2.5:2;crit=true}}
+    if(v&&v.st==='on'&&v.type==='grip'&&v.tgt===r)m=0;
+    const add=G.adds&&G.adds.find(a=>a.hp>0);
+    if(add)add.hp-=m*(r.cls==='dps'?1.5:1);
+    else if(G.shield&&G.shield.hp>0)G.shield.hp-=m*(r.cls==='dps'?2:1);
+    else G.hp-=m*PR.vuln;
+    r.dmg+=m;dealt+=m;
+    if(r.cls==='healer'){
+      const tg=up().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg)r.heal+=heal(tg,(sb==='necro'?12:16)*f(r.e)*(1+r.m.heal));
+      if(sb==='necro'&&tg)r.heal+=heal(tg,m*.7*(1+r.m.heal));
+      const sanct=v&&v.st==='on'&&v.type==='sanctuary';
+      if(r.gh<100){const h=r.hist.slice(-15),avg=h.reduce((a,b)=>a+b,0)/h.length,sd=Math.sqrt(h.reduce((a,b)=>a+(b-avg)**2,0)/h.length);
+        r.gh=Math.min(100,r.gh+(sb==='necro'?(r.e>=.9?1.5:.4):(r.e>=.7&&r.e<=1.05&&sd<.06?1.6:.6))*(1+r.m.ghRate))}
+      else if(!sanct){r.ghC=r.e>=1.15?r.ghC+1:0;if(r.ghC>=5){const amt=280*(1+r.m.gh);for(const x of G.riders){if(x.down)revive(x,.4,'group heal');else r.heal+=heal(x,amt)}r.gh=0;r.ghC=0;if(sb==='necro'){const d=120*(1+r.m.dmg);hitBoss(d,false);r.dmg+=d;dealt+=d;say(r.name+' casts Soul Harvest! Two skeletons rise.','good');G.minions=(G.minions||[]).filter(x=>x.perm).concat([{k:'skeleton-warrior',t:20,slot:0},{k:'skeleton-archer',t:20,slot:1}]);FX.ev('harvest');FX.ev('raise')}else{say(r.name+' casts a group heal!','good');FX.ev('gheal')}}}
+    }
+  }
+  for(const r of G.riders){if(r.down||subOf(r)!=='crusader')continue;
+    if(r.gh>=100){r.ghC=r.e>=1.15?r.ghC+1:0;if(r.ghC>=5){const d=260*(1+r.m.dmg)*(stag?2:1);hitBoss(d,false);r.dmg+=d;dealt+=d;r.gh=0;r.ghC=0;say(r.name+' unleashes Retribution!','good');FX.ev('retri')}}}
+  if(G.pois>0){const ro=G.riders.find(r=>subOf(r)==='rogue');const d=G.pois*.38*(1+(ro?ro.m.dmg:0));hitBoss(d,false);if(ro)ro.dmg+=d;dealt+=d;if(!ro||ro.down||ro.e<.9)G.pois=Math.max(0,G.pois-.5)}
+  if(G.minions&&G.minions.length){const ne=G.riders.find(r=>subOf(r)==='necro');
+    for(let i=G.minions.length-1;i>=0;i--){const mn=G.minions[i];const d=(mn.perm?2.2:3.2)*(1+(ne?ne.m.dmg:0))*(stag?2:1);hitBoss(d,false);if(ne)ne.dmg+=d;dealt+=d;
+      if(!mn.perm&&--mn.t<=0){FX.ev('crumble',mn.slot);G.minions.splice(i,1)}}}
+  const tank=byCls('tank');
+  if(t%3===0){const live=up();if(live.length){const tg=!tank.down?tank:live[Math.floor(Math.random()*live.length)];
+    const raw=S.auto*pm*(1+(PR.in-1)*.5)*(G.last?1.15:1),mit=tg.cls==='tank'?mitOf(tg):0;tg.mit+=raw*mit;hurt(tg,raw*(1-mit));FX.ev('hit',tg.cls);
+    if(subOf(tg)==='crusader'&&!tg.down){const th=raw*.1*clamp(tg.e,.4,1.3)*(1+tg.m.dmg)*(stag?2:1);hitBoss(th,false);tg.dmg+=th;dealt+=th;tg.gh=Math.min(100,tg.gh+raw*.045);FX.ev('thorns')}}}
+  const aura=S.aura[G.phase]*(G.last?1.5:1)*rampOf()*(curEl()==='blood'?1.25:1),cru=G.riders.find(r=>!r.down&&subOf(r)==='crusader');for(const r of up())hurt(r,aura*(cru&&r!==cru?.85:1),true);
+  if(v){v.left--;if(v.st==='warn'){if(v.left<=0){v.st='on';v.left=EV[v.type].dur;activate(v)}}else evStep(v,pm)}
+  else if(!G.last&&G.breather<=0&&t>=G.nextEv&&G.press!=='lull'&&!(G.rh==='sprint'&&G.press==='on'))startEv();
+  if(G.breather>0)G.breather--;
+  const pct=Math.max(0,G.hp)/G.hpMax;
+  if(S.count>1){const al=Math.ceil(pct*S.count-1e-9);if(al<G.alive&&al>0){G.alive=al;say('A '+(S.mobs?MOBN(S.mobs[al]):S.one)+' falls. '+al+' left.','good');FX.ev('kill');const nc=G.riders.find(r=>!r.down&&subOf(r)==='necro');if(nc&&S.mobs&&Math.random()<(WK==='crypts'?.6:.35)){G.minions=G.minions||[];const k=S.mobs[al],slot=2+G.minions.filter(x=>x.perm).length;if(slot<6){G.minions.push({k,t:999,slot,perm:true});say('The fallen '+MOBN(k)+' rises to fight for '+nc.name+'!','good');FX.ev('rise',{k,slot})}}}}
+  const np=S.ph[G.phase+1]&&pct<=S.ph[G.phase+1].at?G.phase+1:G.phase;
+  if(np>G.phase&&S.boss&&G.hp>0){G.prevEl=curEl();G.phase=np;G.first=S.ph[np].first;G.q=[];G.ev=null;G.adds=null;G.shield=null;G.stagT=0;
+    G.inter=30;G.interN=(G.interN||0)+1;G.workT=0;SPR.ev('phase');
+    const y=(np===S.ph.length-1?WD().boss.p3:np===1?WD().boss.p2:S.one+' tears itself apart and starts to change.').replace(/ Phase \d.*$/,'');
+    say(y+' Intermission: ride easy for 30 seconds.','bad');return draw(dealt,crit)}
+  if(np>G.phase){SPR.ev('phase');G.phase=np;G.breather=15;G.first=S.ph[np].first;G.q=[];
+    say(S.yell,'bad');
+    if(!G.ev)G.nextEv=t+15}
+  if(S.boss&&!G.last&&pct<=.1&&pct>0){G.last=true;say('LAST STAND: everyone above 100% FTP to finish it!','bad');SPR.ev('last')}
+  if(G.hp<=0){G.hp=0;G.ev=null;G.adds=null;G.shield=null;
+    if(S.count===1){G.mode='dying';G.dieT=S.boss?5:3;SPR.ev('death');say(S.name+' falls!','good');FX.ev('kill');return draw(dealt,crit)}
+    say(S.name+' defeated!','good');FX.ev('kill');nextSeg();return draw()}
+  if(!up().length){wipe('The whole party is down.');return draw()}
+  if(S.enrage&&t>=S.enrage*(G.quick?.5:1)){wipe('The '+S.one+' enraged.');return draw()}
+  draw(dealt,crit);
+}
+
+/* ---------- boss sprites (Giant Boss Pack by Pozac: Skeleton King, red and blue Orc Warlords, Abyssal Wyrm in Crimson and Azure) ---------- */
+const ART={
+  skel:{dir:'art/skeleton/',m:{"idleW": 420, "idleH": 349, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 420, "h": 349, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Impatient": {"f": "idle-impatient.webp", "n": 20, "w": 420, "h": 347, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn": {"f": "spawn.webp", "n": 30, "w": 422, "h": 383, "ms": 80, "dx": -2, "dy": -32, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 24, "w": 583, "h": 383, "ms": 80, "dx": -84, "dy": -32, "fit": 0.99}, "Berserk": {"f": "berserk.webp", "n": 40, "w": 683, "h": 383, "ms": 80, "dx": -130, "dy": -32, "fit": 0.99}, "Double Slam": {"f": "double-slam.webp", "n": 20, "w": 544, "h": 360, "ms": 80, "dx": -64, "dy": -10, "fit": 0.99}, "Slam Left": {"f": "slam-left.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -8, "dy": -2, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -2, "dy": -2, "fit": 0.99}, "Fire Breath": {"f": "fire-breath.webp", "n": 30, "w": 555, "h": 356, "ms": 80, "dx": -68, "dy": -6, "fit": 0.99}, "Lightning Rain": {"f": "lightning-rain.webp", "n": 40, "w": 663, "h": 383, "ms": 80, "dx": -124, "dy": -32, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 16, "w": 418, "h": 348, "ms": 80, "dx": 0, "dy": 2, "fit": 1.0}, "Stunned": {"f": "stunned.webp", "n": 10, "w": 462, "h": 304, "ms": 110, "dx": -24, "dy": 40, "fit": 0.84}, "Recover": {"f": "recover.webp", "n": 18, "w": 462, "h": 360, "ms": 80, "dx": -20, "dy": -10, "fit": 0.99}, "Eye Laser": {"f": "eye-laser.webp", "n": 30, "w": 566, "h": 349, "ms": 80, "dx": -76, "dy": -2, "fit": 0.99}, "Clap Crush": {"f": "clap-crush.webp", "n": 20, "w": 539, "h": 352, "ms": 80, "dx": -60, "dy": -2, "fit": 0.99}, "Crown Storm": {"f": "crown-storm.webp", "n": 38, "w": 590, "h": 380, "ms": 80, "dx": -90, "dy": -32, "fit": 0.99}, "Crown Boomerang": {"f": "crown-boomerang.webp", "n": 30, "w": 683, "h": 350, "ms": 70, "dx": -130, "dy": 0, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 7, "w": 424, "h": 351, "ms": 60, "dx": -2, "dy": -2, "fit": 0.99}, "Laugh": {"f": "laugh.webp", "n": 18, "w": 420, "h": 350, "ms": 70, "dx": -2, "dy": -4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 48, "w": 432, "h": 354, "ms": 80, "dx": -6, "dy": 0, "fit": 0.97}}},idle:['Idle','Idle','Idle','Idle Impatient'],loopOn:{stun:'Stunned',guard:'Guard'},
+    map:{spawn:'Spawn',onslaught:'Roar',storm:'Berserk',phase:'Roar',warn_slam:'Idle Impatient',on_slam:'Double Slam',fail_slam:'Slam Right',ok_slam:'Hit',
+      on_scorch:'Fire Breath',fail_shield:'Lightning Rain',on_mark:'Eye Laser',on_grip:'Clap Crush',fail_grip:'Slam Left',fail_sanctuary:'Crown Storm',on_adds:'Crown Boomerang',
+      ok_weak:'Hit',ok_shield:'Recover',down:'Laugh',hit:'Hit',death:'Death',last:'Berserk'}},
+  orc:{dir:'art/orc/',m:{"idleW": 321, "idleH": 325, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 321, "h": 325, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Blink": {"f": "idle-blink.webp", "n": 26, "w": 318, "h": 324, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn Drop": {"f": "spawn-drop.webp", "n": 32, "w": 412, "h": 383, "ms": 80, "dx": -46, "dy": -56, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 26, "w": 393, "h": 341, "ms": 86, "dx": -36, "dy": -14, "fit": 0.99}, "Enrage": {"f": "enrage.webp", "n": 42, "w": 422, "h": 350, "ms": 80, "dx": -50, "dy": -22, "fit": 0.98}, "Slam Left": {"f": "slam-left.webp", "n": 18, "w": 366, "h": 350, "ms": 80, "dx": -44, "dy": -22, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 18, "w": 365, "h": 350, "ms": 80, "dx": -2, "dy": -24, "fit": 0.99}, "Chest Beat": {"f": "chest-beat.webp", "n": 22, "w": 320, "h": 324, "ms": 87, "dx": 0, "dy": 0, "fit": 0.99}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 30, "w": 494, "h": 342, "ms": 80, "dx": -162, "dy": -18, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 8, "w": 324, "h": 332, "ms": 60, "dx": -2, "dy": -6, "fit": 0.99}, "Stunned": {"f": "stunned.webp", "n": 12, "w": 348, "h": 297, "ms": 110, "dx": -14, "dy": 12, "fit": 0.89}, "Belly Laugh": {"f": "belly-laugh.webp", "n": 22, "w": 320, "h": 332, "ms": 70, "dx": 0, "dy": -6, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 18, "w": 320, "h": 323, "ms": 80, "dx": 0, "dy": 4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 46, "w": 395, "h": 325, "ms": 80, "dx": -36, "dy": 4, "fit": 0.96}}},idle:['Idle','Idle','Idle Blink'],loopOn:{stun:'Stunned',guard:'Guard'},
+    map:{spawn:'Spawn Drop',onslaught:'Roar',storm:'Enrage',last:'Enrage',warn_weak:'Chest Beat',warn_slam:'Chest Beat',ok_weak:'Hit',on_slam:'Slam Left',fail_slam:'Slam Right',ok_slam:'Hit',on_adds:'Roar',on_mark:'Fireball Spit',on_scorch:'Fireball Spit',fail_shield:'Slam Right',ok_shield:'Hit',on_grip:'Slam Left',fail_grip:'Slam Right',fail_sanctuary:'Slam Left',phase:'Enrage',down:'Belly Laugh',hit:'Hit',death:'Death'}},
+  orcb:{dir:'art/orc-blue/',m:{"idleW": 321, "idleH": 325, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 321, "h": 325, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Blink": {"f": "idle-blink.webp", "n": 26, "w": 318, "h": 324, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn Drop": {"f": "spawn-drop.webp", "n": 32, "w": 412, "h": 383, "ms": 80, "dx": -46, "dy": -56, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 26, "w": 393, "h": 341, "ms": 86, "dx": -36, "dy": -14, "fit": 0.99}, "Enrage": {"f": "enrage.webp", "n": 42, "w": 422, "h": 350, "ms": 80, "dx": -50, "dy": -22, "fit": 0.98}, "Slam Left": {"f": "slam-left.webp", "n": 18, "w": 366, "h": 350, "ms": 80, "dx": -44, "dy": -22, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 18, "w": 365, "h": 350, "ms": 80, "dx": -2, "dy": -24, "fit": 0.99}, "Chest Beat": {"f": "chest-beat.webp", "n": 22, "w": 320, "h": 324, "ms": 87, "dx": 0, "dy": 0, "fit": 0.99}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 30, "w": 494, "h": 342, "ms": 80, "dx": -162, "dy": -18, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 8, "w": 324, "h": 332, "ms": 60, "dx": -2, "dy": -6, "fit": 0.99}, "Stunned": {"f": "stunned.webp", "n": 12, "w": 348, "h": 297, "ms": 110, "dx": -14, "dy": 12, "fit": 0.89}, "Belly Laugh": {"f": "belly-laugh.webp", "n": 22, "w": 320, "h": 332, "ms": 70, "dx": 0, "dy": -6, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 18, "w": 320, "h": 323, "ms": 80, "dx": 0, "dy": 4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 46, "w": 395, "h": 325, "ms": 80, "dx": -36, "dy": 4, "fit": 0.96}}},idle:['Idle','Idle','Idle Blink'],loopOn:{stun:'Stunned',guard:'Guard'},map:{spawn:'Spawn Drop',onslaught:'Roar',storm:'Enrage',last:'Enrage',warn_weak:'Chest Beat',warn_slam:'Chest Beat',ok_weak:'Hit',on_slam:'Slam Left',fail_slam:'Slam Right',ok_slam:'Hit',on_adds:'Roar',on_mark:'Fireball Spit',on_scorch:'Fireball Spit',fail_shield:'Slam Right',ok_shield:'Hit',on_grip:'Slam Left',fail_grip:'Slam Right',fail_sanctuary:'Slam Left',phase:'Enrage',down:'Belly Laugh',hit:'Hit',death:'Death'}},
+  wyrmc:{px:1,dir:'art/wyrm-crimson/',m:{"idleW": 335, "idleH": 244, "anims": {"Idle": {"f": "idle.webp", "n": 36, "w": 335, "h": 244, "ms": 62, "dx": 0, "dy": 0, "fit": 1.0}, "Sniff": {"f": "sniff.webp", "n": 42, "w": 332, "h": 271, "ms": 62, "dx": 0, "dy": -24, "fit": 0.98}, "Spawn Rise": {"f": "spawn-rise.webp", "n": 54, "w": 341, "h": 276, "ms": 62, "dx": -4, "dy": -44, "fit": 0.91}, "Roar": {"f": "roar.webp", "n": 42, "w": 353, "h": 323, "ms": 62, "dx": -12, "dy": -44, "fit": 0.95}, "Enrage": {"f": "enrage.webp", "n": 48, "w": 357, "h": 326, "ms": 60, "dx": -12, "dy": -48, "fit": 1.0}, "Hit": {"f": "hit.webp", "n": 15, "w": 338, "h": 283, "ms": 49, "dx": 0, "dy": -36, "fit": 0.96}, "Stunned": {"f": "stunned.webp", "n": 36, "w": 358, "h": 264, "ms": 62, "dx": -12, "dy": -20, "fit": 0.92}, "Coil Guard": {"f": "coil-guard.webp", "n": 45, "w": 330, "h": 249, "ms": 62, "dx": 0, "dy": 0, "fit": 0.99}, "Death": {"f": "death.webp", "n": 69, "w": 373, "h": 303, "ms": 60, "dx": -20, "dy": -44, "fit": 0.92}, "Double Claw Slam": {"f": "double-claw-slam.webp", "n": 45, "w": 341, "h": 326, "ms": 60, "dx": -4, "dy": -32, "fit": 0.99}, "Claw Swipe Left": {"f": "claw-swipe-left.webp", "n": 36, "w": 380, "h": 257, "ms": 60, "dx": -48, "dy": 0, "fit": 0.98}, "Claw Swipe Right": {"f": "claw-swipe-right.webp", "n": 36, "w": 387, "h": 254, "ms": 60, "dx": -4, "dy": 0, "fit": 0.98}, "Tail Slam": {"f": "tail-slam.webp", "n": 45, "w": 386, "h": 325, "ms": 60, "dx": -44, "dy": -52, "fit": 0.98}, "Tail Sweep": {"f": "tail-sweep.webp", "n": 48, "w": 351, "h": 339, "ms": 60, "dx": -8, "dy": -48, "fit": 0.98}, "Fire Breath": {"f": "fire-breath.webp", "n": 51, "w": 339, "h": 402, "ms": 57, "dx": 0, "dy": -8, "fit": 0.97}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 45, "w": 338, "h": 390, "ms": 57, "dx": 0, "dy": 0, "fit": 0.98}, "Breath Beam": {"f": "breath-beam.webp", "n": 54, "w": 339, "h": 394, "ms": 57, "dx": 0, "dy": -12, "fit": 0.97}, "Eruption Pillars": {"f": "eruption-pillars.webp", "n": 51, "w": 344, "h": 375, "ms": 57, "dx": -8, "dy": -4, "fit": 0.97}, "Blood Lightning": {"f": "blood-lightning.webp", "n": 51, "w": 446, "h": 404, "ms": 57, "dx": -60, "dy": -28, "fit": 0.97}, "Spine Volley": {"f": "spine-volley.webp", "n": 42, "w": 402, "h": 353, "ms": 57, "dx": -40, "dy": -24, "fit": 0.98}, "Bite Lunge": {"f": "bite-lunge.webp", "n": 39, "w": 339, "h": 252, "ms": 60, "dx": -4, "dy": 0, "fit": 0.98}, "Heavy Charge": {"f": "heavy-charge.webp", "n": 51, "w": 341, "h": 326, "ms": 57, "dx": -4, "dy": -36, "fit": 0.98}}},idle:['Idle','Idle','Idle','Sniff'],loopOn:{stun:'Stunned',guard:'Coil Guard'},map:{spawn:'Spawn Rise',onslaught:'Roar',storm:'Enrage',last:'Enrage',phase:'Roar',warn_slam:'Sniff',on_slam:'Double Claw Slam',fail_slam:'Tail Slam',ok_slam:'Hit',warn_weak:'Heavy Charge',ok_weak:'Hit',on_mark:'Spine Volley',fail_mark:'Fireball Spit',on_scorch:'Eruption Pillars',fail_shield:'Blood Lightning',ok_shield:'Hit',on_grip:'Bite Lunge',fail_grip:'Claw Swipe Left',on_sanctuary:'Fire Breath',fail_sanctuary:'Breath Beam',on_adds:'Fireball Spit',down:'Tail Sweep',hit:'Hit',death:'Death'}},
+  wyrma:{px:1,dir:'art/wyrm-azure/',m:{"idleW": 335, "idleH": 244, "anims": {"Idle": {"f": "idle.webp", "n": 36, "w": 335, "h": 244, "ms": 62, "dx": 0, "dy": 0, "fit": 1.0}, "Sniff": {"f": "sniff.webp", "n": 42, "w": 332, "h": 271, "ms": 62, "dx": 0, "dy": -24, "fit": 0.98}, "Spawn Rise": {"f": "spawn-rise.webp", "n": 54, "w": 341, "h": 276, "ms": 62, "dx": -4, "dy": -44, "fit": 0.91}, "Roar": {"f": "roar.webp", "n": 42, "w": 353, "h": 323, "ms": 62, "dx": -12, "dy": -44, "fit": 0.95}, "Enrage": {"f": "enrage.webp", "n": 48, "w": 357, "h": 326, "ms": 60, "dx": -12, "dy": -48, "fit": 1.0}, "Hit": {"f": "hit.webp", "n": 15, "w": 338, "h": 283, "ms": 49, "dx": 0, "dy": -36, "fit": 0.96}, "Stunned": {"f": "stunned.webp", "n": 36, "w": 358, "h": 264, "ms": 62, "dx": -12, "dy": -20, "fit": 0.92}, "Coil Guard": {"f": "coil-guard.webp", "n": 45, "w": 330, "h": 249, "ms": 62, "dx": 0, "dy": 0, "fit": 0.99}, "Death": {"f": "death.webp", "n": 69, "w": 373, "h": 303, "ms": 60, "dx": -20, "dy": -44, "fit": 0.92}, "Double Claw Slam": {"f": "double-claw-slam.webp", "n": 45, "w": 341, "h": 326, "ms": 60, "dx": -4, "dy": -32, "fit": 0.99}, "Claw Swipe Left": {"f": "claw-swipe-left.webp", "n": 36, "w": 380, "h": 257, "ms": 60, "dx": -48, "dy": 0, "fit": 0.98}, "Claw Swipe Right": {"f": "claw-swipe-right.webp", "n": 36, "w": 387, "h": 254, "ms": 60, "dx": -4, "dy": 0, "fit": 0.98}, "Tail Slam": {"f": "tail-slam.webp", "n": 45, "w": 386, "h": 325, "ms": 60, "dx": -44, "dy": -52, "fit": 0.98}, "Tail Sweep": {"f": "tail-sweep.webp", "n": 48, "w": 351, "h": 339, "ms": 60, "dx": -8, "dy": -48, "fit": 0.98}, "Fire Breath": {"f": "fire-breath.webp", "n": 51, "w": 339, "h": 402, "ms": 57, "dx": 0, "dy": -8, "fit": 0.97}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 45, "w": 338, "h": 390, "ms": 57, "dx": 0, "dy": 0, "fit": 0.98}, "Breath Beam": {"f": "breath-beam.webp", "n": 54, "w": 339, "h": 394, "ms": 57, "dx": 0, "dy": -12, "fit": 0.97}, "Eruption Pillars": {"f": "eruption-pillars.webp", "n": 51, "w": 344, "h": 375, "ms": 57, "dx": -8, "dy": -4, "fit": 0.97}, "Blood Lightning": {"f": "blood-lightning.webp", "n": 51, "w": 446, "h": 404, "ms": 57, "dx": -60, "dy": -28, "fit": 0.97}, "Spine Volley": {"f": "spine-volley.webp", "n": 42, "w": 402, "h": 353, "ms": 57, "dx": -40, "dy": -24, "fit": 0.98}, "Bite Lunge": {"f": "bite-lunge.webp", "n": 39, "w": 339, "h": 252, "ms": 60, "dx": -4, "dy": 0, "fit": 0.98}, "Heavy Charge": {"f": "heavy-charge.webp", "n": 51, "w": 341, "h": 326, "ms": 57, "dx": -4, "dy": -36, "fit": 0.98}}},idle:['Idle','Idle','Idle','Sniff'],loopOn:{stun:'Stunned',guard:'Coil Guard'},map:{spawn:'Spawn Rise',onslaught:'Roar',storm:'Enrage',last:'Enrage',phase:'Roar',warn_slam:'Sniff',on_slam:'Double Claw Slam',fail_slam:'Tail Slam',ok_slam:'Hit',warn_weak:'Heavy Charge',ok_weak:'Hit',on_mark:'Spine Volley',fail_mark:'Fireball Spit',on_scorch:'Eruption Pillars',fail_shield:'Blood Lightning',ok_shield:'Hit',on_grip:'Bite Lunge',fail_grip:'Claw Swipe Left',on_sanctuary:'Fire Breath',fail_sanctuary:'Breath Beam',on_adds:'Fireball Spit',down:'Tail Sweep',hit:'Hit',death:'Death'}}
+};
+/* each element swaps in different attack animations, so later phases look different too */
+{const WY={frost:{warn_slam:'Heavy Charge',on_slam:'Tail Slam',fail_slam:'Tail Sweep',on_mark:'Breath Beam',fail_mark:'Spine Volley',on_scorch:'Fire Breath',on_adds:'Roar'},
+  void:{on_adds:'Blood Lightning',on_mark:'Fireball Spit',on_grip:'Claw Swipe Right',fail_grip:'Bite Lunge',on_scorch:'Eruption Pillars',on_slam:'Claw Swipe Left'},
+  gold:{on_shield:'Coil Guard',fail_shield:'Breath Beam',on_slam:'Heavy Charge',fail_slam:'Double Claw Slam',on_mark:'Spine Volley'},
+  blood:{on_slam:'Bite Lunge',fail_slam:'Blood Lightning',on_mark:'Blood Lightning',on_scorch:'Eruption Pillars',on_sanctuary:'Breath Beam',fail_sanctuary:'Fire Breath'}};
+ const SK={frost:{on_slam:'Clap Crush',fail_slam:'Double Slam',on_mark:'Crown Boomerang',on_scorch:'Lightning Rain',on_adds:'Roar'},
+  void:{on_adds:'Crown Storm',on_mark:'Eye Laser',on_grip:'Slam Left',fail_grip:'Clap Crush',on_scorch:'Fire Breath'},
+  gold:{on_shield:'Guard',fail_shield:'Crown Storm',on_slam:'Slam Left',fail_slam:'Lightning Rain'},
+  blood:{on_slam:'Eye Laser',fail_slam:'Crown Storm',on_mark:'Lightning Rain',fail_sanctuary:'Fire Breath'}};
+ const OR={frost:{on_slam:'Slam Right',fail_slam:'Slam Left',on_mark:'Chest Beat'},
+  void:{on_adds:'Chest Beat',on_mark:'Slam Right',on_scorch:'Roar'},
+  gold:{on_shield:'Guard',on_slam:'Fireball Spit',fail_shield:'Fireball Spit'},
+  blood:{on_slam:'Enrage',fail_slam:'Fireball Spit',on_grip:'Slam Right',on_mark:'Enrage'}};
+ ART.wyrmc.el=WY;ART.wyrma.el=WY;ART.skel.el=SK;ART.orc.el=OR;ART.orcb.el=OR}
+
+const SPR=(()=>{
+  const img={};let PX=null;let cur=null,key=null,last=0;
+  function load(k){const A=ART[k];if(!A||img[k])return;img[k]={};for(const n in A.m.anims){const i=new Image();i.src=A.dir+A.m.anims[n].f;img[k][n]=i}}
+  function ready(k,n){const i=img[k]&&img[k][n];return i&&i.complete&&i.naturalWidth>0}
+  function play(n,o){if(!key||!ART[key].m.anims[n])return;cur=Object.assign({n,t0:performance.now(),loop:false},o||{})}
+  function idle(){const A=ART[key];play(A.idle[Math.floor(Math.random()*A.idle.length)],{idle:true})}
+  return{
+    preload(k){try{load(k)}catch(e){}},
+    use(k){if(key===k)return;key=ART[k]?k:null;cur=null;if(key){load(key);idle()}},
+    ev(e){if(!key)return;const A=ART[key],el=curEl(),n=(el&&A.el&&A.el[el]&&A.el[el][e])||A.map[e];if(!n)return;if(e==='hit'&&cur&&!cur.idle)return;if(cur&&cur.hold)return;play(n,{hold:e==='death'})},
+    draw(ctx,bx,by,hgt,o){o=o||{};
+      if(!key)return false;const A=ART[key],M=A.m;
+      if(!ready(key,'Idle'))return false;
+      const now=performance.now();
+      const stun=G&&(G.stagT>0||(G.ev&&G.ev.type==='stagger'&&G.ev.st==='on')),guard=G&&G.shield&&G.shield.hp>0;
+      const want=stun?A.loopOn.stun:guard?A.loopOn.guard:null;
+      if(want&&(!cur||cur.n!==want)&&!(cur&&cur.hold)&&M.anims[want])play(want,{loop:true,state:true});
+      if(!want&&cur&&cur.state)idle();
+      if(!cur)idle();
+      let a=M.anims[cur.n];if(!ready(key,cur.n)){a=M.anims.Idle;cur={n:'Idle',t0:cur.t0,idle:true}}
+      let i=Math.floor((now-cur.t0)/a.ms);
+      if(i>=a.n){if(cur.loop)i%=a.n;else if(cur.hold)i=a.n-1;else{idle();a=M.anims[cur.n];i=0}}
+      const k=hgt/M.idleH,x0=bx-M.idleW*k/2,y0=by-M.idleH*k/2,im=img[key][cur.n]||img[key].Idle;
+      ctx.imageSmoothingEnabled=!A.px;ctx.imageSmoothingQuality='high';
+      const sx=(i%8)*a.w,sy=Math.floor(i/8)*a.h,dx=x0+a.dx*k,dy=y0+a.dy*k,dw=a.w*k,dh=a.h*k;
+      if(o.alpha!=null&&o.alpha<=0)return true;
+      ctx.save();if(o.alpha!=null)ctx.globalAlpha=o.alpha;if(o.filter)ctx.filter=o.filter;
+      if(o.pix>1.5){const cw=Math.max(2,Math.round(a.w/o.pix)),ch=Math.max(2,Math.round(a.h/o.pix));const c=PX||(PX=document.createElement('canvas'));c.width=cw;c.height=ch;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.clearRect(0,0,cw,ch);x.drawImage(im,sx,sy,a.w,a.h,0,0,cw,ch);
+        ctx.imageSmoothingEnabled=false;ctx.drawImage(c,0,0,cw,ch,dx,dy,dw,dh)}
+      else ctx.drawImage(im,sx,sy,a.w,a.h,dx,dy,dw,dh);
+      ctx.restore();
+      return true;
+    }
+  };
+})();
+
+/* ---------- battle effects ---------- */
+const RPOS={dps:[.24,.55],tank:[.5,.49],healer:[.76,.55]};
+/* place the party just above the big % readout: side cards end 14px above it, names sit on their cards, the tank leads the wedge */
+let LAYB=0,BTOP=0,LAYC=0;
+const CC={tank:'#8fc4ff',dps:'#ff7a45',healer:'#8ff0aa'};
+const sideOrder=()=>ORDER.filter(c=>c!==me.cls);
+function layoutPos(){
+  const raid=$('raid');if(!raid||!raid.getBoundingClientRect)return;
+  const H=raid.clientHeight;if(!H)return;
+  const w=$('mcw'),tl=$('tmL'),[L,R]=sideOrder();
+  const top=(w&&w.offsetTop)||H*.6,tt=(tl&&tl.offsetTop)||H*.86;
+  /* stack from the bottom: your card, then you just above it, then the boss's health bar, then the boss standing on it */
+  const dm=w&&w.querySelector?w.querySelector('.dmid'):null,dmh=dm&&dm.offsetWidth?dm.offsetWidth:H*.2;
+  const me_y=top+dmh*.55,bf=$('bfl'),bh=(bf&&bf.offsetHeight)||Math.min(32,Math.max(22,H*.034));
+  const barTop=top-H*.02-bh;if(bf)bf.style.top=barTop+'px';
+  LAYC=top;RPOS[me.cls]=[.5,me_y/H];RPOS[L]=[.15,(tt-H*.07)/H];RPOS[R]=[.85,(tt-H*.07)/H];LAYB=barTop+H*.012;
+  const bb=document.querySelector('.bossbar');BTOP=bb?bb.offsetTop+bb.offsetHeight+6:0;
+}
+/* what part of the effort bar is the target right now: [from, to] in share of FTP */
+function jobTarget(r){
+  const v=G.ev;if(G.mode==='travel'&&myLoot())return[.4,.5];if(G.mode!=='fight'||G.inter>0)return null;
+  if(r.down||G.last)return[1+FB(),1.5];
+  if(v&&involved(v,r.cls)){
+    if(v.type==='sanctuary')return[.4,1];
+    if(v.type==='adds'&&r.cls==='tank'&&v.taunt)return null;
+    return[(v.type==='adds'?(r.cls==='dps'?1.1:1):v.type==='shield'?(r.cls==='dps'?1.2:1):EV[v.type].need)+FB(),1.5];
+  }
+  if(r.cls==='dps'&&r.furyOn)return[1.1,1.5];
+  if(r.cls==='dps'&&r.fury>=100)return[1.2,1.5];
+  if((r.cls==='healer'||subOf(r)==='crusader')&&r.gh>=100)return[1.15,1.5];
+  return null;
+}
+/* size the watts so 4 digits plus W ("1357W") fill everything right of the % */
+const MCF={k:''};
+function fitWatts(tp,pe,we){
+  if(!tp||!tp.clientWidth||!pe)return;
+  const pfs=parseFloat(getComputedStyle(pe).fontSize)||70,fst=document.fonts?document.fonts.status:'',k=tp.clientWidth+'|'+pfs+'|'+fst;
+  if(MCF.k===k)return;MCF.k=k;
+  const c=MCF.c||(MCF.c=document.createElement('canvas').getContext('2d'));
+  c.font='700 100px Rajdhani, sans-serif';const pw=c.measureText('100%').width*pfs/100,ww=c.measureText('8888W').width;
+  pe.style.minWidth=Math.ceil(pw)+'px';
+  const cs=getComputedStyle(tp),avail=tp.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-pw-parseFloat(cs.columnGap||cs.gap||20)-6;
+  we.style.fontSize=Math.max(26,Math.min(avail/ww*100,pfs*1.25))+'px'}
+function drawMC(){
+  const w=$('mcw');if(!w||!w.querySelector)return;
+  const r=meR(),v=G.ev,q=k=>w.querySelector(k);
+  w.style.setProperty('--c',CC[r.cls]);
+  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name;
+  q('.p').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.w').textContent=Math.round(curWatts())+'W';
+  fitWatts(q('.top'),q('.p'),q('.w'));
+  /* watts colour: green when easy, yellow around threshold, red when it climbs */
+  {const e=r.e,h=r.down?null:e<=.6?130:e<=1?130-(e-.6)/.4*80:Math.max(0,50-(e-1)/.3*50);q('.w').style.color=h==null?'#8a9699':'hsl('+h+',85%,'+(h>40?55:58)+'%)'}
+  const mv=r.cls==='dps'?(r.furyOn?r.furyOn/(sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur)*100:r.fury):(r.cls==='healer'||sb==='crusader')?r.gh:mitOf(r)*100;
+  q('.l1').textContent=SUB[sb].meter;q('.f1').style.width=clamp(mv,0,100)+'%';
+  {q('.dfu .dlab').textContent=SUB[sb].meter.toUpperCase();q('.dfu .arc').style.strokeDasharray=clamp(mv,0,100)+' 100';
+   q('.dp').textContent=q('.p').textContent;q('.dw').textContent=q('.w').textContent;q('.dw').style.color=q('.w').style.color;
+   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.arc').style.strokeDasharray=clamp(hf2*100,0,100)+' 100';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
+   q('.dfu').className='dial dfu'+(r.hot>=10?' hot':'')}
+  const pos=x=>clamp((x-.4)/1.1*100,0,100);q('.mk').style.left=pos(r.e)+'%';
+  const T=jobTarget(r),dl=q('.dimL'),dr=q('.dimR'),tg=q('.tg');
+  if(T){const a=pos(T[0]),b=pos(T[1]);dl.style.width=a+'%';dr.style.left=b+'%';dr.style.width=(100-b)+'%';tg.style.left=a+'%';tg.style.width=(b-a)+'%';tg.style.display=dl.style.display=dr.style.display='block'}
+  else tg.style.display=dl.style.display=dr.style.display='none';
+  {const pe=q('.pots'),k=String(r.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<r.pots?'':'used')+'"></b>').join('')}}
+  const hf=r.hp/r.max,hi=q('.f3');if(!hi)return;hi.style.width=(hf*100)+'%';hi.className='f3'+(hf<=.3?' low':hf<=.6?' mid':'');
+  q('.mc').className='mc'+(r.hot>=10?' hot':'');
+  let t,k='';
+  if(r.down){t='DOWN · 100%+ to get up · '+r.sw+'/'+r.m.revive+'s';k='job'}
+  else if(G.mode==='travel'){t=myLoot()?'Choose with your pedals':seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
+  else if(G.mode==='fight'&&G.inter>0){t='INTERMISSION · '+G.inter+'s';k='gold'}
+  else if(G.mode==='regroup'){t='Regrouping · '+G.regT+'s'}
+  else if(G.mode==='dying'){t='Victory!';k='gold'}
+  else if(G.mode==='fight'&&v&&involved(v,r.cls)){const d=EV[v.type];t=d.name.toUpperCase()+(v.st==='warn'?' in '+v.left+'s':' · '+v.left+'s');k=v.st==='warn'?'warn':d.who==='all'?'all':'job'}
+  else if(G.last){t='LAST STAND · 100%+';k='all'}
+  else if(r.cls==='dps'&&r.furyOn){t=(sb==='rogue'?'BACKSTAB':'FURY')+' · 110%+ · '+r.furyOn+'s';k='gold'}
+  else if(r.cls==='dps'&&r.fury>=100){t=(sb==='rogue'?'BACKSTAB':'FURY')+' READY · 120%+';k='gold'}
+  else if((r.cls==='healer'||sb==='crusader')&&r.gh>=100){t=({cleric:'HEAL',necro:'HARVEST',crusader:'RETRIBUTION'})[sb]+' READY · 115%+';k='gold'}
+  else{const n=nextFor(r.cls);t=n&&/\d:\d\d/.test(n.eta)?EV[n.t].name+' in '+n.eta:({mage:'Ride above 90% FTP',rogue:'Poison: ride 90%+',cleric:'Ride 70–105% FTP',necro:'Souls: ride 90%+',guardian:'Ride hard to block more',crusader:'Thorns: ride hard'})[sb]}
+  if(r.hot>=10&&!k){t='Heart rate high: ease off';k='job'}
+  const tb=q('.mtab');tb.textContent=t;tb.className='mtab'+(k?' '+k:'');
+  const [L,R]=sideOrder();
+  [[$('tmL'),L],[$('tmR'),R]].forEach(([el,c])=>{const x=byCls(c);if(!x||!el.querySelector)return;el.style.setProperty('--c',CC[c]);el.className='tm'+(x.down?' down':'');
+    el.querySelector('b').textContent=x.name+(x.down?' · DOWN':' · '+SUB[subOf(x)].name);
+    {const th=el.querySelector('.th'),tw=el.querySelector('.tw');if(th){th.textContent=x.hr!=null?'♥ '+Math.round(x.hr):'♥ –';th.className='th'+(x.hr!=null&&x.hr>=x.mhr*.9?' hi':'');tw.textContent=(x.down?0:Math.round(x.e*(x.ftp||me.ftp)))+' W'}}{const pe=el.querySelector('.pots'),k=String(x.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<x.pots?'':'used')+'"></b>').join('')}}const f=x.hp/x.max,i=el.querySelector('i');i.style.width=(f*100)+'%';i.className=f<=.3?'low':f<=.6?'mid':''});
+}
+const FX=(()=>{
+  const cv=$('fx'),ctx=cv&&cv.getContext?cv.getContext('2d'):null;
+  const P=[],PR=[],N=[],L=[],GL={},shields={};
+  let W=0,H=0,sc=1,last=0,shake=0,run=false,flash=0,flashC='#ffffff';
+  const cd={dps:0,tank:0,healer:0,bash:0,orb:0,spark:0};
+  const RM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CAP=RM?250:1600;
+  const C={fire:'#ff7a2a',ember:'#ffcf5a',ice:'#7fe3ff',bolt:'#b9a6ff',bomb:'#ffb347',heal:'#6dffa0',shield:'#6fb1ff',boss:'#ff5a4e',gold:'#ffd166',white:'#ffffff',smoke:'#3a4a50',holy:'#fff3b0'};
+  const POS=RPOS;
+  const at=c=>({x:POS[c][0]*W,y:POS[c][1]*H});
+  const bossTop=()=>BTOP||Math.max(60,H*.07),bossBot=()=>LAYB||H*.6;
+  const bossAt=()=>({x:.5*W,y:(bossTop()+bossBot())/2});
+  function glow(c){if(GL[c])return GL[c];const g=document.createElement('canvas');g.width=g.height=64;const x=g.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);
+    r.addColorStop(0,'#ffffff');r.addColorStop(.22,c);r.addColorStop(1,c+'00');x.fillStyle=r;x.fillRect(0,0,64,64);return GL[c]=g}
+  /* sprite effects: Pixel Battle Effects Complete by cs5475 (64 px sheets, drawn with hard pixels) */
+  const SM={"proj-fire":{"f":"proj-fire.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":true,"ox":43,"oy":32},"hit-fire":{"f":"hit-fire.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":37,"oy":32},"proj-frost":{"f":"proj-frost.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":true,"ox":43,"oy":32},"hit-frost":{"f":"hit-frost.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":37,"oy":32},"proj-shock":{"f":"proj-shock.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":true,"ox":43,"oy":32},"hit-shock":{"f":"hit-shock.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":37,"oy":32},"proj-holy":{"f":"proj-holy.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":true,"ox":43,"oy":32},"hit-holy":{"f":"hit-holy.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":37,"oy":32},"thunder":{"f":"thunder.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"spell-fire":{"f":"spell-fire.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"spell-ice":{"f":"spell-ice.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"blast-fire":{"f":"blast-fire.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"blast-frost":{"f":"blast-frost.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"cluster-fire":{"f":"cluster-fire.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"debris-gold":{"f":"debris-gold.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"plasma-gold":{"f":"plasma-gold.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"shock-frost":{"f":"shock-frost.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"shock-fire":{"f":"shock-fire.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32},"crit":{"f":"crit.png","w":64,"h":64,"n":12,"cols":12,"ms":[50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":32},"bash":{"f":"bash.png","w":64,"h":64,"n":12,"cols":12,"ms":[50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":32},"shield":{"f":"shield.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"regen":{"f":"regen.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"stun":{"f":"stun.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"fury":{"f":"fury.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"burn":{"f":"burn.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"poison":{"f":"poison.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"heal":{"f":"heal.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"greatheal":{"f":"greatheal.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"revive":{"f":"revive.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"barrier":{"f":"barrier.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"barrier-gold":{"f":"barrier-gold.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"cure":{"f":"cure.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63}},SI={},SPX=[];
+  for(const k in SM){SM[k].tot=SM[k].ms.reduce((a,b)=>a+b,0);if(typeof Image==='function'){const i=new Image();i.src='art/fx/'+SM[k].f;SI[k]=i}}
+  /* trash and add stand-ins: Cursed Kingdom Pack #3 free sample by Tmecat (64 px frames, cropped to 40 px tall) */
+  const MB={"cursed-slime":{"n":6,"ms":[100,100,130,130,130,100],"ox":15,"oy":29,"h":30},"toxic-slime":{"n":6,"ms":[100,100,100,100,100,100],"ox":18,"oy":40,"h":41},"grave-bat":{"n":6,"ms":[85,85,85,85,85,100],"ox":22,"oy":34,"h":35},"rotting-wolf":{"n":6,"ms":[130,100,130,100,100,100],"ox":20,"oy":35,"h":36},"cave-goblin":{"n":6,"ms":[95,95,120,95,95,95],"ox":15,"oy":32,"h":33},"fanged-mushroom":{"n":6,"ms":[100,100,100,100,100,100],"ox":17,"oy":35,"h":36},"dark-spider":{"n":6,"ms":[130,95,95,100,95,95],"ox":17,"oy":28,"h":29},"hollow-hound":{"n":6,"ms":[120,95,120,95,95,95],"ox":17,"oy":38,"h":39},"plague-rat":{"n":6,"ms":[120,100,85,100,100,100],"ox":20,"oy":32,"h":33},"thorn-beast":{"n":6,"ms":[135,105,135,105,105,105],"ox":18,"oy":36,"h":37},"skeleton-warrior":{"n":6,"ms":[180,90,75,95,100,110],"ox":16,"oy":37,"h":38},"skeleton-archer":{"n":6,"ms":[180,100,150,85,95,110],"ox":18,"oy":39,"h":40},"zombie-knight":{"n":6,"ms":[160,120,150,70,100,120],"ox":18,"oy":37,"h":38},"cursed-mummy":{"n":6,"ms":[160,115,140,75,100,115],"ox":14,"oy":37,"h":38},"headless-reaper":{"n":6,"ms":[100,100,100,100,100,100],"ox":21,"oy":39,"h":40},"ghost-wisp":{"n":6,"ms":[120,110,135,110,130,110],"ox":13,"oy":29,"h":30},"wraith":{"n":6,"ms":[130,110,140,110,130,110],"ox":16,"oy":39,"h":40},"bone-golem":{"n":6,"ms":[160,130,150,95,115,125],"ox":24,"oy":40,"h":41},"vampire-spawn":{"n":6,"ms":[100,75,135,105,115,75],"ox":18,"oy":44,"h":45},"death-priest":{"n":6,"ms":[155,120,145,90,115,125],"ox":17,"oy":39,"h":40},"imp":{"n":6,"ms":[135,95,115,80,100,105],"ox":15,"oy":35,"h":36},"hellhound":{"n":6,"ms":[120,120,120,120,120,120],"ox":21,"oy":34,"h":35},"demon-brute":{"n":6,"ms":[160,130,155,95,120,130],"ox":22,"oy":44,"h":45},"blood-harpy":{"n":6,"ms":[105,100,120,75,125,95],"ox":18,"oy":55,"h":56},"abyss-crawler":{"n":6,"ms":[140,100,135,85,115,115],"ox":20,"oy":28,"h":29},"shadow-stalker":{"n":6,"ms":[140,105,145,80,115,115],"ox":18,"oy":48,"h":49},"infernal-knight":{"n":6,"ms":[145,110,140,95,120,115],"ox":24,"oy":48,"h":49},"soul-devourer":{"n":6,"ms":[100,100,100,100,100,100],"ox":13,"oy":41,"h":42},"plague-demon":{"n":6,"ms":[140,115,145,105,135,115],"ox":17,"oy":44,"h":45},"crimson-horror":{"n":5,"ms":[140,115,145,130,115],"ox":22,"oy":47,"h":48},"thrust-steel":{"f":"thrust-steel.png","w":64,"h":64,"n":12,"cols":12,"ms":[50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":5,"oy":32},"cross-steel":{"f":"cross-steel.png","w":64,"h":64,"n":12,"cols":12,"ms":[50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":32},"cross-toxic":{"f":"cross-toxic.png","w":64,"h":64,"n":12,"cols":12,"ms":[50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":32},"cleave-gold":{"f":"cleave-gold.png","w":64,"h":64,"n":12,"cols":12,"ms":[50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":28,"oy":32},"drain-purple":{"f":"drain-purple.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"drain-red":{"f":"drain-red.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"dark-purple":{"f":"dark-purple.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"light-gold":{"f":"light-gold.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"circle-red":{"f":"circle-red.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"curse":{"f":"curse.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"thorns":{"f":"thorns.png","w":64,"h":64,"n":16,"cols":16,"ms":[83,83,83,83,83,83,83,83,83,83,83,83,83,83,83,83],"loop":true,"ox":32,"oy":63},"summon":{"f":"summon.png","w":64,"h":64,"n":20,"cols":20,"ms":[50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50],"loop":false,"ox":32,"oy":63},"bones":{"f":"bones.png","w":64,"h":64,"n":16,"cols":16,"ms":[67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],"loop":false,"ox":32,"oy":32}};
+  const MH=()=>200*sc,AH=()=>160*sc;
+  for(const k in MB){const m=MB[k];m.tot=m.ms.reduce((a,b)=>a+b,0);if(typeof Image==='function'){const i=new Image();i.src='art/mobs/'+k+'.png';m.im=i}}
+  function mvar(k,v){const m=MB[k];if(!m||!m.im||!m.im.complete||!m.im.naturalWidth)return null;if(v==='n')return m.im;m.c=m.c||{};if(m.c[v])return m.c[v];
+    const c=document.createElement('canvas');c.width=m.im.naturalWidth;c.height=m.im.naturalHeight;const x=c.getContext('2d');x.drawImage(m.im,0,0);
+    if(v==='w'){x.globalCompositeOperation='source-atop';x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height)}
+    else if(v==='p'){x.globalCompositeOperation='color';x.fillStyle='#9a6bff';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.22;x.fillStyle='#e6d6ff';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.im,0,0)}
+    else if(v==='g'){x.globalCompositeOperation='color';x.fillStyle='#6fd0ff';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.28;x.fillStyle='#e6f8ff';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.im,0,0)}
+    return m.c[v]=c}
+  function mframe(k,ms){const m=MB[k];let t=((ms%m.tot)+m.tot)%m.tot;for(let i=0;i<m.n;i++){t-=m.ms[i];if(t<0)return i}return m.n-1}
+  const faceC=x=>x>W/2?1:-1;
+  function mdraw(k,x,y,h,ms,v,a,fl,sx){const im=mvar(k,v||'n');if(!im)return false;const m=MB[k],s=h/40,i=mframe(k,ms),w=(sx||1);
+    ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalCompositeOperation='source-over';
+    if(a==null||a>=1){ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(x,y,Math.max(12,m.ox)*s,3.5*s,0,0,6.283);ctx.fill()}
+    ctx.globalAlpha=a==null?1:a;ctx.translate(x,y);ctx.scale(w,1);ctx.drawImage(im,i*64,0,64,m.h,-m.ox*s,-m.oy*s,64*s,m.h*s);
+    if(fl>0){const wi=mvar(k,'w');if(wi){ctx.globalAlpha=Math.min(1,fl);ctx.drawImage(wi,i*64,0,64,m.h,-m.ox*s,-m.oy*s,64*s,m.h*s)}}
+    ctx.restore();return true}
+  let NOW=0,pv={S:null,alive:0,adds:null};const HITS=[],DEAD=[];
+  const AXO=[-1,1,0],addAt=i=>{const b=bossAt();return{x:b.x+AXO[i]*250*sc,y:b.y+(i===2?190:70)*sc}};
+  function hitFl(x,y,h){let f=0;for(const q of HITS){const d=NOW-q.t;if(d<0||d>.14)continue;if(Math.abs(q.x-x)<h*.55&&Math.abs(q.y-y)<h*.6)f=Math.max(f,.85*(1-d/.14))}return f}
+  function die(k,p,v,h){DEAD.push({k,x:p.x,y:p.y,v,h,t0:NOW});ev('kill',{x:p.x,y:p.y})}
+  function track(){const S=seg();
+    if(pv.S&&pv.S!==S&&pv.S.count>1&&pv.S.mobs)for(let i=0;i<pv.alive;i++)die(pv.S.mobs[i],mobAt(i,pv.S.count),'n',MH());
+    else if(pv.S===S&&S.count>1&&S.mobs&&G.alive<pv.alive)for(let i=G.alive;i<pv.alive;i++)die(S.mobs[i],mobAt(i,S.count),'n',MH());
+    if(G.adds&&pv.adds)G.adds.forEach((a,i)=>{if(a.hp<=0&&pv.adds[i]>0)die(WD().adds.mob,addAt(i),WD().adds.tint||'n',AH())});
+    pv={S,alive:G.alive,adds:G.adds?G.adds.map(a=>a.hp):null}}
+  function drawDead(){for(let j=DEAD.length-1;j>=0;j--){const d=DEAD[j],t=(NOW-d.t0)/.45;if(t>=1||t<0){DEAD.splice(j,1);continue}
+    const im=mvar(d.k,'w');if(!im)continue;const m=MB[d.k],s=d.h/40*(1+t*.5);ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1-t;ctx.globalCompositeOperation='lighter';
+    ctx.drawImage(im,0,0,64,m.h,d.x-m.ox*s,d.y+d.h*.45-m.oy*s-t*30*sc,64*s,m.h*s);ctx.restore()}}
+  function sfi(k,ms){const m=SM[k];let t=m.loop?ms%m.tot:ms;if(t>=m.tot)return -1;for(let i=0;i<m.n;i++){t-=m.ms[i];if(t<0)return i}return m.n-1}
+  function sdraw(k,x,y,s,ms,rot,a){const m=SM[k],im=SI[k];if(!m||!im||!im.complete||!im.naturalWidth)return !!m&&(m.loop||ms<m.tot);const i=sfi(k,ms);if(i<0)return false;
+    ctx.save();ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.globalAlpha=a==null?1:a;ctx.translate(x,y);if(rot)ctx.rotate(rot);
+    ctx.drawImage(im,(i%m.cols)*m.w,Math.floor(i/m.cols)*m.h,m.w,m.h,-m.ox*s,-m.oy*s,m.w*s,m.h*s);ctx.restore();return true}
+  function sp(k,x,y,s,o){if(!SM[k]||!ctx)return;if(SPX.length>(RM?20:140))SPX.shift();SPX.push(Object.assign({k,x,y,s:s*sc,t:0},o||{}))}
+  const feet=c=>{const p=at(c);return c===me.cls?p:{x:p.x,y:p.y+36*sc}};
+  function add(o){if(P.length>CAP)P.splice(0,P.length-CAP);P.push(Object.assign({vx:0,vy:0,life:0,max:.6,size:20,c:C.white,drag:.92,grav:0,kind:'glow'},o))}
+  function burst(x,y,c,n,spd,size,life,o){n=RM?Math.ceil(n/4):n;for(let i=0;i<n;i++){const a=Math.random()*6.283,v=spd*rnd(.3,1)*sc;add(Object.assign({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,size:size*rnd(.6,1.2)*sc,max:life*rnd(.6,1.2)},o||{}))}}
+  function ring(x,y,c,r1,life,w){add({kind:'ring',x,y,c,size:r1*sc,max:life,w:(w||6)*sc,drag:1})}
+  function text(x,y,t,c,size){N.push({x,y,t,c,size:size*sc,life:0,max:1.1,vy:-70*sc})}
+  function jag(x0,y0,x1,y1){const pts=[[x0,y0]],n=9;for(let i=1;i<n;i++){const p=i/n;pts.push([x0+(x1-x0)*p+rnd(-28,28)*sc,y0+(y1-y0)*p+rnd(-28,28)*sc])}pts.push([x1,y1]);return pts}
+  function targets(){
+    const S=seg(),b=bossAt();
+    if(G.adds&&G.adds.some(a=>a.hp>0))return G.adds.map((a,i)=>a.hp>0?{x:b.x+(i?1:-1)*250*sc,y:b.y+70*sc}:null).filter(Boolean);
+    if(S.count>1){const out=[];for(let i=0;i<G.alive;i++)out.push(mobAt(i,S.count));return out}
+    return [{x:b.x+rnd(-90,90)*sc,y:b.y+rnd(-60,70)*sc}];
+  }
+  const mobAt=(i,n)=>({x:.5*W+(i-(n-1)/2)*280*sc,y:(bossTop()+bossBot())/2+(i%2?30:0)*sc});
+  function pickT(){const t=targets();return t[Math.floor(Math.random()*t.length)]}
+  function shoot(type,from,big){
+    const t=pickT(),o=at(from);o.y-=40*sc;
+    if(type==='bolt'){L.push({pts:jag(o.x,o.y,t.x,t.y),c:C.bolt,life:0,max:.16,w:5});L.push({pts:jag(o.x,o.y,t.x,t.y),c:C.white,life:0,max:.1,w:2});impact('bolt',t.x,t.y,big);return}
+    PR.push({type,x0:o.x,y0:o.y,x1:t.x,y1:t.y,t:0,dur:type==='bomb'?.55:type==='heal'?.3:.38,big,arc:rnd(40,110)*sc*(Math.random()<.5?-1:1)});
+  }
+  function impact(type,x,y,big){
+    HITS.push({x,y,t:NOW});if(HITS.length>40)HITS.shift();
+    const k=big?1.7:1;
+    if(type==='fire'){sp('hit-fire',x,y,3.2*k);burst(x,y,C.fire,18*k,260,26,.5);burst(x,y,C.ember,10*k,360,10,.6,{grav:300});ring(x,y,C.fire,70*k,.35);burst(x,y,C.smoke,4,60,40,.9,{kind:'smoke',grav:-40})}
+    else if(type==='ice'){sp('hit-frost',x,y,3.2*k);if(Math.random()<.3)sp('spell-ice',x,y+60*sc,3.2);burst(x,y,C.ice,14*k,320,12,.5,{kind:'shard'});ring(x,y,C.ice,60*k,.3,4);burst(x,y,C.white,6*k,120,18,.4)}
+    else if(type==='bolt'){sp('thunder',x,y+70*sc,3.6*k);sp('hit-shock',x,y,3*k);burst(x,y,C.bolt,12*k,420,14,.3);ring(x,y,C.white,50*k,.2,3);flash=Math.max(flash,.08);flashC='#b9a6ff'}
+    else if(type==='bomb'){sp(big?'cluster-fire':'blast-fire',x,y,4.5*k);burst(x,y,C.bomb,34*k,380,30,.7);burst(x,y,C.fire,16*k,200,40,.5);burst(x,y,C.ember,18*k,520,8,.9,{grav:420});ring(x,y,C.white,120*k,.35,10);ring(x,y,C.bomb,170*k,.5,6);burst(x,y,C.smoke,8,90,60,1.2,{kind:'smoke',grav:-30});shake=Math.max(shake,RM?0:7*k)}
+    else if(type==='bash'){sp('bash',x,y,2.8);burst(x,y,C.shield,10,260,14,.35);ring(x,y,C.shield,46,.25,4)}
+    else if(type==='holy'){sp('hit-holy',x,y,3);burst(x,y,C.holy,10,200,16,.45);ring(x,y,C.gold,40,.3,3)}
+    if(big){sp('crit',x,y,4);ring(x,y,C.gold,200,.45,8);shake=Math.max(shake,RM?0:10)}
+  }
+  function healBeam(to){const a=at('healer'),b=at(to);L.push({pts:[[a.x,a.y-30*sc],[ (a.x+b.x)/2,Math.min(a.y,b.y)-120*sc],[b.x,b.y-30*sc]],curve:true,c:C.heal,life:0,max:.35,w:6});{const f=feet(to);sp('heal',f.x,f.y,2.8)}
+    for(let i=0;i<(RM?2:7);i++)add({kind:'plus',x:b.x+rnd(-40,40)*sc,y:b.y+rnd(-10,30)*sc,vy:-rnd(60,120)*sc,c:C.heal,size:rnd(10,18)*sc,max:rnd(.7,1.1),drag:.98})}
+  /* the Necromancer's allies stand beside it, purple so nobody mistakes them for enemies */
+  const necroR=()=>G&&G.riders&&G.riders.find(r=>subOf(r)==='necro');
+  function minionPos(slot){const ne=necroR();if(!ne)return null;const p=at('healer');
+    if(p.x>W*.4&&p.x<W*.6)return{x:p.x+(slot%2?1:-1)*(350+(slot>>1)*100)*sc,y:p.y+H*.12};
+    const dir=p.x<W/2?1:-1;return{x:p.x+dir*(slot*88-70)*sc,y:p.y-6*sc}}
+  function drainBeam(to){const b=pickT(),p=at(to);L.push({pts:[[b.x,b.y],[(b.x+p.x)/2,Math.min(b.y,p.y)-60*sc],[p.x,p.y-30*sc]],curve:true,c:'#b37bff',life:0,max:.4,w:6});{const f=feet(to);sp('drain-purple',f.x,f.y-10*sc,2.8)}burst(b.x,b.y,'#b37bff',6,160,12,.5)}
+  function shieldCast(to){const a=at('tank'),b=at(to);L.push({pts:[[a.x,a.y-40*sc],[(a.x+b.x)/2,Math.min(a.y,b.y)-90*sc],[b.x,b.y-30*sc]],curve:true,c:C.shield,life:0,max:.3,w:7});shields[to]=2.8;ring(b.x,b.y-10*sc,C.shield,70,.35,5);{const f=feet(to);sp('barrier',f.x,f.y,2.8)}}
+  function ev(type,arg){
+    if(!ctx||!W)return;const b=bossAt();
+    if(type==='gheal'){for(const c of ORDER){const f=feet(c);sp('greatheal',f.x,f.y,3.4)}const h=at('healer');for(let i=0;i<3;i++)setTimeout(()=>ring(h.x,h.y,C.heal,520,.9,10),i*160);for(const c of ORDER){const p=at(c);burst(p.x,p.y-20*sc,C.heal,18,160,16,.9,{kind:'plus',grav:-120})}text(h.x,h.y-140*sc,'GROUP HEAL','#6dffa0',44)}
+    if(type==='block'){const t=at('tank');sp('shock-frost',t.x,t.y,5);sp('crit',t.x,t.y-30*sc,3.5);ring(t.x,t.y,C.shield,260,.5,14);ring(t.x,t.y,C.gold,180,.4,6);burst(t.x,t.y-40*sc,C.gold,30,420,14,.6);text(t.x,t.y-150*sc,'BLOCKED','#6fb1ff',56);shake=Math.max(shake,RM?0:8)}
+    if(type==='slam'){sp('shock-fire',b.x,b.y+80*sc,7);for(const c of ORDER){const p=at(c);sp('blast-fire',p.x,p.y,3)}ring(b.x,b.y,C.boss,900,.8,24);for(const c of ORDER){const p=at(c);burst(p.x,p.y,C.boss,20,300,22,.6)}flash=.35;flashC='#ff5a4e';shake=RM?0:22}
+    if(type==='weak'){sp('plasma-gold',b.x,b.y,6);sp('crit',b.x,b.y-40*sc,5);impact('bomb',b.x,b.y,true);impact('bomb',b.x+rnd(-60,60)*sc,b.y+rnd(-40,40)*sc,true);text(b.x,b.y-160*sc,'WEAK POINT! '+Math.round(arg||0),'#ffd166',60)}
+    if(type==='elhit'){const c=ELEM[arg].col;ring(b.x,b.y,c,520,.6,12);burst(b.x,b.y,c,30,420,14,.8)}
+    if(type==='elem'){const c=ELEM[arg].col;ring(b.x,b.y,c,700,.8,18);ring(b.x,b.y,'#ffffff',420,.5,8);burst(b.x,b.y,c,70,520,18,1.1);text(b.x,b.y-190*sc,ELEM[arg].name.toUpperCase(),c,64);flash=.25;flashC=c;shake=RM?0:10}
+    if(type==='shatter'){sp('blast-frost',b.x,b.y,6.5);burst(b.x,b.y,C.ice,70,600,16,1,{kind:'shard',grav:200});ring(b.x,b.y,C.ice,380,.6,10);text(b.x,b.y-170*sc,'SHATTERED','#8fd3ff',60);shake=RM?0:14}
+    if(type==='sanct'){for(const c of ORDER){const f=feet(c);sp('barrier-gold',f.x,f.y,3.2)}for(let i=0;i<3;i++)setTimeout(()=>{for(const c of ORDER){const p=at(c);ring(p.x,p.y,C.heal,160,.7,8)}},i*200);text(.5*W,.5*H,'SANCTUARY','#6dffa0',52)}
+    if(type==='fury'){const d=at('dps');sp('cluster-fire',d.x,d.y-20*sc,4);ring(d.x,d.y,C.fire,240,.5,12);burst(d.x,d.y,C.fire,40,380,22,.7);text(d.x,d.y-150*sc,'FURY!','#ffa24a',60);shake=Math.max(shake,RM?0:6)}
+    if(type==='kill'){if(!arg&&(seg().count>1||(G.adds&&G.adds.length)))return;const t=arg||b;sp('debris-gold',t.x,t.y,5);sp('blast-fire',t.x,t.y,5);impact('bomb',t.x,t.y,true);burst(t.x,t.y,C.gold,40,500,12,1,{grav:300})}
+    if(type==='thorns'){const t=pickT(),a=at('tank');L.push({pts:jag(a.x,a.y-40*sc,t.x,t.y),c:C.gold,life:0,max:.14,w:4});sp('cross-steel',t.x,t.y,3.6);text(t.x+rnd(-40,40)*sc,t.y-60*sc,'THORNS',C.gold,30)}
+    if(type==='retri'){const b2=bossAt();sp('light-gold',b2.x,b2.y,7);sp('cleave-gold',b2.x,b2.y,7);impact('bomb',b2.x,b2.y,true);ring(b2.x,b2.y,C.gold,420,.6,14);text(b2.x,b2.y-170*sc,'RETRIBUTION','#ffd166',60);shake=RM?0:14}
+    if(type==='backstab'){const b2=bossAt();sp('crit',b2.x,b2.y-30*sc,6);sp('cross-steel',b2.x,b2.y,6);text(b2.x,b2.y-170*sc,'BACKSTAB!','#ffd166',60);shake=Math.max(shake,RM?0:8)}
+    if(type==='harvest'){const b2=bossAt();sp('dark-purple',b2.x,b2.y,7);for(const c of ORDER){const f=feet(c);sp('drain-red',f.x,f.y-10*sc,3.4);L.push({pts:[[b2.x,b2.y],[(b2.x+at(c).x)/2,b2.y-80*sc],[at(c).x,at(c).y-30*sc]],curve:true,c:'#ff4a6a',life:0,max:.6,w:8})}text(b2.x,b2.y-170*sc,'SOUL HARVEST','#c79bff',56);shake=RM?0:10}
+    if(type==='raise'){for(const sl of [0,1]){const q=minionPos(sl);if(!q)continue;sp('summon',q.x,q.y-40*sc,4.2);burst(q.x,q.y-40*sc,'#b37bff',20,220,12,.7)}const q0=minionPos(0);if(q0)text(q0.x,q0.y-160*sc,'RISE!','#c79bff',48)}
+    if(type==='rise'){const q=minionPos(arg.slot);if(q){sp('summon',q.x,q.y-40*sc,4);text(q.x,q.y-150*sc,'RISEN','#c79bff',36)}}
+    if(type==='crumble'){const q=minionPos(arg);if(q){sp('bones',q.x,q.y-40*sc,3.4);burst(q.x,q.y-30*sc,'#cfc6e0',14,200,10,.6,{grav:240})}}
+    if(type==='hit'){const t=at(arg||'tank');sp('hit-fire',t.x,t.y-20*sc,2);burst(t.x,t.y-30*sc,C.boss,8,240,14,.35);ring(t.x,t.y,arg==='tank'?C.shield:C.boss,100,.25,5)}
+    if(type==='cure'){const f=feet(arg);sp('cure',f.x,f.y,3.2)}
+    if(type==='potion'){const p=at(arg);ring(p.x,p.y,'#ff4e4e',260,.6,12);ring(p.x,p.y,'#ffffff',150,.4,6);burst(p.x,p.y,'#ff6b5e',40,360,16,1);for(let i=0;i<16;i++)add({x:p.x+rnd(-40,40)*sc,y:p.y+rnd(0,30)*sc,vy:-rnd(220,400)*sc,c:'#ff9a8f',size:rnd(12,22)*sc,max:1.1,drag:.97});text(p.x,p.y-110*sc,'POTION!','#ff6b5e',46)}
+    if(type==='revive'){const p=at(arg);{const f=feet(arg);sp('revive',f.x,f.y,3.4)}for(let i=0;i<20;i++)add({x:p.x+rnd(-30,30)*sc,y:p.y+rnd(0,30)*sc,vy:-rnd(200,380)*sc,c:C.heal,size:rnd(14,26)*sc,max:rnd(.6,1),drag:.97})}
+  }
+  function num(x,crit){if(!ctx||!W||G.mode!=='fight')return;const t=pickT();text(t.x+rnd(-60,60)*sc,t.y-80*sc,(crit?'CRIT ':'')+Math.round(x),crit?'#ffd166':'#ffffff',crit?52:36)}
+  function spawn(dt){
+    if(!G||G.mode!=='fight'||G.paused||G.inter>0)return;
+    const v=G.ev,stag=(v&&v.type==='stagger'&&v.st==='on')||G.stagT>0,hype=(stag?1.5:1)*(G.last?1.5:1);
+    for(const r of G.riders){if(r.down)continue;
+      const sb=subOf(r);
+      if(sb==='necro'&&G.minions&&G.minions.length){cd.min=(cd.min||0)-dt;if(cd.min<=0){cd.min=rnd(.3,.55)/hype;const mn=pick(G.minions),q=minionPos(mn.slot);if(q){const t=pickT();
+        if(/archer/.test(mn.k)){L.push({pts:[[q.x,q.y-70*sc],[t.x,t.y]],c:'#e6d6ff',life:0,max:.12,w:3});sp('hit-shock',t.x,t.y,2.4)}
+        else{L.push({pts:jag(q.x,q.y-70*sc,t.x,t.y),c:'#b37bff',life:0,max:.12,w:3});sp(pick(['thrust-steel','cross-steel']),t.x+rnd(-30,30)*sc,t.y+rnd(-30,30)*sc,2.8,{rot:rnd(-.6,.6)})}}}}
+      if(sb==='rogue'){cd.dps-=dt;const rate=(1.3+3.4*f(r.e))*(r.furyOn?2.2:1)*hype;
+        if(cd.dps<=0){cd.dps=1/rate;const t=pickT(),o=at('dps');L.push({pts:[[o.x,o.y-40*sc],[t.x,t.y]],c:r.furyOn?C.gold:'#cfe3ff',life:0,max:.09,w:3});
+          const k=r.furyOn?(Math.random()<.5?'cross-steel':'crit'):pick(['thrust-steel','thrust-steel','cross-steel','cross-toxic']);sp(k,t.x+rnd(-30,30)*sc,t.y+rnd(-30,30)*sc,r.furyOn?4.2:3.2,{rot:rnd(-.6,.6)});
+          if(r.furyOn&&Math.random()<.4){burst(t.x,t.y,C.gold,10,320,10,.4)}}}
+      else if(r.cls==='dps'){cd.dps-=dt;const rate=(.8+2.6*f(r.e))*(r.furyOn?2.6:1)*hype;
+        if(cd.dps<=0){cd.dps=1/rate;const x=Math.random(),fury=r.furyOn>0;const type=fury&&x<.35?'bomb':x<.3?'bolt':x<.6?'fire':x<.85?'ice':'bomb';shoot(type,'dps',fury&&Math.random()<.3)}}
+      if(r.cls==='tank'){cd.tank-=dt;cd.bash-=dt;
+        if(sb==='crusader'){cd.taunt=(cd.taunt||0)-dt;if(cd.taunt<=0){cd.taunt=rnd(5,7);const b=bossAt();sp('circle-red',b.x,bossBot()-20*sc,6)}
+          if(cd.tank<=0){cd.tank=rnd(2.6,3.6);const mates=G.riders.filter(x=>!x.down&&x.cls!=='tank');if(mates.length)shieldCast(mates[Math.floor(Math.random()*mates.length)].cls)}
+          continue}
+        if(cd.tank<=0){cd.tank=rnd(1.2,1.9);const mates=G.riders.filter(x=>!x.down&&x.cls!=='tank');if(mates.length)shieldCast(mates[Math.floor(Math.random()*mates.length)].cls)}
+        if(cd.bash<=0){cd.bash=rnd(.7,1.1)/hype;shoot('bash','tank')}}
+      if(sb==='necro'){cd.healer-=dt;cd.orb-=dt;
+        if(cd.healer<=0){cd.healer=Math.max(.45,1.2-.6*f(r.e));const tg=G.riders.filter(x=>!x.down).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg)drainBeam(tg.cls)}
+        if(cd.orb<=0){cd.orb=rnd(1.1,1.7)/hype;const t=pickT();sp('dark-purple',t.x,t.y,3.4)}
+        continue}
+      if(r.cls==='healer'){cd.healer-=dt;cd.orb-=dt;
+        if(cd.healer<=0){cd.healer=Math.max(.35,1.1-.6*f(r.e));const tg=G.riders.filter(x=>!x.down).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(tg)healBeam(tg.cls)}
+        if(cd.orb<=0){cd.orb=rnd(1,1.6)/hype;shoot('holy','healer')}}
+    }
+  }
+  function upd(dt){
+    for(let i=PR.length-1;i>=0;i--){const p=PR[i];p.px=p.x;p.py=p.y;p.t+=dt;const k=Math.min(1,p.t/p.dur);
+      p.x=p.x0+(p.x1-p.x0)*k+Math.sin(k*Math.PI)*p.arc;p.y=p.y0+(p.y1-p.y0)*k-Math.sin(k*Math.PI)*Math.abs(p.arc)*.8;
+      const c=p.type==='fire'?C.fire:p.type==='ice'?C.ice:p.type==='bomb'?C.bomb:p.type==='bash'?C.shield:C.holy;
+      if(!RM)add({x:p.x,y:p.y,c,size:(p.type==='bomb'?34:20)*sc,max:.28,vx:rnd(-30,30)*sc,vy:rnd(-30,30)*sc});
+      if(p.type==='fire'&&!RM)add({x:p.x,y:p.y,c:C.ember,size:8*sc,max:.5,vx:rnd(-60,60)*sc,vy:rnd(-60,60)*sc,grav:200});
+      if(k>=1){impact(p.type,p.x1,p.y1,p.big);PR.splice(i,1)}}
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.life+=dt;if(p.life>=p.max){P.splice(i,1);continue}
+      p.vx*=Math.pow(p.drag,dt*60);p.vy=p.vy*Math.pow(p.drag,dt*60)+p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+    for(let i=L.length-1;i>=0;i--){L[i].life+=dt;if(L[i].life>=L[i].max)L.splice(i,1)}
+    for(let i=N.length-1;i>=0;i--){const n=N[i];n.life+=dt;n.y+=n.vy*dt;if(n.life>=n.max)N.splice(i,1)}
+    for(const k in shields)shields[k]=Math.max(0,shields[k]-dt);
+    for(const q of SPX)q.t+=dt*1000;
+    shake*=Math.pow(.86,dt*60);flash=Math.max(0,flash-dt);
+  }
+  function drawRider(c,r){return;
+    const p=at(c),col=r.down?'#8a9699':{tank:'#8fc4ff',dps:'#ffb36b',healer:'#8ff0aa'}[c];
+    ctx.font='700 '+Math.round(34*sc+8)+'px Rajdhani, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.lineWidth=6;ctx.strokeStyle='#081418cc';ctx.strokeText(r.name,p.x,p.y);ctx.fillStyle=col;ctx.fillText(r.name,p.x,p.y);
+    if(r.down){ctx.font='700 '+Math.round(18*sc+6)+'px Rajdhani, sans-serif';ctx.fillStyle='#ffb3ab';ctx.fillText('DOWN',p.x,p.y+30*sc)}
+    ctx.textBaseline='alphabetic';
+  }
+  /* boss intermission: pixel-fade out, gone while the party rests, pixel-fade back in wearing new colours */
+  let IW={v:0,at:0,start:0,burst:0};
+  const EF=e=>e&&ELEM[e]?ELEM[e].filter:'';
+  function bossLook(b){
+    const now=performance.now(),ek=curEl(),filt=EF(ek);
+    if(ek&&!(G.inter>0)&&G.mode==='fight'&&Math.random()<.35*speed){const a=Math.random()*6.283,r=rnd(80,200)*sc;burst(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r*.6,ELEM[ek].col,1,40,rnd(8,16),1.4,{vy:-90*sc})}
+    if(G.inter>0){if(IW.v!==G.inter){if(!IW.v){IW.start=now;IW.burst=0}IW.v=G.inter;IW.at=now}
+      const el=(now-IW.start)/1000*speed,rem=Math.max(0,G.inter-Math.min(1,(now-IW.at)/1000*speed));
+      if(el<2.5){const p=el/2.5;if(!IW.burst&&p>.15){IW.burst=1;burst(b.x,b.y,'#ffffff',40,420,14,1);burst(b.x,b.y,C.boss,40,300,18,1.2)}
+        return{alpha:1-p,pix:1+p*22,filter:EF(G.prevEl)}}
+      if(rem<2.5){const p=1-rem/2.5;if(IW.burst<2&&p>.05){IW.burst=2;const c=ek?ELEM[ek].col:'#ffffff';sp('blast-frost',b.x,b.y,6);ring(b.x,b.y,c,420,.6,10);burst(b.x,b.y,c,50,380,16,1.1)}return{alpha:p,pix:1+(1-p)*22,filter:filt}}
+      return{alpha:0}}
+    IW.v=0;return filt?{filter:filt}:null;
+  }
+  function render(tm){
+    const S=seg();NOW=tm;track();ctx.save();
+    if(shake>.3)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
+    const WC=WD(),bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,WC.bg[0]);bg.addColorStop(.55,WC.bg[1]);bg.addColorStop(1,WC.bg[2]);ctx.fillStyle=bg;ctx.fillRect(-30,-30,W+60,H+60);
+    ctx.fillStyle=WC.floor;ctx.beginPath();ctx.ellipse(W/2,RPOS.dps[1]*H+40*sc,.5*W,.2*H,0,0,6.283);ctx.fill();
+    if(G.mode==='travel'){ctx.strokeStyle='#ffffff14';ctx.lineWidth=3*sc;for(let i=0;i<26;i++){const x=((i*137)%100)/100*W,y=((tm*.45+i*.173)%1)*H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+60*sc);ctx.stroke()}}
+    else{
+      ctx.setLineDash([12*sc,10*sc]);ctx.lineWidth=3*sc;ctx.strokeStyle='#ffffff30';ctx.fillStyle='#ffffff60';ctx.textAlign='center';ctx.font='500 '+Math.round(16*sc+4)+'px Barlow, sans-serif';
+      if(S.count>1){for(let i=0;i<G.alive;i++){const m=mobAt(i,S.count),k=S.mobs&&S.mobs[i],h=MH();if(k&&mdraw(k,m.x,m.y+h*.45,h,tm*1000+i*237,'n',1,hitFl(m.x,m.y,h),i%2?-1:1))continue;ctx.beginPath();ctx.ellipse(m.x,m.y,95*sc,80*sc,0,0,6.283);ctx.stroke();ctx.fillText(S.one,m.x,m.y+6*sc)}}
+      else{const b=bossAt();ctx.setLineDash([]);const gh=(bossBot()-bossTop())*.86,dy=G.mode==='dying'?Math.max(0,G.dieT/3):1,bob=Math.sin(tm*2.2)*4*sc;
+        if(S.mob&&mdraw(S.mob,b.x,bossBot()-6*sc+bob,gh,tm*1000,'n',G.mode==='dying'?dy:1,Math.max(hitFl(b.x,b.y,gh)*.3,G.mode==='dying'?(1-dy)*.8:0))){}
+        else if(!(()=>{if(!S.boss)return SPR.draw(ctx,b.x,b.y,(bossBot()-bossTop())*.88,null);const bt=bossTop(),bb=(LAYC||bossBot())+H*.06;return fadeDraw(c=>SPR.draw(c,b.x,(bt+bb)/2,bb-bt,bossLook({x:b.x,y:(bt+bb)/2})),(LAYC||bossBot())-H*.03,(LAYC||bossBot())+H*.07)})()){ctx.setLineDash([12*sc,10*sc]);ctx.beginPath();ctx.ellipse(b.x,b.y,210*sc,140*sc,0,0,6.283);ctx.stroke();ctx.fillText(S.name+' art',b.x,b.y+6*sc)}
+        if(G.stagT>0||(G.ev&&G.ev.type==='stagger'&&G.ev.st==='on')){ctx.setLineDash([]);ctx.strokeStyle='#ffd16680';ctx.lineWidth=6*sc;ctx.beginPath();ctx.ellipse(b.x,b.y,225*sc,155*sc,0,0,6.283);ctx.stroke()}}
+      ctx.setLineDash([]);
+      if(G.adds)G.adds.forEach((a,i)=>{if(a.hp<=0)return;const ap=addAt(i),x=ap.x,y=ap.y,h=AH();ctx.globalCompositeOperation='lighter';const gg=glow('#8fd3ff'),gs=230*sc;ctx.globalAlpha=.35;ctx.drawImage(gg,x-gs/2,y-gs/2,gs,gs);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(mdraw(WD().adds.mob,x,y+h*.45,h,tm*1000+i*311,WD().adds.tint||'n',1,hitFl(x,y,h),i?-1:1))return;ctx.globalCompositeOperation='lighter';const g=glow('#8fd3ff'),s=150*sc*(1+.08*Math.sin(tm*8+i));ctx.drawImage(g,x-s/2,y-s/2,s,s);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#e9f2f0';ctx.fillText(WD().adds.one,x,y+6*sc)});
+      if(G.shield&&G.shield.hp>0){const b=bossAt();ctx.strokeStyle='#8fd3ff';ctx.lineWidth=(4+4*G.shield.hp/G.shield.max)*sc;ctx.globalAlpha=.5+.3*Math.sin(tm*6);ctx.beginPath();ctx.ellipse(b.x,b.y,250*sc,175*sc,0,0,6.283);ctx.stroke();ctx.globalAlpha=1}
+    }
+    drawDead();
+    {const ne=necroR();if(ne&&G.mode!=='travel'){const p=at('healer'),mid=p.x>W*.4&&p.x<W*.6,dir=p.x<W/2?1:-1,a=ne.down?.25:.4+.6*Math.min(1,ne.gh/100);
+      const wx=p.x+(mid?-260:-dir*120)*sc,wy=p.y+(mid?0:-80)*sc+Math.sin(tm*2.4)*10*sc,wh=150*sc;
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35*a;const g=glow('#9b5cff'),gs=wh*1.5;ctx.drawImage(g,wx-gs/2,wy-wh*.55-gs/2,gs,gs);ctx.restore();
+      mdraw('wraith',wx,wy,wh,tm*1000,'p',a,ne.gh>=100?.25+.25*Math.sin(tm*8):0,faceC(wx))}
+     if(G.minions&&G.mode==='fight')for(const mn of G.minions){const q=minionPos(mn.slot);if(!q)continue;const h=(mn.perm?120:135)*sc,a=!mn.perm&&mn.t<3?Math.max(.2,mn.t/3):1;
+       ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.3*a;const g=glow('#9b5cff');ctx.drawImage(g,q.x-h*.7,q.y-h*.9,h*1.4,h*1.1);ctx.restore();
+       mdraw(mn.k,q.x,q.y,h,tm*1000+mn.slot*233,'p',a,hitFl(q.x,q.y-h/2,h)*.5,faceC(q.x))}}
+    const hr=byCls('healer'),tr=byCls('tank');
+    if(hr&&!hr.down&&me.cls!=='healer'){const h=at('healer');ctx.globalCompositeOperation='lighter';const pulse=1+.08*Math.sin(tm*3);const g=glow(subOf(hr)==='necro'?'#9b5cff':'#3ddc84');ctx.globalAlpha=.55;ctx.drawImage(g,h.x-160*sc*pulse,h.y-70*sc*pulse,320*sc*pulse,150*sc*pulse);ctx.globalAlpha=1;
+      ctx.globalCompositeOperation='source-over';if(subOf(hr)==='necro'){const b2=bossAt();sdraw('curse',b2.x+50*sc,b2.y-60*sc,3.6*sc,tm*1000)}else sdraw('regen',h.x,h.y+44*sc,3.6*sc,tm*1000);
+      cd.spark-=1/60;if(cd.spark<=0&&!RM){cd.spark=.04;add({x:h.x+rnd(-90,90)*sc,y:h.y+rnd(0,40)*sc,vy:-rnd(60,160)*sc,c:C.heal,size:rnd(8,16)*sc,max:rnd(.8,1.4),drag:.99})}}
+    for(const c of ORDER)drawRider(c,byCls(c));
+    ctx.globalCompositeOperation='lighter';
+    for(const c of ['dps','healer']){const r=byCls(c);if(!r||r.down||!shields[c])continue;const p=at(c),a=Math.min(1,shields[c]);ctx.globalAlpha=.25*a;ctx.drawImage(glow('#6fb1ff'),p.x-70*sc,p.y-76*sc,140*sc,140*sc);ctx.globalAlpha=1;sdraw('shield',p.x,p.y+52*sc,2.9*sc,tm*1000,0,a);ctx.globalCompositeOperation='lighter'}
+    {const v=G.ev;
+      const dr=byCls('dps');if(dr&&!dr.down&&dr.furyOn>0){const f=feet('dps');sdraw('fury',f.x,f.y,3.2*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
+      if(G.mode==='fight'&&(G.stagT>0||(v&&v.type==='stagger'&&v.st==='on'))){const b=bossAt();sdraw('stun',b.x,b.y-90*sc,3.4*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
+      if(v&&v.st==='on'&&v.type==='scorch')for(const r of G.riders)if(!r.down&&r.e<.9){const f=feet(r.cls);sdraw('burn',f.x,f.y,2.8*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
+      if(v&&v.st==='on'&&v.type==='mark'&&v.tgt&&!v.tgt.down){const f=feet(v.tgt.cls);sdraw('poison',f.x,f.y,2.8*sc,tm*1000);ctx.globalCompositeOperation='lighter'}}
+    if(tr&&!tr.down&&me.cls!=='tank'){const p=at('tank'),R=92*sc*(1+.03*Math.sin(tm*4));ctx.globalAlpha=.3;ctx.drawImage(glow('#4f8fff'),p.x-R*1.3,p.y-R*1.4,R*2.6,R*2.6);ctx.globalAlpha=1;sdraw(subOf(tr)==='crusader'?'thorns':'shield',p.x,p.y+70*sc,(subOf(tr)==='crusader'?4.6:3.8)*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
+    if(G.pois>2){const b2=bossAt();ctx.globalCompositeOperation='source-over';sdraw('poison',b2.x-60*sc,b2.y+40*sc,(2+G.pois/6)*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
+    for(const p of P){const k=p.life/p.max,a=1-k;
+      if(p.kind==='ring'){ctx.globalAlpha=a;ctx.strokeStyle=p.c;ctx.lineWidth=p.w*a+1;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(.2+.8*Math.sqrt(k)),0,6.283);ctx.stroke()}
+      else if(p.kind==='shard'){ctx.globalAlpha=a;ctx.strokeStyle=p.c;ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);ctx.stroke()}
+      else if(p.kind==='plus'){ctx.globalAlpha=a;ctx.fillStyle=p.c;const s=p.size;ctx.fillRect(p.x-s/2,p.y-s/6,s,s/3);ctx.fillRect(p.x-s/6,p.y-s/2,s/3,s)}
+      else if(p.kind==='smoke'){ctx.globalCompositeOperation='source-over';ctx.globalAlpha=a*.5;const s=p.size*(1+k);ctx.drawImage(glow(p.c),p.x-s/2,p.y-s/2,s,s);ctx.globalCompositeOperation='lighter'}
+      else{ctx.globalAlpha=a;const s=p.size*(1+.5*k);ctx.drawImage(glow(p.c),p.x-s/2,p.y-s/2,s,s)}}
+    for(const p of PR){const c=p.type==='fire'?C.fire:p.type==='ice'?C.ice:p.type==='bomb'?C.bomb:p.type==='bash'?C.shield:C.holy,s=(p.type==='bomb'?60:36)*sc;ctx.globalAlpha=.8;ctx.drawImage(glow(c),p.x-s/2,p.y-s/2,s,s);
+      const pk={fire:'proj-fire',ice:'proj-frost',bomb:'proj-fire',bash:'proj-frost',holy:'proj-holy'}[p.type];if(pk&&p.px!=null)sdraw(pk,p.x,p.y,(p.type==='bomb'?3.8:2.6)*sc,p.t*1000,Math.atan2(p.y-p.py,p.x-p.px));ctx.globalCompositeOperation='lighter'}
+    for(const l of L){const a=1-l.life/l.max;ctx.globalAlpha=a;ctx.strokeStyle=l.c;ctx.lineWidth=l.w*sc;ctx.lineJoin='round';ctx.beginPath();
+      if(l.curve){ctx.moveTo(l.pts[0][0],l.pts[0][1]);ctx.quadraticCurveTo(l.pts[1][0],l.pts[1][1],l.pts[2][0],l.pts[2][1])}else l.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()}
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    for(let i=SPX.length-1;i>=0;i--){const q=SPX[i];if(!sdraw(q.k,q.x,q.y,q.s,q.t))SPX.splice(i,1)}
+    for(const n of N){const a=1-Math.max(0,n.life/n.max-.6)/.4;ctx.globalAlpha=a;ctx.font='700 '+Math.round(n.size)+'px Rajdhani, sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#000000aa';ctx.strokeText(n.t,n.x,n.y);ctx.fillStyle=n.c;ctx.fillText(n.t,n.x,n.y)}
+    ctx.globalAlpha=1;ctx.restore();
+    if(G.press==='on'||G.press==='storm'){const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'#ff5a4e00');v.addColorStop(1,'#ff5a4e'+(G.press==='storm'?'66':'44'));ctx.globalAlpha=.75+.25*Math.sin(tm*4);ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+    if(flash>0){ctx.globalAlpha=Math.min(.35,flash);ctx.fillStyle=flashC;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+  }
+  /* draw into an offscreen layer, then fade its bottom to nothing so sprites melt into the floor */
+  let FL=null;
+  function fadeDraw(fn,y0,y1){
+    if(!FL)FL=document.createElement('canvas');
+    if(FL.width!==cv.width||FL.height!==cv.height){FL.width=cv.width;FL.height=cv.height}
+    const c=FL.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,FL.width,FL.height);c.setTransform(ctx.getTransform());c.imageSmoothingEnabled=false;
+    const ok=fn(c);c.globalCompositeOperation='destination-in';const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');
+    c.fillStyle=g;c.fillRect(-10,-10,W+20,H+20);c.globalCompositeOperation='source-over';
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(FL,0,0);ctx.restore();return ok}
+  function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);sc=Math.min(W/1440,H/900)}
+  function frame(ts){
+    if(!G){run=false;P.length=PR.length=N.length=L.length=SPX.length=0;return}
+    const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;
+    if(cv.clientWidth!==Math.round(W)||cv.clientHeight!==Math.round(H))resize();
+    spawn(dt);upd(dt);render(ts/1000);requestAnimationFrame(frame);
+  }
+  return{
+    start(){if(!ctx||run||typeof requestAnimationFrame!=='function')return;run=true;last=0;resize();requestAnimationFrame(frame)},
+    ev(t,a){try{ev(t,a)}catch(e){}},num(x,c){try{num(x,c)}catch(e){}}
+  };
+})();
+
+/* ---------- drawing ---------- */
+function target(r){
+  const v=G.ev;
+  if(G.mode==='travel')return seg().warm?.55+.25*Math.min(1,G.segT/G.dur):null;
+  if(G.mode==='regroup')return null;
+  if(r.down||G.last)return 1;
+  if(v&&v.st==='on'&&involved(v,r.cls)){
+    if(v.type==='adds')return r.cls==='dps'?1.1:(v.taunt?null:1);
+    if(v.type==='shield')return r.cls==='dps'?1.2:1;
+    return EV[v.type].need+(v.type==='sanctuary'?0:FB());
+  }
+  if(r.cls==='dps'&&r.fury>=100&&!r.furyOn)return 1.2;
+  if(r.cls==='healer'&&r.gh>=100)return 1.15;
+  const pr=P();if(pr.botE!=null)return pr.botE;
+  return null;
+}
+function hpbar(label,a,col){return `<div class="hb"><span>${label}</span><div class="prog"><i style="width:${Math.max(0,a.hp/a.max*100)}%;background:${col}"></i></div></div>`}
+function floater(x,c){FX.num(x,c);if(c&&Math.random()<.25)SPR.ev('hit')}
+function drawRoute(){
+  const fights=ROUTE.map((s,i)=>({s,i})).filter(x=>x.s.kind==='fight');
+  $('route').innerHTML=(DIFF[G.diff].endless?`<li class="cur">Lap ${G.lap+1}</li>`:'')+fights.map(({s,i})=>{const st=i<G.si?'done':i===G.si?'cur':(i===G.si+1&&G.mode==='travel')?'next':'';
+    return `<li class="${st}">${st==='done'?'✓ ':''}${esc(s.name)}</li>`}).join('');
+}
+function drawTop(){
+  const S=seg(),f=$('bhpf');let marks=[];
+  if(S.kind==='travel'){
+    $('bn').textContent=S.warm?'Ride in':'Travel';$('ph').textContent='Next: '+S.to;
+    f.style.width=(G.segT/G.dur*100)+'%';f.style.background='linear-gradient(#4fc3b0,#2a8f80)';
+    $('bhpt').textContent='Arriving in '+mmss(G.dur-G.segT);$('enr').textContent='Total ride time';
+  }else{
+    $('bn').textContent=S.name;
+    $('ph').textContent=G.mode==='regroup'?'Regrouping':S.ph.length>1?'Phase '+(G.phase+1)+' of '+S.ph.length+': '+S.ph[G.phase].name:S.count>1?G.alive+' of '+S.count+' left':'';
+    const pct=Math.max(0,G.hp)/G.hpMax;f.style.width=(pct*100)+'%';f.style.background='';
+    $('bhpt').textContent=Math.ceil(pct*100)+'%  ·  '+Math.ceil(Math.max(0,G.hp)).toLocaleString()+' HP';
+    marks=S.ph.slice(1).map(p=>p.at);for(let k=1;k<S.count;k++)marks.push(k/S.count);
+    $('enr').textContent='Fight time '+mmss(G.segT);
+  }
+  const pe=$('press');
+  if(G.mode==='fight'&&G.rh){const pr=P(),R=RHYTHMS[G.rh];pe.hidden=false;pe.className='press '+pr.cls;
+    if(G.press==='storm')pe.textContent='THE STORM BUILDS · +'+Math.round((pr.in/2-1)*100)+'% damage';
+    else{const left=tlDur(G.tlI)-G.tlT;let nx='';if(G.press!=='on'){for(let i=G.tlI+1,acc=left;i<R.tl.length;i++){if(R.tl[i][0]==='on'){nx=' · onslaught in '+mmss(acc);break}acc+=tlDur(i)}}
+      pe.textContent=pr.label+' · '+mmss(left)+nx}}
+  else pe.hidden=true;
+  $('bmk').innerHTML=marks.map(x=>`<s style="left:${x*100}%"></s>`).join('');
+  $('clk').textContent=mmss(G.t);
+}
+function drawRest(){const el=$('rest');if(!el||!el.querySelector)return;const on=G.mode==='fight'&&G.inter>0&&seg()&&seg().boss;if(el.hidden===!on&&!on)return;el.hidden=!on;
+  if(on)el.querySelector('span').textContent='Ride easy · '+G.inter+'s · '+(G.inter<=6&&curEl()?'it comes back '+ELEM[curEl()].name.toUpperCase():seg().one+' is changing');}
+function drawLoot(){
+  const box=$('loot');
+  if(G.mode==='travel'&&G.drop&&!G.ch&&G.segT>=1){const mine=G.drop[me.cls];if(mine){box.hidden=false;const key='drop|'+G.si;if(box.dataset.k===key)return;box.dataset.k=key;
+    const mates=G.riders.filter(r=>r.bot&&G.drop[r.cls]).map(r=>esc(r.name)+': '+esc(G.drop[r.cls].name)).join(' · ');
+    box.innerHTML=`<b class="lt">Loot drop!</b><div class="lcs done" style="grid-template-columns:minmax(0,460px);justify-content:center;padding:10px 0"><div class="lc taken"><small>${mine.cls?CLS[mine.cls].name:'Any class'}</small><b>${esc(mine.name)}</b><span>${esc(mine.txt)}</span><em class="got">Yours for the rest of the raid</em></div></div><p class="lh">${mates}</p>`;return}}
+  const C=G.mode==='travel'&&G.ch;
+  const show=C&&(!C.done||G.segT-C.doneAt<3);
+  if(!show){box.hidden=true;box.dataset.k='';return}
+  box.hidden=false;
+  const key=[C.cur,C.hold,C.done?C.pickI:'-'].join('|');if(box.dataset.k===key)return;box.dataset.k=key;
+  box.style.setProperty('--n',C.opts.length);
+  box.innerHTML=`<b class="lt">${C.done?'You chose '+esc(C.done.name)+'!':esc(C.title)}</b><div class="lcs${C.done?' done':''}" style="grid-template-columns:repeat(${C.opts.length},minmax(0,1fr))">${C.opts.map((o,i)=>`<button class="lc${C.done?(i===C.pickI?' taken':''):(i===C.cur?' on':'')}" data-i="${i}"><b>${esc(o.name)}</b><span>${esc(o.txt)}</span>${C.done?(i===C.pickI?'<em class="got">Chosen</em>':''):i===C.cur?`<i class="hold"><i style="width:${C.hold/3*100}%"></i></i>`:''}</button>`).join('')}</div>
+  <p class="lh">${C.done?'':'Pedal to move right · ease off under 50% FTP to hover · hover 3 seconds to choose · Zwift Click: + chooses'}</p>`;
+}
+function drawBanner(){
+  const v=G.ev,bn=$('banner'),R=meR(),S=seg();
+  {const Lx=G.mode==='travel'&&G.ch;bn.hidden=!!((Lx&&(!Lx.done||G.segT-Lx.doneAt<3))||(G.mode==='travel'&&G.drop&&!G.ch&&G.drop[me.cls]))}if(bn.hidden)return;
+  if(G.mode==='fight'&&G.inter>0&&seg().boss){bn.hidden=true;return}
+  if(G.mode==='fight'&&G.inter>0){bn.hidden=false;bn.className='banner warn';bn.innerHTML='<b>Intermission · '+G.inter+'s</b><p>'+esc(S.name)+' is changing. Ride easy and recover. Nobody can hurt it right now.</p>';return}
+  if(G.mode==='travel'){
+    bn.className='banner good';bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens say it fights like '+esc(RHYTHMS[G.rhNext].name)+'.':''}</p>`:S.warm?'<b>'+esc(S.name)+' · warm up</b><p>Build gradually toward tempo. The first pull is '+esc(S.to)+'.</p>':S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
+  if(G.mode==='regroup'){bn.className='banner on';bn.innerHTML='<b>Wipe · regroup in '+G.regT+'s</b><p>Catch your breath. The pull restarts with everyone at full health, and your loot stays.</p>';return}
+  if(G.last){bn.className='banner on mine';bn.innerHTML='<b>Last Stand</b><p>'+esc(WD().boss.name)+' is breaking. Everyone above 100% FTP. Your damage is up 50%, and its attacks hit harder too.</p>';return}
+  if(v&&G.mode==='fight'){bn.hidden=true;return}
+  if(v){const d=EV[v.type],mine=involved(v,R.cls),need=holdFor(v);
+    const who=d.who==='all'?'Everyone':CLS[d.who].name+(v.type==='adds'||v.type==='shield'?' + DPS':'');
+    let extra='';
+    if(v.st==='on'){
+      if(d.hold)extra+=`<div class="prog"><i style="width:${Math.min(100,v.prog/need*100)}%;background:${d.who==='all'?'var(--gold)':CLS[d.who].c}"></i></div>`;
+      if(v.type==='adds'&&G.adds)extra+=G.adds.map((a,i)=>hpbar('Sprite '+(i+1),a,'var(--boss)')).join('');
+      if(v.type==='shield'&&G.shield)extra+=hpbar('Shield',G.shield,'#8fd3ff');
+    }
+    bn.className='banner '+v.st+(mine?' mine':'');
+    bn.innerHTML=`<small class="who">${mine?'Your job':esc(who)+"'s job"}</small><b>${d.name} ${v.st==='warn'?'in '+v.left+'s':'· '+v.left+'s left'}</b><p>${up5(d.txt,v.type)}${v.tgt?' Target: '+esc(v.tgt.name)+'.':''}</p>${extra}`;return}
+  if(G.stagT>0){bn.className='banner good';bn.innerHTML='<b>Staggered · '+G.stagT+'s</b><p>Shield broken. All damage doubled. Hit it!</p>';return}
+  if(G.breather>0){const el=curEl();bn.className='banner warn';bn.innerHTML=el?'<b style="color:'+ELEM[el].col+'">'+ELEM[el].name+'</b><p>'+ELEM[el].txt+'</p>':'<b>'+esc(S.ph[G.phase].name||S.name)+'</b><p>It hits harder now. Use this breather to recover.</p>';return}
+  bn.hidden=true;
+}
+function draw(dealt,crit){
+  if(!G)return;
+  drawRoute();drawTop();drawBanner();drawLoot();drawRest();
+  const R=meR(),e=R.e,w=Math.round(curWatts());
+  $('w').textContent=w;$('pc').textContent=Math.round(e*100)+'%';$('you').style.setProperty('--c',CLS[R.cls].c);$('abil').style.setProperty('--c',CLS[R.cls].c);$('cad').textContent=pw.live&&pw.cad!=null?Math.round(pw.cad):'–';
+  $('zf').style.left=clamp(e/1.6*100,0,100)+'%';
+  const tg=target(R),zt=$('zt');zt.style.display=tg?'block':'none';if(tg)zt.style.left=(tg/1.6*100)+'%';
+  const mf=$('mf');mf.style.background=CLS[R.cls].c;
+  if(R.cls==='dps'){$('ml').textContent=R.furyOn?'Fury active: '+R.furyOn+'s':'Fury';mf.style.width=(R.furyOn?R.furyOn/R.m.furyDur*100:R.fury)+'%';
+    $('mh').textContent=R.furyOn?'Stay above 110% for triple damage.':R.fury>=100?'Ready! Sprint above 120% FTP to unleash.':'Charges fastest above 90% FTP.'}
+  else if(R.cls==='healer'){$('ml').textContent='Group heal';mf.style.width=R.gh+'%';
+    $('mh').textContent=R.gh>=100?'Ready! Surge above 115% for 5s to heal everyone and revive.':'Charges fastest when you ride smooth and steady, 70 to 105% FTP.'}
+  else{const m=Math.round(mitOf(R)*100);$('ml').textContent='Damage absorbed: '+m+'%';mf.style.width=m+'%';$('mh').textContent='Ride harder to soak more.'}
+  if(R.down)$('mh').textContent='You are down. Ride above 100% FTP: '+R.sw+' of '+R.m.revive+' seconds.';
+  drawCards();
+  layoutPos();
+  drawMC();
+  {const hb=$('hrbox'),p=R.hr!=null?R.hr/R.mhr:0,st=R.hr==null?'':p>=.95?' danger':p>=.9?' caution':'';hb.className='hrbox'+st;$('hrmax').textContent='max '+R.mhr;
+    $('hzm').style.left=clamp((p-.5)*200,0,100)+'%';
+    if(R.hr==null){$('hr').textContent='–';$('hrz').textContent=pw.live?'No heart rate from your trainer. Connect a strap in the lobby.':'Connect heart rate in the lobby'}
+    else{$('hr').textContent=Math.round(R.hr);const pc=Math.round(p*100);$('hrz').textContent=p>=.95?'EASE OFF NOW · '+pc+'% of max':p>=.9?'Caution: '+pc+'% of max. Ease up soon':''}}
+  $('log').innerHTML=G.log.map(l=>`<li class="${l.cls}">${esc(l.txt)}</li>`).join('');
+  if(dealt>0)floater(dealt,crit);
+}
+function finish(win,why){
+  clearInterval(timer);
+  $('raid').hidden=true;$('result').hidden=false;
+  $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
+  $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.rh?' Today '+WD().boss.name+' fought like '+RHYTHMS[G.rh].name+': '+RHYTHMS[G.rh].desc+'.':'');
+  $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
+  G=null;
+}
+
+/* ---------- controls ---------- */
+$('sw').addEventListener('input',e=>{pw.sim=+e.target.value;$('swo').textContent=pw.sim+' W'});
+$('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pw.sim=Math.round(me.ftp*+b.dataset.p);syncSim()});
+$('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
+$('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
+$('quit').addEventListener('click',()=>{clearInterval(timer);G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby()});
+$('again').addEventListener('click',()=>{$('result').hidden=true;$('lobby').hidden=false;lobby()});
+document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return;
+  const L=myLoot();
+  if(L&&(e.key==='+'||e.key==='='||e.key==='Enter')){choose(L.cur);draw();e.preventDefault();return}
+  if(L&&e.key==='-'){L.cur=(L.cur+1)%L.opts.length;L.hold=0;draw();e.preventDefault();return}
+  if(pw.live)return;
+  if(e.key==='ArrowUp'){pw.sim=Math.min(me.ftp*2,pw.sim+10);syncSim();e.preventDefault()}
+  if(e.key==='ArrowDown'){pw.sim=Math.max(0,pw.sim-10);syncSim();e.preventDefault()}});
+$('loot').addEventListener('click',e=>{const b=e.target.closest('.lc');const L=myLoot();if(!b||!L)return;choose(+b.dataset.i);draw()});
+lobby();
+}
+</script>
+</body>
+</html>
