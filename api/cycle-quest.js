@@ -9,7 +9,7 @@ export function validSession(cookie,secret,now=Date.now()){if(!cookie||!secret)r
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Robots-Tag','noindex, nofollow');
  const password=process.env.CYCLE_QUEST_PASSWORD,secret=process.env.CYCLE_QUEST_SESSION_SECRET;
- if(!password||!secret)return res.status(503).json({error:'Cycle Quest beta access is not configured.'});
+ if(!password||!secret)return res.status(503).json({error:'Pedalborn beta access is not configured.'});
  const url=new URL(req.url,'https://'+req.headers.host),asset=url.searchParams.get('asset')||'index.html';
  if(req.method==='POST'){
   const origin=req.headers.origin;if(origin&&new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Invalid origin'});
@@ -19,9 +19,9 @@ export default async function handler(req,res){
  }
  if(req.method!=='GET')return res.status(405).end();
  const cookie=(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
- if(!validSession(cookie,secret))return res.status(401).json({error:'Cycle Quest requires the beta password.'});
+ if(!validSession(cookie,secret))return res.status(401).json({error:'Pedalborn requires the beta password.'});
  if(asset==='status')return res.status(200).json({ok:true});
  const assets=QUEST_ASSETS;
  if(!Object.hasOwn(assets,asset))return res.status(404).end();
- try{const content=await readFile(path.join(process.cwd(),'cycle-quest',asset),'utf8');res.setHeader('Content-Type',assets[asset]);res.setHeader('Content-Security-Policy',"frame-ancestors 'self'");return res.status(200).send(content);}catch{return res.status(500).json({error:'Cycle Quest could not be loaded.'});}
+ try{const content=await readFile(path.join(process.cwd(),'cycle-quest',asset),'utf8');res.setHeader('Content-Type',assets[asset]);res.setHeader('Content-Security-Policy',"frame-ancestors 'self'");return res.status(200).send(content);}catch{return res.status(500).json({error:'Pedalborn could not be loaded.'});}
 }

@@ -1,4 +1,4 @@
-// Names/types adapted from SRD 5.1; numerical bases are authored Cycle Quest stats.
+// Names/types adapted from SRD 5.1; numerical bases are authored Pedalborn stats.
 // tier is a content-placement hint, never a rider level or a combat multiplier.
 export const MONSTERS=Object.freeze([
   {

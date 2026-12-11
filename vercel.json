@@ -66,6 +66,14 @@
     {
       "source": "/pedalborn",
       "destination": "/index.html"
+    },
+    {
+      "source": "/wattbound/",
+      "destination": "https://wattbound.vercel.app/index.html"
+    },
+    {
+      "source": "/wattbound/:path*",
+      "destination": "https://wattbound.vercel.app/:path*"
     }
   ]
 }

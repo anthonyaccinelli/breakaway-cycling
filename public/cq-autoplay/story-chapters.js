@@ -1,4 +1,4 @@
-// Cycle Quest's ten immutable Story chapter recipes. Numeric codes match the Classic registry.
+// Pedalborn's ten immutable Story chapter recipes. Numeric codes match the Classic registry.
 export const STORY_CHAPTERS=Object.freeze([
  {chapter:1,title:'COASTAL BEGINNINGS',seed:829101001,miles:100,gainFeet:5000,terrain:'rolling'},
  {chapter:2,title:'CASCADE CROSSING',seed:829101002,miles:100,gainFeet:7500,terrain:'mountain'},

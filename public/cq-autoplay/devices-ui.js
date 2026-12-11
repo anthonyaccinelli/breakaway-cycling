@@ -1,4 +1,4 @@
-/* Native Cycle Quest 02 Devices. Rendered IN the same game document as Route/Ride.
+/* Native Pedalborn 02 Devices. Rendered IN the same game document as Route/Ride.
  * Calls the same-origin Breakaway parent synchronously during a user click,
  * preserving transient user activation for Web Bluetooth requestDevice.
  * Never sends a BluetoothDevice across postMessage or duplicates BLE logic.
@@ -44,14 +44,14 @@ export function mountQuestDevices({root,requestPage}){
       </div>
     </div>
    </div>
-   <div class="cq-dev-routebar"><span data-cq-status="message">Connect your smart trainer to begin the quest.</span><strong>✦ CYCLE QUEST</strong></div>`;
+   <div class="cq-dev-routebar"><span data-cq-status="message">Connect your smart trainer to begin the quest.</span><strong>✦ PEDALBORN</strong></div>`;
  const footer=game.querySelector('.cq-footer');
  footer.before(section);
  const bridge=()=>{try{return window.parent?.__cycleQuestDeviceBridge||null}catch{return null}};
  const action=(name,value)=>{
    const b=bridge();
    if(!b||typeof b.activate!=='function')return false;
-   try{return b.activate(name,value)===true}catch(e){console.warn('Cycle Quest trainer action failed',e);return false}
+   try{return b.activate(name,value)===true}catch(e){console.warn('Pedalborn trainer action failed',e);return false}
  };
  const select=name=>section.querySelector('[data-cq-input="'+name+'"]');
  let lastState=null;
@@ -59,7 +59,7 @@ export function mountQuestDevices({root,requestPage}){
   if(!game.isConnected||game.dataset.cqPage!=='devices')return;
   const b=bridge();let state=null;
   try{state=b?.snapshot?.()||null}catch{}
-  if(!state){section.querySelector('[data-cq-status="message"]').textContent='Trainer controls unavailable. Reload Cycle Quest.';return;}
+  if(!state){section.querySelector('[data-cq-status="message"]').textContent='Trainer controls unavailable. Reload Pedalborn.';return;}
   lastState=state;
   const txt=(id,value)=>{const node=section.querySelector('[data-cq-status="'+id+'"]');if(node&&node.textContent!==value)node.textContent=value};
   txt('trainer',state.trainer||'Not connected');
