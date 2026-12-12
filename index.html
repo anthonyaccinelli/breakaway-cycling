@@ -368,7 +368,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
   <div class="pk-foot"><div class="pk-banner">Select class</div></div>
   <button class="pk-cont" id="pkCont" hidden></button>
   <div class="pk-det" id="pkDet" hidden>
-    <div class="pk-art"><img id="pkImg" alt=""><span class="pk-ph" id="pkPh">Placeholder · class art coming</span></div>
+    <div class="pk-art"><img id="pkImg" alt=""></div>
     <div class="pk-info" id="pkInfo"></div>
   </div>
 </section>
@@ -674,24 +674,15 @@ const HOW={
   guardian:['The harder you ride, the more you block, and you throw shields on the party.','Brace: surge above 110% FTP for 12 seconds to block the boss\'s slams.','Pull adds onto you by riding above 100% for 10 seconds.'],
   crusader:['A wall: huge health and shield, almost no damage of its own.','Cuts the party\'s damage taken by 15%, and every hit on you burns the boss with thorns.','Wrath builds as you take hits: surge above 115% to unleash Retribution.'],
   mage:['Ride above 90% FTP to build Fury.','Fury ready: sprint above 120% to unleash triple damage, then hold above 110%.','Weak Point: hold above 105% for 15 seconds to land a huge hit.'],
-  rogue:['Fast blades, big crits and stacking poison.','Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.','Burn down adds and shields with hard efforts.'],
+  rogue:['Ride above 90% FTP to build Combo; poison stacks while you do.','Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.','Burn down adds and shields with hard efforts.'],
   cleric:['Ride steady between 70 and 105% FTP to keep the party healed.','Group heal ready: surge above 115% to heal everyone and revive the fallen.','Cleanse marked riders by riding above 100% for 8 seconds.'],
   necro:['Life steal: the damage you do heals the party. A Wraith follows you everywhere.','Ride above 90% to gather Souls, then surge above 115% for Soul Harvest.','Soul Harvest drains the boss, revives everyone and raises two skeletons.']
 };
-const PK_SIL={
-  guardian:'<ellipse cx="28" cy="98" rx="19" ry="25" class="p"/><rect x="88" y="42" width="5" height="62" rx="2" class="p" transform="rotate(10 90 104)"/><rect x="82" y="100" width="16" height="5" rx="2" class="p"/>',
-  crusader:'<path d="M60 14 l6 9 h-12z" class="p"/><rect x="10" y="66" width="30" height="62" rx="6" class="p"/><rect x="87" y="34" width="5" height="78" rx="2" class="p"/><rect x="78" y="26" width="24" height="16" rx="3" class="p"/>',
-  mage:'<path d="M41 104 L79 104 L92 192 L28 192 Z" class="b"/><rect x="90" y="26" width="4" height="166" rx="2" class="p"/><circle cx="92" cy="22" r="8" class="p"/><path d="M45 26 L60 2 L75 26 Z" class="b"/>',
-  rogue:'<path d="M46 28 Q60 6 74 28 L72 40 L48 40 Z" class="b"/><path d="M28 100 L20 128 L24 129 L33 102 Z" class="p"/><path d="M92 100 L100 128 L96 129 L87 102 Z" class="p"/><path d="M40 56 L20 120 L30 118 L46 70 Z" class="b"/>',
-  cleric:'<path d="M41 104 L79 104 L88 192 L32 192 Z" class="b"/><path d="M46 30 Q60 8 74 30 L76 46 L44 46 Z" class="b"/><rect x="91" y="40" width="4" height="152" rx="2" class="p"/><circle cx="93" cy="34" r="10" fill="none" stroke-width="4" class="q"/>',
-  necro:'<path d="M41 104 L79 104 L94 192 L26 192 Z" class="b"/><path d="M45 30 Q60 6 75 30 L77 48 L43 48 Z" class="b"/><rect x="92" y="18" width="4" height="174" rx="2" class="p"/><path d="M94 20 Q60 10 50 40 Q66 24 94 30 Z" class="p"/>'
-};
-function pkSvg(k){
-  const body='<circle cx="60" cy="34" r="13" class="b"/><path d="M44 52 Q60 46 76 52 L82 106 L72 112 L48 112 L38 106 Z" class="b"/><path d="M48 108 L43 192 L56 192 L60 126 L64 192 L77 192 L72 108 Z" class="b"/><path d="M45 56 L30 102 L37 106 L51 68 Z" class="b"/><path d="M75 56 L90 102 L83 106 L69 68 Z" class="b"/>';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8b90"/><stop offset="1" stop-color="#3f4b50"/></linearGradient></defs><style>.b{fill:url(#g)}.p{fill:#69777c}.q{stroke:#69777c}</style>'+body+PK_SIL[k]+'</svg>';
+function pkSvg(){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200"><g fill="#22353a" stroke="#3a5359" stroke-width="1.2" stroke-linejoin="round"><circle cx="60" cy="32" r="13"/><path d="M60 47 C70 47 78 50 80 56 L91 100 L84 104 L76 72 L76 108 L77 192 L64 192 L60 128 L56 192 L43 192 L44 108 L44 72 L36 104 L29 100 L40 56 C42 50 50 47 60 47 Z"/></g></svg>';
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
-const pkSrc=k=>CLASS_ART[k]||pkSvg(k);
+const pkSrc=k=>CLASS_ART[k]||pkSvg();
 let pkOpen='';
 function pkTaken(role){
   if(!NET.on||!NET.roster)return '';
@@ -720,7 +711,7 @@ function pkInfo(k){
 }
 function pickOpen(k){
   const fig=$('pkLine').querySelector(`[data-k="${k}"] img`),img=$('pkImg');
-  pkOpen=k;img.src=pkSrc(k);$('pkPh').hidden=!!CLASS_ART[k];pkInfo(k);
+  pkOpen=k;img.src=pkSrc(k);pkInfo(k);
   $('pkDet').hidden=false;$('pick').classList.add('det');
   // slide the character from its place in the lineup to the left half
   if(fig&&img.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
