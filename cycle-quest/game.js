@@ -3250,9 +3250,13 @@ function storyTick(dt) {
   if (line?.text) notice(line.text, STORY_TIMING.lineSeconds * 1000);
 }
 // The dialogue box: full text on the game screen, a shorter card on the ride display.
-function storyMarkup(compact = false) {
+// big: the ride screen's large story box; a long scene gets smaller type to keep its margins.
+function storyMarkup(compact = false, big = false) {
   const scene = storyScene && sceneById(storyScene.id);
   if (!scene) return '';
+  const length = storyScene.result
+    ? 0
+    : scene.text.join(' ').length + (scene.choices ? 60 : 0) + scene.text.length * 40;
   const body = storyScene.result
     ? '<p class="cq-story-result">' + safeText(storyScene.result) + '</p>'
     : '<div class="cq-story-body">' +
@@ -3275,6 +3279,7 @@ function storyMarkup(compact = false) {
   return (
     '<div class="cq-story' +
     (compact ? ' cq-story-compact' : '') +
+    (big ? ' cq-story-big' + (length > 400 ? ' cq-story-long' : '') : '') +
     '"><small class="cq-story-kicker">CHAPTER ' +
     scene.chapter +
     ' \xB7 STORY</small><h3>' +
@@ -5543,8 +5548,14 @@ function renderHud(session, L, remaining) {
     // Road view: the story box shows a scene, or the latest quiet/downhill line or find.
     const line = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
     model.blocks.story =
-      storyMarkup(true) ||
-      (line ? '<div class="cq-story cq-story-line"><p>' + safeText(line) + '</p></div>' : '');
+      // Story scenes show their full text in a box 75% of the road; road lines in one half as
+      // wide (Dec 12).
+      storyMarkup(false, true) ||
+      (line
+        ? '<div class="cq-story cq-story-line"><small class="cq-story-kicker">ON THE ROAD</small><p>' +
+          safeText(line) +
+          '</p></div>'
+        : '');
     model.blocks.party = partyPanel();
     model.blocks.segment = segmentBanner();
     text.toast = '';

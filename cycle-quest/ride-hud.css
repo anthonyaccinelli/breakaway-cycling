@@ -2798,3 +2798,107 @@
   object-fit: contain;
   object-position: bottom;
 }
+
+/* ---- Story sizes (Dec 12): a story scene fills 75% of the road (width and height) with its
+   full text, centred with clear margins above and below; a road line (quiet stretch, descent,
+   Spindle) is half the road's width and only as tall as its words. ---- */
+#cq-preview .cq-hud-road-profile .cq-hud-story:has(.cq-story-big) {
+  width: 75%;
+  height: 75%;
+  max-height: none;
+  overflow: visible;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 12px;
+  padding: 48px 72px;
+  background: #07132ff2;
+  border-width: 5px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-kicker,
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-line .cq-story-kicker {
+  display: block;
+  font-size: 22px;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big h3 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#cq-preview .cq-hud .cq-hud-road-profile .cq-hud-story .cq-story-big p {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.22;
+}
+#cq-preview .cq-hud .cq-hud-road-profile .cq-hud-story .cq-story-long p {
+  font-size: 25px;
+  line-height: 1.16;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long {
+  gap: 10px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long .cq-story-body {
+  gap: 6px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long h3 {
+  font-size: 44px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long .cq-story-choices {
+  margin-top: 2px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long .cq-story-choices button {
+  min-height: 48px;
+}
+#cq-preview .cq-hud .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-result {
+  font-size: 36px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-choices {
+  margin-top: 6px;
+  gap: 24px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-choices button {
+  font-size: 30px !important;
+  min-height: 54px;
+  padding: 4px 28px !important;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-close {
+  top: 10px;
+  right: 12px;
+}
+/* The big box covers the top right: BOSS IN and the hold hint step aside while it's up. */
+#cq-preview .cq-hud-road-profile:has(.cq-story-big) .cq-hud-sidenotes {
+  visibility: hidden;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story:has(.cq-story-line) {
+  width: 50%;
+  max-height: none;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-line {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 48px 28px;
+  background: #07132fe6;
+  border: 4px solid #c9d5f5;
+  border-radius: 12px;
+}
+#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-line .cq-story-kicker {
+  color: #c9d5f5;
+}
+#cq-preview .cq-hud .cq-hud-road-profile .cq-hud-story .cq-story-line p {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.18;
+}
