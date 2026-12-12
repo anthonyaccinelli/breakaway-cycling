@@ -475,7 +475,7 @@ const ORDER=['tank','dps','healer'];
 const SUB={
   guardian:{role:'tank',name:'Guardian',meter:'BLOCK',dmg:.6,blurb:'Soaks hits and throws shields on the party. Surge on Brace to block slams.'},
   crusader:{role:'tank',name:'Crusader',meter:'WRATH',dmg:.12,blurb:'Huge health and shield, almost no damage of its own. Holds the boss, cuts the party\'s damage taken by 15% and hurts the boss with thorns every time it is hit. Wrath builds as you take hits: surge above 115% to unleash Retribution.'},
-  mage:{role:'dps',name:'Mage',meter:'FURY',dmg:1.5,blurb:'Fire, ice and lightning from range. Builds Fury, then sprints to unleash triple damage.'},
+  mage:{role:'dps',name:'Barbarian',meter:'FURY',dmg:1.5,blurb:'Raw rage with sword and shield. Builds Fury, then sprints to unleash triple damage.'},
   rogue:{role:'dps',name:'Rogue',meter:'COMBO',dmg:1,blurb:'Fast blades, big crits and stacking poison. Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.'},
   cleric:{role:'healer',name:'White Mage',meter:'HEAL',dmg:.4,blurb:'Pure healing. Steady riding charges a group heal that also revives.'},
   necro:{role:'healer',name:'Necromancer',meter:'SOULS',dmg:.32,blurb:'Life steal: its damage heals the party. A Wraith follows it everywhere. Riding above 90% gathers Souls: surge above 115% for Soul Harvest, which drains the boss, heals and revives everyone and raises two skeletons to fight. Fallen trash sometimes rises to fight for you too.'}
@@ -660,15 +660,16 @@ function lobby(){
 /* ---------- class select: D3-style lineup, then a half-screen detail ---------- */
 // Drop finished illustrations in art/classes/<key>.png (transparent, all on the same canvas,
 // feet on the same line) and list them here. Classes not listed use the gray placeholder.
-const CLASS_ART={guardian:'art/classes/guardian.png',necro:'art/classes/necromancer.png'};
+const CLASS_ART={necro:'art/classes/necromancer.png',mage:'art/classes/barbarian.png',rogue:'art/classes/rogue.png',cleric:'art/classes/white-mage.png',guardian:'art/classes/guardian.png',crusader:'art/classes/crusader.png'};
 // Mirrored in the lineup so the class faces the centre (the detail view keeps the original facing).
-const PK_FLIP={necro:true};
-const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
-const PK_POSE={guardian:[1.04,'0vh'],crusader:[.97,'-1.4vh'],mage:[.92,'-2.4vh'],rogue:[.92,'-2.4vh'],cleric:[.97,'-1.4vh'],necro:[1.04,'0vh']};
+const PK_FLIP={guardian:true};
+const PICK=['necro','mage','rogue','cleric','guardian','crusader'];
+// Lineup arc by position: outer classes stand forward, middle ones further back.
+const PK_POSE=[[1.04,'0vh'],[.97,'-1.4vh'],[.92,'-2.4vh'],[.92,'-2.4vh'],[.97,'-1.4vh'],[1.04,'0vh']];
 const TAG={
   guardian:'The shield wall. Stands in front of the boss, soaks its hits and throws shields on the party.',
   crusader:'The immovable one. Almost no damage of its own, but the boss breaks itself against you.',
-  mage:'Fire, ice and lightning from range. Builds Fury, then sprints to unleash triple damage.',
+  mage:'Raw rage with sword and shield. Builds Fury, then sprints in to unleash triple damage.',
   rogue:'Fast blades, big crits and stacking poison. Short, sharp sprints pay off.',
   cleric:'Pure healing. Steady riding keeps everyone alive, and a surge brings the fallen back.',
   necro:'Death magic. Drains the boss to heal the party and raises the dead to fight.'
@@ -694,7 +695,7 @@ function pkTaken(role){
 }
 function pickRender(){
   const line=$('pkLine');
-  line.innerHTML=PICK.map(k=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[k];
+  line.innerHTML=PICK.map((k,i)=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[i];
     return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt=""${PK_FLIP[k]?' style="transform:scaleX(-1)"':''}><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
   const cur=me.subs&&me.subs[me.cls];
   $('pkCont').hidden=!me.picked||!cur;
