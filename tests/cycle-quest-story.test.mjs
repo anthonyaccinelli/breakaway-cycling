@@ -129,3 +129,12 @@ test('choices are recorded and return their result', () => {
   assert.equal(st.choices['2-spindle'], choice.id);
   assert.equal(story.chooseInScene(st, scene, 'nope'), null);
 });
+
+test('the Journal lists reached scenes in story order with the choice made', () => {
+  const st = { seen: { '1-fog-bells': true, '1-fallen-courier': true }, choices: { '1-fallen-courier': 'conceal' } };
+  const list = story.journalEntries(st);
+  assert.deepEqual(list.map(e => e.scene.id), ['1-fallen-courier', '1-fog-bells']);
+  assert.equal(list[0].choice.id, 'conceal');
+  assert.equal(list[1].choice, null);
+  assert.deepEqual(story.journalEntries({ seen: {}, choices: {} }), []);
+});

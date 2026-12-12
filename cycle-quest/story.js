@@ -3,6 +3,7 @@
 // get downhill lines. Nothing here ever pauses the trainer or the ride: a scene is read while
 // riding, and its choices only change words, never difficulty.
 import { STORY_SCENES, STORY_LINES } from '/api/cycle-quest?asset=story-text.js';
+import { chapterMiles, chapterMiniBoss } from '/api/cycle-quest?asset=chapters.js';
 
 export const STORY_TIMING = Object.freeze({
   // Seconds of pedaling between quiet-stretch lines while exploring.
@@ -137,4 +138,26 @@ export function chooseInScene(story, scene, choiceId) {
   if (!choice) return null;
   story.choices[scene.id] = choice.id;
   return choice.result;
+}
+
+// The Journal: every scene the rider has reached, in the order the story tells them, with the
+// choice they made. The ride screen shows each scene's two short lines; this keeps the full text
+// to read off the bike.
+const AT_ORDER = { boss: 2, rescue: 3, after: 4, end: 5 };
+function scenePlace(scene) {
+  if (Number.isFinite(scene.mile)) return scene.mile / chapterMiles(scene.chapter);
+  if (Number.isFinite(scene.share)) return scene.share;
+  const mini = chapterMiniBoss(scene.chapter)?.share ?? 0.5;
+  if (scene.at === 'mini') return mini - 1e-4;
+  if (scene.at === 'mini-after') return mini + 1e-4;
+  return AT_ORDER[scene.at] ?? 6;
+}
+export function journalEntries(story) {
+  return STORY_SCENES.filter(scene => story?.seen?.[scene.id])
+    .map(scene => ({ scene, place: scenePlace(scene) }))
+    .sort((a, b) => a.scene.chapter - b.scene.chapter || a.place - b.place)
+    .map(({ scene }) => {
+      const choice = scene.choices?.find(c => c.id === story.choices?.[scene.id]);
+      return { scene, choice: choice || null };
+    });
 }
