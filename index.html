@@ -661,6 +661,8 @@ function lobby(){
 // Drop finished illustrations in art/classes/<key>.png (transparent, all on the same canvas,
 // feet on the same line) and list them here. Classes not listed use the gray placeholder.
 const CLASS_ART={necro:'art/classes/necromancer.png'};
+// Mirrored in the lineup so the class faces the centre (the detail view keeps the original facing).
+const PK_FLIP={necro:true};
 const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
 const PK_POSE={guardian:[1.04,'0vh'],crusader:[.97,'-1.4vh'],mage:[.92,'-2.4vh'],rogue:[.92,'-2.4vh'],cleric:[.97,'-1.4vh'],necro:[1.04,'0vh']};
 const TAG={
@@ -693,7 +695,7 @@ function pkTaken(role){
 function pickRender(){
   const line=$('pkLine');
   line.innerHTML=PICK.map(k=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[k];
-    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt=""><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
+    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt=""${PK_FLIP[k]?' style="transform:scaleX(-1)"':''}><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
   const cur=me.subs&&me.subs[me.cls];
   $('pkCont').hidden=!me.picked||!cur;
   if(cur)$('pkCont').textContent='Continue as '+SUB[cur].name+' →';
