@@ -1,0 +1,304 @@
+// The handheld overlay (approved Dec 11 mockup: claude.ai/artifact/7GSmombQYZQLUgBh8M7zur).
+//
+// A small always-on-top "handheld" for riding while watching something else: a screen on
+// top (the live road while exploring, the battlefield in a fight), a strip under it (the
+// next 5 miles' elevation, the enemies' health, or the choices to make), the PEDALBORNE
+// wordmark with a minimize button, and four readouts. Minimized, the screen goes and the
+// strip, an XP bar and the readouts stay: for grinding levels. A fight pops it open until
+// the victory screen closes.
+//
+// Designed at 300 wide (470 tall open, 366 minimized) and shown at 80%: a 240 × 376 window
+// (240 × 293 minimized). The design scales to whatever window it is in.
+//
+// Presentation only: game.js builds the model (handheldModel) and draws the road and the
+// cyclist on this window's own animation frames.
+
+export const HANDHELD = Object.freeze({ width: 300, open: 470, mini: 366, scale: 0.8 });
+export const HANDHELD_LAYOUT_KEY = 'pedalborne-overlay-layout-v1';
+export const HANDHELD_MINI_KEY = 'pedalborne-overlay-mini-v1';
+
+// The window to ask for (CSS px).
+export function handheldWindowSize(mini) {
+  return {
+    width: Math.round(HANDHELD.width * HANDHELD.scale),
+    height: Math.round((mini ? HANDHELD.mini : HANDHELD.open) * HANDHELD.scale)
+  };
+}
+
+const read = (store, key) => {
+  try {
+    return store?.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (store, key, value) => {
+  try {
+    store?.setItem(key, value);
+  } catch {}
+};
+// 'handheld' (default) or 'bar' (the wide strip along the bottom).
+export const overlayLayout = store => (read(store, HANDHELD_LAYOUT_KEY) === 'bar' ? 'bar' : 'handheld');
+export const setOverlayLayout = (store, layout) =>
+  write(store, HANDHELD_LAYOUT_KEY, layout === 'bar' ? 'bar' : 'handheld');
+export const handheldMini = store => read(store, HANDHELD_MINI_KEY) === '1';
+export const setHandheldMini = (store, mini) => write(store, HANDHELD_MINI_KEY, mini ? '1' : '0');
+
+// Minimized only while there's no fight and no victory screen to see.
+export const handheldShowsMini = (mini, { battle = false, reward = false } = {}) =>
+  !!mini && !battle && !reward;
+
+export const HANDHELD_CSS = `
+html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#070e2b}
+.pb-hh-stage{position:absolute;left:50%;top:50%;width:300px;transform-origin:center center}
+.pb-hh{position:relative;box-sizing:border-box;width:300px;height:470px;padding:14px 14px 16px;background:#1d2d78;
+ border:4px solid #070e2b;border-radius:14px 14px 46px 14px;display:flex;flex-direction:column;gap:9px;
+ font-family:'VT323',monospace;color:#fff;-webkit-user-select:none;user-select:none}
+.pb-hh[data-mini]{height:366px}
+.pb-hh-bezel{background:#070e2b;border-radius:10px 10px 30px 10px;padding:9px 9px 12px;display:flex;flex-direction:column;gap:7px}
+.pb-hh-screen{position:relative;height:150px;border:3px solid #a7b2d1;border-radius:4px;overflow:hidden;box-sizing:border-box;background:#3f8fd0}
+.pb-hh[data-mini] .pb-hh-screen{display:none}
+.pb-hh-road,.pb-hh-sprites{position:absolute;top:0;left:-40px;width:384px;height:144px;image-rendering:pixelated;display:block}
+.pb-hh-field{position:absolute;inset:0;container-type:size;overflow:hidden}
+.pb-hh[data-scene='road'] .pb-hh-field,.pb-hh:not([data-scene='road']) .pb-hh-road,.pb-hh:not([data-scene='road']) .pb-hh-sprites{display:none}
+.pb-hh-tag{position:absolute;top:5px;background:#0d1955e6;border:1px solid #a7b2d1;padding:1px 6px;font-size:14px;line-height:1.1;white-space:nowrap}
+.pb-hh-tag.l{left:5px}.pb-hh-tag.r{right:5px;border-color:#ffe777;color:#ffe777}
+.pb-hh-banner{position:absolute;left:0;right:0;top:0;background:#070e2be0;padding:3px 6px;font-size:15px;line-height:1.1;text-align:center;color:#ffe777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-hh[data-scene='road'] .pb-hh-banner:empty{display:none}
+.pb-hh:not([data-scene='road']) .pb-hh-tag{display:none}
+.pb-hh-strip{position:relative;height:46px;background:#0d1955;border-radius:3px 3px 18px 3px;overflow:hidden}
+.pb-hh[data-mini] .pb-hh-strip{height:74px}
+.pb-hh-profile{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.pb-hh-plabel{position:absolute;top:2px;font-size:13px;line-height:1.1;color:#c9d5f5;text-shadow:0 1px 0 #070e2b}
+.pb-hh-plabel.l{left:6px}.pb-hh-plabel.r{right:6px;color:#ffe777}
+.pb-hh-plabel.b{left:6px;top:auto;bottom:2px;color:#fff;background:#0d1955cc;padding:0 3px}
+.pb-hh:not([data-mini]) .pb-hh-plabel.b{display:none}
+.pb-hh-foes{position:absolute;inset:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.pb-hh-foes>div:first-child{display:flex;justify-content:space-between;font-size:13px;color:#c9d5f5}
+.pb-hh-choices{position:absolute;inset:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#cq-preview .pb-hh-choices button{display:block;min-width:0;font:inherit;font-size:14px;line-height:1;white-space:normal;text-align:center;padding:2px 4px;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#fff;cursor:pointer;overflow:hidden}
+.pb-hh-choices button[aria-pressed='true']{border-color:#ffe777;color:#ffe777}
+#cq-preview .pb-hh-choices .cq-key{display:inline;color:#ffe777;font-weight:400;margin:0}
+.pb-hh-strip>[hidden]{display:none!important}
+.pb-hh-bar{height:12px;background:#2a1030;border:2px solid #a7b2d1;box-sizing:border-box}
+.pb-hh-bar i{display:block;height:100%;width:0;background:#e2475a}
+.pb-hh-brand{position:relative;height:24px;display:flex;align-items:center;justify-content:center}
+.pb-hh-brand span{font-family:'Cinzel','Liberation Serif',Georgia,serif;font-weight:700;font-size:17px;letter-spacing:3px;color:#ffe777}
+.pb-hh-toggle{position:absolute;right:0;top:0;width:28px;height:24px;padding:0;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#ffe777;font-family:'VT323',monospace;font-size:20px;line-height:1;cursor:pointer}
+.pb-hh-xp{display:flex;flex-direction:column;gap:3px}
+.pb-hh:not([data-mini]) .pb-hh-xp{display:none}
+.pb-hh-xp>div:first-child{display:flex;justify-content:space-between;font-size:16px;line-height:1;color:#ffe777}
+.pb-hh-xp>div:first-child span+span{color:#c9d5f5}
+.pb-hh-xp .pb-hh-bar{height:10px;background:#070e2b}
+.pb-hh-xp .pb-hh-bar i{background:#7ee0ff}
+.pb-hh-tiles{flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
+.pb-hh-tile{background:#102158;border:3px solid #a7b2d1;border-radius:6px;padding:5px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}
+.pb-hh-k{display:flex;justify-content:space-between;gap:6px;font-size:16px;line-height:1;color:#ffe777;white-space:nowrap}
+.pb-hh-k span+span{color:#c9d5f5}
+.pb-hh-v{font-size:38px;line-height:1;white-space:nowrap}
+.pb-hh-v.time{font-size:28px}
+#cq-preview .pb-hh-v small{display:inline;font-size:16px;line-height:1;color:#c9d5f5;margin:0;letter-spacing:0}
+.pb-hh-v{overflow:hidden}
+.pb-hh-tile .pb-hh-bar{height:14px}
+.pb-hh-tile[data-tile='hp'] .pb-hh-bar i{background:#4fbf6a}
+.pb-hh-tile[data-tile='stamina'] .pb-hh-bar i{background:#e9bf5c}
+.pb-hh-tile[hidden]{display:none}
+`;
+
+const tile = (key, label, extra = '') =>
+  `<div class="pb-hh-tile" data-tile="${key}"><span class="pb-hh-k"><span>${label}</span><span data-hh="${key}-note"></span></span>` +
+  (extra || `<span class="pb-hh-v" data-hh="${key}"></span>`) +
+  `</div>`;
+
+export const HANDHELD_MARKUP =
+  `<div class="pb-hh-stage"><div class="pb-hh" data-scene="road" role="region" aria-label="Pedalborne overlay">` +
+  `<div class="pb-hh-bezel"><div class="pb-hh-screen">` +
+  `<canvas class="pb-hh-road" aria-hidden="true"></canvas><canvas class="pb-hh-sprites" aria-hidden="true"></canvas>` +
+  `<div class="pb-hh-field"></div>` +
+  `<span class="pb-hh-tag l" data-hh="chip"></span><span class="pb-hh-tag r" data-hh="boss-in"></span>` +
+  `<div class="pb-hh-banner" data-hh="banner"></div></div>` +
+  `<div class="pb-hh-strip">` +
+  `<div data-hh-part="profile"><canvas class="pb-hh-profile" width="252" height="74" role="img" aria-label="Next 5 miles"></canvas>` +
+  `<span class="pb-hh-plabel l">NEXT 5 MI</span><span class="pb-hh-plabel r" data-hh="climb"></span>` +
+  `<span class="pb-hh-plabel b" data-hh="mini-note"></span></div>` +
+  `<div class="pb-hh-foes" data-hh-part="foes" hidden><div><span data-hh="foes-name"></span><span data-hh="foes-hp"></span></div>` +
+  `<div class="pb-hh-bar"><i data-hh-bar="foes"></i></div></div>` +
+  `<div class="pb-hh-choices" data-hh-part="choices" hidden></div>` +
+  `</div></div>` +
+  `<div class="pb-hh-brand"><span>PEDALBORNE</span>` +
+  `<button type="button" class="pb-hh-toggle" data-hh-toggle></button></div>` +
+  `<div class="pb-hh-xp"><div><span data-hh="xp-level"></span><span data-hh="xp-left"></span></div>` +
+  `<div class="pb-hh-bar"><i data-hh-bar="xp"></i></div></div>` +
+  `<div class="pb-hh-tiles">` +
+  tile('power', 'POWER') +
+  tile('time', 'TIME', '<span class="pb-hh-v time" data-hh="time"></span>') +
+  tile('gear', 'GEAR') +
+  tile('grade', 'GRADE') +
+  tile('cadence', 'CADENCE') +
+  tile('hp', 'HP', '<div class="pb-hh-bar"><i data-hh-bar="hp"></i></div>') +
+  tile('stamina', 'STAMINA', '<div class="pb-hh-bar"><i data-hh-bar="stamina"></i></div>') +
+  `</div></div></div>`;
+
+// Draws the next miles' elevation: a pixel column per step, the climb in gold, the rider's
+// place as a gold line at the left.
+export function drawProfile(canvas, profile, mini) {
+  const g = canvas.getContext('2d'),
+    w = canvas.width,
+    h = mini ? 74 : 46;
+  if (canvas.height !== h) canvas.height = h;
+  g.clearRect(0, 0, w, h);
+  const e = profile?.elevations || [];
+  if (e.length < 2) return;
+  const lo = Math.min(...e),
+    hi = Math.max(...e),
+    span = Math.max(30, hi - lo),
+    top = 18,
+    room = h - top - (mini ? 16 : 2),
+    step = w / e.length;
+  for (let i = 0; i < e.length; i++) {
+    const y = Math.round(top + room - ((e[i] - lo) / span) * room),
+      climb = profile.climb && i >= profile.climb[0] && i <= profile.climb[1];
+    g.fillStyle = climb ? '#d9a441' : '#5d6fb4';
+    g.fillRect(Math.floor(i * step), y, Math.ceil(step), h - y);
+  }
+  g.fillStyle = '#ffe777';
+  g.fillRect(Math.round(step / 2), top - 8, 2, h - top + 8);
+}
+
+export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () => {} } = {}) {
+  const doc = win.document;
+  host.innerHTML = HANDHELD_MARKUP;
+  const q = sel => host.querySelector(sel);
+  const el = q('.pb-hh'),
+    stage = q('.pb-hh-stage'),
+    profileCanvas = q('.pb-hh-profile'),
+    choices = q('[data-hh-part="choices"]');
+  const shown = new Map();
+  const set = (key, value) => {
+    const node = q('[data-hh="' + key + '"]');
+    if (node && shown.get(key) !== value) {
+      node.innerHTML = value;
+      shown.set(key, value);
+    }
+  };
+  const bar = (key, pct) => {
+    const node = q('[data-hh-bar="' + key + '"]');
+    if (node) node.style.width = Math.max(0, Math.min(100, pct || 0)).toFixed(1) + '%';
+  };
+  let mini = false;
+  const fit = () => {
+    const h = mini ? HANDHELD.mini : HANDHELD.open,
+      k = Math.max(0.2, Math.min(win.innerWidth / HANDHELD.width, win.innerHeight / h));
+    stage.style.height = h + 'px';
+    stage.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  };
+  win.addEventListener('resize', fit);
+  host.addEventListener('click', event => {
+    if (event.target.closest('[data-hh-toggle]')) onToggle();
+    const pick = event.target.closest('[data-hh-choice]');
+    if (pick) onChoice(pick.dataset.hhKind, pick.dataset.hhChoice);
+  });
+  let choiceKey = '',
+    profileKey = '';
+  function update(m) {
+    if (!m) return;
+    if (mini !== !!m.mini) {
+      mini = !!m.mini;
+      el.toggleAttribute('data-mini', mini);
+      profileKey = '';
+      fit();
+    }
+    el.dataset.scene = m.scene;
+    const toggle = q('[data-hh-toggle]');
+    const label = mini ? 'Show the road' : 'Minimize to the profile and readouts';
+    if (toggle.getAttribute('aria-label') !== label) {
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+      toggle.textContent = mini ? '□' : '–';
+    }
+    set('chip', m.chip || '');
+    set('boss-in', m.bossIn || '');
+    set('banner', m.banner || '');
+    set('climb', m.profile?.label || '');
+    set('mini-note', m.miniNote || '');
+    set('xp-level', m.xp?.level || '');
+    set('xp-left', m.xp?.left || '');
+    bar('xp', m.xp?.pct);
+    // The strip: choices to make, the enemies' health, or the road ahead.
+    const strip = m.choices?.length ? 'choices' : m.foes ? 'foes' : 'profile';
+    for (const part of ['profile', 'foes', 'choices'])
+      q('[data-hh-part="' + part + '"]').hidden = part !== strip;
+    if (strip === 'foes') {
+      set('foes-name', m.foes.name);
+      set('foes-hp', m.foes.hp);
+      bar('foes', m.foes.pct);
+    }
+    const ck = JSON.stringify(m.choices || []);
+    if (ck !== choiceKey) {
+      choiceKey = ck;
+      choices.innerHTML = (m.choices || [])
+        .map(
+          c =>
+            '<button type="button" data-hh-kind="' +
+            c.kind +
+            '" data-hh-choice="' +
+            c.id +
+            '"' +
+            (c.on ? ' aria-pressed="true"' : '') +
+            '>' +
+            c.label +
+            '</button>'
+        )
+        .join('');
+    }
+    if (strip === 'profile') {
+      const pk = mini + '|' + (m.profile?.key || '');
+      if (pk !== profileKey) {
+        profileKey = pk;
+        drawProfile(profileCanvas, m.profile, mini);
+      }
+    }
+    // Readouts: POWER and three more (TIME, GEAR, GRADE on the road; CADENCE, HP, STAMINA in a fight).
+    const fight = m.scene !== 'road';
+    for (const t of host.querySelectorAll('[data-tile]')) {
+      const key = t.dataset.tile;
+      t.hidden =
+        key !== 'power' &&
+        (fight ? !['cadence', 'hp', 'stamina'].includes(key) : !['time', 'gear', 'grade'].includes(key));
+    }
+    const r = m.readouts || {};
+    set('power', r.power ?? '—');
+    set('power-note', r.powerNote ?? '');
+    set('time', r.time ?? '—');
+    set('gear', r.gear ?? '—');
+    set('grade', r.grade ?? '—');
+    set('cadence', r.cadence ?? '—');
+    set('hp-note', r.hp ?? '');
+    set('stamina-note', r.stamina ?? '');
+    bar('hp', r.hpPct);
+    bar('stamina', r.staminaPct);
+    // Big numbers shrink to fit their tile (a 3-hour ride time, 1,000 W) instead of clipping.
+    for (const node of host.querySelectorAll('.pb-hh-v')) {
+      const key = node.textContent.length;
+      if (fitted.get(node) === key || !node.clientWidth) continue;
+      fitted.set(node, key);
+      node.style.fontSize = '';
+      for (let pass = 0; pass < 4 && node.scrollWidth > node.clientWidth; pass++)
+        node.style.fontSize =
+          Math.floor(
+            parseFloat(win.getComputedStyle(node).fontSize) * (node.clientWidth / node.scrollWidth) * 0.97
+          ) + 'px';
+    }
+  }
+  const fitted = new WeakMap();
+  fit();
+  return {
+    update,
+    fit,
+    element: el,
+    road: q('.pb-hh-road'),
+    sprites: q('.pb-hh-sprites'),
+    field: q('.pb-hh-field'),
+    doc
+  };
+}
