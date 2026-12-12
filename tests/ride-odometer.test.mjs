@@ -71,6 +71,7 @@ function harness() {
     GROSS_EFFICIENCY: 0.24,
     coachRuntime: undefined,
     rideExperience: 'cyclequest',
+    questBandBoost: 1,
     questStoryChapter: 1,
     questFinalSummitResolved: false,
     cscLastSpeedAt: 0,

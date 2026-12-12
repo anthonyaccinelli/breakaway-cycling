@@ -58,5 +58,5 @@ test('ten-chapter saves move to the five-chapter chapter their old one became', 
     chapters.CHAPTERS.map(c => c.miniBoss?.name || null),
     [null, null, 'GORRATH', 'SKARR', null]
   );
-  assert.match(game, /if \(miniBossDue\(\) && !storyScene\)/);
+  assert.match(game, /if \(miniBossDue\(\) && !storyScene( && !partyGuest\(\))?\)/);
 });

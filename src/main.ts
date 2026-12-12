@@ -33,6 +33,7 @@ import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {createClient} from '@supabase/supabase-js';
 import {startRiderPresence} from './rider-presence';
+import {createQuestParty} from './quest-party';
 import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
@@ -1212,8 +1213,9 @@ function advanceRide(now:number){
    speed=advanceRoadSpeed(speed,watts,step,{massKg:mass,gradePercent:at(distance).grade,crr});
    const limit=procedural?routeLimit:points.at(-1)!.distance;
    const before=distance;
-   distance=Math.min(limit,distance+(oldSpeed+speed)*0.5*step);
-   rideOdometer+=distance-before;
+   const ridden=(oldSpeed+speed)*0.5*step;
+   distance=Math.min(limit,distance+ridden*(rideExperience==='cyclequest'?questBandBoost:1));
+   rideOdometer+=Math.min(ridden,distance-before);
    if(distance>=limit)break;
   }
   if(procedural&&now-lastChartUpdate>5000){lastChartUpdate=now;ensureTerrain();svg();}
@@ -3289,6 +3291,11 @@ questFrame.addEventListener('load',()=>{
 });
 let questAuthenticated=false,questReward=false,questButtonLatch=false;
 function questSend(data:Record<string,unknown>){questFrame.contentWindow?.postMessage({source:'breakaway',...data},location.origin);}
+// Pedalborne parties: the game's party messages ride Supabase Realtime (quest-party.ts).
+const questParty=createQuestParty(createClient,msg=>questSend(msg));
+// The party band (game.js): a rider who falls behind rides a little faster on the route, up
+// to +30%. Route distance only: the odometer and the ride's stats keep the real distance.
+let questBandBoost=1;
 /* Pedalborne Devices now renders in the authenticated GAME iframe, exactly
  * like Route and Ride. Bridge to the existing top-level FTMS handlers by
  * invoking them SYNCHRONOUSLY from the iframe's trusted click handler.
@@ -3432,6 +3439,8 @@ window.addEventListener('message',event=>{
   void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});
   questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
+ else if(data.type==='party'){questParty.handle(data);}
+ else if(data.type==='party-boost'){const f=Number(data.factor);questBandBoost=Number.isFinite(f)?Math.max(1,Math.min(1.3,f)):1;}
  else if(data.type==='coach-request'){questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
  else if(data.type==='workout-target'){applyQuestWorkoutTarget(data.watts);}
  else if(data.type==='coach-ftp'){const saved=saveCoachFTP(document,Number(data.ftp));questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage),ftpMessage:saved.message,ftpOK:saved.ok});}
