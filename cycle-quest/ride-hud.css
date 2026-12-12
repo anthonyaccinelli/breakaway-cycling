@@ -1997,10 +1997,10 @@
 #cq-preview .cq-hud-sidenotes > *,
 #cq-preview .cq-hud-xpstrip {
   text-shadow:
-    2px 0 0 #06112f,
-    -2px 0 0 #06112f,
-    0 2px 0 #06112f,
-    0 -2px 0 #06112f;
+    1px 0 0 #06112f,
+    -1px 0 0 #06112f,
+    0 1px 0 #06112f,
+    0 -1px 0 #06112f;
 }
 #cq-preview .cq-hud-xpstrip {
   position: absolute;
@@ -2008,25 +2008,26 @@
   right: 0;
   bottom: 0;
   z-index: 4;
-  height: 26px; /* was 44: half as tall (Dec 11) */
+  height: 14px; /* was 44, then 26: half again (Dec 12) */
   box-sizing: border-box;
   padding: 0 24px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   background: #07132fdd;
-  border-top: 3px solid #e6ecff;
+  border-top: 2px solid #e6ecff;
+  line-height: 1;
 }
 #cq-preview .cq-hud-xpstrip .cq-hud-gold {
-  font-size: 22px;
+  font-size: 15px;
 }
 #cq-preview .cq-hud-xpstrip .cq-hud-xp {
   flex: 1;
   max-width: none;
-  height: 10px;
+  height: 5px;
 }
 #cq-preview .cq-hud-xpleft {
-  font-size: 22px;
+  font-size: 15px;
   white-space: nowrap;
 }
 

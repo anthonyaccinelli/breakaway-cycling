@@ -4503,10 +4503,16 @@ function fitRoad() {
   // falls under it, so the road is raised until the wheels (row 180 on flat ground) clear it.
   const strip = hud.element.querySelector('.cq-hud-xpstrip')?.getBoundingClientRect(),
     floor = strip && strip.height ? strip.top - rect.top - ROAD_WHEEL_GAP : rect.height;
-  const top = Math.min(
-    sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale)),
-    Math.floor(floor - ROAD_WHEEL_ROW * scale)
-  );
+  // ...and then 10% of the road box higher still, so the road sits clear of the strip (Dec 12),
+  // never so high that the canvas's ground runs out above the bottom edge.
+  const lift = Math.round(height * 0.1),
+    top = Math.max(
+      rect.height - 240 * scale,
+      Math.min(
+        sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale)),
+        Math.floor(floor - ROAD_WHEEL_ROW * scale)
+      ) - lift
+    );
   const biome = roadBiome();
   const key = [rect.width, rect.height, scale, top, biome].join('|');
   if (key === roadFit) return;
