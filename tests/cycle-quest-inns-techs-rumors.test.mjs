@@ -157,3 +157,14 @@ test('rumors come one by one and secrets are found by riding', () => {
     8
   );
 });
+
+test('on a descent no rumor asks for watts', () => {
+  const r = rumors.rumorsFor({});
+  r.heard = ['steady-days'];
+  assert.doesNotMatch(rumors.tellRumor(r, 'sign', { descending: true }), /FTP/);
+  assert.ok(!r.heard.includes('brave-minute'));
+  assert.match(rumors.tellRumor(r, 'sign'), /150% FTP/);
+  // Only power rumors left: nothing is told on the descent.
+  for (const x of rumors.RUMORS) if (!x.power) r.found[x.id] = 1;
+  assert.equal(rumors.tellRumor(r, 'note', { descending: true }), null);
+});

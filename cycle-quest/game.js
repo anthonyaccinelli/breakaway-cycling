@@ -2213,6 +2213,7 @@ menuDialog.addEventListener('close', () => {
 });
 // Holding Click + for 3 s opens the market (at an inn, or off the bike) or the bag. The
 // press already shifted up one gear, so the app is asked to shift back (click-hold).
+let holdShownFor = false;
 function canHoldMenu() {
   return !menu && !s.reward && !storyChoiceOpen() && !tipView && !introView && !externalSaveChanged;
 }
@@ -2236,9 +2237,15 @@ function stopHold() {
   syncHoldBadge();
 }
 function syncHoldBadge() {
+  if (holdShownFor !== !!holdStart) {
+    holdShownFor = !!holdStart;
+    render(); // the HUD's HOLD + hint fills while held
+  }
   const atMarket = running && performance.now() < marketOpenUntil;
   // Shown while holding, and while an inn's market is open (the reminder that it is there).
-  holdBadge.hidden = !(holdStart || atMarket) || !!menu || !!s.reward || !!introView;
+  // On the ride page the HUD carries a permanent HOLD + hint instead of this pop-up badge.
+  const hudShown = view === 'ride' && root.querySelector('.cq-game')?.dataset.cqPage === 'ride';
+  holdBadge.hidden = hudShown || !(holdStart || atMarket) || !!menu || !!s.reward || !!introView;
   holdBadge.classList.toggle('market', atMarket);
   holdBadge.classList.toggle('holding', !!holdStart);
   holdBadge.querySelector('.cq-hold-label').textContent =
@@ -2513,6 +2520,14 @@ function currentParty() {
 let secretTrack = { streak: 0, startHour: 24, ridden: 0 },
   rumorNoteIn = 0;
 const steepestByRoute = new Map();
+// On a descent, or with one just ahead, nothing asks for watts: the gears can't give them.
+function descending() {
+  if (live.connected && Number(live.grade) <= -1) return true;
+  if (!s.route) return false;
+  const at = (s.routeMiles || 0) * METERS_PER_MILE - (s.route.windowStart || 0),
+    ahead = [0, 150, 300, 450].map(d => grade(s.route, at + d));
+  return ahead.reduce((a, b) => a + b, 0) / ahead.length <= -1;
+}
 function secretsTick(dt) {
   if (!running || !(dt > 0)) return;
   const r = rumorsFor(s),
@@ -2521,15 +2536,16 @@ function secretsTick(dt) {
   if (rumorNoteIn > 0 && pedaling && !s.battle && !storyScene) {
     rumorNoteIn -= dt;
     if (rumorNoteIn <= 0) {
-      const note = tellRumor(r, 'note');
+      const note = tellRumor(r, 'note', { descending: descending() });
       if (note) notice(note, 12000);
+      else if (descending()) rumorNoteIn = 20; // only power rumors left: tell it off the descent
     }
   }
   if (s.mode !== 'workout' && !s.battle && !storyScene) {
     if (!(r.nextSign > 0)) r.nextSign = s.rideMiles + SIGN_EVERY_MILES / 2;
     if (s.rideMiles >= r.nextSign) {
       r.nextSign = s.rideMiles + SIGN_EVERY_MILES;
-      const sign = tellRumor(r, 'sign');
+      const sign = tellRumor(r, 'sign', { descending: descending() });
       if (sign) notice(sign, 12000);
     }
   }
@@ -2565,7 +2581,7 @@ function reachInn(from, to) {
   healParty(1, { revive: true });
   // The inn's market is open while you pass: hold + for 3 s to shop.
   marketOpenUntil = performance.now() + MARKET_WINDOW_SECONDS * 1000;
-  const talk = tellRumor(rumorsFor(s), 'tavern');
+  const talk = tellRumor(rumorsFor(s), 'tavern', { descending: descending() });
   notice(
     'You reach ' +
       inn.name.toUpperCase() +
@@ -4119,6 +4135,7 @@ function render() {
     rest: summaryDialog.open && !!s.session?.completed,
     levelUp: !!levelUp,
     intro: !!introView,
+    victory: !!s.reward,
     paused: !running
   });
   syncBossGrade();
@@ -5235,13 +5252,10 @@ function hudPrompt(b) {
       state: 'counter'
     };
   }
+  // Cadence takes the old DMG / SEC spot: techs trigger on it, and damage shows as it lands.
   const watts = displayedPower(),
     effort = effortShare(watts, riderFTP(s)),
-    damage = fmt(
-      riderDamagePerSecond(watts, riderFTP(s), { crit: techUnlocks(level()).crit }) *
-        staminaDamageMultiplier(s.stamina) *
-        phaseDamageFactor(b)
-    ),
+    rpm = Math.round(Number(live.cadence) || 0) + ' RPM',
     // In a party you take your share of the hits, and the party's damage is shown too.
     riders = 1 + aliveMates().length,
     lost = (phaseAttack(b) / riders).toFixed(2) + ' HP LOST / SEC',
@@ -5258,7 +5272,7 @@ function hudPrompt(b) {
         : '';
   if (b.kind === 'enemy')
     return {
-      big: damage + ' DMG / SEC',
+      big: rpm,
       small: partyLine + hudEffortNotes(effort) + lost,
       countdown: '',
       state: critBonus(effort) > 0 ? 'crit' : ''
@@ -5267,7 +5281,7 @@ function hudPrompt(b) {
     const v = chapterBossView(b, riderFTP(s));
     return {
       big: v.big,
-      small: damage + ' DMG / SEC \xB7 ' + v.small,
+      small: rpm + ' \xB7 ' + v.small,
       countdown: '',
       state: {
         attack: critBonus(effort) > 0 ? 'crit' : '',
@@ -5292,14 +5306,14 @@ function hudPrompt(b) {
   else if (p.phase === 'counter')
     out = {
       big: p.counterLanded ? 'COUNTER \xD72' : 'NO OPENING',
-      small: damage + ' DMG / SEC \xB7 ' + hudEffortNotes(effort) + lost,
+      small: rpm + ' \xB7 ' + hudEffortNotes(effort) + lost,
       countdown: phaseClock(p.secondsLeft),
       state: p.counterLanded ? 'counter' : ''
     };
   else if (p.phase === 'enrage')
     out = {
       big: 'ENRAGED',
-      small: damage + ' DMG / SEC \xB7 NO MORE BRACES',
+      small: rpm + ' \xB7 NO MORE BRACES',
       countdown: '',
       state: 'enrage'
     };
@@ -5313,7 +5327,7 @@ function hudPrompt(b) {
   else
     out = {
       big: 'ATTACK',
-      small: damage + ' DMG / SEC \xB7 BRACE IN',
+      small: rpm + ' \xB7 BRACE IN',
       countdown: phaseClock(p.secondsLeft),
       state: critBonus(effort) > 0 ? 'crit' : ''
     };
@@ -5349,7 +5363,7 @@ function renderHud(session, L, remaining) {
     'xp-left': fmt(remaining) + ' XP TO GO',
     'route-label': 'ROUTE',
     toast: performance.now() < roadsideNoticeUntil ? roadsideNotice : '',
-    grade: currentGrade(),
+    grade: currentGrade().replace('%', '<em>%</em>'),
     'boss-in':
       adventure && s.miles < chapterLength()
         ? 'BOSS IN ' + (chapterLength() - s.miles).toFixed(1) + ' MI'
@@ -5360,6 +5374,10 @@ function renderHud(session, L, remaining) {
     'cq-hud-stamina-label': exhausted ? 'EXHAUSTED' : 'STAMINA',
     time: clock(session.seconds),
     distance: unit(session.miles.toFixed(1), 'MI'),
+    ascent: unit(
+      fmt(Math.max(0, (Number(live.ascentFeet) || 0) - (Number(s.session?.startAscentFeet) || 0))),
+      'FT'
+    ),
     gear: safeText(live.gear),
     cadence: unit(Math.round(live.cadence), 'RPM'),
     speed: unit(live.speed.toFixed(1), 'MPH'),
@@ -5369,7 +5387,8 @@ function renderHud(session, L, remaining) {
     effort: '',
     'hr-c': unit(hr, 'BPM'),
     'time-c': clock(session.seconds),
-    'fight-time': s.battle ? 'FIGHT ' + phaseClock(fightSeconds()) : ''
+    'fight-time': s.battle ? 'FIGHT ' + phaseClock(fightSeconds()) : '',
+    hold: (holdStart ? 'HOLDING + … ' : 'HOLD + FOR ') + (marketReady() ? 'MARKET' : 'BAG')
   };
   text['start-label'] = !live.connected
     ? 'CONNECT TRAINER'
@@ -5396,7 +5415,9 @@ function renderHud(session, L, remaining) {
       'cq-hud-hp': 'Health ' + fmt(s.hp) + ' of ' + fmt(hpMax),
       'cq-hud-stamina': 'Stamina ' + stamina + ' percent' + (exhausted ? ', exhausted' : '')
     },
-    classes: {},
+    classes: {
+      hold: holdStart ? 'holding' : running && performance.now() < marketOpenUntil ? 'market' : ''
+    },
     blocks: {},
     exhausted,
     boss: !!s.battle && s.battle.kind !== 'enemy'

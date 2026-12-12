@@ -14,6 +14,7 @@ export const RUMORS = Object.freeze([
   },
   {
     id: 'brave-minute',
+    power: true, // asks for watts: never told on a descent, where the gears can't give them
     text: 'Great treasure waits for the brave who ride 150% FTP for 60 seconds.',
     secret: 'The Lionheart Medal',
     hint: 'Hold 150% of FTP for a full minute.'
@@ -38,6 +39,7 @@ export const RUMORS = Object.freeze([
   },
   {
     id: 'glass-sea',
+    power: true, // asks for watts: never told on a descent, where the gears can't give them
     text: 'The Glass Sea glows for riders who reach 300% FTP, even for 10 seconds.',
     secret: 'The Glowing Shell',
     hint: 'Hold 300% of FTP for 10 seconds.'
@@ -70,15 +72,17 @@ export function rumorsFor(state) {
 
 // The next rumor to tell: one not heard yet, else one heard but not yet found (so it keeps
 // being whispered until found), else null.
-export function nextRumor(r) {
-  const fresh = RUMORS.find(x => !r.heard.includes(x.id) && !r.found[x.id]);
+// With { descending: true } a rumor that asks for power is left for later.
+export function nextRumor(r, { descending = false } = {}) {
+  const fits = x => !(descending && x.power);
+  const fresh = RUMORS.find(x => fits(x) && !r.heard.includes(x.id) && !r.found[x.id]);
   if (fresh) return fresh;
-  const open = RUMORS.filter(x => !r.found[x.id]);
+  const open = RUMORS.filter(x => fits(x) && !r.found[x.id]);
   if (!open.length) return null;
   return open[(r.told = (r.told || 0) + 1) % open.length];
 }
-export function tellRumor(r, frame) {
-  const rumor = nextRumor(r);
+export function tellRumor(r, frame, options) {
+  const rumor = nextRumor(r, options);
   if (!rumor) return null;
   if (!r.heard.includes(rumor.id)) r.heard.push(rumor.id);
   return RUMOR_FRAMES[frame](rumor.text);

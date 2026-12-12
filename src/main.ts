@@ -70,13 +70,14 @@ function questParkedGrade(){
  if(questBossActive)return Math.max(0,Math.min(10,questBossGrade))*num('difficulty')/100;
  if(questHoldFlat)return 0;
  if(questAtRouteEnd())return Math.max(0,Math.min(10,questBossGrade))*num('difficulty')/100;
- return Math.max(-12,Math.min(12,at(distance).grade*num('difficulty')/100));
+ // A fight never sits on a descent: its surges and power prompts need resistance to push.
+ return Math.max(0,Math.min(12,at(distance).grade*num('difficulty')/100));
 }
 // The real-world grade the parked rider rides at (before the difficulty scale), for speed.
 function questParkedRoadGrade(){
  if(questHoldFlat||questBossActive)return 0;
  if(questAtRouteEnd())return 0;
- return at(distance).grade;
+ return Math.max(0,at(distance).grade);
 }
 function setCycleQuestHold(hold:boolean,flat=false){
  cycleQuestHold=hold;

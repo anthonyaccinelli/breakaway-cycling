@@ -45,9 +45,10 @@ const MARKUP =
   `<section class="cq-hud-road-profile cq-hud-window">` +
   `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
   `<canvas class="cq-hud-roadsprites"></canvas></div>` +
-  // Grade in a window in the top left; BOSS IN under the buttons on the right.
-  `<span class="cq-hud-grade cq-hud-window" data-h="grade"></span>` +
-  `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span></div>` +
+  // BOSS IN under the buttons on the right (the grade moved down to the readouts).
+  `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span>` +
+  // Always there as a guide: hold Click + for 3 s for the bag (or the market at an inn).
+  `<span class="cq-hud-holdhint" data-h="hold" data-h-class="hold"></span></div>` +
   // Party preview (game.js partyPanel): the three riders' names, watts and HP.
   `<div class="cq-hud-party" data-h-block="party"></div>` +
   `<div class="cq-hud-segment" data-h-block="segment"></div>` +
@@ -73,6 +74,8 @@ const MARKUP =
   `<section class="cq-hud-stats">` +
   stat('time', 'TIME') +
   stat('distance', 'DISTANCE') +
+  stat('ascent', 'ASCENT') +
+  stat('grade', 'GRADE') +
   stat('gear', 'GEAR') +
   `<div class="cq-hud-stat cq-hud-window cq-hud-powerstat" data-h-class="power-stat"><small>POWER<span class="cq-hud-sub" data-h="power-sub"></span></small>` +
   `<strong data-h="power" data-h-html></strong></div>` +
@@ -272,6 +275,7 @@ export function mountRideHud(
         swapped = true;
         shownMode = lastModel?.mode ?? model.mode;
         el.dataset.mode = shownMode;
+        if (lastModel) update(lastModel); // fill the new layout while the screen is black
       }
       frame(t, into, f);
       if (t < 1) irisTimer = win.requestAnimationFrame(tick);
@@ -297,6 +301,9 @@ export function mountRideHud(
     if (!model) return;
     fit();
     if (model.mode !== shownMode) switchMode(model);
+    // Fading back to the road: the fight's screen stays as it was until the black, instead of
+    // emptying out (an empty level-up-style panel flashed after every victory).
+    if (irisTimer && shownMode === 'cockpit' && model.mode === 'road') return;
     if (changed('idle', !!model.idle)) el.querySelector('.cq-hud-start').hidden = !model.idle;
     const quitArmed = performance.now() < quitArmedUntil;
     model.text['quit-label'] = quitArmed ? 'CONFIRM?' : 'SAVE & QUIT';
