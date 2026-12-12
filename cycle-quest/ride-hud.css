@@ -1883,8 +1883,28 @@
 #cq-preview .cq-hud-bars-row .cq-hud-routebox {
   grid-column: auto;
 }
+/* Seven readouts (TIME, DISTANCE, ASCENT, GRADE, GEAR, POWER, HEART RATE), each sized to what
+   it usually holds: GEAR is narrow, TIME is wide. A longer value (a 10,000 ft ascent) shrinks
+   its number to fit (ride-hud.js) instead of pushing the row wider. */
 #cq-preview .cq-hud-stats {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr) minmax(0, 1.1fr);
+  grid-template-columns: 1.75fr 1.1fr 1.15fr 1.05fr 0.65fr 1.35fr 1.3fr;
+  gap: 12px;
+}
+#cq-preview .cq-hud-stats > .cq-hud-stat {
+  padding: 10px 12px;
+}
+#cq-preview .cq-hud-stats > .cq-hud-stat strong {
+  font-size: 60px;
+}
+#cq-preview .cq-hud-stats > .cq-hud-stat small {
+  font-size: 26px;
+  letter-spacing: 0.04em;
+}
+#cq-preview .cq-hud-stats > .cq-hud-powerstat .cq-hud-sub {
+  font-size: 22px;
+}
+#cq-preview .cq-hud-stats > .cq-hud-stat strong em {
+  font-size: 26px;
 }
 #cq-preview .cq-hud-powerstat small {
   display: flex;
@@ -1934,6 +1954,33 @@
   line-height: 1;
   background: none;
 }
+#cq-preview .cq-hud-road-profile .cq-hud-sidenotes .cq-hud-holdhint {
+  position: relative;
+  padding: 0 4px;
+  font-size: 30px;
+  line-height: 1.1;
+  color: #c9d5f5;
+}
+#cq-preview .cq-hud-sidenotes .cq-hud-holdhint[data-state='market'],
+#cq-preview .cq-hud-sidenotes .cq-hud-holdhint[data-state='holding'] {
+  color: #ffe777;
+}
+/* While + is held: a bar under the words fills over the 3 s. */
+#cq-preview .cq-hud-sidenotes .cq-hud-holdhint::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -4px;
+  height: 4px;
+  background: #ffe777;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+#cq-preview .cq-hud-sidenotes .cq-hud-holdhint[data-state='holding']::after {
+  transform: scaleX(1);
+  transition: transform 3s linear;
+}
 #cq-preview .cq-hud-sidenotes > *,
 #cq-preview .cq-hud-xpstrip {
   text-shadow:
@@ -1948,7 +1995,7 @@
   right: 0;
   bottom: 0;
   z-index: 4;
-  height: 44px;
+  height: 26px; /* was 44: half as tall (Dec 11) */
   box-sizing: border-box;
   padding: 0 24px;
   display: flex;
@@ -1958,15 +2005,15 @@
   border-top: 3px solid #e6ecff;
 }
 #cq-preview .cq-hud-xpstrip .cq-hud-gold {
-  font-size: 32px;
+  font-size: 22px;
 }
 #cq-preview .cq-hud-xpstrip .cq-hud-xp {
   flex: 1;
   max-width: none;
-  height: 20px;
+  height: 10px;
 }
 #cq-preview .cq-hud-xpleft {
-  font-size: 30px;
+  font-size: 22px;
   white-space: nowrap;
 }
 

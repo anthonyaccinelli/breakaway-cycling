@@ -72,3 +72,8 @@ test('muting during a crossfade cancels all pending volume changes',async()=>{
  const {music,tracks,timers,advance}=fixture();music.sync({battle:true});await settled();music.sync({});await settled();advance(200);
  music.toggle();assert.equal(timers.size,0);advance(6000);assert.equal(tracks[0].volume,.6);assert.equal(tracks[1].volume,.6);
 });
+test('the fanfare fades out when the victory screen closes, not after its full ten seconds',async()=>{
+ const {music,tracks,advance}=fixture();music.sync({battle:true});music.endBattle('victory');music.sync({victory:true});await settled();assert.equal(music.state().scene,'victory');
+ advance(3000);music.sync({victory:true});assert.equal(music.state().scene,'victory');
+ music.sync({victory:false});advance(600);assert.equal(music.state().scene,'silent');assert.ok(tracks[1].pauses>0);
+});

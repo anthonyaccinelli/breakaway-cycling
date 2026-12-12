@@ -25,9 +25,9 @@ test('HUD sizes stay readable from about 6 feet on a 13" laptop', async () => {
 
 test('the road layout shows every requested readout, in order along the bottom', async () => {
   const hud = await read('ride-hud.js');
-  // Time, distance and ascent, then the whole route's elevation in the lower right (cadence and
-  // speed are not shown while exploring), then POWER and HEART RATE.
-  const order = ['TIME', 'DISTANCE', 'GEAR'].map(l => hud.indexOf("'" + l + "')"));
+  // Time, distance, ascent, grade and gear (cadence and speed are not shown while exploring),
+  // then POWER and HEART RATE. The grade moved here from the top-left window (Dec 11).
+  const order = ['TIME', 'DISTANCE', 'ASCENT', 'GRADE', 'GEAR'].map(l => hud.indexOf("'" + l + "')"));
   order.push(hud.indexOf('cq-hud-powerstat'), hud.indexOf('<small>HEART RATE</small><strong data-h="hr"'));
   assert(hud.indexOf('cq-hud-routebox') < order[0], 'the route profile sits beside STAMINA');
   for (const gone of ["'CADENCE')", "'SPEED')"])
@@ -37,8 +37,10 @@ test('the road layout shows every requested readout, in order along the bottom',
     order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])),
     order.join(',')
   );
-  for (const key of ['power', 'hr', 'xp-left', 'grade'])
+  for (const key of ['power', 'hr', 'xp-left'])
     assert.match(hud, new RegExp('data-h="' + key + '"'));
+  assert.match(hud, /stat\('grade', 'GRADE'\)/);
+  assert(!hud.includes('cq-hud-grade'), 'no grade window over the road');
   assert.doesNotMatch(hud, /data-h="coins"/, 'there are no coins');
 });
 

@@ -227,6 +227,7 @@ export function createQuestMusic({
     rest = false,
     levelUp = false,
     intro = false,
+    victory = false,
     paused: battlePaused = false
   } = {}) {
     const nextPaused = !!battle && !!battlePaused && !rest;
@@ -247,7 +248,19 @@ export function createQuestMusic({
     } else if (levelUp) select('level');
     else if (['battle', 'rest', 'level', 'intro'].includes(scene)) select('silent');
     wasBattle = !!battle;
+    // The victory fanfare ends with the victory screen: a short fade once the screen closes.
+    if (scene !== 'victory') victoryShown = false;
+    else if (victory) victoryShown = true;
+    else if (victoryShown) {
+      victoryShown = false;
+      clearTimer();
+      clearFades();
+      fade(tracks.victory, 0, 500, () => {
+        if (scene === 'victory') select('silent');
+      });
+    }
   }
+  let victoryShown = false;
   return {
     sync,
     state,
