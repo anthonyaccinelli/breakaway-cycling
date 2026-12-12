@@ -587,6 +587,30 @@ On the road (game.js `partyTick`, `BAND`, `SPRINT`):
   parties, as in the preview.
 - **Any rider can go down** without ending the fight; it ends only when all three are down.
 
+### Real parties (Dec 12)
+
+Character menu → **Party**: host a party (a 4-letter code) or join one with a code. Up to three
+riders; set it up before riding (a new route ends a ride in progress).
+
+- **Transport** (`party-transport.js`): in the app, Supabase Realtime (presence for members,
+  broadcast for messages; `src/quest-party.ts`). The game on its own uses BroadcastChannel
+  between tabs. A join fails if no host answers in 4 s or the party is full.
+- **Who decides** (`party-net.js`): each game sends its rider 4×/s (watts, cadence, HP, route
+  metres, speed). The host's game owns the story and route (`place`, 1×/s, the route on join),
+  every fight (`fight`, 4×/s and once at the end: battle, each rider's HP, who is down) and the
+  segment jerseys. Guests ride the host's route and show its scenes read-only (the host makes
+  the choices); their own fights, scenes and chapter miles are off.
+- **Guests keep what they earn**: XP, coins, items, Bestiary come from the host's fights
+  through the normal `finish()`. Their own story place (chapter, miles, route, scenes seen…,
+  `PLACE_KEYS`) is set aside on join, saved untouched throughout, and put back on leave (when
+  the ride stops).
+- **The band** is real: the rider behind gets a faster route in the app (`party-boost`, route
+  distance only; the odometer stays real) and bridges with `route-seek` past 600 m.
+- **Leaving**: a guest leaving drops out; the host leaving ends the party for everyone. A rider
+  silent for 6 s leaves the fight and the road.
+- Not yet: Maren and Tamsin in party rides, guests voting on story choices, a guest's techs
+  (crit/stagger/heavy knockback) beyond their watts, a host hand-off.
+
 ## Ironhoof's debt (Chapter 3)
 
 Ironhoof is a captive centaur, chained by an iron collar to the King's prison wagon and forced

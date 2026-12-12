@@ -150,6 +150,23 @@ import {
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
 import { redZoneTimer, redZoneFrame } from '/api/cycle-quest?asset=red-zone.js';
+import {
+  createPartyHub,
+  broadcastChannelOpener,
+  normalizePartyCode
+} from '/api/cycle-quest?asset=party-transport.js';
+import {
+  PARTY_SEND_MS,
+  PLACE_SEND_MS,
+  MATE_SLOTS,
+  pickPlace,
+  withPlace,
+  cleanRider,
+  riderFresh,
+  riderMeters,
+  bandFor,
+  fightMessage
+} from '/api/cycle-quest?asset=party-net.js';
 import { createFx, fxScale, fxAtFeet } from '/api/cycle-quest?asset=battle-fx.js';
 import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
@@ -344,6 +361,62 @@ const partySim = {
   result: '',
   resultUntil: 0
 };
+// ---- Real parties (party-net.js says who decides what; party-transport.js carries it) ----
+// Up to three riders: a host and up to two guests, in the teammate slots the party preview
+// uses. Off until a rider creates or joins a party (Character menu → Party).
+const NET_ID = (() => {
+  try {
+    let id = sessionStorage.getItem('pedalborne-party-id');
+    if (!id) sessionStorage.setItem('pedalborne-party-id', (id = crypto.randomUUID()));
+    return id;
+  } catch {
+    return String(Math.random()).slice(2);
+  }
+})();
+const net = {
+  code: null,
+  role: null,
+  host: null,
+  members: [],
+  riders: new Map(),
+  mates: new Map(),
+  place: null,
+  placeAt: 0,
+  fightAt: 0,
+  routeKey: '',
+  boost: 1,
+  sendRoute: false,
+  error: ''
+};
+// In the app the party rides Supabase Realtime (src/quest-party.ts); on its own (local
+// builds), BroadcastChannel between tabs.
+let partyHub = null;
+const partyBus =
+  window.parent !== window
+    ? msg => parentSend({ type: 'party', ...msg })
+    : msg => (partyHub ||= createPartyHub(broadcastChannelOpener(), m => onParty(m))).handle(msg);
+const inParty = () => !!net.code;
+const partyGuest = () => net.role === 'guest' && !!net.code;
+// Teammates heard from in the last few seconds, in the order they joined.
+function liveMates() {
+  return net.members
+    .filter(m => m.id !== NET_ID)
+    .map(m => ({ m, r: net.riders.get(m.id) }))
+    .filter(x => riderFresh(x.r))
+    .slice(0, MATE_SLOTS.length)
+    .map(({ m, r }, i) => {
+      let mate = net.mates.get(m.id);
+      if (!mate || mate.role !== MATE_SLOTS[i]) {
+        mate = { ...MATES[i], role: MATE_SLOTS[i], id: m.id, live: true, gap: 0, climb: 1, sprint: 1 };
+        net.mates.set(m.id, mate);
+        delete partySim.hp[mate.role];
+      }
+      return Object.assign(mate, { name: r.name.toUpperCase(), level: r.level, ftp: r.ftp, rider: r });
+    });
+}
+// Who rides with you: real teammates in a party, the sample pair in the preview, else no one.
+const partyMates = () => (inParty() ? liveMates() : PARTY_PREVIEW ? MATES : []);
+const partyOn = () => partyMates().length > 0;
 let questBaseline = null;
 const root = document.getElementById('cq-preview'),
   $ = s => root.querySelector(s),
@@ -576,6 +649,80 @@ journalButton.onclick = () => {
   const body = journalDialog.querySelector('.cq-journal-body');
   body.scrollTop = body.scrollHeight;
 };
+// Party (party-net.js): create a party and share its code, or join one with a code.
+const partyNetButton = document.createElement('button');
+partyNetButton.textContent = 'Party';
+characterMenu().append(partyNetButton);
+const partyDialog = document.createElement('dialog');
+partyDialog.className = 'cq-route-dialog cq-party-dialog';
+root.append(partyDialog);
+function renderPartyDialog() {
+  partyNetButton.textContent = inParty() ? 'Party \xB7 ' + net.code : 'Party';
+  if (!partyDialog.open) return;
+  const error = net.error ? '<p class="cq-party-error" role="alert">' + safeText(net.error) + '</p>' : '';
+  if (!inParty()) {
+    partyDialog.innerHTML =
+      '<h2>RIDE WITH FRIENDS</h2>' +
+      '<p>Up to three riders. One of you hosts: everyone rides the host\u2019s route and story, fights together, and keeps their own XP, coins and items. Set it up before you start riding.</p>' +
+      '<div class="cq-eventactions"><button type="button" data-party-create>HOST A PARTY</button></div>' +
+      '<form class="cq-party-join" data-party-join><label>JOIN WITH A CODE <input name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button type="submit">JOIN</button></form>' +
+      error +
+      '<div class="cq-eventactions"><button type="button" data-party-close>CLOSE</button></div>';
+    return;
+  }
+  const rows = net.members
+    .map(m => {
+      const r = m.id === NET_ID ? null : net.riders.get(m.id),
+        you = m.id === NET_ID;
+      return (
+        '<li><b>' +
+        safeText((you ? s.boardName || 'RIDER' : m.name).toUpperCase()) +
+        '</b><span>' +
+        (m.host ? 'HOST' : 'GUEST') +
+        (you
+          ? ' \xB7 YOU'
+          : r
+            ? ' \xB7 LV ' + r.level + ' \xB7 ' + (r.running ? r.watts + ' W' : 'NOT RIDING')
+            : ' \xB7 CONNECTING') +
+        '</span></li>'
+      );
+    })
+    .join('');
+  partyDialog.innerHTML =
+    '<h2>PARTY</h2><p class="cq-party-code">CODE <b>' +
+    safeText(net.code) +
+    '</b></p><p>' +
+    (net.role === 'host'
+      ? 'Friends join from Character \u2192 Party with this code. You choose the route and the story choices.'
+      : 'You ride the host\u2019s route and story; the host makes the story choices.') +
+    '</p><ul class="cq-party-members">' +
+    rows +
+    '</ul>' +
+    error +
+    '<div class="cq-eventactions"><button type="button" data-party-leave>LEAVE PARTY</button><button type="button" data-party-close>CLOSE</button></div>';
+}
+partyNetButton.onclick = () => {
+  net.error = '';
+  partyDialog.showModal();
+  renderPartyDialog();
+};
+partyDialog.addEventListener('click', e => {
+  if (e.target.closest('[data-party-close]')) partyDialog.close();
+  else if (e.target.closest('[data-party-leave]')) leaveParty();
+  else if (e.target.closest('[data-party-create]')) {
+    net.error = '';
+    partyBus({ op: 'create', id: NET_ID, name: s.boardName || 'RIDER' });
+  }
+});
+partyDialog.addEventListener('submit', e => {
+  e.preventDefault();
+  const code = normalizePartyCode(new FormData(e.target).get('code'));
+  net.error = code ? '' : 'A party code is 4 letters.';
+  if (code) partyBus({ op: 'join', code, id: NET_ID, name: s.boardName || 'RIDER' });
+  renderPartyDialog();
+});
+// Live rows while the dialog is open.
+setInterval(() => inParty() && partyDialog.open && renderPartyDialog(), 1000);
 const overlayStyleButton = document.createElement('button');
 const overlayStyleLabel = () =>
   'Overlay style: ' + (overlayLayout(handheldStore()) === 'bar' ? 'BAR' : 'HANDHELD');
@@ -1455,7 +1602,8 @@ function save({ force = false } = {}) {
       $('#save-state').textContent = message;
       return;
     }
-    const text = characterText(s);
+    // A guest's own story place is saved, not the host's they are riding.
+    const text = characterText(net.place ? withPlace(s, net.place) : s);
     if (text !== persistedSave) {
       localStorage.setItem(key, text);
       persistedSave = text;
@@ -1622,6 +1770,8 @@ function hpReadyForBattle() {
   return s.hp >= (maxHP() * HEALING.encounterMinPercent) / 100;
 }
 function encounter(kind, forcedCount = null) {
+  // A guest's fights are the host's (followFight).
+  if (partyGuest()) return;
   if (externalSaveChanged || !live.connected || introView || s.mode === 'workout') return;
   if (!hpReadyForBattle()) {
     if (kind === 'enemy') s.nextEncounter = 30;
@@ -1719,7 +1869,7 @@ function encounter(kind, forcedCount = null) {
         ? { chapter: contentChapter, level: level(), ftp: riderFTP(s) }
         : { chapter: contentChapter, ftp: riderFTP(s) }
     );
-  if (PARTY_PREVIEW && s.battle) partyScaleFight(s.battle);
+  if (partyOn() && s.battle) partyScaleFight(s.battle);
   message =
     kind === 'summit'
       ? 'SUMMIT BOSS! Resistance held for battle.'
@@ -1736,7 +1886,7 @@ function encounter(kind, forcedCount = null) {
 // ---- After the campaign (endgame.js): World Tiers, the Spire, Renown -------------------
 // A fight pulls the party together (in the real mode, the back arrives over a few seconds).
 function nextEncounterKind() {
-  if (PARTY_PREVIEW) regroupParty();
+  if (PARTY_PREVIEW && !inParty()) regroupParty();
   return nextEncounterKindRaw();
 }
 function nextEncounterKindRaw() {
@@ -1830,8 +1980,8 @@ function finish(win) {
   const b = s.battle;
   if (!b) return;
   // A teammate who went down climbs back on the bike at 25% once the fight is over.
-  if (PARTY_PREVIEW) {
-    for (const m of MATES) if (mateHP(m) <= 0) partySim.hp[m.role] = Math.round(mateMaxHP(m) * 0.25);
+  if (partyOn()) {
+    for (const m of partyMates()) if (mateHP(m) <= 0) partySim.hp[m.role] = Math.round(mateMaxHP(m) * 0.25);
     // You too, when the party won without you.
     if (win && (b.youDown || s.hp <= 0)) {
       s.hp = Math.round(maxHP() * 0.25);
@@ -1850,6 +2000,9 @@ function finish(win) {
     save();
     return;
   }
+  // The host's fight is over for everyone: guests take their own rewards from it.
+  if (net.role === 'host' && inParty())
+    partyBus({ op: 'send', kind: 'fight', data: { end: true, win, ...fightMessage(b, ...hostFightHP()) } });
   const fightTime = fightSeconds(),
     xpBefore = s.xp,
     levelBefore = level();
@@ -2063,7 +2216,7 @@ function autoItems(dt) {
     }
   // No potions while the King's Judgment drains the rider: it is scripted (ironhoofRescue).
   if (s.battle?.rescue) return;
-  if (PARTY_PREVIEW && s.battle?.youDown) {
+  if (partyOn() && s.battle?.youDown && !partyGuest()) {
     if (takeItem(s, 'revive')) {
       s.hp = Math.round(maxHP() * 0.5);
       delete s.battle.youDown;
@@ -2433,6 +2586,7 @@ function hurtAlly(role, damage) {
 // healing or tanking in a party. Enemy HP and damage scale with the riders who start the
 // fight and hits are shared evenly, so each rider faces the fight they would solo.
 function mateWatts(m) {
+  if (m.live) return m.rider.running ? m.rider.watts : 0;
   // Their watts show the same effort the band and segments use (mateEffortShare).
   const effort = running && power > 0 ? power / Math.max(1, riderFTP(s)) : 0,
     target = Math.round(m.ftp * effort * mateEffortShare(m));
@@ -2451,14 +2605,18 @@ function mateWatts(m) {
 // Preview speeds are "handicap": each rider's speed follows their effort against their own
 // FTP, so a teammate at 105% of theirs keeps pace with you at 105% of yours.
 // Each teammate's HP comes from their own level (their own gear, in real party mode).
-const mateMaxHP = m => baseMaxHP(m.level);
+const mateMaxHP = m => (m.live ? m.rider.hpMax : baseMaxHP(m.level));
 function mateHP(m) {
+  // A real teammate owns their HP between fights; in a fight the host's game keeps it.
+  if (m.live && !s.battle) return (partySim.hp[m.role] = m.rider.hp);
+  if (m.live && !Number.isFinite(partySim.hp[m.role])) partySim.hp[m.role] = m.rider.hp;
   const hp = partySim.hp[m.role];
   return (partySim.hp[m.role] = Number.isFinite(hp) ? Math.max(0, Math.min(mateMaxHP(m), hp)) : mateMaxHP(m));
 }
-const aliveMates = () => (PARTY_PREVIEW ? MATES.filter(m => mateHP(m) > 0) : []);
+const aliveMates = () => partyMates().filter(m => mateHP(m) > 0);
 // A party fight: enemy HP and damage times the riders who start it.
 function partyScaleFight(b) {
+  for (const m of partyMates()) if (m.live) partySim.hp[m.role] = m.rider.hp;
   const riders = 1 + aliveMates().length;
   if (riders < 2) return;
   scaleFoes(b, riders);
@@ -2493,7 +2651,7 @@ if (PARTY_PREVIEW) {
   Object.defineProperty(partySim, 'game', { get: () => s, enumerable: false });
 }
 function partyTogether() {
-  return !PARTY_PREVIEW || MATES.every(m => Math.abs(partySim.gap[m.role]) <= BAND.free);
+  return partyMates().every(m => Math.abs(partySim.gap[m.role] ?? 0) <= BAND.free);
 }
 function regroupParty() {
   partySim.gap = { a: -2, b: -4 };
@@ -2529,7 +2687,10 @@ function partySegment() {
   return null;
 }
 function riderKit(role) {
-  const base = role === 'you' ? ['#2f9a5a', '#1f6e40', '#f4d17d'] : MATES.find(m => m.role === role).jersey,
+  const base =
+      role === 'you'
+        ? ['#2f9a5a', '#1f6e40', '#f4d17d']
+        : (MATES.find(m => m.role === role) || MATES[0]).jersey,
     won = Object.entries(partySim.jersey).find(([, who]) => who === role)?.[0];
   return won ? [...KITS[won], base[2]] : base;
 }
@@ -2543,6 +2704,7 @@ function mateEffortShare(m, seg = partySim.seg, t = performance.now() / 1000) {
   return wobble * strength * attack;
 }
 function partyTick(dt) {
+  if (inParty()) return livePartyTick();
   if (!PARTY_PREVIEW || !running || s.battle || s.reward || !(dt > 0)) return;
   const v = Math.max(0, (Number(live.speed) || 0) * (METERS_PER_MILE / 3600)),
     effort = power > 0 ? power / Math.max(1, riderFTP(s)) : 0,
@@ -2576,13 +2738,286 @@ function partyTick(dt) {
     }
   }
 }
+// A real party on the road: gaps from where each teammate says they are, the band from the
+// app (a faster route for the rider behind, or a bridge), segments as in the preview. Only the
+// host's game times a segment and hands out the jersey; the others follow it ('place').
+let bridgedAt = 0;
+function livePartyTick() {
+  const mates = partyMates(),
+    now = Date.now(),
+    mine = Number(live.distanceM) || 0;
+  for (const m of mates) partySim.gap[m.role] = riderMeters(m.rider, now) - mine;
+  const seg = mates.length ? partySegment() : null;
+  if (seg?.id !== partySim.seg?.id) {
+    if (partySim.seg && !seg && net.role === 'host') finishSegment(partySim.seg);
+    partySim.seg = seg ? { ...seg, startSec: s.rideSeconds, startGap: { ...partySim.gap } } : null;
+    if (seg) notice(seg.label + ' START! ' + Math.round(seg.meters) + ' m to the line.', 4000);
+  } else if (seg) Object.assign(partySim.seg, { left: seg.left });
+  let factor = 1;
+  if (running && !s.battle && !s.reward && mates.length) {
+    const lead = Math.max(0, ...mates.map(m => partySim.gap[m.role])),
+      band = bandFor(lead, BAND, { segment: !!seg, regrouping: s.rideSeconds < partySim.regroupUntil });
+    factor = band.factor;
+    if (band.bridge && now - bridgedAt > 8000) {
+      bridgedAt = now;
+      parentSend({ type: 'route-seek', miles: (mine + lead - BAND.free) / METERS_PER_MILE });
+      notice('You bridge up to the party.', 4000);
+    }
+  }
+  if (Math.abs(factor - net.boost) > 0.004) {
+    net.boost = factor;
+    parentSend({ type: 'party-boost', factor });
+  }
+}
+// ---- Party messages (party-net.js) -------------------------------------------------------
+function onParty(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.op === 'status') {
+    const joining = !net.code;
+    Object.assign(net, { code: m.code, role: m.role, host: m.host, members: m.members || [], error: '' });
+    for (const id of [...net.riders.keys()])
+      if (!net.members.some(x => x.id === id)) {
+        net.riders.delete(id);
+        net.mates.delete(id);
+      }
+    if (joining) {
+      notice(
+        m.role === 'host'
+          ? 'Party ' + m.code + ' is open. Share the code with up to two friends.'
+          : 'You joined party ' + m.code + ". You ride the host's route and story.",
+        7000
+      );
+      if (m.role === 'guest') startGuest();
+    }
+    // Someone new: send them the route with the next place.
+    if (net.role === 'host') net.sendRoute = true;
+    renderPartyDialog();
+    render();
+  } else if (m.op === 'error') {
+    net.error = String(m.error || 'Party error.');
+    notice(net.error, 6000);
+    renderPartyDialog();
+  } else if (m.op === 'ended')
+    leaveParty(
+      m.reason === 'host-left' ? 'The host left, so the party is over. Back to your own story.' : ''
+    );
+  else if (m.op === 'message') onPartyMessage(String(m.from), m.kind, m.data);
+}
+function onPartyMessage(from, kind, data) {
+  if (kind === 'rider') {
+    const r = cleanRider(data);
+    if (r) net.riders.set(from, r);
+  } else if (kind === 'need-place' && net.role === 'host') {
+    net.sendRoute = true;
+    net.placeAt = 0;
+  } else if (partyGuest() && from === net.host) {
+    if (kind === 'place') followPlace(data);
+    else if (kind === 'fight') followFight(data);
+  }
+}
+// A guest sets their own story place aside (saved untouched) and waits for the host's.
+function startGuest() {
+  net.place = pickPlace(s);
+  Object.assign(s, {
+    battle: null,
+    pendingSummit: null,
+    summitDoneEnd: null,
+    bossWarmupReady: false,
+    spireRun: null
+  });
+  storyScene = null;
+  warmupSeconds = 0;
+  net.routeKey = '';
+  partyBus({ op: 'send', kind: 'need-place' });
+}
+const routeKeyOf = r =>
+  r
+    ? [
+        r.name,
+        Math.round(r.distance || 0),
+        r.storyChapter || 0,
+        r.endless ? r.seed : '',
+        r.windowStart || 0
+      ].join('|')
+    : '';
+function hostPlace(withRoute) {
+  const st = storyFor(s),
+    idOf = role => (role === 'you' ? NET_ID : partyMates().find(m => m.role === role)?.id);
+  return {
+    mode: s.mode,
+    chapter: s.chapter,
+    miles: s.miles,
+    routeKey: routeKeyOf(s.route),
+    routeMiles: s.routeMiles || 0,
+    route: withRoute ? s.route : undefined,
+    story: { seen: st.seen, choices: st.choices },
+    scene: storyScene ? { id: storyScene.id, result: storyScene.result || '' } : null,
+    jersey: Object.fromEntries(
+      Object.entries(partySim.jersey)
+        .map(([k, role]) => [k, idOf(role)])
+        .filter(([, id]) => id)
+    ),
+    result: performance.now() < partySim.resultUntil ? partySim.result : ''
+  };
+}
+function applyHostRoute() {
+  const r = net.pendingRoute;
+  if (!r || running) return;
+  net.pendingRoute = null;
+  s.route = r.route;
+  s.routeMiles = r.routeMiles;
+  parentSend({ type: 'route', route: s.route, restoreMiles: s.routeMiles });
+  notice("You're on the host's route.", 4000);
+}
+function followPlace(p) {
+  if (!p || typeof p !== 'object') return;
+  if (p.routeKey !== net.routeKey) {
+    if (!p.route) return partyBus({ op: 'send', kind: 'need-place' });
+    net.routeKey = p.routeKey;
+    // A new route ends a ride in progress, so it waits until you stop.
+    net.pendingRoute = { route: p.route, routeMiles: Number(p.routeMiles) || 0 };
+    if (running) notice("Stop your ride to switch to the host's route.", 6000);
+    applyHostRoute();
+  }
+  s.mode = String(p.mode || 'adventure');
+  s.chapter = Number(p.chapter) || 1;
+  s.miles = Number(p.miles) || 0;
+  if (p.story && typeof p.story === 'object') {
+    const st = storyFor(s);
+    st.seen = { ...(p.story.seen || {}) };
+    st.choices = { ...(p.story.choices || {}) };
+    st.queue = [];
+  }
+  // The host's story scene, read-only here: the host makes the choices.
+  const id = p.scene?.id && sceneById(p.scene.id) ? p.scene.id : null;
+  if (!id || id === net.dismissed) storyScene = id ? storyScene : null;
+  else if (storyScene?.id !== id)
+    storyScene = { id, until: Infinity, result: p.scene.result || '', resultUntil: Infinity };
+  else storyScene.result = p.scene.result || '';
+  partySim.jersey = {};
+  for (const [k, who] of Object.entries(p.jersey || {})) {
+    const role = who === NET_ID ? 'you' : net.mates.get(who)?.role;
+    if (role && (k === 'kom' || k === 'sprint')) partySim.jersey[k] = role;
+  }
+  if (p.result && p.result !== partySim.result) {
+    partySim.result = String(p.result).slice(0, 300);
+    partySim.resultUntil = performance.now() + 9000;
+  }
+}
+// Each rider's HP and who is down, as the host's game keeps them in a fight.
+function hostFightHP() {
+  const hp = { [NET_ID]: s.hp },
+    down = { [NET_ID]: !!s.battle?.youDown };
+  for (const m of partyMates())
+    if (m.id) {
+      hp[m.id] = mateHP(m);
+      down[m.id] = mateHP(m) <= 0;
+    }
+  return [hp, down];
+}
+function followFight(d) {
+  if (!d || typeof d !== 'object' || !d.battle || typeof d.battle !== 'object') return;
+  net.fightAt = Date.now();
+  if (d.end) {
+    if (!s.battle) return;
+    s.battle = { ...d.battle, youDown: !!s.battle.youDown };
+    finish(!!d.win);
+    render();
+    return;
+  }
+  const fresh = !s.battle;
+  s.battle = { ...d.battle, youDown: !!d.down?.[NET_ID] };
+  if (Number.isFinite(d.hp?.[NET_ID])) s.hp = Math.max(0, Math.min(maxHP(), d.hp[NET_ID]));
+  for (const m of partyMates()) if (Number.isFinite(d.hp?.[m.id])) partySim.hp[m.role] = d.hp[m.id];
+  if (fresh) {
+    showEncounterView();
+    message = 'The party is in a fight!';
+  }
+}
+function partyNetTick() {
+  if (net.place && !partyGuest() && !running) restoreOwnPlace();
+  if (partyGuest()) applyHostRoute();
+  if (!inParty()) return;
+  const now = Date.now();
+  partyBus({
+    op: 'send',
+    kind: 'rider',
+    data: {
+      name: s.boardName || 'RIDER',
+      level: level(),
+      ftp: riderFTP(s),
+      watts: running ? Math.round(power) : 0,
+      cadence: running ? Math.round(Number(live.cadence) || 0) : 0,
+      hp: s.hp,
+      hpMax: maxHP(),
+      routeM: Number(live.distanceM) || 0,
+      speed: running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0,
+      running,
+      down: !!s.battle?.youDown
+    }
+  });
+  if (net.role === 'host') {
+    if (s.battle) partyBus({ op: 'send', kind: 'fight', data: fightMessage(s.battle, ...hostFightHP()) });
+    if (net.sendRoute || now - net.placeAt >= PLACE_SEND_MS) {
+      net.placeAt = now;
+      partyBus({ op: 'send', kind: 'place', data: hostPlace(net.sendRoute) });
+      net.sendRoute = false;
+    }
+  } else if (s.battle && now - net.fightAt > 4000) {
+    // The host's fight went quiet (a summit fled, a lost connection): leave it.
+    s.battle = null;
+    render();
+  }
+}
+setInterval(partyNetTick, PARTY_SEND_MS);
+// Testing aid: with ?debug on the game's own URL (never inside the app), the console can
+// reach the state and start a fight.
+if (window.parent === window && /[?&]debug\b/.test(location.search))
+  window.cqDebug = { state: () => s, net, encounter: kind => encounter(kind), render: () => render() };
+function restoreOwnPlace() {
+  Object.assign(s, withPlace(s, net.place));
+  net.place = null;
+  storyScene = null;
+  s.battle = null;
+  parentSend({ type: 'route', route: s.route, restoreMiles: s.routeMiles || 0 });
+  save();
+  render();
+}
+function leaveParty(text = '') {
+  if (!inParty()) return;
+  partyBus({ op: 'leave' });
+  Object.assign(net, {
+    code: null,
+    role: null,
+    host: null,
+    members: [],
+    routeKey: '',
+    pendingRoute: null,
+    dismissed: null
+  });
+  net.riders.clear();
+  net.mates.clear();
+  Object.assign(partySim, { hp: {}, jersey: {}, seg: null, result: '', resultUntil: 0 });
+  if (net.boost !== 1) {
+    net.boost = 1;
+    parentSend({ type: 'party-boost', factor: 1 });
+  }
+  if (s.battle && net.place) s.battle = null;
+  // A guest gets their own story back now, or when this ride stops (a new route ends a ride).
+  if (net.place && !running) restoreOwnPlace();
+  else if (net.place) notice('Back to your own story when this ride stops.', 6000);
+  if (text) notice(text, 8000);
+  save();
+  renderPartyDialog();
+  render();
+}
 // At the line: times from the gaps gained or lost since the start; the winner takes the jersey.
 function finishSegment(seg) {
   const you = Math.max(1, s.rideSeconds - seg.startSec),
     pace = seg.meters / you,
     times = [
       { role: 'you', name: s.boardName || 'YOU', time: you },
-      ...MATES.map(m => ({
+      ...partyMates().map(m => ({
         role: m.role,
         name: m.name,
         time: you - (partySim.gap[m.role] - seg.startGap[m.role]) / Math.max(1, pace)
@@ -2608,7 +3043,7 @@ function finishSegment(seg) {
   partySim.resultUntil = performance.now() + 9000;
 }
 function partyPanel() {
-  if (!PARTY_PREVIEW) return '';
+  if (!partyOn()) return '';
   const v = Math.max(1, (Number(live.speed) || 0) * (METERS_PER_MILE / 3600)),
     row = (name, color, watts, share, role, gap) =>
       '<li style="--mate:' +
@@ -2632,22 +3067,24 @@ function partyPanel() {
       (s.hp / maxHP()) * 100,
       'LV ' + level() + ' '
     ) +
-    MATES.map(m =>
-      row(
-        m.name,
-        m.tag,
-        mateWatts(m),
-        (mateHP(m) / mateMaxHP(m)) * 100,
-        'LV ' + m.level + ' ',
-        partySim.gap[m.role] / v
+    partyMates()
+      .map(m =>
+        row(
+          m.name,
+          m.tag,
+          mateWatts(m),
+          (mateHP(m) / mateMaxHP(m)) * 100,
+          'LV ' + m.level + ' ',
+          partySim.gap[m.role] / v
+        )
       )
-    ).join('') +
+      .join('') +
     '</ul>'
   );
 }
 // The segment banner: progress and order in a segment, the result after it, or a split.
 function segmentBanner() {
-  if (!PARTY_PREVIEW) return '';
+  if (!partyOn()) return '';
   const seg = partySim.seg;
   return seg
     ? '<div class="cq-seg-banner cq-seg-' +
@@ -2659,7 +3096,7 @@ function segmentBanner() {
         ' m TO GO · ' +
         [
           { name: s.boardName || 'YOU', gap: 0 },
-          ...MATES.map(m => ({ name: m.name, gap: partySim.gap[m.role] }))
+          ...partyMates().map(m => ({ name: m.name, gap: partySim.gap[m.role] ?? 0 }))
         ]
           .sort((a, b) => b.gap - a.gap)
           .map((r, i) => i + 1 + '. ' + safeText(r.name))
@@ -2673,7 +3110,7 @@ function segmentBanner() {
 }
 function currentParty() {
   // In a party the other riders take Maren's and Tamsin's places: no healer, no tank.
-  if (PARTY_PREVIEW) return {};
+  if (partyOn() || inParty()) return {};
   const chapter = s.mode === 'adventure' ? s.chapter : Math.max(s.chapter || 1, 1);
   return partyFor(chapter, storyFor(s).seen || {});
 }
@@ -2828,7 +3265,7 @@ function step(dt) {
             partyMaxHP(role),
             hp[role] + regenPerSecond(partyMaxHP(role), effortShare(power, riderFTP(s))) * dt
           );
-      for (const m of aliveMates())
+      for (const m of aliveMates().filter(m => !m.live))
         partySim.hp[m.role] = Math.min(
           mateMaxHP(m),
           mateHP(m) + regenPerSecond(mateMaxHP(m), effortShare(power, riderFTP(s))) * dt
@@ -2846,6 +3283,8 @@ function step(dt) {
   // The Spire's clock runs on ride time: fights and victory screens included.
   if (liveSpire() && !tipView && spireTick(s.spireRun, dt, power)) spireTimeUp();
   if (s.reward || introView || tipView) return;
+  // A guest rides the host's story: no scenes, bosses or fights of their own.
+  if (partyGuest()) return;
   if (warmupSeconds > 0) {
     if (power > 0 && live.cadence > 0) warmupSeconds = Math.max(0, warmupSeconds - dt);
     if (warmupSeconds <= 0) s.bossWarmupReady = true;
@@ -2923,7 +3362,7 @@ function step(dt) {
       hpShare: s.hp / maxHP()
     });
     // In a party a fallen rider sits the fight out: no damage, no hits (see youDown below).
-    const youDown = PARTY_PREVIEW && !!s.battle.youDown;
+    const youDown = partyOn() && !!s.battle.youDown;
     const riderDamage = youDown ? 0 : baseDamage * tech.multiplier;
     // Shield Charge, waiting from a stagger last step, and this step's tech blows.
     // A party's other riders hit too (party preview): their damage rides in with the blows.
@@ -2962,7 +3401,7 @@ function step(dt) {
     // once you were near 1, and the fight stalled.) While you are down it runs on a stand-in
     // HP, and every hit goes to the others.
     const realHP = s.hp,
-      yourShare = PARTY_PREVIEW
+      yourShare = partyOn()
         ? 1 / (1 + aliveMates().length)
         : 1 - (party.knight ? TECH.knightShare : 0) - (party.healer ? TECH.healerShare : 0);
     if (youDown) s.hp = maxHP();
@@ -3041,7 +3480,7 @@ function step(dt) {
       fxOnFoe('charge');
     }
     // A party fight ends in a loss only when every rider is down.
-    if (PARTY_PREVIEW) {
+    if (partyOn()) {
       if (youDown) {
         out.hp = 0;
         out.outcome = out.outcome === 'win' ? 'win' : aliveMates().length ? null : 'loss';
@@ -3320,6 +3759,10 @@ function queueStory(ids = []) {
   st.queue = [...(st.queue || []), ...ids.filter(id => sceneById(id) && !st.seen[id])];
 }
 function pickStory(choiceId, automatic = false) {
+  if (partyGuest()) {
+    notice('The host makes the story choices in a party.', 3000);
+    return;
+  }
   const scene = storyScene && sceneById(storyScene.id);
   if (!scene || storyScene.result) return;
   const result = chooseInScene(storyFor(s), scene, choiceId);
@@ -3332,6 +3775,12 @@ function pickStory(choiceId, automatic = false) {
   render();
 }
 function closeScene() {
+  if (partyGuest()) {
+    net.dismissed = storyScene?.id || null;
+    storyScene = null;
+    render();
+    return;
+  }
   if (takeDefaultChoice()) return;
   storyScene = null;
   render();
@@ -4764,13 +5213,13 @@ function fieldFrame(t) {
     canvas,
     fieldCrank,
     fieldWheel,
-    PARTY_PREVIEW ? riderKit('you') : undefined,
+    partyOn() ? riderKit('you') : undefined,
     riderHasPack(),
     tireColor()
   );
   fieldFx(t, dt);
-  if (PARTY_PREVIEW)
-    for (const m of MATES) {
+  if (partyOn())
+    for (const m of partyMates()) {
       const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
       if (c) drawCyclist(c, fieldCrank + m.phase, fieldWheel, riderKit(m.role), false, mateTire(m));
     }
@@ -4819,14 +5268,14 @@ function roadFrame(t) {
     // The road scrolls faster than real life so riding feels quick; miles, grade and the
     // rider's place on the route stay exact (road-view.js → speedScale).
     speedScale: ROAD_SPEED_SCALE,
-    jersey: PARTY_PREVIEW ? riderKit('you') : undefined,
+    jersey: partyOn() ? riderKit('you') : undefined,
     tire: tireColor(),
     tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null,
     // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.
-    mates: PARTY_PREVIEW
-      ? MATES.map(m => ({
-          dx: partySim.gap[m.role] - m.gap,
-          meters: partySim.gap[m.role],
+    mates: partyOn()
+      ? partyMates().map(m => ({
+          dx: (partySim.gap[m.role] ?? 0) - m.gap,
+          meters: partySim.gap[m.role] ?? 0,
           jersey: riderKit(m.role),
           tire: mateTire(m),
           name: m.name,
@@ -5256,9 +5705,9 @@ function hudField(b) {
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
     '<div class="cq-fld-rider' +
-    (PARTY_PREVIEW && s.battle?.youDown ? ' down' : '') +
+    (partyOn() && s.battle?.youDown ? ' down' : '') +
     '">' +
-    (PARTY_PREVIEW
+    (partyOn()
       ? '<span class="cq-fld-matetag">' +
         safeText(s.boardName || 'YOU') +
         (s.battle?.youDown ? ' DOWN' : ' ' + Math.round(running ? power : 0) + 'W') +
@@ -5281,27 +5730,29 @@ function hudField(b) {
 const PARTY_ART = {};
 function partyMarkup() {
   // Party preview: the teammates are riders on bikes, with their name and watts.
-  if (PARTY_PREVIEW)
-    return MATES.map(m => {
-      const hp = mateHP(m),
-        share = Math.max(0, Math.min(100, (hp / mateMaxHP(m)) * 100));
-      return (
-        '<div class="cq-fld-ally cq-fld-mate cq-fld-' +
-        m.role +
-        (hp <= 0 ? ' down' : '') +
-        '" style="--ally-hp:' +
-        share.toFixed(1) +
-        '%;--mate:' +
-        m.tag +
-        '"><span class="cq-fld-matetag">' +
-        safeText(m.name) +
-        ' ' +
-        mateWatts(m) +
-        'W</span><canvas class="cq-fld-matebike" data-mate="' +
-        m.role +
-        '" width="34" height="32"></canvas><i class="cq-fld-allyhp"></i></div>'
-      );
-    }).join('');
+  if (partyOn())
+    return partyMates()
+      .map(m => {
+        const hp = mateHP(m),
+          share = Math.max(0, Math.min(100, (hp / mateMaxHP(m)) * 100));
+        return (
+          '<div class="cq-fld-ally cq-fld-mate cq-fld-' +
+          m.role +
+          (hp <= 0 ? ' down' : '') +
+          '" style="--ally-hp:' +
+          share.toFixed(1) +
+          '%;--mate:' +
+          m.tag +
+          '"><span class="cq-fld-matetag">' +
+          safeText(m.name) +
+          ' ' +
+          mateWatts(m) +
+          'W</span><canvas class="cq-fld-matebike" data-mate="' +
+          m.role +
+          '" width="34" height="32"></canvas><i class="cq-fld-allyhp"></i></div>'
+        );
+      })
+      .join('');
   const party = currentParty();
   return ['healer', 'knight']
     .filter(role => party[role])
@@ -5444,7 +5895,7 @@ function hudPrompt(b) {
         b.rescue.phase === 'windup' ? String(Math.max(1, Math.ceil(RESCUE.windup - b.rescue.t))) : '',
       state: b.rescue.phase === 'charge' ? 'counter' : 'windup'
     };
-  if (PARTY_PREVIEW && b?.youDown)
+  if (partyOn() && b?.youDown)
     return {
       big: "YOU'RE DOWN",
       small: 'THE PARTY FIGHTS ON \xB7 BACK UP AT 25% IF THEY WIN',
@@ -7069,6 +7520,10 @@ initWorkoutUI({ root, getState: () => s, apply: claimWorkout, canOpen: canPlan }
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'breakaway') return;
   const m = e.data;
+  if (m.type === 'party') {
+    onParty(m);
+    return;
+  }
   if (externalSaveChanged) {
     parentSend({ type: 'pause' });
     return;
@@ -7258,8 +7713,10 @@ window.addEventListener('message', e => {
       if (s.mode === 'training' && !s.battle && !s.reward && gateTick(s, rideDelta / METERS_PER_MILE))
         s.nextEncounter = Math.min(s.nextEncounter, 5);
       const milesBefore = s.miles;
-      if (s.mode === 'adventure') s.miles = Math.min(chapterLength(), s.miles + delta / METERS_PER_MILE);
-      if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) reachInn(milesBefore, s.miles);
+      if (s.mode === 'adventure' && !partyGuest())
+        s.miles = Math.min(chapterLength(), s.miles + delta / METERS_PER_MILE);
+      if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT && !partyGuest())
+        reachInn(milesBefore, s.miles);
       if (
         s.mode === 'adventure' &&
         s.route?.storyChapter === s.chapter &&
@@ -7272,7 +7729,7 @@ window.addEventListener('message', e => {
       if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
         // Chapter boss reached: wait for the rider to pick a warmup or fight now.
       } else if (power > 0 && m.cadence > 0 && warmupSeconds <= 0) {
-        if (miniBossDue() && !storyScene) {
+        if (miniBossDue() && !storyScene && !partyGuest()) {
           // Its story scene plays first; the fight starts once the scene closes.
           const scene = chapterScene(s.chapter, 'mini');
           if (scene && !storyFor(s).seen[scene.id] && !storyFor(s).queue?.includes(scene.id))

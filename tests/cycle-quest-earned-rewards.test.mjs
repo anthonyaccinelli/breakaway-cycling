@@ -73,7 +73,17 @@ function fixture(state = {}) {
   c.parentSend = m => c.sent.push(m);
   Object.assign(c, progression, endgame);
   // The party preview is off in these fights.
-  Object.assign(c, { PARTY_PREVIEW: false, MATES: [], aliveMates: () => [] });
+  Object.assign(c, {
+    PARTY_PREVIEW: false,
+    MATES: [],
+    aliveMates: () => [],
+    partyOn: () => false,
+    partyMates: () => [],
+    inParty: () => false,
+    partyGuest: () => false,
+    net: { role: null },
+    partyBus() {}
+  });
   // Battle effects are looks only; the extracted functions call them, so stub them out.
   Object.assign(c, { fxOn() {}, fxOnFoe() {}, fxEvery: () => false, festive: () => false });
   vm.createContext(c);
