@@ -386,6 +386,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
       <h3>Power source</h3>
       <div class="row"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
       <label style="margin-top:10px">Max heart rate (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label>
+      <div class="row"><button id="zcbt">Connect Zwift Click</button><span id="zcst">Optional · Click, Click v2, Play or Ride: <b>+</b> picks, <b>−</b> moves to the next choice</span></div>
       <div class="row"><button id="bt">Connect trainer</button><span id="btst">Simulator: set watts with a slider or the arrow keys</span></div>
       <h3>Difficulty</h3>
       <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
@@ -456,6 +457,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
   <p><button id="again" class="go" style="max-width:320px">Back to lobby</button></p>
 </section>
 
+<script src="zwift-click.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -627,6 +629,30 @@ async function connect(){
     st.textContent=(e&&e.name==='NotFoundError')?'No device chosen. Simulator is still on.':'Bluetooth was blocked here. Open this page in its own Chrome tab, or host the file on your site. Simulator is still on.';
   }
 }
+/* Zwift Click / Click v2 / Play / Ride: + picks, − moves to the next choice (campfire loot and the class screen). */
+let zcHub=null,zcPrev={plus:false,minus:false};
+function zcPress(btn){
+  const L=myLoot();
+  if(L){if(btn==='plus')choose(L.cur);else{L.cur=(L.cur+1)%L.opts.length;L.hold=0}draw();return}
+  if(!$('pick').hidden){
+    if(pkOpen){if(btn==='plus'){const b=$('pkSel');if(b&&!b.disabled)pickChoose(pkOpen)}else pickBack();return}
+    const figs=[...$('pkLine').querySelectorAll('.pk-fig')];let i=figs.indexOf(document.activeElement);
+    if(btn==='minus'){figs[(i+1)%figs.length].focus()}else pickOpen((figs[i<0?0:i]).dataset.k);
+  }
+}
+async function connectClick(){
+  const st=$('zcst'),Z=window.ZwiftClick;
+  if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
+  if(!Z){st.textContent='Zwift Click support did not load. Refresh the page and try again.';return}
+  zcHub=zcHub||new Z.ZwiftClickHub({
+    onState:s=>{if(s.plus&&!zcPrev.plus)zcPress('plus');if(s.minus&&!zcPrev.minus)zcPress('minus');zcPrev={plus:s.plus,minus:s.minus}},
+    onChange:d=>{st.textContent=Z.describeHub(d);$('zcbt').textContent=d.some(x=>x.connected)?(zcHub.missingV2Half?'Add other half':'Zwift Click connected'):'Connect Zwift Click'}
+  });
+  try{st.textContent='Choose your Zwift controller…';
+    const dev=await navigator.bluetooth.requestDevice({filters:Z.ZWIFT_REQUEST_FILTERS,optionalServices:Z.ZWIFT_OPTIONAL_SERVICES,optionalManufacturerData:[Z.ZWIFT_COMPANY_ID]});
+    st.textContent='Connecting to '+(dev.name||'controller')+'…';await zcHub.add(dev);
+  }catch(e){st.textContent=(e&&e.name==='NotFoundError')?(zcHub.connectedCount?Z.describeHub(zcHub.devices()):'No controller chosen.'):(e&&e.message&&/Zwift/.test(e.message))?e.message:'Could not connect. Wake the Click by pressing a button, then try again in its own Chrome tab.'}
+}
 async function connectHR(){
   const st=$('hrst');
   if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
@@ -756,6 +782,7 @@ $('nm').addEventListener('input',e=>{me.name=e.target.value.trim();save();lobby(
 $('ftp').addEventListener('change',e=>{me.ftp=clamp(+e.target.value||250,80,600);e.target.value=me.ftp;pw.sim=Math.round(me.ftp*.85);save()});
 $('bt').addEventListener('click',connect);
 $('hrbt').addEventListener('click',connectHR);
+$('zcbt').addEventListener('click',connectClick);
 $('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
 $('go').addEventListener('click',()=>{if(NET.on){if(NET.host)netStart()}else start()});
 
@@ -1752,7 +1779,7 @@ function drawLoot(){
   const key=[C.cur,C.hold,C.done?C.pickI:'-'].join('|');if(box.dataset.k===key)return;box.dataset.k=key;
   box.style.setProperty('--n',C.opts.length);
   box.innerHTML=`<b class="lt">${C.done?'You chose '+esc(C.done.name)+'!':esc(C.title)}</b><div class="lcs${C.done?' done':''}" style="grid-template-columns:repeat(${C.opts.length},minmax(0,1fr))">${C.opts.map((o,i)=>`<button class="lc${C.done?(i===C.pickI?' taken':''):(i===C.cur?' on':'')}" data-i="${i}"><b>${esc(o.name)}</b><span>${esc(o.txt)}</span>${C.done?(i===C.pickI?'<em class="got">Chosen</em>':''):i===C.cur?`<i class="hold"><i style="width:${C.hold/3*100}%"></i></i>`:''}</button>`).join('')}</div>
-  <p class="lh">${C.done?'':'Pedal to move right · ease off under 50% FTP to hover · hover 3 seconds to choose · Zwift Click: + chooses'}</p>`;
+  <p class="lh">${C.done?'':'Pedal to move right · ease off under 50% FTP to hover · hover 3 seconds to choose · Zwift Click: + picks, − next'}</p>`;
 }
 function drawBanner(){
   const v=G.ev,bn=$('banner'),R=meR(),S=seg();
