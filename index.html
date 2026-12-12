@@ -660,10 +660,10 @@ function lobby(){
 /* ---------- class select: D3-style lineup, then a half-screen detail ---------- */
 // Drop finished illustrations in art/classes/<key>.png (transparent, all on the same canvas,
 // feet on the same line) and list them here. Classes not listed use the gray placeholder.
-const CLASS_ART={necro:'art/classes/necromancer.png?v=2',mage:'art/classes/barbarian.png?v=2',rogue:'art/classes/rogue.png?v=2',cleric:'art/classes/white-mage.png?v=2',guardian:'art/classes/guardian.png?v=2',crusader:'art/classes/crusader.png?v=2'};
+const CLASS_ART={necro:'art/classes/necromancer.png?v=3',mage:'art/classes/barbarian.png?v=3',rogue:'art/classes/rogue.png?v=3',cleric:'art/classes/white-mage.png?v=3',guardian:'art/classes/guardian.png?v=3',crusader:'art/classes/crusader.png?v=3'};
 // Mirrored in the lineup so the class faces the centre (the detail view keeps the original facing).
-const PK_FLIP={guardian:true};
-const PICK=['necro','mage','rogue','cleric','guardian','crusader'];
+const PK_FLIP={guardian:true};// winged knight turned toward the centre
+const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
 // Lineup arc by position: outer classes stand forward, middle ones further back.
 const PK_POSE=[[1.04,'0vh'],[.97,'-1.4vh'],[.92,'-2.4vh'],[.92,'-2.4vh'],[.97,'-1.4vh'],[1.04,'0vh']];
 const TAG={
