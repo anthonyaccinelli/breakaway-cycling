@@ -273,21 +273,115 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .rest span{display:block;margin-top:10px;font:700 clamp(28px,5vh,46px)/1 Rajdhani,sans-serif;color:#e9f2f0;text-shadow:0 3px 0 #081418,0 0 18px #081418}
 @keyframes restin{from{opacity:0;transform:translateX(-50%) scale(.85)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @media(prefers-reduced-motion:reduce){.rest{animation:none}}
+
+/* ---------- class select (front page) ---------- */
+#pick{position:fixed;inset:0;z-index:40;overflow:hidden;background:radial-gradient(120% 70% at 50% 108%,#173a42 0%,#0b1a1f 55%,#050d10 100%);color:var(--ink)}
+#pick[hidden]{display:none}
+#pick .pk-sky{position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 30% at 18% 16%,#9fd8ff22,transparent 70%),radial-gradient(70% 22% at 50% 78%,#000a 0%,transparent 70%)}
+#pick .pk-ground{position:absolute;left:-10%;right:-10%;bottom:0;height:34%;pointer-events:none;background:radial-gradient(60% 80% at 50% 0%,#1f4b53 0%,#10272d 45%,#060f12 100%);border-radius:50% 50% 0 0/22% 22% 0 0;opacity:.9}
+#pick .pk-emb{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#pick .pk-emb i{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:#ffb36b;box-shadow:0 0 6px #ff8a3d;opacity:0;animation:pkemb linear infinite}
+@keyframes pkemb{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh);opacity:0}}
+#pick .pk-top{position:absolute;top:3.5vh;left:0;right:0;text-align:center;z-index:2;transition:opacity .35s}
+#pick .pk-top h1{margin:0;font:700 clamp(38px,7vh,74px)/1 Rajdhani,sans-serif;letter-spacing:.14em;color:#ffd166;text-shadow:0 3px 0 #081418,0 0 34px #ffb34766}
+#pick .pk-top p{margin:.6vh 0 0;color:var(--mute);font-size:clamp(13px,1.8vh,16px)}
+#pick .pk-line{position:absolute;left:0;right:0;bottom:15vh;height:64vh;display:flex;justify-content:center;align-items:flex-end;gap:0;padding:0 3vw;z-index:2}
+#pick .pk-fig{all:unset;cursor:pointer;position:relative;flex:0 1 15%;max-width:250px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transform:translateY(var(--y,0)) scale(var(--s,1));transform-origin:50% 100%;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s,opacity .35s;-webkit-tap-highlight-color:transparent}
+#pick .pk-fig img{display:block;width:100%;height:auto;max-height:88%;object-fit:contain;object-position:50% 100%;pointer-events:none;transition:filter .35s}
+#pick .pk-fig .pk-plate{margin-top:1.2vh;text-align:center;white-space:nowrap;transition:opacity .3s}
+#pick .pk-plate b{display:block;font:700 clamp(16px,2.4vh,24px)/1 Rajdhani,sans-serif;letter-spacing:.06em;color:var(--ink)}
+#pick .pk-plate span{display:block;margin-top:3px;font:600 clamp(10px,1.4vh,13px)/1 Rajdhani,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--c)}
+#pick .pk-plate small{display:block;margin-top:4px;font-size:12px;color:#ff9b8f}
+#pick .pk-line:hover .pk-fig:not(:hover),#pick .pk-line:focus-within .pk-fig:not(:focus-visible):not(:hover){filter:brightness(.42) saturate(.35)}
+#pick .pk-fig:hover,#pick .pk-fig:focus-visible{--y:-1.2vh;z-index:3}
+#pick .pk-fig:hover img,#pick .pk-fig:focus-visible img{filter:brightness(1.15) drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 26px var(--c))}
+#pick .pk-fig:focus-visible .pk-plate b{text-decoration:underline;text-underline-offset:5px}
+#pick .pk-fig.taken img{filter:brightness(.35) saturate(0)}
+#pick .pk-fig::after{content:'';position:absolute;left:12%;right:12%;bottom:calc(1.2vh + 2.4em + 12px);height:14px;border-radius:50%;background:radial-gradient(closest-side,#000a,transparent);z-index:-1}
+#pick .pk-foot{position:absolute;left:0;right:0;bottom:4.5vh;display:flex;justify-content:center;z-index:2;transition:opacity .35s}
+#pick .pk-banner{font:700 clamp(15px,2.2vh,20px)/1 Rajdhani,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#ffd166;padding:12px 44px;border:1px solid #ffd16655;border-radius:3px;background:linear-gradient(#2a1410cc,#160b08cc);box-shadow:0 0 0 4px #0008,inset 0 0 18px #ff5a4e33}
+#pick .pk-cont{position:absolute;right:3vw;bottom:4.5vh;z-index:3;font:600 15px Barlow,sans-serif;background:none;border:0;color:var(--mute);cursor:pointer;padding:8px 4px}
+#pick .pk-cont:hover,#pick .pk-cont:focus-visible{color:var(--ink)}
+/* detail: character on the left half, description on the right */
+#pick .pk-det{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;z-index:4;pointer-events:none}
+#pick .pk-det[hidden]{display:none}
+#pick .pk-art{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:6vh 2vw 9vh}
+#pick .pk-art img{display:block;height:84vh;max-width:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 18px var(--c)) drop-shadow(0 0 50px color-mix(in srgb,var(--c) 45%,transparent));transform-origin:50% 100%}
+#pick .pk-art .pk-ph{position:absolute;left:0;right:0;bottom:4vh;text-align:center;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9ab3b488}
+#pick .pk-info{align-self:center;max-width:560px;padding:4vh 5vw 4vh 2vw;pointer-events:auto;opacity:0;transform:translateX(24px);transition:opacity .4s .15s,transform .4s .15s}
+#pick.det .pk-info{opacity:1;transform:none}
+#pick .pk-info .pk-role{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 Rajdhani,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:6px 12px}
+#pick .pk-info h2{margin:14px 0 4px;font:700 clamp(44px,8vh,84px)/.95 Rajdhani,sans-serif;letter-spacing:.03em;color:var(--ink);text-shadow:0 0 30px color-mix(in srgb,var(--c) 40%,transparent)}
+#pick .pk-info .pk-suits{margin:0 0 16px;color:var(--mute);font-size:15px}
+#pick .pk-info .pk-blurb{margin:0 0 18px;font-size:clamp(15px,2vh,18px);line-height:1.5;color:#d6e4e2}
+#pick .pk-info h3{margin:0 0 8px;font:700 13px Rajdhani,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+#pick .pk-info ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:7px}
+#pick .pk-info li{position:relative;padding-left:20px;line-height:1.4;font-size:15px}
+#pick .pk-info li::before{content:'';position:absolute;left:2px;top:.5em;width:8px;height:8px;transform:rotate(45deg);background:var(--c)}
+#pick .pk-stats{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0 0 24px;font:600 14px Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+#pick .pk-stats i{display:block;height:8px;border-radius:4px;background:#ffffff14;overflow:hidden}
+#pick .pk-stats i::after{content:'';display:block;height:100%;width:var(--w);background:var(--c);border-radius:4px}
+#pick .pk-stats em{font-style:normal;color:var(--ink)}
+#pick .pk-act{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+#pick .pk-sel{font:700 18px/1 Rajdhani,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#081418;background:var(--c);border:0;border-radius:4px;padding:16px 30px;cursor:pointer;box-shadow:0 0 24px color-mix(in srgb,var(--c) 55%,transparent)}
+#pick .pk-sel:hover,#pick .pk-sel:focus-visible{filter:brightness(1.12);outline:2px solid #fff;outline-offset:3px}
+#pick .pk-sel[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+#pick .pk-back{background:none;border:0;color:var(--mute);font:600 15px Barlow,sans-serif;cursor:pointer;padding:8px 0}
+#pick .pk-back:hover,#pick .pk-back:focus-visible{color:var(--ink)}
+#pick .pk-taken{margin:12px 0 0;color:#ff9b8f;font-size:14px}
+#pick.det .pk-line .pk-fig{opacity:0;pointer-events:none;transform:translateY(2vh) scale(.96)}
+#pick.det .pk-top,#pick.det .pk-foot,#pick.det .pk-cont{opacity:0;pointer-events:none}
+@media(max-width:760px){
+ #pick .pk-line{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;gap:2vw;padding:0 8vw;bottom:14vh;height:62vh;scrollbar-width:none;bottom:19vh;height:58vh}
+ #pick .pk-line::-webkit-scrollbar{display:none}
+ #pick .pk-fig{flex:0 0 42vw;max-width:none;scroll-snap-align:center;--y:0!important;--s:1!important}
+ #pick .pk-fig:hover{--y:0}
+ #pick .pk-line:hover .pk-fig:not(:hover){filter:none}
+ #pick .pk-det{grid-template-columns:1fr;grid-template-rows:42vh auto;overflow-y:auto;pointer-events:auto}
+ #pick .pk-art{padding:2vh 0 0}
+ #pick .pk-art{flex-direction:column;align-items:center}
+ #pick .pk-art img{height:36vh}
+ #pick .pk-art .pk-ph{position:static;margin-top:6px}
+ #pick .pk-act{position:sticky;bottom:0;flex-wrap:nowrap;gap:16px;margin:0 -7vw;padding:22px 7vw calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#08161a00,#08161a 45%)}
+ #pick .pk-sel{padding:15px 20px;font-size:16px}
+ #pick .pk-sel{white-space:nowrap;letter-spacing:.12em}#pick .pk-back{white-space:nowrap}
+ #pick .pk-top h1{font-size:12vw;letter-spacing:.08em}#pick .pk-top p{padding:0 6vw}
+ #pick .pk-foot{flex-direction:column;align-items:center;gap:10px}#pick .pk-foot::after{content:'Swipe to see all six classes';color:var(--mute);font-size:12px}
+ #pick .pk-info{padding:2vh 7vw 6vh;max-width:none}
+ #pick .pk-cont{left:0;right:0;bottom:1vh;text-align:center}
+ #pick .pk-foot{bottom:6vh}
+}
+@media(prefers-reduced-motion:reduce){#pick .pk-emb{display:none}#pick *{transition-duration:.01s!important}}
+/* lobby: current class card */
+.myclass{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:8px;background:#0d1f24}
+.myclass img{width:64px;height:86px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 8px var(--c))}
+.myclass b{display:block;font:700 22px/1 Rajdhani,sans-serif}.myclass span{display:block;margin-top:4px;font:600 12px Rajdhani,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--c)}
+.myclass small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
 
-<section id="lobby" class="band">
+<section id="pick" aria-label="Choose your class">
+  <div class="pk-sky"></div><div class="pk-ground"></div><div class="pk-emb" id="pkEmb"></div>
+  <header class="pk-top"><h1>WATTBOUND</h1><p>Pick a class. Your role decides your job in the raid; your class decides how you fight.</p></header>
+  <div class="pk-line" id="pkLine"></div>
+  <div class="pk-foot"><div class="pk-banner">Select class</div></div>
+  <button class="pk-cont" id="pkCont" hidden></button>
+  <div class="pk-det" id="pkDet" hidden>
+    <div class="pk-art"><img id="pkImg" alt=""><span class="pk-ph" id="pkPh">Placeholder · class art coming</span></div>
+    <div class="pk-info" id="pkInfo"></div>
+  </div>
+</section>
+
+<section id="lobby" class="band" hidden>
   <header class="brand"><h1>Wattbound</h1><p>Three riders, two trash pulls, a mini-boss and a boss, in 20 to 30 minutes. Everyone's effort counts as a share of their own FTP.</p></header>
   <div class="lob">
     <div class="card">
       <h2>Your rider</h2>
       <label>Name<input id="nm" maxlength="18" autocomplete="off"></label>
       <label>FTP (watts)<input id="ftp" type="number" min="80" max="600" inputmode="numeric"></label>
-      <h3>Role</h3>
-      <div id="classes" class="classes"></div>
       <h3>Class</h3>
-      <div id="subs" class="classes subs"></div>
+      <div id="myclass"></div>
       <h3>Power source</h3>
       <div class="row"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
       <label style="margin-top:10px">Max heart rate (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label>
@@ -548,9 +642,9 @@ function curWatts(){return pw.live?(Date.now()-pw.at>3000?0:pw.w):pw.sim}
 /* ---------- lobby ---------- */
 function lobby(){
   $('nm').value=me.name;$('ftp').value=me.ftp;$('mhr').value=me.mhr;
-  $('classes').innerHTML=ORDER.map(k=>`<button data-c="${k}" aria-pressed="${me.cls===k}" style="border-color:${me.cls===k?CLS[k].c:''}"><b style="color:${CLS[k].c}">${CLS[k].name}</b><span>${CLS[k].role}</span></button>`).join('');
   me.subs=me.subs||{tank:'guardian',dps:'mage',healer:'cleric'};
-  $('subs').innerHTML=SUBS[me.cls].map(k=>`<button data-s="${k}" aria-pressed="${me.subs[me.cls]===k}" style="border-color:${me.subs[me.cls]===k?CLS[me.cls].c:''}"><b style="color:${CLS[me.cls].c}">${SUB[k].name}</b><em class="suits">Suits: ${SUITS[k]}</em><span>${SUB[k].blurb}</span></button>`).join('');
+  {const k=me.subs[me.cls]||SUBS[me.cls][0];$('myclass').className='myclass';$('myclass').style.setProperty('--c',CLS[me.cls].c);
+   $('myclass').innerHTML=`<img src="${pkSrc(k)}" alt=""><div><b>${SUB[k].name}</b><span>${CLS[me.cls].name}</span><small>${TAG[k]}</small></div><button type="button">Change class</button>`}
   {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.time;$('db').textContent=d.blurb}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Trash pulls are random every run.';
@@ -561,8 +655,106 @@ function lobby(){
     return `<li style="--c:${CLS[k].c}"><b>${nm}</b><span style="color:${CLS[k].c}">${sb}</span><small>${tag}</small></li>`}).join('');
   netLobbyUI();
 }
-$('subs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.subs=me.subs||{};me.subs[me.cls]=b.dataset.s;save();lobby()});
-$('classes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.cls=b.dataset.c;save();lobby()});
+
+/* ---------- class select: D3-style lineup, then a half-screen detail ---------- */
+// Drop finished illustrations in art/classes/<key>.png (transparent, all on the same canvas,
+// feet on the same line) and list them here. Classes not listed use the gray placeholder.
+const CLASS_ART={};
+const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
+const PK_POSE={guardian:[1.04,'0vh'],crusader:[.97,'-1.4vh'],mage:[.92,'-2.4vh'],rogue:[.92,'-2.4vh'],cleric:[.97,'-1.4vh'],necro:[1.04,'0vh']};
+const TAG={
+  guardian:'The shield wall. Stands in front of the boss, soaks its hits and throws shields on the party.',
+  crusader:'The immovable one. Almost no damage of its own, but the boss breaks itself against you.',
+  mage:'Fire, ice and lightning from range. Builds Fury, then sprints to unleash triple damage.',
+  rogue:'Fast blades, big crits and stacking poison. Short, sharp sprints pay off.',
+  cleric:'Pure healing. Steady riding keeps everyone alive, and a surge brings the fallen back.',
+  necro:'Death magic. Drains the boss to heal the party and raises the dead to fight.'
+};
+const HOW={
+  guardian:['The harder you ride, the more you block, and you throw shields on the party.','Brace: surge above 110% FTP for 12 seconds to block the boss\'s slams.','Pull adds onto you by riding above 100% for 10 seconds.'],
+  crusader:['A wall: huge health and shield, almost no damage of its own.','Cuts the party\'s damage taken by 15%, and every hit on you burns the boss with thorns.','Wrath builds as you take hits: surge above 115% to unleash Retribution.'],
+  mage:['Ride above 90% FTP to build Fury.','Fury ready: sprint above 120% to unleash triple damage, then hold above 110%.','Weak Point: hold above 105% for 15 seconds to land a huge hit.'],
+  rogue:['Fast blades, big crits and stacking poison.','Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.','Burn down adds and shields with hard efforts.'],
+  cleric:['Ride steady between 70 and 105% FTP to keep the party healed.','Group heal ready: surge above 115% to heal everyone and revive the fallen.','Cleanse marked riders by riding above 100% for 8 seconds.'],
+  necro:['Life steal: the damage you do heals the party. A Wraith follows you everywhere.','Ride above 90% to gather Souls, then surge above 115% for Soul Harvest.','Soul Harvest drains the boss, revives everyone and raises two skeletons.']
+};
+const PK_SIL={
+  guardian:'<ellipse cx="28" cy="98" rx="19" ry="25" class="p"/><rect x="88" y="42" width="5" height="62" rx="2" class="p" transform="rotate(10 90 104)"/><rect x="82" y="100" width="16" height="5" rx="2" class="p"/>',
+  crusader:'<path d="M60 14 l6 9 h-12z" class="p"/><rect x="10" y="66" width="30" height="62" rx="6" class="p"/><rect x="87" y="34" width="5" height="78" rx="2" class="p"/><rect x="78" y="26" width="24" height="16" rx="3" class="p"/>',
+  mage:'<path d="M41 104 L79 104 L92 192 L28 192 Z" class="b"/><rect x="90" y="26" width="4" height="166" rx="2" class="p"/><circle cx="92" cy="22" r="8" class="p"/><path d="M45 26 L60 2 L75 26 Z" class="b"/>',
+  rogue:'<path d="M46 28 Q60 6 74 28 L72 40 L48 40 Z" class="b"/><path d="M28 100 L20 128 L24 129 L33 102 Z" class="p"/><path d="M92 100 L100 128 L96 129 L87 102 Z" class="p"/><path d="M40 56 L20 120 L30 118 L46 70 Z" class="b"/>',
+  cleric:'<path d="M41 104 L79 104 L88 192 L32 192 Z" class="b"/><path d="M46 30 Q60 8 74 30 L76 46 L44 46 Z" class="b"/><rect x="91" y="40" width="4" height="152" rx="2" class="p"/><circle cx="93" cy="34" r="10" fill="none" stroke-width="4" class="q"/>',
+  necro:'<path d="M41 104 L79 104 L94 192 L26 192 Z" class="b"/><path d="M45 30 Q60 6 75 30 L77 48 L43 48 Z" class="b"/><rect x="92" y="18" width="4" height="174" rx="2" class="p"/><path d="M94 20 Q60 10 50 40 Q66 24 94 30 Z" class="p"/>'
+};
+function pkSvg(k){
+  const body='<circle cx="60" cy="34" r="13" class="b"/><path d="M44 52 Q60 46 76 52 L82 106 L72 112 L48 112 L38 106 Z" class="b"/><path d="M48 108 L43 192 L56 192 L60 126 L64 192 L77 192 L72 108 Z" class="b"/><path d="M45 56 L30 102 L37 106 L51 68 Z" class="b"/><path d="M75 56 L90 102 L83 106 L69 68 Z" class="b"/>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8b90"/><stop offset="1" stop-color="#3f4b50"/></linearGradient></defs><style>.b{fill:url(#g)}.p{fill:#69777c}.q{stroke:#69777c}</style>'+body+PK_SIL[k]+'</svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+const pkSrc=k=>CLASS_ART[k]||pkSvg(k);
+let pkOpen='';
+function pkTaken(role){
+  if(!NET.on||!NET.roster)return '';
+  const u=NET.roster[role];if(!u||u===ME_UID)return '';
+  return (NET.members[u]||{}).name||'a rider';
+}
+function pickRender(){
+  const line=$('pkLine');
+  line.innerHTML=PICK.map(k=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[k];
+    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt=""><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
+  const cur=me.subs&&me.subs[me.cls];
+  $('pkCont').hidden=!me.picked||!cur;
+  if(cur)$('pkCont').textContent='Continue as '+SUB[cur].name+' →';
+  if(pkOpen)pkInfo(pkOpen);
+}
+function pkInfo(k){
+  const sb=SUB[k],r=sb.role,t=pkTaken(r);
+  $('pkDet').style.setProperty('--c',CLS[r].c);
+  $('pkInfo').innerHTML=`<span class="pk-role">${CLS[r].name}</span><h2>${sb.name}</h2><p class="pk-suits">Suits: ${SUITS[k]}</p>
+   <p class="pk-blurb">${TAG[k]}</p>
+   <h3>How to ride it</h3><ul>${HOW[k].map(x=>`<li>${x}</li>`).join('')}</ul>
+   <div class="pk-stats"><span>Damage</span><i style="--w:${Math.round(Math.min(1,sb.dmg/1.5)*100)}%"></i><span>Meter</span><em>${sb.meter}</em></div>
+   <div class="pk-act"><button class="pk-sel" id="pkSel"${t?' disabled':''}>Select this class</button><button class="pk-back" id="pkBack">← All classes</button></div>
+   ${t?`<p class="pk-taken">${esc(t)} is already the ${CLS[r].name.toLowerCase()} in this raid.</p>`:''}`;
+  $('pkSel').onclick=()=>pickChoose(k);$('pkBack').onclick=pickBack;
+}
+function pickOpen(k){
+  const fig=$('pkLine').querySelector(`[data-k="${k}"] img`),img=$('pkImg');
+  pkOpen=k;img.src=pkSrc(k);$('pkPh').hidden=!!CLASS_ART[k];pkInfo(k);
+  $('pkDet').hidden=false;$('pick').classList.add('det');
+  // slide the character from its place in the lineup to the left half
+  if(fig&&img.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+    const a=fig.getBoundingClientRect(),b=img.getBoundingClientRect();
+    if(b.width&&b.height){const sx=a.height/b.height,dx=(a.left+a.width/2)-(b.left+b.width/2),dy=a.bottom-b.bottom;
+      img.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx})`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'})}
+  }
+  setTimeout(()=>$('pkSel')&&$('pkSel').focus({preventScroll:true}),60);
+}
+function pickBack(){
+  const k=pkOpen;pkOpen='';$('pick').classList.remove('det');$('pkDet').hidden=true;
+  const b=$('pkLine').querySelector(`[data-k="${k}"]`);if(b)b.focus({preventScroll:true});
+}
+function pickChoose(k){
+  const r=SUB[k].role;if(pkTaken(r))return;
+  me.cls=r;me.subs=me.subs||{tank:'guardian',dps:'mage',healer:'cleric'};me.subs[r]=k;me.picked=true;save();
+  pkOpen='';$('pick').classList.remove('det');$('pkDet').hidden=true;
+  $('pick').hidden=true;$('lobby').hidden=false;lobby();
+}
+function showPick(){
+  $('lobby').hidden=true;$('pick').hidden=false;pkOpen='';$('pick').classList.remove('det');$('pkDet').hidden=true;pickRender();
+}
+$('pkLine').addEventListener('click',e=>{const b=e.target.closest('.pk-fig');if(b)pickOpen(b.dataset.k)});
+$('pkCont').addEventListener('click',()=>{$('pick').hidden=true;$('lobby').hidden=false;lobby()});
+addEventListener('keydown',e=>{
+  if($('pick').hidden)return;
+  if(e.key==='Escape'&&pkOpen){e.preventDefault();pickBack();return}
+  if(!pkOpen&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+    const figs=[...$('pkLine').querySelectorAll('.pk-fig')],i=figs.indexOf(document.activeElement);
+    const n=figs[(i<0?0:i+(e.key==='ArrowRight'?1:-1)+figs.length)%figs.length];if(n){e.preventDefault();n.focus()}
+  }
+});
+$('myclass').addEventListener('click',e=>{if(e.target.closest('button'))showPick()});
+{const em=$('pkEmb');let h='';for(let i=0;i<26;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;--dx:${(Math.random()*120-60).toFixed(0)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:${(-Math.random()*18).toFixed(1)}s"></i>`;em.innerHTML=h}
 $('world').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.world=b.dataset.v;save();lobby()});
 $('dif').addEventListener('input',e=>{me.diff=DKEYS[+e.target.value]||'medium';save();lobby()});
 $('nm').addEventListener('input',e=>{me.name=e.target.value.trim();save();lobby()});
@@ -629,10 +821,10 @@ function netLobbyUI(){
     const n=Object.keys(NET.members).length;
     $('mpStatus').textContent=NET.host?(n<2?'Share the code. Start whenever you like; bots fill empty roles.':n+' riders in the raid. Start when everyone is ready.'):(NET.hostUid?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':'Connecting to the raid…');
     // roles taken by other riders can't be picked
-    for(const b of $('classes').querySelectorAll('button')){const k=b.dataset.c,u=NET.roster&&NET.roster[k];const taken=!!u&&u!==ME_UID;b.disabled=taken;b.title=taken?'Taken by '+((NET.members[u]||{}).name||'a rider'):''}
+    if(!$('pick').hidden)pickRender();
     // only the leader sets world and difficulty
     $('dif').disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
-  }else{for(const b of $('classes').querySelectorAll('button'))b.disabled=false;$('dif').disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
+  }else{if(!$('pick').hidden)pickRender();$('dif').disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
   const go=$('go');go.disabled=fr&&(!NET.on||!NET.host);go.textContent=fr&&NET.on&&!NET.host?'Waiting for the leader':fr&&!NET.on?'Create or join a raid first':'Start raid';
 }
 function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr}}
@@ -1635,7 +1827,7 @@ document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return
 $('loot').addEventListener('click',e=>{const b=e.target.closest('.lc');const L=myLoot();if(!b||!L)return;choose(+b.dataset.i);draw()});
 netWrapFx();
 if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){return NET},nextSeg,seg:()=>seg()};
-lobby();
+lobby();showPick();
 /* invite links: ?room=CODE joins that raid */
 {const m=location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);if(m)netOpen(m[1].toUpperCase(),false)}
 }
