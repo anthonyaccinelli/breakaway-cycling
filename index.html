@@ -386,7 +386,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
       <h3>Power source</h3>
       <div class="row"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
       <label style="margin-top:10px">Max heart rate (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label>
-      <div class="row"><button id="zcbt">Connect Zwift Click</button><span id="zcst">Optional · Click, Click v2, Play or Ride: <b>+</b> picks, <b>−</b> moves to the next choice</span></div>
+      <div class="row"><button id="zcbt">Connect Zwift Click</button><span id="zcst">Optional · Click, Click v2, Play or Ride: tap to shift virtual gears, hold <b>+</b> to pick a card, hold <b>−</b> for the next card</span></div>
       <div class="row"><button id="bt">Connect trainer</button><span id="btst">Simulator: set watts with a slider or the arrow keys</span></div>
       <h3>Difficulty</h3>
       <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
@@ -619,11 +619,13 @@ async function connect(){
     st.textContent='Choose your trainer or power meter…';
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1818]}],optionalServices:[0x1826,0x1818]});
     const srv=await dev.gatt.connect();let ch;
-    try{ch=await (await srv.getPrimaryService(0x1826)).getCharacteristic(0x2AD2);ch.addEventListener('characteristicvaluechanged',e=>parseFTMS(e.target.value))}
-    catch(e){ch=await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2A63);ch.addEventListener('characteristicvaluechanged',e=>parseCPS(e.target.value))}
+    let ftms=null;
+    try{ftms=await srv.getPrimaryService(0x1826);ch=await ftms.getCharacteristic(0x2AD2);ch.addEventListener('characteristicvaluechanged',e=>parseFTMS(e.target.value))}
+    catch(e){ftms=null;ch=await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2A63);ch.addEventListener('characteristicvaluechanged',e=>parseCPS(e.target.value))}
     await ch.startNotifications();
+    if(ftms)await vgTakeControl(ftms);
     pw.live=true;st.textContent='Connected: '+(dev.name||'trainer');$('bt').textContent='Trainer connected';
-    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;st.textContent='Trainer disconnected. Simulator is back on.';$('bt').textContent='Connect trainer';syncSim()});
+    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;VG.ctl=null;VG.ok=false;st.textContent='Trainer disconnected. Simulator is back on.';$('bt').textContent='Connect trainer';syncSim()});
     syncSim();
   }catch(e){
     st.textContent=(e&&e.name==='NotFoundError')?'No device chosen. Simulator is still on.':'Bluetooth was blocked here. Open this page in its own Chrome tab, or host the file on your site. Simulator is still on.';
@@ -631,6 +633,16 @@ async function connect(){
 }
 /* Zwift Click / Click v2 / Play / Ride: + picks, − moves to the next choice (campfire loot and the class screen). */
 let zcHub=null,zcPrev={plus:false,minus:false};
+const zcHeld={};
+function zcRiding(){return !$('raid').hidden&&G}
+function zcDown(b){
+  if(!zcRiding()){zcPress(b);return}
+  zcHeld[b]={t:setTimeout(()=>{zcHeld[b].long=true;if(myLoot())zcPress(b)},600),long:false};
+}
+function zcUp(b){
+  const h=zcHeld[b];if(!h)return;clearTimeout(h.t);delete zcHeld[b];
+  if(!h.long&&zcRiding())vgShift(b==='plus'?1:-1);
+}
 function zcPress(btn){
   const L=myLoot();
   if(L){if(btn==='plus')choose(L.cur);else{L.cur=(L.cur+1)%L.opts.length;L.hold=0}draw();return}
@@ -645,14 +657,56 @@ async function connectClick(){
   if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
   if(!Z){st.textContent='Zwift Click support did not load. Refresh the page and try again.';return}
   zcHub=zcHub||new Z.ZwiftClickHub({
-    onState:s=>{if(s.plus&&!zcPrev.plus)zcPress('plus');if(s.minus&&!zcPrev.minus)zcPress('minus');zcPrev={plus:s.plus,minus:s.minus}},
-    onChange:d=>{st.textContent=Z.describeHub(d);$('zcbt').textContent=d.some(x=>x.connected)?(zcHub.missingV2Half?'Add other half':'Zwift Click connected'):'Connect Zwift Click'}
+    onState:s=>{for(const b of ['plus','minus']){if(s[b]&&!zcPrev[b])zcDown(b);if(!s[b]&&zcPrev[b])zcUp(b)}zcPrev={plus:s.plus,minus:s.minus}},
+    onChange:d=>{st.textContent=Z.describeHub(d)+(st.dataset.vg?' · '+st.dataset.vg:VG.ok?' · Tap to shift gears, hold + to pick a card, hold − for the next card.':' · Connect a smart trainer for virtual gears.');$('zcbt').textContent=d.some(x=>x.connected)?(zcHub.missingV2Half?'Add other half':'Zwift Click connected'):'Connect Zwift Click'}
   });
   try{st.textContent='Choose your Zwift controller…';
     const dev=await navigator.bluetooth.requestDevice({filters:Z.ZWIFT_REQUEST_FILTERS,optionalServices:Z.ZWIFT_OPTIONAL_SERVICES,optionalManufacturerData:[Z.ZWIFT_COMPANY_ID]});
     st.textContent='Connecting to '+(dev.name||'controller')+'…';await zcHub.add(dev);
   }catch(e){st.textContent=(e&&e.name==='NotFoundError')?(zcHub.connectedCount?Z.describeHub(zcHub.devices()):'No controller chosen.'):(e&&e.message&&/Zwift/.test(e.message))?e.message:'Could not connect. Wake the Click by pressing a button, then try again in its own Chrome tab.'}
 }
+/* ---------- virtual gears: 24 Zwift-style gears on a flat road, sent to the trainer as FTMS target power ---------- */
+const GEAR_RATIOS=[.75,.87,.99,1.11,1.23,1.38,1.53,1.68,1.86,2.04,2.22,2.40,2.61,2.82,3.03,3.24,3.49,3.74,3.99,4.24,4.54,4.84,5.14,5.49];
+const VG={ctl:null,ok:false,gear:Math.max(1,Math.min(24,+(localStorage.getItem('wb-gear')||12))),busy:false,last:-1,lastAt:0,wait:null,q:Promise.resolve()};
+function vgWatts(gear,rpm){
+  const ratio=GEAR_RATIOS[gear-1],v=Math.max(0,Math.min(200,rpm||0))/60*ratio*2.105,mass=84;
+  return Math.max(0,Math.min(2000,(mass*9.80665*.004+.5*1.225*.38*v*v)*v/.975));
+}
+function vgCmd(bytes){
+  const run=async()=>{
+    if(!VG.ctl)return false;
+    try{const res=new Promise((ok,no)=>{const t=setTimeout(()=>{VG.wait=null;no(Error('timeout'))},3000);VG.wait=v=>{clearTimeout(t);VG.wait=null;ok(v)}});
+      await VG.ctl.writeValue(new Uint8Array(bytes));const v=await res;
+      return v.byteLength>=3&&v.getUint8(0)===0x80&&v.getUint8(1)===bytes[0]&&v.getUint8(2)===1}
+    catch(e){VG.wait=null;return false}
+  };
+  const r=VG.q.then(run,run);VG.q=r.then(()=>{},()=>{});return r;
+}
+async function vgTakeControl(ftms){
+  try{VG.ctl=await ftms.getCharacteristic(0x2AD9);
+    VG.ctl.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;if(v.byteLength>=3&&v.getUint8(0)===0x80&&VG.wait)VG.wait(v)});
+    await VG.ctl.startNotifications();
+    VG.ok=await vgCmd([0x00]);if(VG.ok)await vgCmd([0x07]);
+  }catch(e){VG.ctl=null;VG.ok=false}
+  vgStatus();
+}
+function vgStatus(){
+  const z=$('zcst');if(!z)return;
+  if(pw.live&&!VG.ok)z.dataset.vg='This trainer did not accept control, so virtual gears are off.';else delete z.dataset.vg;
+}
+function vgShift(d){
+  VG.gear=Math.max(1,Math.min(24,VG.gear+d));try{localStorage.setItem('wb-gear',VG.gear)}catch(e){}
+  VG.lastAt=0;vgTick(true);if(typeof flashGear==='function')flashGear();
+}
+async function vgTick(now){
+  if(!VG.ok||!pw.live||VG.busy)return;
+  const t=performance.now();if(!now&&t-VG.lastAt<250)return;
+  const w=Math.round(vgWatts(VG.gear,pw.cad||0));
+  if(w===VG.last&&t-VG.lastAt<2000)return;
+  VG.busy=true;VG.lastAt=t;
+  try{if(await vgCmd([0x05,w&255,(w>>8)&255]))VG.last=w}finally{VG.busy=false}
+}
+setInterval(()=>vgTick(false),250);
 async function connectHR(){
   const st=$('hrst');
   if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
@@ -1417,7 +1471,7 @@ function drawMC(){
   const w=$('mcw');if(!w||!w.querySelector)return;
   const r=meR(),v=G.ev,q=k=>w.querySelector(k);
   w.style.setProperty('--c',CC[r.cls]);
-  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name;
+  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name+(VG.ok&&pw.live?' · Gear '+VG.gear:'');
   q('.p').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.w').textContent=Math.round(curWatts())+'W';
   fitWatts(q('.top'),q('.p'),q('.w'));
   /* watts colour: green when easy, yellow around threshold, red when it climbs */
@@ -1779,7 +1833,7 @@ function drawLoot(){
   const key=[C.cur,C.hold,C.done?C.pickI:'-'].join('|');if(box.dataset.k===key)return;box.dataset.k=key;
   box.style.setProperty('--n',C.opts.length);
   box.innerHTML=`<b class="lt">${C.done?'You chose '+esc(C.done.name)+'!':esc(C.title)}</b><div class="lcs${C.done?' done':''}" style="grid-template-columns:repeat(${C.opts.length},minmax(0,1fr))">${C.opts.map((o,i)=>`<button class="lc${C.done?(i===C.pickI?' taken':''):(i===C.cur?' on':'')}" data-i="${i}"><b>${esc(o.name)}</b><span>${esc(o.txt)}</span>${C.done?(i===C.pickI?'<em class="got">Chosen</em>':''):i===C.cur?`<i class="hold"><i style="width:${C.hold/3*100}%"></i></i>`:''}</button>`).join('')}</div>
-  <p class="lh">${C.done?'':'Pedal to move right · ease off under 50% FTP to hover · hover 3 seconds to choose · Zwift Click: + picks, − next'}</p>`;
+  <p class="lh">${C.done?'':'Pedal to move right · ease off under 50% FTP to hover · hover 3 seconds to choose · Zwift Click: hold + to pick, hold − for next'}</p>`;
 }
 function drawBanner(){
   const v=G.ev,bn=$('banner'),R=meR(),S=seg();
