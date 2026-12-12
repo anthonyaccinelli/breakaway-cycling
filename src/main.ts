@@ -3371,9 +3371,11 @@ questGate.querySelector('form')!.addEventListener('submit',async event=>{event.p
 const questReturn=document.createElement('button');questReturn.id='questReturn';questReturn.type='button';questReturn.textContent='← RETURN TO PEDALBORNE';questReturn.hidden=true;screenSetup.querySelector('.setup-next')?.prepend(questReturn);questReturn.addEventListener('click',()=>{showCycleQuest();questSend({type:'navigate',page:'ride'});});
 cycleQuestHost.querySelector('#questHome')!.addEventListener('click',()=>{if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');});
 cycleQuestHost.querySelector('#questDevices')!.addEventListener('click',()=>{questSend({type:'navigate',page:'devices'});});
-(window as any).openCycleQuestOverlay=async({width,height}:{width:number;height:number})=>{
+(window as any).openCycleQuestOverlay=async({width,height,left,top}:{width:number;height:number;left?:number;top?:number})=>{
  if('documentPictureInPicture' in window)return (window as any).documentPictureInPicture.requestWindow({width,height,preferInitialWindowPlacement:true});
- return window.open('','cycle-quest-overlay',`popup,width=${width},height=${height}`);
+ // Without always-on-top: a popup where the game asks (the handheld's corner, the bar's strip).
+ const place=Number.isFinite(left)&&Number.isFinite(top)?`,left=${left},top=${top}`:'';
+ return window.open('','cycle-quest-overlay',`popup,width=${width},height=${height}${place}`);
 };
 let questProfileRevision='';
 let questFinalSummitResolved=false;let questStoryChapter=0;

@@ -162,8 +162,19 @@ import {
   findClimbs,
   categorizedClimbInFocus,
   climbMapWindow,
-  climbCategoryLabel
+  climbCategoryLabel,
+  elevationAt
 } from '/api/cycle-quest?asset=road-view.js';
+import {
+  HANDHELD_CSS,
+  handheldWindowSize,
+  overlayLayout,
+  setOverlayLayout,
+  handheldMini,
+  setHandheldMini,
+  handheldShowsMini,
+  mountHandheld
+} from '/api/cycle-quest?asset=handheld-overlay.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
 import {
   READOUTS,
@@ -510,6 +521,19 @@ const bagButton = document.createElement('button');
 bagButton.textContent = 'Bag';
 characterMenu().append(bagButton);
 bagButton.onclick = () => openMenu('bag');
+// Overlay style: the handheld in the corner (default) or the wide bar along the bottom.
+const overlayStyleButton = document.createElement('button');
+const overlayStyleLabel = () =>
+  'Overlay style: ' + (overlayLayout(handheldStore()) === 'bar' ? 'BAR' : 'HANDHELD');
+overlayStyleButton.textContent = overlayStyleLabel();
+characterMenu().append(overlayStyleButton);
+overlayStyleButton.onclick = () => {
+  setOverlayLayout(handheldStore(), overlayLayout(handheldStore()) === 'bar' ? 'handheld' : 'bar');
+  overlayStyleButton.textContent = overlayStyleLabel();
+  if (floating && !floating.closed) floating.close();
+  notice('Overlay style: ' + overlayStyleLabel().split(': ')[1] + '. Open the overlay to see it.', 4000);
+  render();
+};
 // The Spire (open from level 1, no story needed) and Renown.
 const spireButton = document.createElement('button');
 spireButton.textContent = 'The Spire';
@@ -4306,6 +4330,7 @@ function render() {
   syncFreeroamPicker();
   questBaseline?.sync();
   if (view === 'overlay') fitOverlayNumbers($('.cq-overlay'));
+  floatingArgs = [session, L, remaining];
   syncFloating();
 }
 // ---- Ride HUD (ride-hud.js) --------------------------------------------------------
@@ -5638,8 +5663,10 @@ if (freeroamSelect)
     save();
     render();
   };
+let floatingArgs = null;
 function syncFloating() {
   if (!floating || floating.closed) return;
+  if (handheld) return syncHandheld();
   const source = $('.cq-overlay');
   const clone = source.cloneNode(true);
   clone.hidden = false;
@@ -5683,19 +5710,217 @@ function fitOverlayNumbers(scope) {
       el.style.setProperty('font-size', size + 'px', 'important');
     });
 }
+// ---- The handheld overlay (handheld-overlay.js, Dec 11) --------------------------------
+// The default floating overlay: a 240 × 376 handheld in the corner (240 × 293 minimized).
+// The wide bar is still there (Character menu → Overlay style).
+let handheld = null,
+  handheldRoad = null,
+  handheldRoadShown = null,
+  handheldRoadAt = 0,
+  handheldCrank = 0,
+  handheldWheel = 0,
+  handheldLast = 0,
+  handheldWasMini = null;
+function handheldStore() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+const HANDHELD_AHEAD = 5 * METERS_PER_MILE,
+  HANDHELD_STEPS = 63;
+function handheldProfile() {
+  const rr = roadRoute();
+  if (!rr) return null;
+  const offset = s.route.windowStart || 0,
+    at = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - offset),
+    step = HANDHELD_AHEAD / HANDHELD_STEPS,
+    elevations = Array.from({ length: HANDHELD_STEPS }, (_, i) =>
+      elevationAt(rr.shape, Math.min(rr.shape.totalMeters, at + i * step))
+    );
+  const focus = categorizedClimbInFocus(rr.climbs, at, HANDHELD_AHEAD);
+  let climb = null,
+    label = '';
+  if (focus) {
+    const c = focus.climb,
+      cat = focus.category === 'HC' ? 'HC' : 'CAT ' + focus.category;
+    climb = [Math.max(0, Math.floor((c.startMeters - at) / step)), Math.floor((c.endMeters - at) / step)];
+    label = focus.onClimb
+      ? cat + ' \xB7 ' + Math.max(0, (c.endMeters - at) / METERS_PER_MILE).toFixed(1) + ' MI TO TOP'
+      : cat + ' IN ' + ((c.startMeters - at) / METERS_PER_MILE).toFixed(1) + ' MI';
+  }
+  return { elevations, climb, label, key: Math.round(at / 40) + '|' + label };
+}
+function handheldModel(session, L, remaining) {
+  const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
+    watts = displayedPower(),
+    effortPct = Math.round(effortShare(watts, riderFTP(s)) * 100),
+    hpMax = maxHP(),
+    stamina = Math.round(Number.isFinite(s.stamina) ? s.stamina : STAMINA.max),
+    bossIn =
+      adventure && s.miles < chapterLength()
+        ? 'BOSS IN ' + (chapterLength() - s.miles).toFixed(1) + ' MI'
+        : endgameGoal() || '',
+    chip = (adventure ? 'CH ' + s.chapter : modeName()) + ' \xB7 LV ' + L,
+    b = s.battle,
+    mini = handheldShowsMini(handheldMini(handheldStore()), { battle: !!b, reward: !!s.reward });
+  const model = {
+    mini,
+    scene: b ? 'field' : s.reward ? 'victory' : 'road',
+    chip,
+    bossIn,
+    miniNote: chip.replace(/ \xB7 LV \d+$/, '') + (bossIn ? ' \xB7 ' + bossIn : ''),
+    banner: '',
+    profile: handheldProfile(),
+    xp: {
+      level: 'LV ' + L,
+      left: fmt(remaining) + ' XP TO LV ' + (L + 1),
+      pct: ((s.xp - threshold(L)) / cost(L)) * 100
+    },
+    readouts: {
+      power: watts + '<small> W</small>',
+      powerNote: effortPct + '%',
+      time: clock(session?.seconds || 0),
+      gear: safeText(live.gear ?? '—'),
+      grade: currentGrade().replace('%', '<small>%</small>'),
+      cadence: Math.round(Number(live.cadence) || 0) + '<small> RPM</small>',
+      hp: fmt(s.hp) + ' / ' + fmt(hpMax),
+      hpPct: (s.hp / Math.max(1, hpMax)) * 100,
+      stamina: stamina + '%',
+      staminaPct: stamina
+    },
+    choices: null,
+    foes: null
+  };
+  if (b) {
+    model.banner = safeText(b.name || 'ENEMIES').toUpperCase();
+    model.foes = {
+      name: 'FOES',
+      hp: fmt(Math.max(0, b.hp)) + ' / ' + fmt(b.max),
+      pct: (b.hp / Math.max(1, b.max)) * 100
+    };
+  } else if (s.reward) {
+    // Victory: heal or coins, with the pick the game would take highlighted.
+    const pick = rewardChoice?.selected || '',
+      r = s.pendingReward || {};
+    model.banner = 'VICTORY!' + (r.xp ? ' +' + fmt(r.xp) + ' XP' : '');
+    model.choices = [
+      {
+        kind: 'reward',
+        id: 'heal',
+        label: '<b class="cq-key">\u2212</b> HEAL ' + (r.healPercent ?? 20) + '%',
+        on: pick === 'heal'
+      },
+      {
+        kind: 'reward',
+        id: 'coins',
+        label: '<b class="cq-key">+</b> ' + fmt(Math.round(r.coins || 0)) + ' COINS',
+        on: pick === 'coins'
+      }
+    ];
+  } else if (storyChoiceOpen()) {
+    const scene = sceneById(storyScene.id);
+    model.banner = safeText(scene.title).toUpperCase();
+    model.choices = scene.choices.map((c, i) => ({
+      kind: 'story',
+      id: safeText(c.id),
+      label: choiceLabel(c, i)
+    }));
+  }
+  return model;
+}
+function syncHandheld() {
+  if (!handheld || !floatingArgs) return;
+  const model = handheldModel(...floatingArgs);
+  // A fight pops it open; the window follows (a browser may refuse a resize it didn't ask
+  // for, and then the handheld scales down to fit the window instead).
+  if (model.mini !== handheldWasMini) {
+    if (handheldWasMini !== null) resizeHandheld(model.mini);
+    handheldWasMini = model.mini;
+  }
+  handheld.update(model);
+  if (model.scene !== 'road') {
+    const field = s.battle ? hudField(s.battle) : '';
+    if (field) patchMarkup(handheld.field, field);
+  }
+}
+function resizeHandheld(mini) {
+  const want = handheldWindowSize(mini);
+  try {
+    floating.resizeBy(want.width - floating.innerWidth, want.height - floating.innerHeight);
+  } catch {}
+  handheld.fit();
+}
+// The road and the battlefield cyclist, drawn on the overlay window's own frames so they keep
+// moving while the game's tab is behind whatever you're watching.
+function handheldFrame(t) {
+  if (!handheld || !floating || floating.closed) return;
+  floating.requestAnimationFrame(handheldFrame);
+  if (t - handheldLast < 33) return;
+  const dt = Math.min(0.25, Math.max(0, (t - (handheldLast || t)) / 1000));
+  handheldLast = t;
+  const scene = handheld.element.dataset.scene,
+    cadence = running ? Number(live.cadence) || 0 : 0,
+    speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
+  if (scene === 'road' && !handheld.element.hasAttribute('data-mini')) {
+    const rr = roadRoute();
+    if (!rr) return;
+    handheldRoad.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
+    const actual = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - (s.route.windowStart || 0));
+    if (handheldRoadShown === null || t - handheldRoadAt > 300 || Math.abs(actual - handheldRoadShown) > 200)
+      handheldRoadShown = actual;
+    else handheldRoadShown += speed * dt + (actual - handheldRoadShown) * Math.min(1, dt * 0.8);
+    handheldRoadAt = t;
+    handheldRoad.render({
+      route: rr.shape,
+      riderMeters: handheldRoadShown,
+      dt,
+      cadenceRpm: cadence,
+      speedMps: speed,
+      verticalExaggeration: 5,
+      pack: riderHasPack(),
+      speedScale: ROAD_SPEED_SCALE,
+      tire: tireColor(),
+      tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null
+    });
+    return;
+  }
+  const cyclist = handheld.field.querySelector('.cq-fld-cyclist');
+  if (cyclist) {
+    handheldCrank += (cadence / 60) * Math.PI * 2 * dt;
+    handheldWheel += (speed / 0.34) * dt;
+    drawCyclist(cyclist, handheldCrank, handheldWheel, undefined, riderHasPack(), tireColor());
+  }
+}
+function toggleHandheldMini() {
+  const store = handheldStore(),
+    mini = !handheldMini(store);
+  setHandheldMini(store, mini);
+  syncHandheld();
+  // A click in the overlay window is a gesture there, so the browser lets it resize.
+  if (s.battle || s.reward) notice('The overlay minimizes after this fight.', 3000);
+}
 async function openFloating() {
   try {
     if (floating && !floating.closed) {
       floating.focus();
       return;
     }
+    const useHandheld = overlayLayout(handheldStore()) === 'handheld';
     const alwaysOnTop = 'documentPictureInPicture' in window || 'documentPictureInPicture' in window.parent;
-    const width = Math.max(600, Math.min(1600, Math.round(screen.availWidth * 0.8))),
-      height = 170,
-      left = Math.round((screen.availWidth - width) / 2),
+    const hh = handheldWindowSize(
+      handheldShowsMini(handheldMini(handheldStore()), { battle: !!s.battle, reward: !!s.reward })
+    );
+    const width = useHandheld ? hh.width : Math.max(600, Math.min(1600, Math.round(screen.availWidth * 0.8))),
+      height = useHandheld ? hh.height : 170,
+      // The handheld opens in the bottom-right corner; the bar along the bottom, centred.
+      left = useHandheld
+        ? Math.max(0, screen.availWidth - width - 24)
+        : Math.round((screen.availWidth - width) / 2),
       top = Math.max(0, screen.availHeight - height - 40);
     if (window.parent !== window && window.parent.openCycleQuestOverlay) {
-      floating = await window.parent.openCycleQuestOverlay({ width, height });
+      floating = await window.parent.openCycleQuestOverlay({ width, height, left, top });
     } else if (alwaysOnTop) {
       floating = await window.documentPictureInPicture.requestWindow({
         width,
@@ -5719,21 +5944,35 @@ async function openFloating() {
     doc.title = 'Pedalborne — Overlay';
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => doc.head.append(e.cloneNode(true)));
     const style = doc.createElement('style');
-    style.textContent =
-      'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}';
+    style.textContent = useHandheld
+      ? HANDHELD_CSS
+      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}';
     doc.head.append(style);
     doc.body.replaceChildren();
     const host = doc.createElement('div');
     host.id = 'cq-preview';
     doc.body.append(host);
-    host.addEventListener('click', e => {
-      const b = e.target.closest('[data-reward]');
-      if (b) choose(b.dataset.reward);
-      const c = e.target.closest('[data-story-choice]');
-      if (c) pickStory(c.dataset.storyChoice);
-    });
     doc.addEventListener('keydown', rewardKey);
     floatingMarkup = '';
+    handheld = null;
+    if (useHandheld) {
+      host.style.cssText = 'position:absolute;inset:0;max-width:none;height:100%';
+      handheld = mountHandheld(floating, host, {
+        onToggle: toggleHandheldMini,
+        onChoice: (kind, id) => (kind === 'reward' ? choose(id) : pickStory(id))
+      });
+      handheldRoad = new RoadRenderer(handheld.road, handheld.sprites, roadAssetUrl);
+      handheldRoadShown = null;
+      handheldWasMini = null;
+      handheldLast = 0;
+      floating.requestAnimationFrame(handheldFrame);
+    } else
+      host.addEventListener('click', e => {
+        const b = e.target.closest('[data-reward]');
+        if (b) choose(b.dataset.reward);
+        const c = e.target.closest('[data-story-choice]');
+        if (c) pickStory(c.dataset.storyChoice);
+      });
     floating.addEventListener('resize', () => {
       floatingMarkup = '';
       draw();
@@ -5742,6 +5981,8 @@ async function openFloating() {
     floating.addEventListener('pagehide', () => {
       floating = null;
       floatingMarkup = '';
+      handheld = null;
+      handheldRoad = null;
     });
     message = alwaysOnTop
       ? 'Always-on-top overlay opened.'
