@@ -23,25 +23,29 @@ test('HUD sizes stay readable from about 6 feet on a 13" laptop', async () => {
   assert.match(css, /width: 1440px;\s*height: 900px;/, 'one 1440×900 stage, scaled to fit');
 });
 
-test('the road layout shows every requested readout, in order along the bottom', async () => {
+test('the road layout shows seven readout boxes the rider can swap, saved with the character', async () => {
   const hud = await read('ride-hud.js');
-  // Time, distance, ascent, grade and gear (cadence and speed are not shown while exploring),
-  // then POWER and HEART RATE. The grade moved here from the top-left window (Dec 11).
-  const order = ['TIME', 'DISTANCE', 'ASCENT', 'GRADE', 'GEAR'].map(l => hud.indexOf("'" + l + "')"));
-  order.push(hud.indexOf('cq-hud-powerstat'), hud.indexOf('<small>HEART RATE</small><strong data-h="hr"'));
-  assert(hud.indexOf('cq-hud-routebox') < order[0], 'the route profile sits beside STAMINA');
-  for (const gone of ["'CADENCE')", "'SPEED')"])
-    assert(!hud.includes(gone), gone + ' is not on the road layout');
+  const ro = await import('../cycle-quest/readouts.js');
+  // Defaults (Dec 11): time, distance, ascent, grade, gear, power, heart rate.
+  assert.deepEqual(ro.DEFAULT_READOUTS, ['time', 'distance', 'ascent', 'grade', 'gear', 'power', 'hr']);
+  assert.equal(ro.DEFAULT_READOUTS.length, ro.READOUT_SLOTS);
+  assert.match(hud, /data-hud-readout="\$\{i\}"/, 'each box is a button');
+  assert(hud.indexOf('cq-hud-routebox') < hud.indexOf('data-hud-stats'), 'the route profile sits beside STAMINA');
   assert.match(hud, /cq-hud-roadworld/, 'the road box draws the side-view road');
-  assert(
-    order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])),
-    order.join(',')
-  );
-  for (const key of ['power', 'hr', 'xp-left'])
-    assert.match(hud, new RegExp('data-h="' + key + '"'));
-  assert.match(hud, /stat\('grade', 'GRADE'\)/);
   assert(!hud.includes('cq-hud-grade'), 'no grade window over the road');
   assert.doesNotMatch(hud, /data-h="coins"/, 'there are no coins');
+  // Choosing a readout already shown swaps the two boxes; the choice lives on the save.
+  const s = {};
+  assert.deepEqual(ro.readoutsFor(s), [...ro.DEFAULT_READOUTS]);
+  ro.setReadout(s, 4, 'cadence');
+  assert.equal(s.readouts[4], 'cadence');
+  ro.setReadout(s, 0, 'hr');
+  assert.deepEqual(s.readouts, ['hr', 'distance', 'ascent', 'grade', 'cadence', 'power', 'time']);
+  // Damaged or unknown lists fall back to the defaults; reset clears the choice.
+  assert.deepEqual(ro.readoutsFor({ readouts: ['time', 'time'] }), [...ro.DEFAULT_READOUTS]);
+  ro.resetReadouts(s);
+  assert.equal(s.readouts, undefined);
+  assert.match(ro.readoutColumns(ro.DEFAULT_READOUTS), /^[\d.]+fr( [\d.]+fr){6}$/);
 });
 
 test('the ride page shows the display before the ride, with START RIDE or pedal-to-start', async () => {

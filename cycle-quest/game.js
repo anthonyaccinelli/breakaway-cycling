@@ -165,6 +165,13 @@ import {
   climbCategoryLabel
 } from '/api/cycle-quest?asset=road-view.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
+import {
+  READOUTS,
+  readoutsFor,
+  setReadout,
+  resetReadouts,
+  readoutColumns
+} from '/api/cycle-quest?asset=readouts.js';
 import { initWorkoutUI } from '/api/cycle-quest?asset=workout-ui.js';
 import { createCloudSave } from '/api/cycle-quest?asset=cloud-save.js';
 import {
@@ -4305,7 +4312,51 @@ function render() {
 // The ride page is always the big-number HUD: ROAD while exploring, COCKPIT during encounters,
 // rewards and level-ups. MENU opens 01 SETUP (route, devices, character, all on one screen, as
 // in Spindlkin); the ride keeps going, and ▶ RIDE or 02 RIDE comes back to the HUD.
+// Choosing what a readout box shows (readouts.js). Saved with the character.
+const readoutPicker = document.createElement('dialog');
+readoutPicker.className = 'cq-route-dialog cq-readout-picker';
+root.append(readoutPicker);
+function openReadoutPicker(slot) {
+  const list = readoutsFor(s),
+    current = list[slot];
+  readoutPicker.innerHTML =
+    '<h2>BOX ' +
+    (slot + 1) +
+    ': CHOOSE A READOUT</h2><p class="cq-readout-help">A readout already on screen trades places with ' +
+    safeText(READOUTS[current].label) +
+    '.</p><div class="cq-readout-grid">' +
+    Object.entries(READOUTS)
+      .map(
+        ([id, r]) =>
+          '<button type="button" data-readout="' +
+          id +
+          '"' +
+          (id === current ? ' class="cq-on" aria-pressed="true"' : '') +
+          '>' +
+          safeText(r.label) +
+          (id !== current && list.includes(id) ? '<small>SHOWN</small>' : '') +
+          '</button>'
+      )
+      .join('') +
+    '</div><div class="cq-dialogactions"><button type="button" data-readout-reset>RESET ALL</button>' +
+    '<button type="button" data-readout-close>CLOSE</button></div>';
+  readoutPicker.onclick = event => {
+    const pick = event.target.closest('[data-readout]'),
+      reset = event.target.closest('[data-readout-reset]');
+    if (pick) setReadout(s, slot, pick.dataset.readout);
+    else if (reset) resetReadouts(s);
+    else if (!event.target.closest('[data-readout-close]')) return;
+    if (pick || reset) {
+      save();
+      render();
+    }
+    readoutPicker.close();
+  };
+  readoutPicker.showModal();
+  readoutPicker.querySelector('.cq-on')?.focus();
+}
 const hud = mountRideHud(root, {
+  onReadout: slot => openReadoutPicker(slot),
   onMenu: () => {
     view = 'ride';
     questBaseline?.setPage('route');
@@ -5335,6 +5386,41 @@ function hudPrompt(b) {
     out.small = 'RIDING AWAY IN ' + Math.ceil(BALANCE.summitEscapeSeconds - b.stopped) + 's';
   return out;
 }
+// The explore screen's readout boxes (readouts.js): each slot shows the readout the rider chose.
+function readoutValue(id, text, watts, effortPct) {
+  const q = s.session,
+    avg = (sum, n) => (n > 0 ? Math.round(sum / n) : null);
+  switch (id) {
+    case 'cadence':
+      return unit(Math.round(Number(live.cadence) || 0), 'RPM');
+    case 'speed':
+      return unit((Number(live.speed) || 0).toFixed(1), 'MPH');
+    case 'avgpower':
+      return unit(avg(q?.powerWattSeconds, q?.powerSeconds) ?? '\u2014', 'W');
+    case 'avghr':
+      return unit(avg(q?.heartRateBpmSeconds, q?.heartRateSeconds) ?? '\u2014', 'BPM');
+    case 'wkg':
+      return s.rider?.weightKg ? unit((watts / s.rider.weightKg).toFixed(1), 'W/KG') : '\u2014';
+    case 'kj':
+      return unit(fmt(Math.round((q?.powerWattSeconds || 0) / 1000)), 'KJ');
+    case 'ftp':
+      return effortPct + '<em>%</em>';
+    default:
+      return text[id] ?? '';
+  }
+}
+function fillReadouts(model, text, watts, effortPct) {
+  const list = readoutsFor(s);
+  model.readoutColumns = readoutColumns(list);
+  list.forEach((id, i) => {
+    const key = 'slot-' + i;
+    text[key + '-label'] = READOUTS[id].label;
+    text[key] = readoutValue(id, text, watts, effortPct);
+    text[key + '-sub'] = id === 'power' ? text['power-sub'] : '';
+    model.classes[key] = id === 'power' ? model.classes['power-stat'] || '' : '';
+    model.aria[key] = READOUTS[id].label + '. Click to choose what this box shows.';
+  });
+}
 function renderHud(session, L, remaining) {
   const onRidePage = view === 'ride' && root.querySelector('.cq-game')?.dataset.cqPage === 'ride';
   const visible = onRidePage;
@@ -5432,6 +5518,7 @@ function renderHud(session, L, remaining) {
     model.blocks.segment = segmentBanner();
     text.toast = '';
     workoutHud(model, text);
+    fillReadouts(model, text, watts, effortPct);
   }
   if (encounter) {
     const b = s.battle;

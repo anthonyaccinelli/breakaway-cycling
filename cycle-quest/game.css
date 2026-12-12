@@ -3295,3 +3295,39 @@ body {
 .cq-board .cq-me td {
   color: #ffe777;
 }
+
+/* Choosing what a ride-screen readout box shows. */
+.cq-readout-picker {
+  max-width: 560px;
+}
+.cq-readout-help {
+  margin: -8px 0 14px;
+  color: #c9d5f5;
+  font-size: 20px;
+}
+.cq-readout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.cq-readout-picker .cq-readout-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  cursor: pointer;
+}
+.cq-readout-picker .cq-readout-grid button small {
+  font-size: 15px;
+  color: #a7b2d1;
+}
+#cq-preview .cq-readout-picker .cq-readout-grid button.cq-on {
+  background: #ffe777;
+  color: #06112f;
+  border-color: #fff2a6;
+}
+.cq-readout-picker .cq-readout-grid button:hover {
+  border-color: #ffe777;
+}
