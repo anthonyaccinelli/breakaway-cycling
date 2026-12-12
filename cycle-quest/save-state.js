@@ -177,6 +177,11 @@ export function validCharacter(state) {
         v.ends.every(Number.isFinite)
     ) &&
     optional(state.tips, v => typeof v === 'object' && !Array.isArray(v)) &&
+    // The explore screen's readout boxes (readouts.js); unknown names fall back to the defaults.
+    optional(
+      state.readouts,
+      v => Array.isArray(v) && v.length <= 12 && v.every(id => typeof id === 'string')
+    ) &&
     optional(state.bossLosses, n => Number.isInteger(n) && n >= 0 && n <= 1000) &&
     optional(state.freeroamChapter, n => Number.isInteger(n) && n >= 0 && n <= 10) &&
     // After the campaign (endgame.js, market.js).

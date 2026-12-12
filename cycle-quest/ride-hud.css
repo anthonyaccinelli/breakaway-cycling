@@ -1893,6 +1893,19 @@
 #cq-preview .cq-hud-stats > .cq-hud-stat {
   padding: 10px 12px;
 }
+/* The boxes are buttons: click one to choose what it shows. */
+#cq-preview .cq-hud-stats > .cq-hud-slot {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 0;
+}
+#cq-preview .cq-hud-stats > .cq-hud-slot:hover,
+#cq-preview .cq-hud-stats > .cq-hud-slot:focus-visible {
+  border-color: #ffe777;
+  outline: none;
+}
 #cq-preview .cq-hud-stats > .cq-hud-stat strong {
   font-size: 60px;
 }
@@ -1900,20 +1913,20 @@
   font-size: 26px;
   letter-spacing: 0.04em;
 }
-#cq-preview .cq-hud-stats > .cq-hud-powerstat .cq-hud-sub {
+#cq-preview .cq-hud-stats > .cq-hud-slot .cq-hud-sub {
   font-size: 22px;
 }
 #cq-preview .cq-hud-stats > .cq-hud-stat strong em {
   font-size: 26px;
 }
-#cq-preview .cq-hud-powerstat small {
+#cq-preview .cq-hud-slot small {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
 }
-#cq-preview .cq-hud-powerstat .cq-hud-sub {
+#cq-preview .cq-hud-slot .cq-hud-sub {
   flex: 1;
   min-width: 0;
   text-align: right;
@@ -2481,13 +2494,13 @@
 #cq-preview .cq-hud-routebox:has(.cq-hud-workoutchart:not(:empty)) .cq-climb-hud {
   display: none;
 }
-#cq-preview .cq-hud .cq-hud-powerstat[data-state='in'] {
+#cq-preview .cq-hud .cq-hud-slot[data-state='in'] {
   border-color: #63d8bd;
 }
-#cq-preview .cq-hud .cq-hud-powerstat[data-state='low'] {
+#cq-preview .cq-hud .cq-hud-slot[data-state='low'] {
   border-color: #7ee0ff;
 }
-#cq-preview .cq-hud .cq-hud-powerstat[data-state='high'] {
+#cq-preview .cq-hud .cq-hud-slot[data-state='high'] {
   border-color: #ff5a6e;
 }
 #cq-preview .cq-hud-story .cq-workout-card {

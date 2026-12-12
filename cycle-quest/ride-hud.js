@@ -24,8 +24,13 @@ const bar = (cls, label) =>
   (cls === 'cq-hud-stamina' ? '<b class="cq-hud-line" title="Below 25%: exhausted"></b>' : '') +
   `<span class="cq-hud-barlabel" data-h="${cls}-label">${label}</span>` +
   `<span class="cq-hud-barvalue" data-h="${cls}-value" data-h-html></span></div>`;
-const stat = (key, label) =>
-  `<div class="cq-hud-stat cq-hud-window"><small>${label}</small><strong data-h="${key}" data-h-html></strong></div>`;
+// A readout box. Its label, number and the small note beside the label (power's % FTP) come
+// from the model; data-state colours it (a workout target's in / low / high).
+const slot = i =>
+  `<button type="button" class="cq-hud-stat cq-hud-window cq-hud-slot" data-hud-readout="${i}" ` +
+  `data-h-class="slot-${i}" data-h-aria="slot-${i}"><small><span data-h="slot-${i}-label"></span>` +
+  `<span class="cq-hud-sub" data-h="slot-${i}-sub"></span></small>` +
+  `<strong data-h="slot-${i}" data-h-html></strong></button>`;
 const button = (attr, label, extra = '') =>
   `<button type="button" class="cq-hud-small" ${attr}${extra}>${label}</button>`;
 
@@ -71,15 +76,9 @@ const MARKUP =
   `<div class="cq-hud-workoutchart" data-h-block="workout"></div>` +
   `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +
   `</section>` +
-  `<section class="cq-hud-stats">` +
-  stat('time', 'TIME') +
-  stat('distance', 'DISTANCE') +
-  stat('ascent', 'ASCENT') +
-  stat('grade', 'GRADE') +
-  stat('gear', 'GEAR') +
-  `<div class="cq-hud-stat cq-hud-window cq-hud-powerstat" data-h-class="power-stat"><small>POWER<span class="cq-hud-sub" data-h="power-sub"></span></small>` +
-  `<strong data-h="power" data-h-html></strong></div>` +
-  `<div class="cq-hud-stat cq-hud-window"><small>HEART RATE</small><strong data-h="hr" data-h-html></strong></div>` +
+  // Seven readout boxes (readouts.js): click one to choose what it shows.
+  `<section class="cq-hud-stats" data-hud-stats>` +
+  Array.from({ length: 7 }, (_, i) => slot(i)).join('') +
   `</section>` +
   `</div>` +
   // ---- COCKPIT (encounters) ----
@@ -136,7 +135,13 @@ function morphChildren(from, to) {
 }
 export function mountRideHud(
   host,
-  { onMenu = () => {}, onStart = () => {}, onOverlay = () => {}, onQuit = () => {} } = {}
+  {
+    onMenu = () => {},
+    onStart = () => {},
+    onOverlay = () => {},
+    onQuit = () => {},
+    onReadout = () => {}
+  } = {}
 ) {
   const doc = host.ownerDocument,
     win = doc.defaultView;
@@ -165,6 +170,8 @@ export function mountRideHud(
     if (event.target.closest('[data-hud-menu]')) onMenu();
     if (event.target.closest('[data-hud-start]')) onStart();
     if (event.target.closest('[data-hud-overlay]')) onOverlay();
+    const readout = event.target.closest('[data-hud-readout]');
+    if (readout) onReadout(Number(readout.dataset.hudReadout), readout);
 
     // SAVE & QUIT asks once more (for 10 seconds, time to reach the mouse) before ending the ride.
     if (event.target.closest('[data-hud-quit]')) {
@@ -300,6 +307,8 @@ export function mountRideHud(
     }
     if (!model) return;
     fit();
+    if (model.readoutColumns && changed('readout-columns', model.readoutColumns))
+      el.querySelector('[data-hud-stats]').style.gridTemplateColumns = model.readoutColumns;
     if (model.mode !== shownMode) switchMode(model);
     // Fading back to the road: the fight's screen stays as it was until the black, instead of
     // emptying out (an empty level-up-style panel flashed after every victory).
@@ -320,14 +329,16 @@ export function mountRideHud(
     // a five-digit ascent). Measured only when the text's length changes, and only while
     // the box is on screen; a hidden box is measured when it next shows.
     for (const node of el.querySelectorAll('.cq-hud-stat strong, .cq-hud-timetile strong, .cq-hud-sub')) {
-      const length = node.textContent.length;
+      // Keyed by the text's length and the box's width (a readout swap can resize the boxes).
+      const length = node.textContent.length + ':' + (node.parentElement?.clientWidth || 0);
       if (fitted.get(node) === length || !node.clientWidth) continue;
       node.style.fontSize = '';
-      const room = node.clientWidth,
-        need = node.scrollWidth;
-      if (need > room)
+      // A few passes: the unit (em) keeps its own size, so one proportional step can fall short.
+      for (let pass = 0; pass < 4 && node.scrollWidth > node.clientWidth; pass++)
         node.style.fontSize =
-          Math.floor(parseFloat(win.getComputedStyle(node).fontSize) * (room / need) * 0.98) + 'px';
+          Math.floor(
+            parseFloat(win.getComputedStyle(node).fontSize) * (node.clientWidth / node.scrollWidth) * 0.98
+          ) + 'px';
       fitted.set(node, length);
     }
     for (const node of el.querySelectorAll('[data-h-fill]')) {
