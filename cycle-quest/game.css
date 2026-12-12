@@ -3331,3 +3331,36 @@ body {
 .cq-readout-picker .cq-readout-grid button:hover {
   border-color: #ffe777;
 }
+
+/* The Journal: the full story so far, to read off the bike. */
+.cq-journal {
+  width: min(900px, 92vw);
+}
+.cq-journal .cq-journal-body {
+  max-height: 64vh;
+  overflow-y: auto;
+  padding-right: 8px;
+  text-align: left;
+}
+.cq-journal h3.cq-journal-chapter {
+  margin: 22px 0 6px;
+  color: #ffe777;
+  font-size: 26px;
+}
+.cq-journal article {
+  margin-bottom: 18px;
+}
+.cq-journal h4 {
+  margin: 0 0 6px;
+  color: #ffe777;
+  font-size: 22px;
+  font-weight: 400;
+}
+.cq-journal p {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+.cq-journal .cq-journal-choice {
+  color: #c9d5f5;
+}

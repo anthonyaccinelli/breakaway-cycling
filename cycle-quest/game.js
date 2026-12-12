@@ -143,6 +143,7 @@ import {
   sceneSeconds,
   skipPastScenes,
   storyFor,
+  journalEntries,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
 import { redZoneTimer, redZoneFrame } from '/api/cycle-quest?asset=red-zone.js';
@@ -522,6 +523,56 @@ bagButton.textContent = 'Bag';
 characterMenu().append(bagButton);
 bagButton.onclick = () => openMenu('bag');
 // Overlay style: the handheld in the corner (default) or the wide bar along the bottom.
+// The Journal: the full text of every scene reached so far, to read off the bike.
+const journalButton = document.createElement('button');
+journalButton.textContent = 'Journal';
+characterMenu().append(journalButton);
+const journalDialog = document.createElement('dialog');
+journalDialog.className = 'cq-route-dialog cq-journal';
+root.append(journalDialog);
+journalButton.onclick = () => {
+  const entries = journalEntries(storyFor(s));
+  let chapter = 0;
+  const parts = entries.map(({ scene, choice }) => {
+    const head =
+      scene.chapter !== chapter
+        ? '<h3 class="cq-journal-chapter">CHAPTER ' +
+          (chapter = scene.chapter) +
+          ' \xB7 ' +
+          safeText(chapterInfo(scene.chapter)?.title || '') +
+          '</h3>'
+        : '';
+    return (
+      head +
+      '<article><h4>' +
+      safeText(scene.title) +
+      '</h4>' +
+      scene.text.map(line => '<p>' + safeText(line) + '</p>').join('') +
+      (choice
+        ? '<p class="cq-journal-choice"><b>You chose: ' +
+          safeText(choice.label) +
+          '.</b> ' +
+          safeText(choice.result) +
+          '</p>'
+        : '') +
+      '</article>'
+    );
+  });
+  journalDialog.innerHTML =
+    '<h2>JOURNAL</h2><div class="cq-journal-body"><article><h4>' +
+    safeText(STORY_INTRO.title) +
+    '</h4>' +
+    STORY_INTRO.lines.map(line => '<p>' + safeText(line) + '</p>').join('') +
+    '</article>' +
+    (parts.length
+      ? parts.join('')
+      : '<p class="cq-journal-empty">Your story starts on your first ride.</p>') +
+    '</div><div class="cq-eventactions"><button type="button" data-journal-close>CLOSE</button></div>';
+  journalDialog.querySelector('[data-journal-close]').onclick = () => journalDialog.close();
+  journalDialog.showModal();
+  const body = journalDialog.querySelector('.cq-journal-body');
+  body.scrollTop = body.scrollHeight;
+};
 const overlayStyleButton = document.createElement('button');
 const overlayStyleLabel = () =>
   'Overlay style: ' + (overlayLayout(handheldStore()) === 'bar' ? 'BAR' : 'HANDHELD');
@@ -3279,7 +3330,7 @@ function storyMarkup(compact = false, big = false) {
   return (
     '<div class="cq-story' +
     (compact ? ' cq-story-compact' : '') +
-    (big ? ' cq-story-big' + (length > 400 ? ' cq-story-long' : '') : '') +
+    (big ? ' cq-story-big' + (!compact && length > 400 ? ' cq-story-long' : '') : '') +
     '"><small class="cq-story-kicker">CHAPTER ' +
     scene.chapter +
     ' \xB7 STORY</small><h3>' +
@@ -5548,9 +5599,9 @@ function renderHud(session, L, remaining) {
     // Road view: the story box shows a scene, or the latest quiet/downhill line or find.
     const line = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
     model.blocks.story =
-      // Story scenes show their full text in a box 75% of the road; road lines in one half as
-      // wide (Dec 12).
-      storyMarkup(false, true) ||
+      // Story scenes: the two short lines in large type in a box 75% of the road, readable on
+      // the bike (the full text is in the Journal); road lines in one half as wide (Dec 12).
+      storyMarkup(true, true) ||
       (line
         ? '<div class="cq-story cq-story-line"><small class="cq-story-kicker">ON THE ROAD</small><p>' +
           safeText(line) +
