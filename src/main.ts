@@ -346,7 +346,7 @@ function recoveryMode(c:RideCheckpoint):RideExperience{
  return 'classic';
 }
 function clearRideRecovery(){try{localStorage.removeItem(RIDE_RECOVERY_KEY);}catch{}}
-function saveRideRecovery(){
+function saveRideRecovery(){if(typeof logRideProgress==='function')logRideProgress();
  if(!rideStart||!points.length)return;
  const checkpoint:RideCheckpoint={mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
  try{localStorage.setItem(RIDE_RECOVERY_KEY,JSON.stringify(checkpoint));recoveryWriteFailed=false;}
@@ -452,6 +452,21 @@ async function renderRideHistory(){
    item.append(actions);list.append(item);
   }
  }catch(e){list.textContent='Local ride history unavailable: '+String(e);}
+}
+/* Shared ride log for Breakaway Coach. Every ride with real trainer power is written here once a
+ * minute while riding (and when leaving a mode, hiding the tab, closing the page or finishing), so
+ * Coach counts unfinished rides too (e.g. leaving Pedalborne with HOME). Other games on this site,
+ * such as Wattbound at /wattbound/, write to the same log. Entries older than 60 days are dropped. */
+const RIDE_LOG_KEY='breakaway.ride-log.v1';let rideLogWrittenAt=0;
+function logRideProgress(){
+ if(!rideStart||avgPowerDuration<60||activeRideMs<60000)return;
+ try{
+  const id='breakaway:'+rideStart,now=Date.now();
+  const log=(JSON.parse(localStorage.getItem(RIDE_LOG_KEY)||'[]') as any[]).filter(e=>e&&e.id!==id&&Number.isFinite(e.start)&&now-e.start<60*86400000);
+  log.push({id,mode:rideExperience,name:routeName||'',start:Date.parse(rideStart),end:rideEnd?Date.parse(rideEnd):now,elapsed:Math.round(activeRideMs/1000),avgPower:Math.round(avgPowerEnergy/avgPowerDuration)});
+  localStorage.setItem(RIDE_LOG_KEY,JSON.stringify(log.slice(-500)));
+  rideLogWrittenAt=now;
+ }catch{/* storage full or blocked: the archive still has finished rides */}
 }
 async function archiveFinishedRide(){
  if(!rideStart||!rideEnd||rideSamples.length<2)throw Error('Not enough recorded data to archive ride.');
@@ -1172,6 +1187,7 @@ function advanceRide(now:number){
  if(running&&points.length&&((connected&&controlGranted&&realTelemetry)||cscOnly)){
   activeRideMs+=dt*1000;
   if(typeof coachRuntime!=='undefined')coachRuntime?.tick(dt,power,cadence,realTelemetry);
+  if(typeof logRideProgress==='function'&&Date.now()-rideLogWrittenAt>60000)logRideProgress();
   // Power measured in joules per second; estimate metabolic calories using
   // a fixed cycling efficiency. Do not accrue calories while coasting at 0 W.
   if(!cscOnly)energyKcal+=Math.max(0,power)*dt/(GROSS_EFFICIENCY*4184);
@@ -3211,6 +3227,7 @@ function chooseRideExperience(mode:RideExperience,recordHistory=true){
 }
 function openModeLanding(){
  if(surviveOn){status('End your current Survival session before changing modes.');return false;}
+ if(typeof logRideProgress==='function')logRideProgress();
  if(typeof coachRuntime!=='undefined')coachRuntime?.endCoaching();
  delete document.body.dataset.deviceShortcut;
  if(typeof questIntroMusic!=='undefined')questIntroMusic.stop();
