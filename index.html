@@ -245,6 +245,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .mtab{width:calc(var(--dd)*2.7);margin:0 auto}
 .tm{position:absolute;bottom:4vh;width:min(330px,23vw);transform:translateX(-50%);text-align:center;pointer-events:none}
 #tmL{left:15%}#tmR{left:85%}
+.ticons{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:3px 0 2px;min-height:0}
+.ticons .ti{font:800 13px/1 Rajdhani,sans-serif;letter-spacing:.1em;font-style:normal;padding:3px 8px;border-radius:999px;background:#0b1418cc;border:1.5px solid #ffffff33;color:#dfe}
+.ticons .ti.rdy{border-color:#ffd166;color:#ffd166;box-shadow:0 0 10px #ffd16666}.ticons .ti.hot{border-color:#ff7a45;color:#ffb38f;background:#3a160acc}
+.ticons .ti.dn{border-color:#ff5a4e;color:#ff8f86;background:#3a0f0ccc}.ticons .ti.cru{border-color:#8fc4ff66;color:#b9dcff}
+.mcw .mysync{position:absolute;left:8px;top:-26px;font:800 13px/1 Rajdhani,sans-serif;letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:#08201ccc;border:1.5px solid #4fe0c8;color:#7cf0e0;pointer-events:none}
+.mcw .mycru{position:absolute;right:8px;top:-26px;font:800 13px/1 Rajdhani,sans-serif;letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:#0b1418cc;border:1.5px solid #8fc4ff66;color:#b9dcff;pointer-events:none}
 .tm b{display:block;font:700 clamp(20px,3.8vh,34px)/1.05 Rajdhani,sans-serif;color:var(--c);text-shadow:0 3px 0 #081418,0 0 12px #081418;white-space:nowrap}
 .tm .bx{height:clamp(14px,2.4vh,22px);margin-top:6px;border:2px solid #000;border-radius:99px;background:#081418;overflow:hidden}
 .tm .bx i{display:block;height:100%;width:100%;background:#7fd18a;transition:width .4s}
@@ -358,6 +364,71 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .myclass img{width:64px;height:86px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 8px var(--c))}
 .myclass b{display:block;font:700 22px/1 Rajdhani,sans-serif}.myclass span{display:block;margin-top:4px;font:600 12px Rajdhani,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--c)}
 .myclass small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
+/* ===== preview: Dec 12 playtest notes ===== */
+#press{display:none!important}
+.sgb{position:absolute;left:50%;width:min(620px,44vw);transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:10px}
+.sgb[hidden]{display:none}
+.sgw{flex:1;height:12px;border-radius:7px;background:#0c1a20dd;border:2px solid #b48cff88;overflow:hidden}
+.sgw i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7d5cff,#c08cff);transition:width .9s linear}
+.sgb em{font:700 15px/1 Rajdhani,sans-serif;letter-spacing:.14em;color:#c9b2ff;font-style:normal;white-space:nowrap;min-width:150px}
+.sgb.on .sgw{border-color:#ffd166;box-shadow:0 0 18px #ffd16699}.sgb.on .sgw i{background:linear-gradient(90deg,#ffb347,#ffe27a);transition:none}.sgb.on em{color:#ffd166}
+.mtab{position:relative;width:44vw!important;font-size:clamp(20px,3.3vh,32px)!important;padding:10px 16px 12px!important;left:50%;transform:translateX(-50%);margin:0!important;overflow:hidden}
+.mtab .mfill{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c) 30%,transparent);transition:width .9s linear;z-index:0}
+.mtab span{position:relative;z-index:1}
+.mtab.full{box-shadow:0 0 22px var(--c),inset 0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.mtab.full .mfill{background:color-mix(in srgb,var(--c) 45%,transparent)}
+.mtab.cool{--c:#7fd0ff}
+.atkl{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(1100px,80vw);text-align:center;pointer-events:none;background:#06101499;border:2px solid #ff5a4e88;border-radius:16px;padding:14px 24px 16px;opacity:0;transition:opacity .35s}
+.atkl.show{opacity:1}.atkl b{display:block;font:800 clamp(34px,6vh,58px)/1 Rajdhani,sans-serif;color:#ff6b5e;letter-spacing:.04em;text-shadow:0 3px 0 #000}
+.atkl span{display:block;margin-top:8px;font:600 clamp(16px,2.4vh,24px)/1.3 Barlow,sans-serif;color:#f1f5f4}.atkl span i{font-style:normal;color:#ffd166}
+.hpn{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font:700 13px/1 Rajdhani,sans-serif;color:#fff;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
+.tmh .hpb{position:relative}
+.wdb{height:6px;margin:0 0 3px;border-radius:4px;background:#0c1a20;overflow:hidden;border:1px solid #7fb2ff66}.wdb i{display:block;height:100%;background:#7fb2ff;transition:width .9s linear}
+.tjob{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:80%;background:#081418ee;border:2px solid var(--c);border-radius:10px;padding:4px 8px;font:700 15px/1.1 Rajdhani,sans-serif;color:#fff;letter-spacing:.06em;overflow:hidden}
+.tjob[hidden]{display:none}.tjob i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c) 40%,transparent);transition:width .9s linear}.tjob span{position:relative}
+.dhp .hpv{display:block;font:700 13px/1 Rajdhani,sans-serif;color:#cfe;letter-spacing:.04em;margin-top:2px}
+
+.jbox{position:absolute;transform:translateX(-50%);width:min(350px,24vw);box-sizing:border-box;text-align:center;pointer-events:none;background:#071216f2;border:3px solid #ff6b5e;border-radius:14px;padding:10px 12px 10px;box-shadow:0 8px 24px #000a;overflow:hidden}
+.jbox[hidden]{display:none}
+.jbox .n{display:block;font:800 clamp(24px,3.6vh,34px)/1 Rajdhani,sans-serif;color:#ff6b5e;letter-spacing:.05em}
+.jbox .w{display:block;margin-top:4px;font:600 clamp(14px,1.9vh,18px)/1.2 Barlow,sans-serif;color:#e8eeed}
+.jbox .h{position:relative;display:block;margin:8px -2px 6px;padding:5px 6px;border-radius:8px;background:#ffffff12;font:800 clamp(20px,3vh,28px)/1 Rajdhani,sans-serif;color:#ffd166;letter-spacing:.04em;overflow:hidden}
+.jbox .h i{position:absolute;inset:0 auto 0 0;background:#ffd16655;transition:width .9s linear}.jbox .h span{position:relative}
+.jbox .r{display:block;font:600 clamp(13px,1.8vh,17px)/1.2 Barlow,sans-serif;color:#9fdcb4}
+.jbox .t{display:block;margin-top:4px;font:700 13px/1 Rajdhani,sans-serif;letter-spacing:.12em;color:#9ab}
+.jbox.on{border-color:#ffd166}.jbox.done{border-color:#7dffa8;box-shadow:0 0 26px #7dffa8aa}.jbox.done .h i{background:#7dffa866}
+.jbox.cool .h{color:#8fd3ff}.jbox.cool .h i{background:#8fd3ff55}
+.jbox.cad{border-color:#4fe0c8}.jbox.cad .h{color:#7cf0e0}.jbox.cad .h i{background:#4fe0c855}.jbox.cad .n{color:#7cf0e0}
+.mtab.cad{--c:#4fe0c8}
+
+.ttag[hidden]{display:none!important}
+.jbox.mini{padding:4px 6px;border-width:3px;width:auto;min-width:min(260px,18vw);white-space:nowrap}.jbox.mini .h{margin:0;font-size:clamp(20px,2.9vh,27px)}
+#jbL.jbox.mini,#jbR.jbox.mini{max-width:min(330px,23vw);min-width:0}#jbL.jbox.mini .h,#jbR.jbox.mini .h{font-size:clamp(16px,2.3vh,22px)}.jbox.mini .h>span{overflow:hidden;text-overflow:ellipsis;display:block}
+.ttag{display:inline-block;margin:0 0 4px;padding:2px 10px;border-radius:999px;background:#2a0f3a;border:2px solid #c07cff;color:#e6c8ff;font:800 15px/1.2 Rajdhani,sans-serif;letter-spacing:.12em}
+.ttag.grab{background:#3a1a0f;border-color:#ff9c5a;color:#ffd2b5}
+@keyframes mk{0%,100%{box-shadow:0 0 0 0 #c07cff00}50%{box-shadow:0 0 16px 4px #c07cffcc}}
+.tm.marked .hpb{outline:3px solid #c07cff;animation:mk 1s infinite}.tm.grabbed .hpb{outline:3px solid #ff9c5a}
+.mcw.marked .dhp svg .arc{stroke:#c07cff!important}.mcw.marked .mtab{border-color:#c07cff!important;animation:mk 1s infinite;color:#e6c8ff}
+.mcw .mytag{position:absolute;left:50%;transform:translateX(-50%);top:-6px}
+
+/* bars instead of 3/4 circles: number, bar, label */
+.dial svg{display:none!important}
+.dial{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:calc(var(--dd)*1.25);height:auto;padding-bottom:2px}
+.dmid{width:calc(var(--dd)*.55)}
+.dial .dp,.dial .dw{position:static;transform:none;line-height:.95}
+.dial .dbar{width:100%;height:calc(var(--dd)*.085);margin:calc(var(--dd)*.04) 0 calc(var(--dd)*.035);border-radius:999px;background:#ffffff1f;overflow:hidden;box-shadow:inset 0 0 0 2px #00000055}
+.dial .dbar i{display:block;height:100%;width:0;border-radius:999px;background:var(--c);transition:width .4s}
+.dhp .dbar i{background:#7fe08a}.dhp.mid .dbar i{background:#ffd166}.dhp.low .dbar i{background:#ff6b5e}
+.dial.hot .dbar i{animation:hot 1s ease-in-out infinite}
+.dial .dlab{position:static}
+.mcw.marked .dhp .dbar i:not(.sh){background:#c07cff!important}
+.dial .dbar{position:relative}
+.dial .dbar i.sh,.hpb i.sh{position:absolute;left:0;top:0;height:100%;width:0;border-radius:999px;background:linear-gradient(#bfe6ff,#62b8ff 55%,#3d9cf0)!important;box-shadow:inset 0 0 0 1px #e6f6ffaa,0 0 8px 2px #4fb4ffcc,0 0 18px 4px #4fb4ff55;transition:width .4s;animation:none!important;z-index:1}
+.dhp .dbar,.hpb{overflow:visible!important}
+.hpb{position:relative}
+.dhp .hpv,.hpn,.wdb{display:none!important}
+
+
 </style>
 </head>
 <body>
@@ -391,6 +462,9 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
       <h3>Difficulty</h3>
       <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
       <p class="dnow"><b id="dn"></b> <span id="dt"></span></p><p class="note" id="db"></p></div>
+      <h3>Warmup</h3>
+      <div class="seg" id="wu"><button data-v="full">10 min · full briefing</button><button data-v="short">5 min</button><button data-v="quick">2 min · I know this</button></div>
+      <p class="note" id="wunote"></p>
       <h3>World</h3>
       <div class="seg wseg" id="world"></div>
       <p class="note" id="wnote"></p>
@@ -420,22 +494,25 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     <ol id="route" class="route" aria-label="Raid route"></ol>
     <ol id="log" class="log" aria-live="polite"></ol>
     <div class="bossbar"><b id="bn">Ride in</b></div>
+    <div class="sgb" id="sgb" hidden><div class="sgw"><i id="sgf"></i></div><em id="sgt"></em></div>
     <div class="bfl" id="bfl"><div class="bhp" role="meter" aria-label="Enemy health or travel progress"><i id="bhpf" style="width:100%"></i><span id="bmk"></span><em id="bhpt"></em></div></div>
     <div class="clock"><div class="sbox"><span id="ph"></span><span id="press" class="press" hidden></span><span id="clk">0:00</span><small id="enr"></small></div>
       <div class="tools">
-        <div class="ctl" id="simctl"><span class="k">Sim</span><input id="sw" type="range" min="0" max="600" step="5" aria-label="Simulated watts"><output id="swo">0 W</output></div>
+        <div class="ctl" id="simctl"><span class="k">Sim</span><input id="sw" type="range" min="0" max="600" step="5" aria-label="Simulated watts"><output id="swo">0 W</output><input id="sc" type="range" min="40" max="130" step="1" aria-label="Simulated cadence"><output id="sco">88 rpm</output></div>
         <div class="ctl" id="simps"><button data-p=".5">Coast</button><button data-p=".65">Easy</button><button data-p=".85">Tempo</button><button data-p="1">FTP</button><button data-p="1.25">Surge</button></div>
         <div class="ctl" id="spdctl"><span class="k">Speed</span><button data-s="1" aria-pressed="true">1×</button><button data-s="4">4×</button><button data-s="10">10×</button></div>
         <div class="ctl"><button id="pause">Pause</button><button id="quit">Leave raid</button></div>
       </div>
     </div>
     <div id="banner" class="banner" aria-live="polite"></div>
+    <div id="atkl" class="atkl" aria-live="assertive"><b></b><span></span></div>
+    <div class="jbox" id="jbM" hidden></div><div class="jbox" id="jbL" hidden></div><div class="jbox" id="jbR" hidden></div>
     <div id="loot" class="loot" hidden></div>
     <div id="rest" class="rest" hidden><b>REST UP, WARRIORS</b><span></span></div>
     <div id="party" class="party"></div>
     <div id="mcw" class="mcw">
       <div class="mname"></div>
-      <div class="dials"><div class="dial dfu"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dp"></b><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dw"></b><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
+      <div class="dials"><div class="dial dfu"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dp"></b><div class="dbar"><i></i></div><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dw"></b><div class="dbar"><i></i><i class="sh"></i></div><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
       <div class="mc"><div class="top"><b class="p"></b><b class="w"></b></div>
         <div class="br"><span class="l1"></span><div class="bx"><i class="f1"></i></div></div>
         <div class="br efr"><span>EFFORT</span><div class="bx ef"><div class="dimL"></div><div class="dimR"></div><div class="tg"></div><i class="mk"></i></div></div>
@@ -494,9 +571,10 @@ const EV={
   adds:{name:'Gust Sprites',who:'tank',dur:90,hold:10,need:1,ok:e=>e>=1,txt:'Two {a} attack the party. Tank: ride above 100% for 10s to pull them onto you. DPS: burn them down. All damage goes to them first.'},
   grip:{name:'Crushing Grip',who:'tank',dur:25,hold:10,need:1.15,ok:e=>e>=1.15,txt:'{B} grabs a rider, who can do no damage. Tank: surge above 115% FTP for 10 seconds to break them free.'},
   shield:{name:'Storm Shield',who:'dps',dur:30,need:1.2,txt:'The boss shields up and charges a Tempest. Everyone push to break the shield in 30 seconds. DPS do double damage to it.'},
-  sanctuary:{name:'Eye of the Storm',who:'healer',dur:35,hold:25,need:1,below:true,ok:e=>e<1,txt:'Channel Sanctuary: stay below 100% FTP for 25 of the next 35 seconds to shield the party from the blast. Going over 100% breaks the channel.'},
+  sanctuary:{name:'Eye of the Storm',who:'healer',dur:35,hold:25,need:1,below:true,cad:'frz',ok:e=>e<1,txt:'Channel Sanctuary: stay below 100% FTP for 25 of the next 35 seconds to shield the party from the blast. Going over 100% breaks the channel.'},
   scorch:{name:'Scorched Ground',who:'all',dur:60,need:.9,txt:'Everyone: hold above 90% FTP or take burn damage every second.'},
-  stagger:{name:'Stagger',who:'all',dur:30,need:1,txt:'{B} is exposed. All damage is doubled. Attack!'}
+  dodge:{name:'Incoming!',who:'tgt',dur:10,hold:5,cad:'hi',need:1.15,warn:5,ok:e=>e>=1.15,txt:'{B} winds up a hit aimed at one rider. Spin fast for 5 seconds to dodge it.'},
+  beat:{name:'Drop the Beat',who:'all',dur:25,hold:15,cad:'beat',need:1,txt:'{B} calls a rhythm. Everyone: match the beat for 15 of the next 25 seconds to resist its blast.'}
 };
 
 /* ---------- worlds: trash from Cursed Kingdom #3 (Tmecat), bosses from Pozac's Giant Boss Packs ---------- */
@@ -515,7 +593,7 @@ const WORLDS={
     gate:{name:'The Bone Golem',one:'Bone Golem',mob:'bone-golem',yell:'The Bone Golem rebuilds itself, bigger.'},
     boss:{name:'The Skeleton King',one:'Skeleton King',art:'skel',p2:'"Rise, my servants." Phase 2: The Climb.',p3:'"Kneel before your king!" Phase 3: Sprint finish.'},
     adds:{name:'Ghost Wisps',short:'wisps',one:'Ghost Wisp',mob:'ghost-wisp'},
-    ev:{slam:'Bone Slam',mark:'Death Mark',grip:'Grave Grip',shield:'Bone Ward',sanctuary:'Holy Circle',scorch:'Cursed Ground'}},
+    ev:{slam:'Bone Slam',mark:'Death Mark',grip:'Grave Grip',shield:'Bone Ward',sanctuary:'Death Glare',scorch:'Cursed Ground'}},
   abyss:{name:'The Abyss',blurb:'Demons boil up from below. Ends at Vorgath, the Abyssal Wyrm.',bg:['#3d1a20','#2a1116','#13070a'],floor:'#2a0f14',
     pulls:[{name:'Hellgate Rabble',pool:['hellhound','blood-harpy','abyss-crawler','shadow-stalker','soul-devourer','plague-demon','crimson-horror','infernal-knight']},
            {name:'Infernal Vanguard',pool:['hellhound','infernal-knight','shadow-stalker','plague-demon','crimson-horror','blood-harpy']}],
@@ -536,13 +614,16 @@ function applyWorld(k){WK=k;const W=WD();for(const e in EV){EV[e].name=W.ev[e]||
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 /* difficulty: how long the ride is and how hard everything hits */
 const DIFF={
-  easy:{name:'Easy',time:'Under 20 min',pulls:1,gates:0,bossHp:.6,dmg:.75,warm:60,travel:45,camp:90,blurb:'One pull, a campfire and a short boss. A gentle way in.'},
-  medium:{name:'Medium',time:'20–30 min',pulls:2,gates:1,bossHp:1,dmg:1,warm:90,travel:50,camp:90,blurb:'Two pulls, a Gatekeeper, a campfire and the boss.'},
-  hard:{name:'Hard',time:'30–45 min',pulls:3,gates:1,bossHp:1.75,dmg:1.15,mobHp:1.3,warm:90,travel:60,camp:120,blurb:'Three pulls, a Gatekeeper and a tougher boss that hits harder.'},
-  extreme:{name:'Extreme',time:'45–60 min',pulls:4,gates:2,bossHp:2.5,dmg:1.15,mobHp:1.5,warm:90,travel:60,camp:120,blurb:'Four pulls, two Gatekeepers and a long, brutal boss.'},
-  wtf:{name:'WTF WHY',time:'60+ min',pulls:6,gates:3,bossHp:2.8,dmg:1.28,mobHp:1.6,warm:90,travel:60,camp:120,blurb:'Six pulls, three Gatekeepers and a boss that will not stop. Why are you like this.'},
+  easy:{name:'Easy',time:'Under 20 min',mins:[9,12],pulls:1,gates:0,bossHp:.6,dmg:.75,warm:60,travel:45,camp:90,blurb:'One pull, a campfire and a short boss. A gentle way in.'},
+  medium:{name:'Medium',time:'20–30 min',mins:[21,26],pulls:2,gates:1,bossHp:1,dmg:1,warm:90,travel:50,camp:90,blurb:'Two pulls, a Gatekeeper, a campfire and the boss.'},
+  hard:{name:'Hard',time:'30–45 min',mins:[33,40],pulls:3,gates:1,bossHp:1.75,dmg:1.15,mobHp:1.3,warm:90,travel:60,camp:120,blurb:'Three pulls, a Gatekeeper and a tougher boss that hits harder.'},
+  extreme:{name:'Extreme',time:'45–60 min',mins:[52,62],pulls:4,gates:2,bossHp:2.5,dmg:1.15,mobHp:1.5,warm:90,travel:60,camp:120,blurb:'Four pulls, two Gatekeepers and a long, brutal boss.'},
+  wtf:{name:'WTF WHY',time:'60+ min',mins:[65,80],pulls:6,gates:3,bossHp:2.8,dmg:1.28,mobHp:1.6,warm:90,travel:60,camp:120,blurb:'Six pulls, three Gatekeepers and a boss that will not stop. Why are you like this.'},
   pogacar:{name:'Pogačar',time:'Endless',pulls:2,gates:1,bossHp:1.2,dmg:1.1,warm:90,travel:60,camp:120,endless:true,blurb:'Lap after lap, every lap 30% harder. No regroups: the first wipe ends it. Push until you die.'}
 };
+const WARM={full:{dur:600,note:'0–3 min your class, 3–8 min this boss\'s attacks with a practice rep for each of your jobs, 8–10 min ramp to tempo.'},
+  short:{dur:300,note:'A shorter briefing: your class, then a practice rep for each of your jobs, then a ramp to tempo.'},
+  quick:{dur:120,note:'For riders who know their class: a quick list of this boss\'s attacks, then go.'}};
 const DKEYS=Object.keys(DIFF);
 /* boss elements: every phase change is an intermission, and the boss comes back as one of these */
 const ELEM={
@@ -552,7 +633,7 @@ const ELEM={
   blood:{name:'Bloodmoon',col:'#ff4e5e',sig:'mark',filter:'grayscale(1) sepia(1) hue-rotate(-40deg) saturate(3.4) brightness(.95)',txt:'Blood boils. Constant damage to the party is 25% higher. Healers, stay sharp.',say:'drenched in BLOOD! Constant damage is 25% higher.'}
 };
 const BPH={easy:2,medium:3,hard:4,extreme:5,wtf:5,pogacar:3};
-const TIERS=[['slam','weak','mark'],['adds','mark','scorch','slam','stagger'],['shield','grip','sanctuary','scorch','slam','stagger']];
+const TIERS=[['slam','weak','mark'],['adds','mark','scorch','slam','dodge'],['shield','grip','sanctuary','scorch','slam','dodge','beat']];
 const TIER_OF={2:[0,1],3:[0,1,2],4:[0,1,1,2],5:[0,1,1,2,2]};
 function bossPhases(dk,dm){const n=BPH[dk]||3,tiers=TIER_OF[n],els=Object.keys(ELEM).map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
   const ph=tiers.map((t,i)=>{const el=i?els[(i-1)%els.length]:null,pool=TIERS[t].slice();if(el){const g=ELEM[el].sig;pool.push(g);if(!TIERS[t].includes(g))pool.push(g)}
@@ -565,7 +646,7 @@ const ELITE={wilds:['thorn-beast','hollow-hound','fanged-mushroom'],crypts:['bon
 function buildRoute(k,dk,lap){
   const W=WORLDS[k],D=DIFF[dk||'medium'],L=lap||0,sc=1+.3*L,mh=(D.mobHp||1)*sc,dm=D.dmg*sc*.95;/* .9 and the HP trims below make up for the loot that used to power the party up */
   const mk=(pl,n)=>{const mobs=[];for(let i=0;i<n;i++)mobs.push(pick(pl.pool));const same=mobs.every(m=>m===mobs[0]);return{name:pl.name,one:pl.one||MOBN(mobs[0]),mobs,mixed:!same&&!pl.one}};
-  const r=[{kind:'travel',name:L?'Lap '+(L+1):'Ride in',dur:L?D.travel:D.warm,warm:!L}];
+  const r=[{kind:'travel',name:L?'Lap '+(L+1):'Warmup',dur:L?D.travel:(WARM[me.warm]||WARM.full).dur,warm:!L}];
   const order=[];const every=D.gates?Math.ceil(D.pulls/D.gates):99;let g=0;
   for(let i=0;i<D.pulls;i++){order.push('t');if(D.gates&&(i+1)%every===0&&g<D.gates){order.push('g');g++}}
   while(g<D.gates){order.push('g');g++}
@@ -595,11 +676,11 @@ try{Object.assign(me,JSON.parse(localStorage.getItem('raid-me')||'{}'))}catch(e)
 const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}if(window.wbNetSave)window.wbNetSave()};
 
 /* ---------- power input ---------- */
-const pw={hrLive:false,hr:null,hrAt:0,live:false,w:0,cad:null,at:0,lastCrank:null,sim:Math.round(me.ftp*.85)};
+const pw={hrLive:false,hr:null,hrAt:0,live:false,w:0,cad:null,cadAt:0,at:0,lastCrank:null,sim:Math.round(me.ftp*.85),simCad:88};
 function parseFTMS(dv){
   const fl=dv.getUint16(0,true);let o=2;
   if(!(fl&1))o+=2; if(fl&2)o+=2;
-  if(fl&4){pw.cad=dv.getUint16(o,true)/2;o+=2}
+  if(fl&4){pw.cad=dv.getUint16(o,true)/2;pw.cadAt=Date.now();o+=2}
   if(fl&8)o+=2; if(fl&16)o+=3; if(fl&32)o+=2;
   if(fl&64){pw.w=dv.getInt16(o,true);pw.at=Date.now();o+=2}
   if(fl&128)o+=2; if(fl&256)o+=5;
@@ -609,7 +690,7 @@ function parseCPS(dv){
   const fl=dv.getUint16(0,true);pw.w=dv.getInt16(2,true);pw.at=Date.now();let o=4;
   if(fl&1)o+=1; if(fl&4)o+=2; if(fl&16)o+=6;
   if(fl&32){const rev=dv.getUint16(o,true),t=dv.getUint16(o+2,true);
-    if(pw.lastCrank){const dr=(rev-pw.lastCrank.rev+65536)%65536,dt=((t-pw.lastCrank.t+65536)%65536)/1024;if(dt>0)pw.cad=Math.round(dr/dt*60)}
+    if(pw.lastCrank){const dr=(rev-pw.lastCrank.rev+65536)%65536,dt=((t-pw.lastCrank.t+65536)%65536)/1024;if(dt>0&&dr>0){pw.cad=Math.round(dr/dt*60);pw.cadAt=Date.now()}else if(Date.now()-pw.cadAt>2500){pw.cad=0;pw.cadAt=Date.now()}}else pw.cadAt=Date.now()
     pw.lastCrank={rev,t}}
 }
 async function connect(){
@@ -726,7 +807,8 @@ function lobby(){
   me.subs=me.subs||{tank:'guardian',dps:'mage',healer:'cleric'};
   {const k=me.subs[me.cls]||SUBS[me.cls][0];$('myclass').className='myclass';$('myclass').style.setProperty('--c',CLS[me.cls].c);
    $('myclass').innerHTML=`<img src="${pkSrc(k)}" alt=""><div><b>${SUB[k].name}</b><span>${CLS[me.cls].name}</span><small>${TAG[k]}</small></div><button type="button">Change class</button>`}
-  {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.time;$('db').textContent=d.blurb}
+  {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.mins?(()=>{const w=Math.round((WARM[me.warm]||WARM.full).dur/60);return(d.mins[0]+w)+'–'+(d.mins[1]+w)+' min with warmup'})():d.time;$('db').textContent=d.blurb}
+  {const wv=WARM[me.warm]?me.warm:'full';for(const b of $('wu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===wv);$('wunote').textContent=WARM[wv].note}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Trash pulls are random every run.';
   $('slots').innerHTML=ORDER.map(k=>{
@@ -830,6 +912,7 @@ addEventListener('keydown',e=>{
 });
 $('myclass').addEventListener('click',e=>{if(e.target.closest('button'))showPick()});
 {const em=$('pkEmb');let h='';for(let i=0;i<26;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;--dx:${(Math.random()*120-60).toFixed(0)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:${(-Math.random()*18).toFixed(1)}s"></i>`;em.innerHTML=h}
+$('wu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;me.warm=b.dataset.v;save();lobby()});
 $('world').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.world=b.dataset.v;save();lobby()});
 $('dif').addEventListener('input',e=>{me.diff=DKEYS[+e.target.value]||'medium';save();lobby()});
 $('nm').addEventListener('input',e=>{me.name=e.target.value.trim();save();lobby()});
@@ -844,19 +927,12 @@ $('go').addEventListener('click',()=>{if(NET.on){if(NET.host)netStart()}else sta
 let ROUTE=buildRoute('headwind','medium');
 /* boss pressure rhythms: the workout shapes when the boss is dangerous, not how hard anyone is told to ride */
 const PRESS={
-  on:{label:'ONSLAUGHT',in:2.6,vuln:1.7,gap:.5,botE:1.1,cls:'on',tip:'It hits 2–3× harder and is exposed. Tank soak, healer pour it on, DPS unload.'},
-  press:{label:'Pressure',in:1.15,vuln:1,gap:1,botE:.92,cls:'press',tip:'Steady pressure. Hold a strong tempo and get ready.'},
-  grind:{label:'Grind',in:1.45,vuln:1.15,gap:.85,botE:.92,cls:'press',tip:'Relentless, steady damage. Control beats spikes.'},
-  lull:{label:'Lull',in:.35,vuln:.6,gap:99,botE:.6,cls:'lull',tip:'The boss is recovering. Ease off and heal up.'},
-  storm:{label:'THE STORM BUILDS',in:2,vuln:1.3,gap:.5,botE:1.05,cls:'on',tip:'Out of time. Its damage climbs every second. Finish it!'}
+  steady:{label:'Steady',in:1.35,vuln:1,gap:1,botE:.9,cls:'press',tip:''},
+  storm:{label:'ENRAGED',in:2,vuln:1.3,gap:.5,botE:1.05,cls:'on',tip:'Out of time. Its damage climbs every second. Finish it!'}
 };
-const rep2=(n,a)=>{let o=[];for(let i=0;i<n;i++)o=o.concat(a);return o};
-const RHYTHMS={
-  overunder:{name:'over-unders',desc:'pressure blocks broken by 1-minute onslaughts',hp:1.75,on:{botE:1.07},tl:[['press',40]].concat(rep2(3,[['on',60],['press',120]]),[['on',60]])},
-  vo2:{name:'VO2max intervals',desc:'three long 2.5-minute onslaughts with real recovery between',hp:2.05,on:{botE:1.12,in:2},tl:[['lull',40],['on',150],['lull',90],['on',150],['lull',90],['on',150]]},
-  sweet:{name:'sweet spot',desc:'two long grinding blocks with one short break',hp:1.7,tl:[['grind',300],['lull',60],['grind',300]]},
-  sprint:{name:'sprints',desc:'ten brutal 20-second dives with easy riding between',hp:2.85,on:{botE:1.4,in:3.2,vuln:2.4,gap:99},tl:[['lull',40]].concat(rep2(10,[['on',20],['lull',40]]))}
-};
+/* one steady boss pressure; boss health x1.7 (x1.85 on Extreme); the enrage timer starts after 11 minutes plus any second winds */
+const RHYTHMS={flat:{name:'steady',desc:'',hp:1.7,tl:[['steady',660]]}};
+const bossHpMul=()=>G&&G.diff==='extreme'?1.85:1.7;
 const BOONS=[
   {id:'tail',name:'Tailwind',txt:'+10% damage',ap:m=>{m.dmg+=.1}},
   {id:'lungs',name:'Iron Lungs',txt:'+15% max health',ap:(m,r)=>{r.max+=150;r.hp+=150}},
@@ -899,8 +975,8 @@ function netLobbyUI(){
     // roles taken by other riders can't be picked
     if(!$('pick').hidden)pickRender();
     // only the leader sets world and difficulty
-    $('dif').disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
-  }else{if(!$('pick').hidden)pickRender();$('dif').disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
+    $('dif').disabled=!NET.host;for(const b of $('wu').querySelectorAll('button'))b.disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
+  }else{if(!$('pick').hidden)pickRender();$('dif').disabled=false;for(const b of $('wu').querySelectorAll('button'))b.disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
   const go=$('go');go.disabled=fr&&(!NET.on||!NET.host);go.textContent=fr&&NET.on&&!NET.host?'Waiting for the leader':fr&&!NET.on?'Create or join a raid first':'Start raid';
 }
 function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr}}
@@ -910,7 +986,7 @@ function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.rand
 async function netConnect(room,onMsg,onLeave){
   if(/[?&]net=local/.test(location.search)){
     const bc=new BroadcastChannel('wattbound-'+room);bc.onmessage=e=>onMsg(e.data);
-    return{send:m=>bc.postMessage(m),close:()=>bc.close()};
+    return{send:m=>bc.postMessage(JSON.parse(JSON.stringify(m))),close:()=>bc.close()};/* JSON like the real transport */
   }
   const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
   const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:20}}});
@@ -942,7 +1018,7 @@ function netBeat(){
     else netSend('lobby',netLobby());
   }else if(NET.hostUid&&now-NET.lastHost>12000){netHostLost()}
 }
-function netLobby(){return{host:ME_UID,world:me.world||'random',diff:me.diff,roster:NET.roster,members:NET.members,started:NET.started}}
+function netLobby(){return{host:ME_UID,world:me.world||'random',diff:me.diff,warm:me.warm||'full',roster:NET.roster,members:NET.members,started:NET.started}}
 /* the leader gives each rider one role, first come first served; a rider whose role is taken gets the first free one */
 function netAssign(){
   if(!NET.on&&!NET.host)return;
@@ -961,10 +1037,10 @@ function netMsg(m){
     const mineK=ORDER.find(k=>p.roster&&p.roster[k]===ME_UID);
     if(p.started&&!NET.started&&!G&&!mineK){netClose();lobby();alert('That raid has already started.');return}
     if(!mineK&&NET.members[ME_UID]&&NET.members[ME_UID].full){netClose();lobby();alert('That raid is full (3 riders).');return}
-    let ch=false;if(mineK&&mineK!==me.cls){me.cls=mineK;ch=true}if(me.world!==p.world||me.diff!==p.diff){me.world=p.world;me.diff=p.diff;ch=true}
+    let ch=false;if(mineK&&mineK!==me.cls){me.cls=mineK;ch=true}if(me.world!==p.world||me.diff!==p.diff||(p.warm&&me.warm!==p.warm)){me.world=p.world;me.diff=p.diff;if(p.warm)me.warm=p.warm;ch=true}
     if(ch){try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}}
     if(!G)lobby();
-  }else if(m.t==='in'&&NET.host){NET.inputs[m.from]={w:+p.w||0,hr:p.hr?+p.hr:null,at:Date.now()};NET.seen[m.from]=Date.now()}
+  }else if(m.t==='in'&&NET.host){NET.inputs[m.from]={w:+p.w||0,cad:p.cad!=null?+p.cad:null,hr:p.hr?+p.hr:null,at:Date.now()};NET.seen[m.from]=Date.now()}
   else if(m.t==='start'&&!NET.host){NET.lastHost=Date.now();netFollowStart(p)}
   else if(m.t==='snap'&&!NET.host){NET.lastHost=Date.now();netApply(p)}
   else if(m.t==='end'&&!NET.host){NET.lastHost=Date.now();if(p.G)G=p.G;NET.started=false;clearInterval(NET.sendT);if(G&&!$('raid').hidden)finish(!!p.win,p.why||'')}
@@ -998,13 +1074,13 @@ function netFollowStart(p){
   NET.started=true;if(p.world)applyWorld(p.world);if(p.route)ROUTE=p.route;G=p.G;
   $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;$('party').innerHTML='';
   clearInterval(timer);syncSim();pw.hist=[];
-  clearInterval(NET.sendT);NET.sendT=setInterval(()=>netSend('in',{w:Math.round(curWatts()),hr:pw.hr&&Date.now()-pw.hrAt<5000?Math.round(pw.hr):null}),1000);
+  clearInterval(NET.sendT);NET.sendT=setInterval(()=>netSend('in',{w:Math.round(curWatts()),cad:myCad(),hr:pw.hr&&Date.now()-pw.hrAt<5000?Math.round(pw.hr):null}),1000);
   draw();FX.start();
 }
 function netApply(p){
   if(!NET.started)return;
   if(p.world&&p.world!==WK)applyWorld(p.world);if(p.route)ROUTE=p.route;
-  G=p.G;
+  G=p.G;if(G&&G.ev&&G.ev.tgt)G.ev.tgt=G.riders.find(r=>r.cls===G.ev.tgt.cls)||G.ev.tgt;
   for(const [o,k,a] of p.fx||[]){try{(o==='S'?SPR:FX)['_'+k](...a)}catch(e){}}
   draw();
 }
@@ -1034,7 +1110,7 @@ function setSpeed(s){
 }
 function syncSim(){
   $('simctl').style.display=pw.live?'none':'';$('simps').style.display=pw.live?'none':'';$('spdctl').style.display=pw.live||NET.on?'none':'';$('pause').style.display=NET.on?'none':'';
-  const s=$('sw');s.max=Math.round(me.ftp*2);s.value=pw.sim;$('swo').textContent=pw.sim+' W';
+  const s=$('sw');s.max=Math.round(me.ftp*2);s.value=pw.sim;$('swo').textContent=pw.sim+' W';{const c=$('sc');if(c){c.value=pw.simCad;$('sco').textContent=pw.simCad+' rpm'}}
   if(pw.live&&G)setSpeed(1);
 }
 function say(txt,cls=''){if(!G)return;G.log.unshift({txt:mmss(G.t)+'  '+txt,cls});G.log.length=Math.min(G.log.length,6)}
@@ -1044,7 +1120,7 @@ const seg=()=>ROUTE[G.si];
 const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
 function hurt(r,a,aura){if(r.down||a<=0)return;a*=(G&&G.dm)||1;if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
-function heal(r,a){if(r.down)return 0;const v=Math.min(a,r.max-r.hp);r.hp+=v;return v}
+function heal(r,a){if(r.down)return 0;const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
 function nextSeg(){
@@ -1052,24 +1128,24 @@ function nextSeg(){
   if(!S){if(!DIFF[G.diff].endless)return finish(true);
     G.lap++;const nk=pick(Object.keys(WORLDS).filter(k=>k!==WK));applyWorld(nk);G.world=nk;ROUTE=buildRoute(nk,G.diff,G.lap);G.si=0;S=seg();G.bossCut=0;G.camp=null;
     say('Lap '+(G.lap+1)+': '+WD().name+'. Everything is '+Math.round(30*G.lap)+'% tougher.','bad')}
-  G.segT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.loot=null;G.minions=[];G.ch=null;G.inter=0;
+  G.segT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.brief=null;G.briefs=null;G.bis=null;G.pracs=null;G.loot=null;G.minions=[];G.ch=null;G.inter=0;
   if(S.kind==='travel'){
     G.mode='travel';G.dur=S.dur;
     for(const r of G.riders)if(r.down){r.down=false;r.hp=r.max*.5;r.sw=0}
-    if(S.camp){for(const r of G.riders)r.hp=r.max;G.rhNext=pick(Object.keys(RHYTHMS))}
+    if(S.camp){for(const r of G.riders)r.hp=r.max}
     if(!S.wave)G.workT=0;
     G.drop=null;if(!S.warm&&!S.wave){G.drop={};for(const r of G.riders){const o=lootOpts(r);if(o.length){const b=o[0];r.boons.push(b);b.ap(r.m,r);G.drop[r.cls]=b}}
       const mine=G.drop[me.cls];if(mine)say('Loot drop! You found '+mine.name+'.','good')}
     if(S.toId==='gate'&&WD().gate.art)SPR.preload(WD().gate.art);if(S.camp)SPR.preload(WD().boss.art);if(S.toId==='boss')SPR.preload(WD().boss.art);SPR.use(null);
-    if(S.wave){say('Next wave incoming!','bad')}else say(S.warm?'The party rides out. Warm up toward tempo.':S.camp?'Campfire. Everyone is healed. Rest, then choose how to face '+WD().boss.name+'.':'Riding to '+S.to+'. Ride easy, then choose your road.');
+    if(S.wave){say('Next wave incoming!','bad')}else say(S.warm?'Warmup: '+mmss(S.dur)+' briefing, then '+S.to+'.':S.camp?'Campfire. Everyone is healed. Rest, then choose how to face '+WD().boss.name+'.':'Riding to '+S.to+'. Ride easy, then choose your road.');
   }else startFight();
 }
 function startFight(){
   const S=seg();G.mode='fight';G.segT=0;
   G.rh=null;G.press=null;
-  if(S.boss){const k=Object.keys(RHYTHMS);G.rh=G.rhFixed||G.rhNext||k[Math.floor(Math.random()*k.length)];G.tlI=0;G.tlT=0;G.storm=0;G.loops=S.loops||0;G.press=RHYTHMS[G.rh].tl[0][0]}
+  if(S.boss){G.rh='flat';G.tlI=0;G.tlT=0;G.storm=0;G.loops=S.loops||0;G.press=RHYTHMS[G.rh].tl[0][0]}
   const fk=G.fork;G.fork=null;G.segFork=fk;
-  G.hpMax=Math.round(S.hp*S.count*(G.rh?RHYTHMS[G.rh].hp:1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
+  G.hpMax=Math.round(S.hp*S.count*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
   G.pois=0;G.minions=[];G.interN=0;G.prevEl=null;G.phase=0;G.rampT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.breather=0;G.q=[];G.first=S.ph[0].first;G.nextEv=S.boss?20:12;
   for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0}
   SPR.use(S.boss?WD().boss.art:S.id==='gate'?(S.art||null):null);SPR.ev('spawn');
@@ -1077,19 +1153,19 @@ function startFight(){
 }
 function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
 const NOP={label:'',in:1,vuln:1,gap:1,botE:null,cls:'',tip:''};
-function P(){if(!G||!G.press)return NOP;const R=RHYTHMS[G.rh],b=Object.assign({},PRESS[G.press],G.press==='on'&&R.on?R.on:{});if(G.press==='storm')b.in=2*(1+G.storm*.012);return b}
+function P(){if(!G||!G.press)return NOP;const b=Object.assign({},PRESS[G.press]);if(G.press==='storm')b.in=2*(1+G.storm*.012);return b}
 const tlDur=i=>Math.max(8,Math.round(RHYTHMS[G.rh].tl[i][1]*(G.quick?.4:1)));
 function tlStep(){
   if(!G.rh)return;
   if(G.press==='storm'){G.storm++;return}
   const tl=RHYTHMS[G.rh].tl;G.tlT++;
   const left=tlDur(G.tlI)-G.tlT,nx=tl[G.tlI+1];
-  if(left===10&&nx&&nx[0]==='on')say('Onslaught in 10 seconds!','bad');
-  if(left===10&&!nx)say('The storm is about to break. Finish it in 10 seconds!','bad');
+  if(left===60&&!nx&&!G.loops)say(WD().boss.one+' enrages in 1 minute!','bad');
+  if(left===10&&!nx&&!G.loops)say(WD().boss.one+' enrages in 10 seconds. Finish it!','bad');
   if(left<=0){G.tlI++;G.tlT=0;
     if(G.tlI>=tl.length&&G.loops>0){G.loops--;G.tlI=0;G.press=tl[0][0];say('The fight drags on. '+WD().boss.one+' finds its second wind.','bad')}
-    else if(G.tlI>=tl.length){G.press='storm';SPR.ev('storm');say('The storm builds! Its damage climbs every second.','bad')}
-    else{G.press=tl[G.tlI][0];if(G.press==='on')SPR.ev('onslaught');say(G.press==='on'?'ONSLAUGHT! Push!':G.press==='lull'?'Lull. Ease off and recover.':PRESS[G.press].label+'.',G.press==='on'?'bad':'')}}
+    else if(G.tlI>=tl.length){G.press='storm';SPR.ev('storm');say(WD().boss.one+' ENRAGES! Its damage climbs every second. Finish it!','bad')}
+    else G.press=tl[G.tlI][0]}
 }
 const rampOf=()=>P().in;
 const pmOf=()=>{const S=seg();return (S.pm?S.pm[G.phase]:1)*(1+(P().in-1)*.5)};
@@ -1105,8 +1181,8 @@ function lootOpts(r){
 }
 /* party choices made with the pedals: ride above 50% to move, ease off for 3 seconds to take */
 function offerChoice(S){
-  if(S.camp){const R=RHYTHMS[G.rhNext];G.ch={kind:'camp',title:'Campfire · choose how to face '+WD().boss.name,opts:[
-    {id:'omens',name:'Read the omens',txt:'Learn how the boss will fight before you meet it.'},
+  if(S.camp){G.ch={kind:'camp',title:'Campfire · choose how to face '+WD().boss.name,opts:[
+    {id:'omens',name:'Read the omens',txt:'Learn which forms the boss will take, and its signature attack in each.'},
     {id:'blades',name:'Sharpen blades',txt:'The whole party deals 10% more damage to the boss.'},
     {id:'brace',name:'Bandage up',txt:'The whole party takes 12% less damage in the boss fight.'}],cur:0,mv:0,hold:0,done:null}}
   else G.ch={kind:'fork',title:'A fork in the road',opts:[
@@ -1115,8 +1191,9 @@ function offerChoice(S){
 }
 function choose(i){const C=G.ch;if(!C||C.done)return;const o=C.opts[i];C.done=o;C.pickI=i;C.doneAt=G.segT;
   if(C.kind==='fork'){if(o.id==='ridge'){G.fork={hp:1.3,dmg:1.3};G.bossCut+=.06}else G.fork={hp:.8,dmg:1}}
-  else{G.camp=o.id;if(o.id==='omens'){const R=RHYTHMS[G.rhNext];say('The omens show '+R.name+': '+R.desc+'.','good')}}
+  else{G.camp=o.id;if(o.id==='omens')say('The omens show '+omens()+'.','good')}
   say(meR().name+' chooses '+o.name+'.','good')}
+function omens(){const B=ROUTE.find(x=>x.boss);if(!B)return'nothing';const f=B.ph.filter(p=>p.el).map(p=>ELEM[p.el].name+' ('+EV[ELEM[p.el].sig].name+')');return f.length?'its forms: '+f.join(', then '):'no change of form'}
 function choiceTick(){
   const S=seg();if(!S||S.kind!=='travel'||S.warm||S.wave)return;
   if(!G.ch&&G.segT>=(S.camp?11:8))offerChoice(S);
@@ -1128,12 +1205,80 @@ function choiceTick(){
 }
 function myLoot(){return G&&G.ch&&!G.ch.done&&G.mode==='travel'?G.ch:null}
 
+/* cadence: one number per job. Targets are relative to each rider's normal cadence, measured while riding steady */
+const NC0=88,ncOf=r=>r.nc||NC0,cHi=r=>Math.round(ncOf(r)+20),cFrz=r=>Math.max(62,Math.round(ncOf(r)-20)),cBeat=r=>Math.round(ncOf(r)+10);
+function myCad(){if(!pw.live)return pw.simCad;return Date.now()-pw.cadAt<4000&&pw.cad!=null?Math.round(pw.cad):null}
+function cadStep(r){
+  let c=null;
+  if(r.bot){const b=r.b;b.nc=b.nc||Math.round(rnd(84,94));const v=G.ev;let tg=b.nc+(r.e-.85)*12;
+    if(v&&v.st==='on'&&b.ok[v.id]!==false&&jobFor(v,r)){const k=EV[v.type].cad;if(k==='hi'||(v.type==='grip'&&v.tgt===r))tg=cHi(r)+4;else if(k==='frz')tg=cFrz(r)-4;else if(k==='beat')tg=cBeat(r)}
+    b.cad=(b.cad||b.nc)+(tg-(b.cad||b.nc))*.5;c=Math.round(b.cad+rnd(-1.5,1.5));r.nc=b.nc}
+  else if(r.remote){const i=NET.inputs[r.uid];c=i&&Date.now()-i.at<5000&&i.cad!=null?i.cad:null}
+  else c=myCad();
+  r.cad=c;if(c!=null&&c>0)r.cadAt=G.t;
+  r.hasCad=r.cadAt!=null&&G.t-r.cadAt<12;
+  /* normal cadence: median of steady riding between fights and in the warmup */
+  if(!r.bot&&c!=null&&c>45&&G.mode==='travel'&&r.e>=.45&&r.e<=1){(r.ncs=r.ncs||[]).push(c);if(r.ncs.length>240)r.ncs.shift();if(r.ncs.length>=20){const a=r.ncs.slice().sort((x,y)=>x-y);r.nc=a[a.length>>1]}}
+}
+/* does this rider use cadence for this job, or the power version (no cadence data) */
+const cadJob=(v,r)=>!!(EV[v.type].cad&&r&&r.hasCad&&!(v.pw&&v.pw[r.cls]));
+function cadOk(v,r){const k=EV[v.type].cad,c=r.cad;if(c==null)return false;return k==='hi'?c>=cHi(r):k==='frz'?c>0&&c<=cFrz(r):k==='beat'?Math.abs(c-cBeat(r))<=5:false}
+function powOk(v,r){const e=r.e-FB();return v.type==='sanctuary'?r.e<1:v.type==='beat'?e>=.9&&e<=1.1:v.type==='dodge'?e>=1.15:EV[v.type].ok?EV[v.type].ok(e):false}
+const jobOwner=v=>{const d=EV[v.type];return d.who==='tgt'?v.tgt:d.who!=='all'?byCls(d.who):null};
+const jobFor=(v,r)=>involved(v,r.cls)||(v.type==='grip'&&v.tgt===r);
+/* ---------- warmup briefing: your class, this boss's attacks with practice reps, then a ramp to tempo ---------- */
+const BRIEF={slam:['Hits the whole party hard','Blocks all of it'],mark:['A teammate burns, then explodes','Cleanses the mark and stops the burn'],weak:['The boss leaves itself open','Lands a huge hit (6% of its health)'],
+  adds:['Two {a} attack the party and soak your damage','Pulled adds hit only the tank. Kill them within 90s or they heal the boss 3%'],grip:['A teammate is grabbed, deals no damage and is slowly crushed','Breaks them free before the crush'],
+  shield:['The boss shields up and charges a party-wide blast','Breaking it in 30s stuns the boss for 15s'],sanctuary:["The boss's biggest blast is coming",'Absorbs the whole blast'],scorch:['The ground burns for 60s','No burn for riders who hold it'],
+  dodge:['The boss winds up a hit aimed at one rider','You dodge it completely'],beat:['The boss calls a rhythm','On the beat, you resist its blast']};
+const BWHO={slam:'Tank',mark:'Healer',weak:'DPS',adds:'Tank pulls, DPS kills',grip:'Tank (the grabbed rider can wriggle)',shield:'Everyone, DPS hardest',sanctuary:'Healer',scorch:'Everyone',dodge:'Whoever is targeted',beat:'Everyone'};
+function howFor(ty,r){const ct=jbTarget(ty,r);const n=EV[ty].hold;if(ty==='adds')return r.cls==='dps'?'kill them within 90s':'ride above 100% for '+(r.m?r.m.taunt:10)+'s to pull them';if(ty==='shield')return'push hard to break it in 30s';
+  if(ty==='scorch')return'hold above 90%';if(ty==='grip'&&r.cls!=='tank')return ct?'if grabbed, spin above '+cHi(r)+' rpm to wriggle free faster':'if grabbed, wait for the tank';
+  if(ct)return(ty==='sanctuary'?'freeze: keep cadence below '+cFrz(r)+' rpm for 25 of 35s':ty==='beat'?'match '+cBeat(r)+' rpm (±5) for 15 of 25s':'spin above '+cHi(r)+' rpm for 5s');
+  return({slam:'ride above 110% for 12s',mark:'ride above 100% for 8s',weak:'hold above 105% for 15s',grip:'ride above 115% for 10s',sanctuary:'stay below 100% for 25 of 35s',dodge:'ride above 115% for 5s',beat:'hold 90–110% for 15 of 25s'})[ty]}
+function briefPlan(dur,r){
+  const sb=subOf(r),B=ROUTE.find(x=>x.boss),seen=new Set(),types=[];
+  for(const t of ['slam','mark','weak','adds','scorch','shield','grip','sanctuary','dodge','beat'])if(B&&B.ph.some(p=>p.pool.includes(t))&&!seen.has(t)){seen.add(t);types.push(t)}
+  const mine=t=>involved({type:t,tgt:t==='dodge'?r:null},r.cls)||t==='dodge'||t==='beat',full=dur>=600,short=dur>=300&&!full;
+  const steps=[];const add=(d,o)=>steps.push(Object.assign({d},o));
+  const cls={tank:'You hold the boss. Your jobs stop its biggest hits.',dps:'You hit hardest. Your jobs land the big damage.',healer:'You keep everyone alive. Your jobs cleanse and protect.'}[r.cls];
+  const meter={guardian:'Your left bar is WARD: riding hard refills a shield on every teammate, drawn in blue on their health bar. It soaks the constant damage before their health drops.',
+    crusader:'Your left bar is WRATH: it fills when you take hits. Surge above 115% for 5s to unleash Retribution. The party takes 15% less damage while you stand.',
+    mage:'Your left bar is FURY: ride above 90% to fill it, then sprint above 120% to unleash triple damage for 15s.',rogue:'Your left bar is COMBO: ride above 90% to fill it and stack poison, then sprint above 120% for Backstab: 8s of guaranteed crits.',
+    cleric:'Your left bar is HEAL: steady 70–105% charges a group heal about 2.7× faster than surging. When it is full, surge above 115% to heal everyone for 280 and revive the fallen.',
+    necro:'Your left bar is SOULS: ride above 90% to gather them, then surge above 115% for Soul Harvest: it drains the boss, heals and revives everyone, and raises two skeletons.'}[sb];
+  if(!dur||dur<300){add(15,{t:'Warmup · '+SUB[sb].name,b:'Ride easy. Here is what '+WD().boss.name+' will throw at you.',e:.6});
+    for(const t of types)add(Math.max(8,Math.floor((dur-40)/Math.max(1,types.length))),{t:EV[t].name,b:BRIEF[t][0].replace('{a}',WD().adds.short)+'. '+BWHO[t]+': '+howFor(t,mine(t)?r:byCls(EV[t].who==='all'||EV[t].who==='tgt'?r.cls:EV[t].who)||r)+'. '+BRIEF[t][1]+'.',e:.65});
+    add(25,{t:'Raid starting',b:'Build toward tempo. Ride above 90% in fights to drain the Stagger bar.',e:.8});}
+  else{
+    const ci=full?180:60;
+    add(ci*.3,{t:'Welcome, '+SUB[sb].name,b:cls+' Ride easy at your normal cadence: the game is measuring it.',e:.55});
+    add(ci*.35,{t:'Your bars',b:meter+' Your right bar is HEALTH.',e:.6});
+    add(ci*.35,{t:'How jobs work',b:'When an attack is coming, a box appears above the rider whose job it is: what it does, the target, and the reward. Seconds add up: they don\'t have to be in a row.'+(r.cls==='healer'?' Healing: harder riding heals more (most-hurt teammate only), but steady riding is the efficient play. Surges are for emergencies.':''),e:.62});
+    const ai=full?300:180,ts=types.filter(t=>full||mine(t)),each=Math.max(20,Math.floor((ai-40)/Math.max(1,ts.length)));
+    add(20,{t:'Stagger',b:'Hard riding wears the boss down. Everyone above 90% drains the Stagger bar under its health. Empty it and the boss is stunned for 30s: it can\'t hurt you and takes double damage.',e:.65});
+    for(const t of ts){const my=mine(t);add(each,{t:EV[t].name+(my?' · your job':''),b:BRIEF[t][0].replace('{a}',WD().adds.short)+'. '+BWHO[t]+': '+howFor(t,my?r:(byCls(EV[t].who)||r))+'. '+BRIEF[t][1]+'.'+(my&&EV[t].hold?' Try it now.':''),e:.65,rep:my&&EV[t].hold&&t!=='adds'?t:null})}
+    add(Math.max(20,ai-20-each*ts.length),{t:'Elements',b:'At each phase change the boss rides easy for 30s, then comes back in a new form. Frostbound adds 5% to every power target.',e:.68});
+    const ri=full?120:60;add(ri-12,{t:'Ramp to tempo',b:'Build gradually toward 85%. First up: '+(seg().to||'the first pull')+'.',e:.8});add(12,{t:'Raid starting',b:'Good luck.',e:.85});}
+  let at=0;for(const st of steps){st.at=at;at+=st.d}const k=dur/at;for(const st of steps){st.at=Math.round(st.at*k);st.d=Math.round(st.d*k)}
+  return steps}
+function warmTick(){
+  const S=seg();if(!S||!S.warm)return;G.briefs=G.briefs||{};G.bis=G.bis||{};G.pracs=G.pracs||{};
+  for(const r of G.riders){if(r.bot)continue;const c=r.cls;if(!G.briefs[c])G.briefs[c]=briefPlan(G.dur,r);const B=G.briefs[c];
+    const i=B.findIndex((x,j)=>G.segT>=x.at&&(j===B.length-1||G.segT<B[j+1].at));G.bis[c]=i;const st=B[i];
+    if(st&&st.rep&&!G.pracs[c]&&!st.repDone&&G.segT>=st.at+6){const ty=st.rep;G.pracs[c]={type:ty,left:Math.min(30,st.d-8),prog:0,pr:{},pw:r.hasCad?{}:{[c]:true},need:Math.min(8,EV[ty].hold)};st.repDone=true}
+    const pv=G.pracs[c];if(pv){if(cadJob(pv,r)?cadOk(pv,r):powOk(pv,r))pv.prog++;pv.left--;
+      if(pv.prog>=pv.need){FX.ev('win',[c,'NICE!','#7dffa8']);G.pracs[c]=null}else if(pv.left<=0)G.pracs[c]=null}}
+  const any=Object.keys(G.briefs)[0];G.brief=any?G.briefs[any]:null;G.bi=any?G.bis[any]:0;
+}
+const myBrief=()=>{const c=meR().cls;return G.briefs&&G.briefs[c]?[G.briefs[c],G.bis[c]]:[null,0]};
+const myPrac=()=>G.pracs?G.pracs[meR().cls]||null:null;
 /* bots and you */
-function involved(v,cls){const d=EV[v.type];return d.who==='all'||d.who===cls||(v.type==='adds'&&cls==='dps')||v.type==='shield'}
+function involved(v,cls){const d=EV[v.type];if(d.who==='tgt')return!!(v.tgt&&v.tgt.cls===cls);return d.who==='all'||d.who===cls||(v.type==='adds'&&cls==='dps')||v.type==='shield'}
 function botEffort(r){
   const b=r.b,v=G.ev,S=seg();
   let tgt;
-  if(G.mode==='travel')tgt=S.warm?.55+.25*Math.min(1,G.segT/G.dur):.65;
+  if(G.mode==='travel')tgt=S.warm?(G.brief&&G.brief[G.bi]?G.brief[G.bi].e:.6):.65;
   else if(G.inter>0)tgt=.6;
   else if(G.mode==='regroup')tgt=.6;
   else{
@@ -1146,16 +1291,17 @@ function botEffort(r){
     if((r.sub==='crusader'||r.sub==='necro')&&!sanct&&r.gh>=100)tgt=1.2;
     if(v&&v.st==='on'){
       if(b.ok[v.id]===undefined)b.ok[v.id]=Math.random()<.85;
-      if(b.ok[v.id]&&involved(v,r.cls)){
+      if(b.ok[v.id]&&jobFor(v,r)){
         const d=EV[v.type];
         if(v.type==='sanctuary')tgt=.92;
+        else if(v.type==='beat'||v.type==='dodge')tgt=v.type==='dodge'?Math.max(tgt,1.2):Math.max(tgt,1);
         else if(v.type==='adds')tgt=r.cls==='dps'?Math.max(tgt,1.15):(v.taunt?.9:1.08);
         else if(v.type==='shield')tgt=Math.max(tgt,r.cls==='dps'?1.22:1);
         else if(v.type==='scorch')tgt=Math.max(tgt,.96+FB());
-        else if(v.type==='stagger')tgt=Math.max(tgt,1.1);
         else tgt=Math.max(tgt,d.need+.08+FB());
       }
     }
+    if(G.mst>0)tgt=Math.max(tgt,1.15);
     if(G.last&&!sanct)tgt=Math.max(tgt,1.05);
     if(r.down)tgt=1.05;
   }
@@ -1165,59 +1311,89 @@ function remoteEffort(r){const i=NET.inputs[r.uid],w=i&&Date.now()-i.at<5000?i.w
 function youEffort(){pw.hist.push(curWatts());if(pw.hist.length>3)pw.hist.shift();return pw.hist.reduce((a,b)=>a+b,0)/pw.hist.length/me.ftp}
 
 /* mechanics */
-function holdFor(v){const d=EV[v.type],o=d.who!=='all'?byCls(d.who):null;if(!d.hold)return 0;if(v.type==='adds')return o?o.m.taunt:10;return Math.max(4,d.hold-(o?o.m.holdCut:0))}
+function holdFor(v){const d=EV[v.type],o=G&&v.id?jobOwner(v):d.who!=='all'&&d.who!=='tgt'&&G?byCls(d.who):null;if(!d.hold)return 0;if(v.type==='adds')return o?o.m.taunt:10;return Math.max(4,d.hold-(o?o.m.holdCut:0))}
 function nextType(){
   if(G.first){const t=G.first;G.first=null;return t}
   if(!G.q.length){const p=shuffle(seg().ph[G.phase].pool);if(p.length>1&&p[0]===G.lastType)p.push(p.shift());G.q=p}
   return G.q.shift();
 }
+const LINES={slam:['Hits the whole party hard','Tank: ride above 110% for 12s','Blocks all of it.'],mark:['A teammate burns, then explodes','Healer: ride above 100% for 8s','Cleanses the mark and stops the burn.'],
+  weak:['The boss leaves itself open','DPS: hold above 105% for 15s','Lands a huge hit.'],adds:['Two wisps attack the party and soak your damage','Tank: ride above 100% for 10s to pull them · DPS: kill them in 90s','Pulled wisps hit only the tank.'],
+  grip:['A teammate is grabbed and slowly crushed','Tank: ride above 115% for 10s','Breaks them free.'],shield:['The boss shields up and charges a blast','Everyone: push hard to break it in 30s','Breaking it stuns the boss.'],
+  sanctuary:["The boss's biggest blast is coming",'Healer: stay below 100% for 25 of 35s','Absorbs the whole blast.'],scorch:['The ground burns for 60s','Everyone: hold above 90%','No burn for you.']};
+/* job target for one rider: cadence jobs show a plain rpm number, riders without cadence get the power version */
+function jbTarget(ty,x){const v={type:ty,pw:G&&G.ev&&G.ev.type===ty?G.ev.pw:{}};const k=EV[ty].cad;if(k&&x&&cadJob(v,x))return{t:k==='hi'?cHi(x)+'+ RPM':k==='frz'?'UNDER '+cFrz(x)+' RPM':'MATCH '+cBeat(x)+' RPM',cad:true};return null}
+const JB={slam:['Hits entire party','TANK','110%+','Blocks all damage'],mark:['Burns a teammate, then explodes','HEALER','100%+','Cleanses the mark'],
+  weak:['The boss is exposed','DPS','105%+','Huge hit on the boss'],grip:['Grabs and crushes a teammate','TANK','115%+','Frees your teammate'],
+  sanctuary:['Biggest blast incoming','HEALER','UNDER 100%','Absorbs the whole blast'],adds:['Wisps attack the party','TANK','100%+','Wisps hit only the tank'],dodge:['A big hit aimed at one rider','DODGE','115%+','Dodge it completely'],beat:['The boss calls a rhythm','EVERYONE','90–110%','Resist the blast'],
+  shield:['Shield up, blast charging','EVERYONE','PUSH HARD','Boss stunned for 15s'],scorch:['The ground burns','EVERYONE','90%+','No burn damage']};
+let atklT=0;
+function announce(type){const el=$('atkl');if(!el||!el.querySelector)return;const L=LINES[type]||['','',''];el.querySelector('b').textContent=EV[type].name.toUpperCase();
+  el.querySelector('span').innerHTML=L[0]+' · <i>'+L[1]+'</i> · '+L[2];el.classList.add('show');clearTimeout(atklT);atklT=setTimeout(()=>el.classList.remove('show'),4000)}
 function startEv(){
-  const type=nextType();G.lastType=type;G.ev={id:++evId,type,st:'warn',left:10,prog:0};SPR.ev('warn_'+type);
-  const d=EV[type];say(d.name+' in 10 seconds. '+(d.who==='all'?'Everyone':CLS[d.who].name)+"'s job.");
+  const type=nextType();G.lastType=type;G.ev={id:++evId,type,st:'warn',left:EV[type].warn||10,prog:0,pr:{},pw:{}};SPR.ev('warn_'+type);
+  {const live=up(),pk=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;if(type==='mark')G.ev.tgt=pk(live.filter(r=>r.cls!=='healer'))||pk(live);if(type==='grip')G.ev.tgt=pk(live.filter(r=>r.cls!=='tank'))||pk(live);if(type==='dodge')G.ev.tgt=pk(live)}
+  for(const r of G.riders)if(!r.hasCad)G.ev.pw[r.cls]=true;
+  const d=EV[type];say(d.name+' in '+G.ev.left+' seconds. '+(d.who==='all'?'Everyone':d.who==='tgt'?G.ev.tgt.name:CLS[d.who].name)+"'s job.");
 }
 function activate(v){
   const live=up(),pick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null,H=G.hpMax;
-  if(v.type==='mark')v.tgt=pick(live.filter(r=>r.cls!=='healer'))||pick(live);
-  if(v.type==='grip')v.tgt=pick(live.filter(r=>r.cls!=='tank'))||pick(live);
+  if(v.type==='mark')v.tgt=(v.tgt&&!v.tgt.down)?v.tgt:pick(live.filter(r=>r.cls!=='healer'))||pick(live);
+  if(v.type==='grip')v.tgt=(v.tgt&&!v.tgt.down)?v.tgt:pick(live.filter(r=>r.cls!=='tank'))||pick(live);
+  if(v.type==='dodge')v.tgt=(v.tgt&&!v.tgt.down)?v.tgt:pick(live);
   if(v.type==='adds'){const a=Math.round(H*.065);G.adds=[{hp:a,max:a},{hp:a,max:a}];if(curEl()==='void')G.adds.push({hp:a,max:a});v.taunt=false}
   if(v.type==='shield'){const a=Math.round(H*.08*(curEl()==='gold'?1.5:1));G.shield={hp:a,max:a}}
-  SPR.ev('on_'+v.type);if(curEl())FX.ev('elhit',curEl());
-  say(EV[v.type].name+'!'+(v.tgt?' '+v.tgt.name+' is the target.':''),'bad');
+  SPR.ev('on_'+v.type);FX.ev('atk',EV[v.type].name);if(curEl())FX.ev('elhit',curEl());
+  say(EV[v.type].name.replace(/!$/,'')+'!'+(v.tgt?' '+v.tgt.name+' is the target.':''),'bad');
 }
 function done(v,ok,msg){
-  const d=EV[v.type],o=d.who!=='all'?byCls(d.who):null;
+  const d=EV[v.type],o=jobOwner(v);
   if(o){o.jobsT++;if(ok)o.jobs++}
   if(v.type==='adds'||v.type==='shield'){const dp=byCls('dps');if(dp!==o){dp.jobsT++;if(ok)dp.jobs++}}
   SPR.ev((ok?'ok_':'fail_')+v.type);
+  if(ok&&o){G.lastWin={cls:o.cls,t:Date.now(),name:d.name};G.lastJb=v.type}
+  if(v.type==='beat')G.lastBeat={t:Date.now(),pr:v.pr};
+  if(ok){const W2={tank:['BLOCKED!','#7fb2ff'],healer:['HEALED!','#7dffa8'],dps:['BROKEN!','#ffb347']},who=d.who==='all'?(v.type==='shield'?'dps':null):d.who==='tgt'?null:d.who;if(v.type==='dodge'&&v.tgt)FX.ev('win',[v.tgt.cls,'DODGED!','#7cf0e0']);else if(who&&W2[who])FX.ev('win',[who,W2[who][0],W2[who][1]])}
+  else FX.ev('impact');
   say(msg,ok?'good':'bad');endEv();
 }
 function endEv(){G.ev=null;G.adds=null;G.shield=null;G.nextEv=G.segT+gap();for(const r of G.riders)if(r.bot)r.b.rec=25}
 function aoe(base,tank,pm){for(const r of up())hurt(r,(r.cls==='tank'?tank:base)*pm)}
-function evStep(v,pm){
-  const d=EV[v.type],o=d.who!=='all'?byCls(d.who):null,tank=byCls('tank'),need=holdFor(v);
-  if(d.hold&&o&&!o.down&&d.ok(o.e-(v.type==='sanctuary'?0:FB())))v.prog++;
+function evStep(v,pm,frz){
+  const d=EV[v.type],o=jobOwner(v),tank=byCls('tank'),need=holdFor(v);
+  if(d.hold&&o&&!o.down&&(cadJob(v,o)?cadOk(v,o):powOk(v,o)))v.prog++;
+  if(v.type==='grip'&&v.tgt&&!v.tgt.down&&v.tgt.hasCad&&!(v.pw&&v.pw[v.tgt.cls])&&cadOk({type:'dodge'},v.tgt)){v.prog++;v.wr=(v.wr||0)+1}
+  if(v.type==='beat')for(const r of up()){if(cadJob(v,r)?cadOk(v,r):powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1}
+  if(frz){/* stagger: countdowns frozen, the boss can't hit; burns already on a rider keep ticking */
+    if(v.type==='mark'){hurt(v.tgt,12*pm,true);FX.ev('burnnum',[v.tgt.cls,Math.round(12*pm*((G&&G.dm)||1))]);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the '+d.name+'.')}}
+    else if(v.type==='scorch'){for(const r of up())if(r.e<.9+FB())hurt(r,18*pm,true)}
+    else if(d.hold&&o&&v.prog>=need&&v.type!=='sanctuary'&&v.type!=='adds')v.left=0;
+    return}
   switch(v.type){
-    case 'slam':if(v.prog>=need){FX.ev('block');return done(v,true,o.name+' braced and blocked the Gale Slam.')}
-      if(v.left<=0){aoe(220,120,pm);FX.ev('slam');return done(v,false,'The Gale Slam lands on the whole party.')}break;
+    case 'slam':if(v.prog>=need){FX.ev('block');return done(v,true,o.name+' braced and blocked the '+d.name+'.')}
+      if(v.left<=0){aoe(220,120,pm);FX.ev('slam');return done(v,false,'The '+d.name+' lands on the whole party.')}break;
     case 'weak':if(v.prog>=need){const x=G.hpMax*.06*(1+o.m.weak);G.hp-=x;o.dmg+=x;FX.ev('weak',x);return done(v,true,o.name+' struck the Weak Point for '+Math.round(x)+'!')}
       if(v.left<=0)return done(v,false,'The crack seals over. Opening missed.');break;
-    case 'mark':hurt(v.tgt,12*pm,true);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the Squall Mark.')}
-      if(v.left<=0){hurt(v.tgt,200*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The Squall Mark explodes on '+v.tgt.name+'.')}break;
+    case 'mark':hurt(v.tgt,12*pm,true);FX.ev('burnnum',[v.tgt.cls,Math.round(12*pm*((G&&G.dm)||1))]);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the '+d.name+'.')}
+      if(v.left<=0){hurt(v.tgt,200*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The '+d.name+' explodes on '+v.tgt.name+'.')}break;
     case 'adds':{
-      if(!v.taunt&&v.prog>=need){v.taunt=true;say(o.name+' pulled the sprites.','good')}
+      if(!v.taunt&&v.prog>=need){v.taunt=true;say(o.name+' pulled the '+WD().adds.short+'.','good')}
       const alive=G.adds.filter(a=>a.hp>0);
       if(!alive.length){FX.ev('kill');return done(v,true,(G.adds.length>2?'All ':'Both ')+WD().adds.name+' are down.')}
       for(const a of alive){let tg=v.taunt&&!tank.down?tank:null;if(!tg){const c=up().filter(r=>r.cls!=='tank');tg=c.length?c[Math.floor(Math.random()*c.length)]:up()[0]}
         if(tg){const mit=tg.cls==='tank'?mitOf(tg):0;tg.mit+=6*pm*mit;hurt(tg,6*pm*(1-mit))}}
-      if(v.left<=0){G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.03);return done(v,false,'The sprites merge back in. It heals 3%.')}break;}
+      if(v.left<=0){G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.03);return done(v,false,'The '+WD().adds.short+' merge back in. It heals 3%.')}break;}
     case 'grip':hurt(v.tgt,10*pm);if(v.prog>=need)return done(v,true,o.name+' broke '+v.tgt.name+' free.');
-      if(v.left<=0){hurt(v.tgt,300*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The Colossus crushes '+v.tgt.name+'.')}break;
-    case 'shield':if(G.shield.hp<=0){G.stagT=15;FX.ev('shatter');return done(v,true,'Storm Shield shattered! Staggered for 15 seconds.')}
-      if(v.left<=0){aoe(280,200,pm);FX.ev('slam');return done(v,false,'The Tempest tears through the party.')}break;
+      if(v.left<=0){hurt(v.tgt,300*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The '+WD().boss.one+' crushes '+v.tgt.name+'.')}break;
+    case 'shield':if(G.shield.hp<=0){G.stagT=15;FX.ev('shatter');return done(v,true,d.name+' shattered! Staggered for 15 seconds.')}
+      if(v.left<=0){aoe(280,200,pm);FX.ev('slam');return done(v,false,'The blast tears through the party.')}break;
     case 'sanctuary':if(v.prog>=need){FX.ev('sanct');return done(v,true,o.name+"'s Sanctuary holds. The blast is absorbed.")}
-      if(v.left<=0){aoe(350,250,pm);FX.ev('slam');return done(v,false,'The Eye of the Storm blasts the party.')}break;
+      if(v.left<=0){aoe(350,250,pm);FX.ev('slam');return done(v,false,'The '+d.name+' blasts the party.')}break;
     case 'scorch':for(const r of up())if(r.e<.9+FB())hurt(r,18*pm,true);if(v.left<=0)endEv();break;
-    case 'stagger':if(v.left<=0)endEv();break;
+    case 'dodge':if(v.prog>=need){FX.ev('block');return done(v,true,v.tgt.name+' dodges the hit.')}
+      if(v.left<=0){hurt(v.tgt,240*pm);FX.ev('hit',v.tgt.cls);FX.ev('slam');return done(v,false,'The hit lands on '+v.tgt.name+'.')}break;
+    case 'beat':if(v.left<=0){const miss=up().filter(r=>(v.pr[r.cls]||0)<need);for(const r of miss)hurt(r,200*pm);if(miss.length)FX.ev('slam');
+      return done(v,!miss.length,miss.length?'Off the beat: '+miss.map(r=>r.name).join(' and ')+(miss.length>1?' take':' takes')+' the blast.':'The whole party is on the beat. The blast fizzles.')}break;
   }
 }
 
@@ -1225,7 +1401,7 @@ function evStep(v,pm){
 const SHORT={slam:'Brace: above 110% FTP',weak:'Hold above 105% FTP',mark:'Cleanse: above 100% FTP',grip:'Break it: above 115% FTP',shield:'Break the shield: push hard',sanctuary:'Stay below 100% FTP',scorch:'Hold above 90% FTP or burn',stagger:'Attack! Double damage'};
 function nextFor(cls){
   if(G.mode!=='fight'||!G.q)return null;const list=(G.first?[G.first]:[]).concat(G.q);
-  for(let i=0;i<list.length;i++){const t=list[i];if(involved({type:t},cls)){const soon=i===0&&!G.ev;return{t,eta:soon?(G.press==='lull'?'after the lull':mmss(Math.max(0,G.nextEv-G.segT))):'later'}}}
+  for(let i=0;i<list.length;i++){const t=list[i];if(involved({type:t},cls)){const soon=i===0&&!G.ev;return{t,eta:soon?mmss(Math.max(0,G.nextEv-G.segT)):'later'}}}
   return null;
 }
 function buildCards(){
@@ -1280,9 +1456,10 @@ function tick(){
   G.t++;G.segT++;
   for(const r of G.riders)hrStep(r);
   for(const r of G.riders){r.e=r.bot?botEffort(r):r.remote?remoteEffort(r):youEffort();r.sumE+=r.e;r.n++;r.hist.push(r.e);if(r.hist.length>20)r.hist.shift()}
+  for(const r of G.riders)cadStep(r);
   if(G.mode==='travel'){
     for(const r of G.riders)heal(r,r.max*.03);
-    choiceTick();
+    warmTick();choiceTick();
     if(G.segT>=G.dur){if(G.ch&&!G.ch.done)choose(G.ch.cur);nextSeg()}
     if(G)draw();return;
   }
@@ -1299,12 +1476,16 @@ function fightTick(){
   if(G.stagT>0)G.stagT--;
   if(S.boss)tlStep();
   const PR=P();
-  const stag=(v&&v.type==='stagger'&&v.st==='on')||G.stagT>0;
+  if(G.mode==='fight'&&!(G.inter>0)){if(G.sm==null||G.smSeg!==G.si){G.smMax=300;G.sm=300;G.smSeg=G.si;G.mst=0;G.nSg=0}
+    if(G.mst>0){G.mst--;if(G.mst===0){G.nSg++;G.smMax=Math.round(300*Math.pow(1.15,G.nSg));G.sm=G.smMax;say('The boss recovers. Wear it down again.','bad')}}
+    else{for(const r of G.riders)if(!r.down&&r.e>=.9)G.sm-=1+(r.e-.9)*5;if(G.sm<=0){G.sm=0;G.mst=30;G.nStagT=(G.nStagT||0)+1;FX.ev('stagger');SPR.ev('stagger');say('STAGGERED! The boss can\'t hurt you for 30 seconds. Everyone go hard!','good')}}}
+  {const hs=G.riders.filter(r=>!r.bot&&!r.down&&r.hasCad&&r.cad>0);const was=G.sync;G.sync=hs.length>=2&&Math.max(...hs.map(r=>r.cad))-Math.min(...hs.map(r=>r.cad))<=5;if(G.sync&&!was)say('Party in sync! +10% damage while your cadences stay within 5 rpm.','good')}
+  const stag=G.stagT>0||G.mst>0;
   let dealt=0,crit=false;
   for(const r of G.riders){
     if(r.down){r.downT++;r.sw=r.e>=1?r.sw+1:Math.max(0,r.sw-1);if(r.sw>=r.m.revive)revive(r,.3,'second wind');continue}
     const sb=subOf(r);let m=10*SUB[sb].dmg*f(r.e)*(1+r.m.dmg)*(S.boss&&G.camp==='blades'?1.1:1);
-    if(stag)m*=2; if(G.last)m*=1.5;
+    if(stag)m*=2; if(G.last)m*=1.5; if(G.sync)m*=1.1;
     if(r.cls==='dps'){
       const ab=sb==='rogue'?'Backstab':'Fury';
       if(r.furyOn>0){m*=r.e>=1.1?3:1.5;if(sb==='rogue')crit=true;if(--r.furyOn===0){r.fury=0;say(r.name+"'s "+ab+" fades.")}}
@@ -1335,12 +1516,15 @@ function fightTick(){
     for(let i=G.minions.length-1;i>=0;i--){const mn=G.minions[i];const d=(mn.perm?2.2:3.2)*(1+(ne?ne.m.dmg:0))*(stag?2:1);hitBoss(d,false);if(ne)ne.dmg+=d;dealt+=d;
       if(!mn.perm&&--mn.t<=0){FX.ev('crumble',mn.slot);G.minions.splice(i,1)}}}
   const tank=byCls('tank');
-  if(t%3===0){const live=up();if(live.length){const tg=!tank.down?tank:live[Math.floor(Math.random()*live.length)];
+  if(G.mst>0){}else if(t%3===0){const live=up();if(live.length){const tg=!tank.down?tank:live[Math.floor(Math.random()*live.length)];
     const raw=S.auto*pm*(1+(PR.in-1)*.5)*(G.last?1.15:1),mit=tg.cls==='tank'?mitOf(tg):0;tg.mit+=raw*mit;hurt(tg,raw*(1-mit));FX.ev('hit',tg.cls);
     if(subOf(tg)==='crusader'&&!tg.down){const th=raw*.1*clamp(tg.e,.4,1.3)*(1+tg.m.dmg)*(stag?2:1);hitBoss(th,false);tg.dmg+=th;dealt+=th;tg.gh=Math.min(100,tg.gh+raw*.045);FX.ev('thorns')}}}
-  const aura=S.aura[G.phase]*(G.last?1.5:1)*rampOf()*(curEl()==='blood'?1.25:1),cru=G.riders.find(r=>!r.down&&subOf(r)==='crusader');for(const r of up())hurt(r,aura*(cru&&r!==cru?.85:1),true);
-  if(v){v.left--;if(v.st==='warn'){if(v.left<=0){v.st='on';v.left=EV[v.type].dur;activate(v)}}else evStep(v,pm)}
-  else if(!G.last&&G.breather<=0&&t>=G.nextEv&&G.press!=='lull'&&!(G.rh==='sprint'&&G.press==='on'))startEv();
+  const aura=(G.mst>0?0:1)*S.aura[G.phase]*(G.last?1.5:1)*rampOf()*(curEl()==='blood'?1.25:1),cru=G.riders.find(r=>!r.down&&subOf(r)==='crusader');
+  {const gd=G.riders.find(r=>!r.down&&subOf(r)==='guardian');for(const r of G.riders){if(r.cls==='tank')continue;if(gd)r.ward=Math.min(r.max*.2,(r.ward||0)+3*Math.pow(Math.max(0,gd.e),1.5));else r.ward=0}}
+  for(const r of up()){let a=aura*(cru&&r!==cru?.85:1);if(r.ward>0&&a>0){const k=Math.min(r.ward,a);r.ward-=k;a-=k}hurt(r,a,true)}
+  for(const r of G.riders){if(r.hacc>=3){FX.ev('healnum',[r.cls,Math.round(r.hacc)]);r.hacc=0}}
+  if(v&&G.mst>0){if(v.st==='on')evStep(v,pm,true)}else if(v){v.left--;if(v.st==='warn'){if(v.left<=0){v.st='on';v.left=EV[v.type].dur;activate(v)}}else evStep(v,pm)}
+  else if(!G.last&&G.breather<=0&&t>=G.nextEv&&!(G.mst>0))startEv();
   if(G.breather>0)G.breather--;
   const pct=Math.max(0,G.hp)/G.hpMax;
   if(S.count>1){const al=Math.ceil(pct*S.count-1e-9);if(al<G.alive&&al>0){G.alive=al;say('A '+(S.mobs?MOBN(S.mobs[al]):S.one)+' falls. '+al+' left.','good');FX.ev('kill');const nc=G.riders.find(r=>!r.down&&subOf(r)==='necro');if(nc&&S.mobs&&Math.random()<(WK==='crypts'?.6:.35)){G.minions=G.minions||[];const k=S.mobs[al],slot=2+G.minions.filter(x=>x.perm).length;if(slot<6){G.minions.push({k,t:999,slot,perm:true});say('The fallen '+MOBN(k)+' rises to fight for '+nc.name+'!','good');FX.ev('rise',{k,slot})}}}}
@@ -1363,10 +1547,10 @@ function fightTick(){
 
 /* ---------- boss sprites (Giant Boss Pack by Pozac: Skeleton King, red and blue Orc Warlords, Abyssal Wyrm in Crimson and Azure) ---------- */
 const ART={
-  skel:{dir:'art/skeleton/',m:{"idleW": 420, "idleH": 349, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 420, "h": 349, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Impatient": {"f": "idle-impatient.webp", "n": 20, "w": 420, "h": 347, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn": {"f": "spawn.webp", "n": 30, "w": 422, "h": 383, "ms": 80, "dx": -2, "dy": -32, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 24, "w": 583, "h": 383, "ms": 80, "dx": -84, "dy": -32, "fit": 0.99}, "Berserk": {"f": "berserk.webp", "n": 40, "w": 683, "h": 383, "ms": 80, "dx": -130, "dy": -32, "fit": 0.99}, "Double Slam": {"f": "double-slam.webp", "n": 20, "w": 544, "h": 360, "ms": 80, "dx": -64, "dy": -10, "fit": 0.99}, "Slam Left": {"f": "slam-left.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -8, "dy": -2, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -2, "dy": -2, "fit": 0.99}, "Fire Breath": {"f": "fire-breath.webp", "n": 30, "w": 555, "h": 356, "ms": 80, "dx": -68, "dy": -6, "fit": 0.99}, "Lightning Rain": {"f": "lightning-rain.webp", "n": 40, "w": 663, "h": 383, "ms": 80, "dx": -124, "dy": -32, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 16, "w": 418, "h": 348, "ms": 80, "dx": 0, "dy": 2, "fit": 1.0}, "Stunned": {"f": "stunned.webp", "n": 10, "w": 462, "h": 304, "ms": 110, "dx": -24, "dy": 40, "fit": 0.84}, "Recover": {"f": "recover.webp", "n": 18, "w": 462, "h": 360, "ms": 80, "dx": -20, "dy": -10, "fit": 0.99}, "Eye Laser": {"f": "eye-laser.webp", "n": 30, "w": 566, "h": 349, "ms": 80, "dx": -76, "dy": -2, "fit": 0.99}, "Clap Crush": {"f": "clap-crush.webp", "n": 20, "w": 539, "h": 352, "ms": 80, "dx": -60, "dy": -2, "fit": 0.99}, "Crown Storm": {"f": "crown-storm.webp", "n": 38, "w": 590, "h": 380, "ms": 80, "dx": -90, "dy": -32, "fit": 0.99}, "Crown Boomerang": {"f": "crown-boomerang.webp", "n": 30, "w": 683, "h": 350, "ms": 70, "dx": -130, "dy": 0, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 7, "w": 424, "h": 351, "ms": 60, "dx": -2, "dy": -2, "fit": 0.99}, "Laugh": {"f": "laugh.webp", "n": 18, "w": 420, "h": 350, "ms": 70, "dx": -2, "dy": -4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 48, "w": 432, "h": 354, "ms": 80, "dx": -6, "dy": 0, "fit": 0.97}}},idle:['Idle','Idle','Idle','Idle Impatient'],loopOn:{stun:'Stunned',guard:'Guard'},
-    map:{spawn:'Spawn',onslaught:'Roar',storm:'Berserk',phase:'Roar',warn_slam:'Idle Impatient',on_slam:'Double Slam',fail_slam:'Slam Right',ok_slam:'Hit',
+  skel:{dir:'art/skeleton/',m:{"idleW": 420, "idleH": 349, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 420, "h": 349, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Impatient": {"f": "idle-impatient.webp", "n": 20, "w": 420, "h": 347, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn": {"f": "spawn.webp", "n": 30, "w": 422, "h": 383, "ms": 80, "dx": -2, "dy": -32, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 24, "w": 583, "h": 383, "ms": 80, "dx": -84, "dy": -32, "fit": 0.99}, "Berserk": {"f": "berserk.webp", "n": 40, "w": 683, "h": 383, "ms": 80, "dx": -130, "dy": -32, "fit": 0.99}, "Double Slam": {"f": "double-slam.webp", "n": 20, "w": 544, "h": 360, "ms": 80, "dx": -64, "dy": -10, "fit": 0.99}, "Slam Left": {"f": "slam-left.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -8, "dy": -2, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -2, "dy": -2, "fit": 0.99}, "Fire Breath": {"f": "fire-breath.webp", "n": 30, "w": 555, "h": 356, "ms": 80, "dx": -68, "dy": -6, "fit": 0.99}, "Lightning Rain": {"f": "lightning-rain.webp", "n": 40, "w": 663, "h": 383, "ms": 80, "dx": -124, "dy": -32, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 16, "w": 418, "h": 348, "ms": 80, "dx": 0, "dy": 2, "fit": 1.0}, "Stunned": {"f": "stunned.webp", "n": 10, "w": 462, "h": 304, "ms": 110, "dx": -24, "dy": 40, "fit": 0.84}, "Recover": {"f": "recover.webp", "n": 18, "w": 462, "h": 360, "ms": 80, "dx": -20, "dy": -10, "fit": 0.99}, "Eye Laser": {"f": "eye-laser.webp", "n": 30, "w": 566, "h": 349, "ms": 80, "dx": -76, "dy": -2, "fit": 0.99}, "Clap Crush": {"f": "clap-crush.webp", "n": 20, "w": 539, "h": 352, "ms": 80, "dx": -60, "dy": -2, "fit": 0.99}, "Crown Storm": {"f": "crown-storm.webp", "n": 38, "w": 590, "h": 380, "ms": 80, "dx": -90, "dy": -32, "fit": 0.99}, "Crown Boomerang": {"f": "crown-boomerang.webp", "n": 30, "w": 683, "h": 350, "ms": 70, "dx": -130, "dy": 0, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 7, "w": 424, "h": 351, "ms": 60, "dx": -2, "dy": -2, "fit": 0.99}, "Laugh": {"f": "laugh.webp", "n": 18, "w": 420, "h": 350, "ms": 70, "dx": -2, "dy": -4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 48, "w": 432, "h": 354, "ms": 80, "dx": -6, "dy": 0, "fit": 0.97}}},idle:['Idle'],loopOn:{stun:'Stunned',guard:'Guard'},
+    map:{spawn:'Spawn',storm:'Berserk',phase:'Roar',on_slam:'Double Slam',fail_slam:'Slam Right',ok_slam:'Hit',
       on_scorch:'Fire Breath',fail_shield:'Lightning Rain',on_mark:'Eye Laser',on_grip:'Clap Crush',fail_grip:'Slam Left',fail_sanctuary:'Crown Storm',on_adds:'Crown Boomerang',
-      ok_weak:'Hit',ok_shield:'Recover',down:'Laugh',hit:'Hit',death:'Death',last:'Berserk'}},
+      ok_weak:'Hit',ok_shield:'Recover',down:'Laugh',death:'Death',last:'Berserk'}},
   orc:{dir:'art/orc/',m:{"idleW": 321, "idleH": 325, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 321, "h": 325, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Blink": {"f": "idle-blink.webp", "n": 26, "w": 318, "h": 324, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn Drop": {"f": "spawn-drop.webp", "n": 32, "w": 412, "h": 383, "ms": 80, "dx": -46, "dy": -56, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 26, "w": 393, "h": 341, "ms": 86, "dx": -36, "dy": -14, "fit": 0.99}, "Enrage": {"f": "enrage.webp", "n": 42, "w": 422, "h": 350, "ms": 80, "dx": -50, "dy": -22, "fit": 0.98}, "Slam Left": {"f": "slam-left.webp", "n": 18, "w": 366, "h": 350, "ms": 80, "dx": -44, "dy": -22, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 18, "w": 365, "h": 350, "ms": 80, "dx": -2, "dy": -24, "fit": 0.99}, "Chest Beat": {"f": "chest-beat.webp", "n": 22, "w": 320, "h": 324, "ms": 87, "dx": 0, "dy": 0, "fit": 0.99}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 30, "w": 494, "h": 342, "ms": 80, "dx": -162, "dy": -18, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 8, "w": 324, "h": 332, "ms": 60, "dx": -2, "dy": -6, "fit": 0.99}, "Stunned": {"f": "stunned.webp", "n": 12, "w": 348, "h": 297, "ms": 110, "dx": -14, "dy": 12, "fit": 0.89}, "Belly Laugh": {"f": "belly-laugh.webp", "n": 22, "w": 320, "h": 332, "ms": 70, "dx": 0, "dy": -6, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 18, "w": 320, "h": 323, "ms": 80, "dx": 0, "dy": 4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 46, "w": 395, "h": 325, "ms": 80, "dx": -36, "dy": 4, "fit": 0.96}}},idle:['Idle','Idle','Idle Blink'],loopOn:{stun:'Stunned',guard:'Guard'},
     map:{spawn:'Spawn Drop',onslaught:'Roar',storm:'Enrage',last:'Enrage',warn_weak:'Chest Beat',warn_slam:'Chest Beat',ok_weak:'Hit',on_slam:'Slam Left',fail_slam:'Slam Right',ok_slam:'Hit',on_adds:'Roar',on_mark:'Fireball Spit',on_scorch:'Fireball Spit',fail_shield:'Slam Right',ok_shield:'Hit',on_grip:'Slam Left',fail_grip:'Slam Right',fail_sanctuary:'Slam Left',phase:'Enrage',down:'Belly Laugh',hit:'Hit',death:'Death'}},
   orcb:{dir:'art/orc-blue/',m:{"idleW": 321, "idleH": 325, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 321, "h": 325, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Blink": {"f": "idle-blink.webp", "n": 26, "w": 318, "h": 324, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn Drop": {"f": "spawn-drop.webp", "n": 32, "w": 412, "h": 383, "ms": 80, "dx": -46, "dy": -56, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 26, "w": 393, "h": 341, "ms": 86, "dx": -36, "dy": -14, "fit": 0.99}, "Enrage": {"f": "enrage.webp", "n": 42, "w": 422, "h": 350, "ms": 80, "dx": -50, "dy": -22, "fit": 0.98}, "Slam Left": {"f": "slam-left.webp", "n": 18, "w": 366, "h": 350, "ms": 80, "dx": -44, "dy": -22, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 18, "w": 365, "h": 350, "ms": 80, "dx": -2, "dy": -24, "fit": 0.99}, "Chest Beat": {"f": "chest-beat.webp", "n": 22, "w": 320, "h": 324, "ms": 87, "dx": 0, "dy": 0, "fit": 0.99}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 30, "w": 494, "h": 342, "ms": 80, "dx": -162, "dy": -18, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 8, "w": 324, "h": 332, "ms": 60, "dx": -2, "dy": -6, "fit": 0.99}, "Stunned": {"f": "stunned.webp", "n": 12, "w": 348, "h": 297, "ms": 110, "dx": -14, "dy": 12, "fit": 0.89}, "Belly Laugh": {"f": "belly-laugh.webp", "n": 22, "w": 320, "h": 332, "ms": 70, "dx": 0, "dy": -6, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 18, "w": 320, "h": 323, "ms": 80, "dx": 0, "dy": 4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 46, "w": 395, "h": 325, "ms": 80, "dx": -36, "dy": 4, "fit": 0.96}}},idle:['Idle','Idle','Idle Blink'],loopOn:{stun:'Stunned',guard:'Guard'},map:{spawn:'Spawn Drop',onslaught:'Roar',storm:'Enrage',last:'Enrage',warn_weak:'Chest Beat',warn_slam:'Chest Beat',ok_weak:'Hit',on_slam:'Slam Left',fail_slam:'Slam Right',ok_slam:'Hit',on_adds:'Roar',on_mark:'Fireball Spit',on_scorch:'Fireball Spit',fail_shield:'Slam Right',ok_shield:'Hit',on_grip:'Slam Left',fail_grip:'Slam Right',fail_sanctuary:'Slam Left',phase:'Enrage',down:'Belly Laugh',hit:'Hit',death:'Death'}},
@@ -1388,6 +1572,19 @@ const ART={
   blood:{on_slam:'Enrage',fail_slam:'Fireball Spit',on_grip:'Slam Right',on_mark:'Enrage'}};
  ART.wyrmc.el=WY;ART.wyrma.el=WY;ART.skel.el=SK;ART.orc.el=OR;ART.orcb.el=OR}
 
+/* ---------- your own art: drop still PNGs into art/custom and list them in art/custom/manifest.json ---------- */
+const CU={m:null,img:{},px:true,
+  load(){if(typeof fetch!=='function')return;fetch('art/custom/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;CU.m=m;CU.px=m.pixel!==false;
+    const all=[];for(const w in (m.worlds||{}))for(const k in m.worlds[w])all.push(m.worlds[w][k]);for(const k in (m.mobs||{}))all.push(m.mobs[k]);
+    for(const f of all)if(f&&!CU.img[f]&&typeof Image==='function'){const i=new Image();i.src='art/custom/'+f;CU.img[f]=i}}).catch(()=>{})},
+  get(f){const i=f&&CU.img[f];return i&&i.complete&&i.naturalWidth?i:null},
+  world(w,k){return CU.m&&CU.m.worlds&&CU.m.worlds[w]?CU.get(CU.m.worlds[w][k]):null},
+  mob(k){return CU.m&&CU.m.mobs?CU.get(CU.m.mobs[k]):null}};
+CU.load();
+/* draw a still: feet at (x,y), h tall, keeps its shape, faces the viewer */
+function cuDraw(ctx,im,x,y,h,o){o=o||{};const w=h*im.naturalWidth/im.naturalHeight,ww=o.maxW?Math.min(w,o.maxW):w,hh=ww/w*h;ctx.save();ctx.imageSmoothingEnabled=!CU.px;if(o.alpha!=null)ctx.globalAlpha=o.alpha;if(o.filter)ctx.filter=o.filter;
+  if(o.flip)ctx.translate(2*x,0),ctx.scale(-1,1);ctx.drawImage(im,x-ww/2,y-hh,ww,hh);
+  if(o.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(.6,o.flash);ctx.filter='brightness(0) invert(1)';ctx.drawImage(im,x-ww/2,y-hh,ww,hh)}ctx.restore();return true}
 const SPR=(()=>{
   const img={};let PX=null;let cur=null,key=null,last=0;
   function load(k){const A=ART[k];if(!A||img[k])return;img[k]={};for(const n in A.m.anims){const i=new Image();i.src=A.dir+A.m.anims[n].f;img[k][n]=i}}
@@ -1402,13 +1599,13 @@ const SPR=(()=>{
       if(!key)return false;const A=ART[key],M=A.m;
       if(!ready(key,'Idle'))return false;
       const now=performance.now();
-      const stun=G&&(G.stagT>0||(G.ev&&G.ev.type==='stagger'&&G.ev.st==='on')),guard=G&&G.shield&&G.shield.hp>0;
+      const stun=G&&(G.mst>0||G.stagT>0),guard=G&&G.shield&&G.shield.hp>0;
       const want=stun?A.loopOn.stun:guard?A.loopOn.guard:null;
       if(want&&(!cur||cur.n!==want)&&!(cur&&cur.hold)&&M.anims[want])play(want,{loop:true,state:true});
       if(!want&&cur&&cur.state)idle();
       if(!cur)idle();
       let a=M.anims[cur.n];if(!ready(key,cur.n)){a=M.anims.Idle;cur={n:'Idle',t0:cur.t0,idle:true}}
-      let i=Math.floor((now-cur.t0)/a.ms);
+      let i=Math.floor((now-cur.t0)/a.ms);if(cur.n==='Idle'){const PP=[0,1,2,3,2,1];i=PP[Math.floor((now-cur.t0)/170)%PP.length]}
       if(i>=a.n){if(cur.loop)i%=a.n;else if(cur.hold)i=a.n-1;else{idle();a=M.anims[cur.n];i=0}}
       const k=hgt/M.idleH,x0=bx-M.idleW*k/2,y0=by-M.idleH*k/2,im=img[key][cur.n]||img[key].Idle;
       ctx.imageSmoothingEnabled=!A.px;ctx.imageSmoothingQuality='high';
@@ -1438,16 +1635,20 @@ function layoutPos(){
   /* stack from the bottom: your card, then you just above it, then the boss's health bar, then the boss standing on it */
   const dm=w&&w.querySelector?w.querySelector('.dmid'):null,dmh=dm&&dm.offsetWidth?dm.offsetWidth:H*.2;
   const me_y=top+dmh*.55,bf=$('bfl'),bh=(bf&&bf.offsetHeight)||Math.min(32,Math.max(22,H*.034));
-  const barTop=top-H*.02-bh;if(bf)bf.style.top=barTop+'px';
-  LAYC=top;RPOS[me.cls]=[.5,me_y/H];RPOS[L]=[.15,(tt-H*.07)/H];RPOS[R]=[.85,(tt-H*.07)/H];LAYB=barTop+H*.012;
-  const bb=document.querySelector('.bossbar');BTOP=bb?bb.offsetTop+bb.offsetHeight+6:0;
+  const bb=document.querySelector('.bossbar'),barTop=bb?bb.offsetTop+bb.offsetHeight+2:H*.06;if(bf)bf.style.top=barTop+'px';
+  const sg=$('sgb'),sgTop=barTop+bh+8;if(sg&&sg.style)sg.style.top=sgTop+'px';
+  LAYC=top;RPOS[me.cls]=[.5,me_y/H];RPOS[L]=[.15,(tt-H*.07)/H];RPOS[R]=[.85,(tt-H*.07)/H];LAYB=top-H*.02;
+  BTOP=sgTop+(sg&&!sg.hidden&&sg.offsetHeight||18)+10;
+  {const jm=$('jbM'),jl=$('jbL'),jr=$('jbR');if(jm&&jm.style){jm.style.left='50%';jm.style.bottom=(H-top+H*.01)+'px';jl.style.left='15%';jr.style.left='85%';jl.style.bottom=jr.style.bottom=(H-tt+H*.16)+'px'}}
 }
 /* what part of the effort bar is the target right now: [from, to] in share of FTP */
 function jobTarget(r){
   const v=G.ev;if(G.mode==='travel'&&myLoot())return[.4,.5];if(G.mode!=='fight'||G.inter>0)return null;
   if(r.down||G.last)return[1+FB(),1.5];
   if(v&&involved(v,r.cls)){
+    if(EV[v.type].cad&&cadJob(v,r))return null;
     if(v.type==='sanctuary')return[.4,1];
+    if(v.type==='beat')return[.9+FB(),1.1+FB()];
     if(v.type==='adds'&&r.cls==='tank'&&v.taunt)return null;
     return[(v.type==='adds'?(r.cls==='dps'?1.1:1):v.type==='shield'?(r.cls==='dps'?1.2:1):EV[v.type].need)+FB(),1.5];
   }
@@ -1467,20 +1668,30 @@ function fitWatts(tp,pe,we){
   pe.style.minWidth=Math.ceil(pw)+'px';
   const cs=getComputedStyle(tp),avail=tp.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-pw-parseFloat(cs.columnGap||cs.gap||20)-6;
   we.style.fontSize=Math.max(26,Math.min(avail/ww*100,pfs*1.25))+'px'}
+function tmIcons(x){const sb=subOf(x),o=[];
+  if(x.down)o.push(['DOWN','dn']);
+  else{if(x.cls==='dps'&&x.furyOn)o.push([sb==='rogue'?'BACKSTAB':'FURY','hot']);
+    else if(x.cls==='dps'&&x.fury>=100)o.push([(sb==='rogue'?'BACKSTAB':'FURY')+' READY','rdy']);
+    if((x.cls==='healer'||sb==='crusader')&&x.gh>=100)o.push([({cleric:'GROUP HEAL',necro:'SOUL HARVEST',crusader:'RETRIBUTION'})[sb]+' READY','rdy']);
+    const cru=G.riders.find(y=>!y.down&&subOf(y)==='crusader');if(cru&&cru!==x)o.push(['🛡 −15%','cru'])}
+  return o.map(([t,c])=>'<em class="ti '+c+'">'+t+'</em>').join('')}
 function drawMC(){
   const w=$('mcw');if(!w||!w.querySelector)return;
   const r=meR(),v=G.ev,q=k=>w.querySelector(k);
   w.style.setProperty('--c',CC[r.cls]);
-  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name+(VG.ok&&pw.live?' · Gear '+VG.gear:'');
+  {let sy=w.querySelector('.mysync');if(!sy){sy=document.createElement('span');sy.className='mysync';sy.textContent='⟳ IN SYNC +10%';w.appendChild(sy)}sy.hidden=!(G.mode==='fight'&&G.sync)}
+  {let cb=w.querySelector('.mycru');const cru=G.riders.find(y=>!y.down&&subOf(y)==='crusader');if(!cb){cb=document.createElement('span');cb.className='mycru';cb.textContent='🛡 −15% damage';w.appendChild(cb)}cb.hidden=!(cru&&cru!==r)}
+  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name+(VG.ok&&pw.live?' · Gear '+VG.gear:'')+(r.hasCad&&r.cad!=null?' · '+Math.round(r.cad)+' rpm':'');
   q('.p').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.w').textContent=Math.round(curWatts())+'W';
   fitWatts(q('.top'),q('.p'),q('.w'));
   /* watts colour: green when easy, yellow around threshold, red when it climbs */
   {const e=r.e,h=r.down?null:e<=.6?130:e<=1?130-(e-.6)/.4*80:Math.max(0,50-(e-1)/.3*50);q('.w').style.color=h==null?'#8a9699':'hsl('+h+',85%,'+(h>40?55:58)+'%)'}
-  const mv=r.cls==='dps'?(r.furyOn?r.furyOn/(sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur)*100:r.fury):(r.cls==='healer'||sb==='crusader')?r.gh:mitOf(r)*100;
-  q('.l1').textContent=SUB[sb].meter;q('.f1').style.width=clamp(mv,0,100)+'%';
-  {q('.dfu .dlab').textContent=SUB[sb].meter.toUpperCase();q('.dfu .arc').style.strokeDasharray=clamp(mv,0,100)+' 100';
+  let mv=r.cls==='dps'?(r.furyOn?r.furyOn/(sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur)*100:r.fury):(r.cls==='healer'||sb==='crusader')?r.gh:mitOf(r)*100;
+  if(sb==='guardian'){const tm=G.riders.filter(x=>x.cls!=='tank');mv=tm.length?tm.reduce((a,x)=>a+(x.ward||0)/(x.max*.2),0)/tm.length*100:0}
+  q('.l1').textContent=sb==='guardian'?'WARD':SUB[sb].meter;q('.f1').style.width=clamp(mv,0,100)+'%';
+  {q('.dfu .dlab').textContent=(sb==='guardian'?'WARD':SUB[sb].meter).toUpperCase();q('.dfu .arc').style.strokeDasharray=clamp(mv,0,100)+' 100';q('.dfu .dbar i').style.width=clamp(mv,0,100)+'%';
    q('.dp').textContent=q('.p').textContent;q('.dw').textContent=q('.w').textContent;q('.dw').style.color=q('.w').style.color;
-   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.arc').style.strokeDasharray=clamp(hf2*100,0,100)+' 100';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
+   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.arc').style.strokeDasharray=clamp(hf2*100,0,100)+' 100';dh.querySelector('.dbar i').style.width=clamp(hf2*100,0,100)+'%';dh.querySelector('.dbar i.sh').style.width=(r.cls==='tank'?0:clamp((r.ward||0)/r.max*100,0,100))+'%';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
    q('.dfu').className='dial dfu'+(r.hot>=10?' hot':'')}
   const pos=x=>clamp((x-.4)/1.1*100,0,100);q('.mk').style.left=pos(r.e)+'%';
   const T=jobTarget(r),dl=q('.dimL'),dr=q('.dimR'),tg=q('.tg');
@@ -1491,6 +1702,8 @@ function drawMC(){
   q('.mc').className='mc'+(r.hot>=10?' hot':'');
   let t,k='';
   if(r.down){t='DOWN · 100%+ to get up · '+r.sw+'/'+r.m.revive+'s';k='job'}
+  else if(G.mode==='travel'&&myPrac()){const pv=myPrac(),c0=jbTarget(pv.type,r);t='Practice '+EV[pv.type].name+' · '+(c0?c0.t.toLowerCase():(JB[pv.type]||['','',''])[2])+' · '+pv.prog+'/'+pv.need+'s';k=c0?'cad':'job'}
+  else if(G.mode==='travel'&&seg().warm&&myBrief()[0]&&myBrief()[0][myBrief()[1]]){t='Warmup · '+myBrief()[0][myBrief()[1]].t+' · '+mmss(G.dur-G.segT)}
   else if(G.mode==='travel'){t=myLoot()?(NET.on&&!NET.host?'The party leader picks':'Choose with your pedals'):seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
   else if(G.mode==='fight'&&G.inter>0){t='INTERMISSION · '+G.inter+'s';k='gold'}
   else if(G.mode==='regroup'){t='Regrouping · '+G.regT+'s'}
@@ -1500,13 +1713,58 @@ function drawMC(){
   else if(r.cls==='dps'&&r.furyOn){t=(sb==='rogue'?'BACKSTAB':'FURY')+' · 110%+ · '+r.furyOn+'s';k='gold'}
   else if(r.cls==='dps'&&r.fury>=100){t=(sb==='rogue'?'BACKSTAB':'FURY')+' READY · 120%+';k='gold'}
   else if((r.cls==='healer'||sb==='crusader')&&r.gh>=100){t=({cleric:'HEAL',necro:'HARVEST',crusader:'RETRIBUTION'})[sb]+' READY · 115%+';k='gold'}
-  else{const n=nextFor(r.cls);t=n&&/\d:\d\d/.test(n.eta)?EV[n.t].name+' in '+n.eta:({mage:'Ride above 90% FTP',rogue:'Poison: ride 90%+',cleric:'Ride 70–105% FTP',necro:'Souls: ride 90%+',guardian:'Ride hard to block more',crusader:'Thorns: ride hard'})[sb]}
+  else{const n=nextFor(r.cls),bl='Block '+Math.round(mitOf(r)*100)+'%',m0=Math.round(clamp(mv,0,100));
+    const nm={mage:'Fury',rogue:'Combo',cleric:'Group heal',necro:'Souls',guardian:'Ward',crusader:'Wrath'}[sb]+' '+m0+'%';
+    if(n&&/\d:\d\d/.test(n.eta))t=nm+(r.cls==='tank'?' · '+bl:'')+' · '+EV[n.t].name+' in '+n.eta;
+    else t=({mage:nm+' · ride 90%+',rogue:nm+' · ride 90%+',cleric:nm+' · steady 70–105%',necro:nm+' · ride 90%+',guardian:nm+' · '+bl+' · ride hard',crusader:nm+' · '+bl})[sb]}
   if(r.hot>=10&&!k){t='Heart rate high: ease off';k='job'}
-  const tb=q('.mtab');tb.textContent=t;tb.className='mtab'+(k?' '+k:'');
+  let fill=null,full=false,cool=false;if(G.mode==='travel'&&myPrac())fill=myPrac().prog/myPrac().need;
+  if(G.mode==='fight'&&v&&involved(v,r.cls)&&!(G.inter>0)){const d=EV[v.type],need=holdFor(v)||1,L=LINES[v.type]||['','',''];
+    const how=v.type==='adds'?(r.cls==='tank'?'Ride above 100% for 10s to pull them':'Kill them'):v.type==='shield'?'Push hard to break it':L[1].replace(/^[A-Za-z]+: /,'').replace(/^r/,'R').replace(/^h/,'H').replace(/^s/,'S').replace(/^p/,'P');
+    const J0=JB[v.type]||['','','',''],ct=jbTarget(v.type,r),pp=v.type==='beat'?(v.pr[r.cls]||0):v.prog;t=d.name+' · '+(v.type==='adds'&&r.cls==='dps'?'Kill them':ct?ct.t.toLowerCase().replace('rpm','rpm'):J0[2])+(ct&&r.cad!=null?' (now '+Math.round(r.cad)+')':'')+(v.st==='warn'?' · starts in '+v.left+'s':d.hold?' · '+Math.min(pp,need)+'/'+need+'s':' · '+v.left+'s left');cool=v.type==='sanctuary'&&!ct;if(ct)k='cad';
+    if(v.st==='on'&&d.hold){fill=Math.min(1,pp/need)}}
+  if(G.lastWin&&G.lastWin.cls===r.cls&&Date.now()-G.lastWin.t<2500){t=G.lastWin.name+' · done!';fill=1;full=true}
+  {const mk=G.mode==='fight'&&v&&v.tgt===r&&(v.type==='mark'||v.type==='grip');w.classList.toggle('marked',!!mk);
+   let mt=w.querySelector('.mytag');if(!mt){mt=document.createElement('span');mt.className='ttag mytag';w.appendChild(mt)}mt.hidden=!mk;
+   if(mk){const hlr=byCls(v.type==='mark'?'healer':'tank'),need2=holdFor(v)||1;mt.textContent=v.type==='mark'?'☠ YOU ARE MARKED':'✊ YOU ARE GRABBED';mt.className='ttag mytag'+(v.type==='grip'?' grab':'');
+     t=(v.type==='mark'?"You're marked! ":"You're grabbed! ")+(hlr?hlr.name:'Your teammate')+(v.st==='warn'?(v.type==='mark'?' cleanses you in ':' frees you in ')+v.left+'s':' is '+(v.type==='mark'?'cleansing':'freeing')+' you · '+Math.min(v.prog,need2)+'/'+need2+'s');if(v.type==='grip'&&r.hasCad&&!(v.pw&&v.pw[r.cls])){t+=' · Wriggle: spin '+cHi(r)+'+ rpm'+(r.cad!=null?' (now '+Math.round(r.cad)+')':'')}fill=v.st==='on'?Math.min(1,v.prog/need2):0;k=''}}
+  if(G.mst>0&&!(v&&v.st==='on'&&involved(v,r.cls))){t='STAGGERED '+G.mst+'s · Everyone go hard';fill=G.mst/30;k='gold'}
+  if(fill==null&&G.mode==='fight'&&!r.down){fill=clamp(mv,0,100)/100}
+  const tb=q('.mtab');tb.innerHTML='<i class="mfill" style="width:'+Math.round((fill||0)*100)+'%"></i><span>'+t+'</span>';tb.className='mtab'+(k?' '+k:'')+(full?' full':'')+(cool?' cool':'');
+  {const sg=$('sgb');if(sg&&sg.classList){const on=G.mode==='fight'&&G.sm!=null&&!(G.inter>0);sg.hidden=!on;if(on){const st=G.mst>0;sg.classList.toggle('on',st);$('sgf').style.width=(st?G.mst/30*100:G.sm/G.smMax*100)+'%';$('sgt').textContent=st?'STAGGERED · '+G.mst+'s':'STAGGER '+Math.round((1-G.sm/G.smMax)*100)+'%'}}}
+  {const [L2,R2]=sideOrder();
+   for(const [id,c] of [['jbM',me.cls],['jbL',L2],['jbR',R2]]){const el=$(id);if(!el||!el.style)continue;const x=byCls(c),v2=G.ev,wn=G.lastWin&&G.lastWin.cls===c&&Date.now()-G.lastWin.t<2500&&G.lastJb;
+     let ty=null,st='';if(G.mode==='fight'&&!(G.inter>0)&&x&&!x.down&&v2&&involved(v2,c)){ty=v2.type;st=v2.st}else if(wn){ty=G.lastJb;st='done'}
+     if(G.mode==='travel'&&myPrac()&&id==='jbM'){const pv=myPrac(),ct=jbTarget(pv.type,x)||{t:(JB[pv.type]||['','',''])[2]};const c0=jbTarget(pv.type,x);el.innerHTML='<b class="n">PRACTICE · '+EV[pv.type].name.toUpperCase()+'</b><span class="h"><i style="width:'+Math.round(pv.prog/pv.need*100)+'%"></i><span>'+(c0?'⟳ ':'')+ct.t+' · '+pv.prog+' / '+pv.need+'S</span></span><span class="t">'+pv.left+'S LEFT'+(c0&&x.cad!=null?' · NOW '+Math.round(x.cad)+' RPM':'')+'</span>';el.className='jbox on'+(c0?' cad':'');el.hidden=false;continue}
+     if(!ty||!JB[ty]){el.hidden=true;continue}
+     const J=JB[ty].slice();if(FB()&&ty!=='sanctuary')J[2]=J[2].replace(/(\d+)%/,(m,n)=>(+n+5)+'%');const need=holdFor({type:ty})||EV[ty].hold||0,secs=EV[ty].hold?' '+need+'S':'';
+     const ct=jbTarget(ty,x),role=ty==='adds'&&c==='dps'?'DPS':ty==='dodge'?(isMe(x)?'YOU':x.name.toUpperCase()):J[1],tgt=ty==='adds'&&c==='dps'?'KILL THEM':ct?ct.t:J[2];
+     const myP=ty==='beat'&&v2&&v2.pr?(v2.pr[c]||0):v2?v2.prog:0,prog=st==='on'&&v2&&EV[ty].hold?Math.min(1,myP/(need||1)):st==='done'?1:0;
+     const tl=st==='warn'?'STARTS IN '+v2.left+'S':st==='on'?(EV[ty].hold?Math.min(myP,need)+' / '+need+'S':v2.left+'S LEFT'):'DONE!';
+     const tg=v2&&v2.tgt&&ty===v2.type?v2.tgt:null,tn=tg?(isMe(tg)?'YOU':tg.name):'';
+     const what=ty==='mark'&&tg?'Burns '+tn+', then explodes':ty==='grip'&&tg?'Grabs '+tn+' and crushes '+(isMe(tg)?'you':'them'):J[0];
+     const rew=ty==='grip'&&tg?(isMe(tg)?'Frees you':'Frees '+tn):ty==='mark'&&tg?'Cleanses '+(isMe(tg)?'you':tn):J[3];
+     if(st==='on'||st==='done'){el.innerHTML='<span class="h"><i style="width:'+Math.round(prog*100)+'%"></i><span>'+(st==='done'?'✓ ':'')+(id!=='jbM'&&ty==='beat'?'':role+': ')+tgt+(EV[ty].hold?' · '+(st==='done'?need+' / '+need:Math.min(myP,need)+' / '+need)+'S':st==='done'?'':' · '+v2.left+'S')+(ct&&st==='on'&&x.cad!=null&&id==='jbM'?' · '+Math.round(x.cad)+' NOW':'')+'</span></span>';el.className='jbox mini'+(st==='on'?' on':'')+(st==='done'?' done':'')+(ct?' cad':ty==='sanctuary'?' cool':'');el.hidden=false;continue}
+     el.innerHTML='<b class="n">'+EV[ty].name.toUpperCase()+'</b><span class="w">'+what+'</span><span class="h"><i style="width:'+Math.round(prog*100)+'%"></i><span>'+(ct?'⟳ ':'')+role+': '+tgt+secs+'</span></span><span class="r">✓ '+rew+'</span><span class="t">'+tl+'</span>';
+     el.className='jbox'+(st==='on'?' on':'')+(st==='done'?' done':'')+(ct?' cad':ty==='sanctuary'?' cool':'');el.hidden=false}}
   const [L,R]=sideOrder();
   [[$('tmL'),L],[$('tmR'),R]].forEach(([el,c])=>{const x=byCls(c);if(!x||!el.querySelector)return;el.style.setProperty('--c',CC[c]);el.className='tm'+(x.down?' down':'');
     el.querySelector('b').textContent=x.name+(x.down?' · DOWN':' · '+SUB[subOf(x)].name);
-    {const th=el.querySelector('.th'),tw=el.querySelector('.tw');if(th){th.textContent=x.hr!=null?'♥ '+Math.round(x.hr):'♥ –';th.className='th'+(x.hr!=null&&x.hr>=x.mhr*.9?' hi':'');tw.textContent=(x.down?0:Math.round(x.e*(x.ftp||me.ftp)))+' W'}}{const pe=el.querySelector('.pots'),k=String(x.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<x.pots?'':'used')+'"></b>').join('')}}const f=x.hp/x.max,i=el.querySelector('i');i.style.width=(f*100)+'%';i.className=f<=.3?'low':f<=.6?'mid':''});
+    {let ic=el.querySelector('.ticons');if(!ic){ic=document.createElement('span');ic.className='ticons';el.querySelector('.st').after(ic)}ic.innerHTML=tmIcons(x)}
+    {const th=el.querySelector('.th'),tw=el.querySelector('.tw');if(th){th.textContent=x.hr!=null?'♥ '+Math.round(x.hr):'♥ –';th.className='th'+(x.hr!=null&&x.hr>=x.mhr*.9?' hi':'');tw.textContent=(x.down?0:Math.round(x.e*(x.ftp||me.ftp)))+' W'}}{const pe=el.querySelector('.pots'),k=String(x.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<x.pots?'':'used')+'"></b>').join('')}}const f=x.hp/x.max,hb=el.querySelector('.hpb'),i=hb.querySelector('i:not(.sh)');i.style.width=(f*100)+'%';i.className=f<=.3?'low':f<=.6?'mid':'';{let sh=hb.querySelector('i.sh');if(!sh){sh=document.createElement('i');sh.className='sh';hb.appendChild(sh)}sh.style.width=(x.cls==='tank'?0:Math.min(100,(x.ward||0)/x.max*100))+'%'}
+    let wd=el.querySelector('.wdb');if(!wd){wd=document.createElement('div');wd.className='wdb';wd.innerHTML='<i></i>';el.querySelector('.tmh').before(wd)}
+    wd.style.display=x.cls==='tank'?'none':'';wd.querySelector('i').style.width=Math.round((x.ward||0)/80*100)+'%';
+    {const v3=G.ev,mk=v3&&v3.tgt===x&&(v3.type==='mark'||v3.type==='grip')&&G.mode==='fight';el.classList.toggle('marked',!!(mk&&v3.type==='mark'));el.classList.toggle('grabbed',!!(mk&&v3.type==='grip'));
+     let tg2=el.querySelector('.ttag');if(!tg2){tg2=document.createElement('span');tg2.className='ttag';el.prepend(tg2)}tg2.hidden=!mk;if(mk){tg2.textContent=v3.type==='mark'?'☠ MARKED':'✊ GRABBED';tg2.className='ttag'+(v3.type==='grip'?' grab':'')}}
+    let tj=el.querySelector('.tjob');if(!tj){tj=document.createElement('div');tj.className='tjob';tj.innerHTML='<i></i><span></span>';el.appendChild(tj)}
+    const v2=G.ev,wn=G.lastWin&&G.lastWin.cls===x.cls&&Date.now()-G.lastWin.t<2500;
+    if(false){const need=holdFor(v2)||1;tj.hidden=false;tj.querySelector('i').style.width=Math.min(100,v2.prog/need*100)+'%';
+      tj.querySelector('span').textContent=({slam:'BRACING',mark:'CLEANSING',weak:'WEAK POINT',grip:'BREAKING GRIP',sanctuary:'CHANNELING',adds:'PULLING'})[v2.type]+' · '+Math.min(v2.prog,need)+'/'+need+'s'}
+
+    else if(x.cls==='dps'&&x.furyOn){tj.hidden=false;tj.querySelector('i').style.width=Math.round(x.furyOn/x.m.furyDur*100)+'%';tj.querySelector('span').textContent='FURY ON'}
+    else if(x.cls==='healer'&&x.gh>=100){tj.hidden=false;tj.querySelector('i').style.width='100%';tj.querySelector('span').textContent='GROUP HEAL READY'}
+    else tj.hidden=true;
+  });
 }
 const FX=(()=>{
   const cv=$('fx'),ctx=cv&&cv.getContext?cv.getContext('2d'):null;
@@ -1539,7 +1797,8 @@ const FX=(()=>{
     return m.c[v]=c}
   function mframe(k,ms){const m=MB[k];let t=((ms%m.tot)+m.tot)%m.tot;for(let i=0;i<m.n;i++){t-=m.ms[i];if(t<0)return i}return m.n-1}
   const faceC=x=>x>W/2?1:-1;
-  function mdraw(k,x,y,h,ms,v,a,fl,sx){const im=mvar(k,v||'n');if(!im)return false;const m=MB[k],s=h/40,i=mframe(k,ms),w=(sx||1);
+  function mdraw(k,x,y,h,ms,v,a,fl,sx){{const ci=CU.mob(k);if(ci)return cuDraw(ctx,ci,x,y+Math.sin(ms/1000*2.2+x)*3*sc,h*1.2,{alpha:a==null?1:a,flash:fl,filter:v==='p'?'hue-rotate(230deg) saturate(1.4)':v==='g'?'hue-rotate(170deg)':null,flip:sx<0&&false})}
+    const im=mvar(k,v||'n');if(!im)return false;const m=MB[k],s=h/40,i=mframe(k,ms),w=(sx||1);
     ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalCompositeOperation='source-over';
     if(a==null||a>=1){ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(x,y,Math.max(12,m.ox)*s,3.5*s,0,0,6.283);ctx.fill()}
     ctx.globalAlpha=a==null?1:a;ctx.translate(x,y);ctx.scale(w,1);ctx.drawImage(im,i*64,0,64,m.h,-m.ox*s,-m.oy*s,64*s,m.h*s);
@@ -1608,6 +1867,12 @@ const FX=(()=>{
     if(type==='slam'){sp('shock-fire',b.x,b.y+80*sc,7);for(const c of ORDER){const p=at(c);sp('blast-fire',p.x,p.y,3)}ring(b.x,b.y,C.boss,900,.8,24);for(const c of ORDER){const p=at(c);burst(p.x,p.y,C.boss,20,300,22,.6)}flash=.35;flashC='#ff5a4e';shake=RM?0:22}
     if(type==='weak'){sp('plasma-gold',b.x,b.y,6);sp('crit',b.x,b.y-40*sc,5);impact('bomb',b.x,b.y,true);impact('bomb',b.x+rnd(-60,60)*sc,b.y+rnd(-40,40)*sc,true);text(b.x,b.y-160*sc,'WEAK POINT! '+Math.round(arg||0),'#ffd166',60)}
     if(type==='elhit'){const c=ELEM[arg].col;ring(b.x,b.y,c,520,.6,12);burst(b.x,b.y,c,30,420,14,.8)}
+    if(type==='burnnum'){const p=at(arg[0]),mine=arg[0]===me.cls;N.push({x:p.x+rnd(-24,24)*sc,y:p.y-(mine?70:100)*sc,t:'−'+arg[1],c:'#d18cff',size:(mine?40:34)*sc,life:0,max:1.1,vy:-55*sc});return}
+    if(type==='healnum'){const p=at(arg[0]),mine=arg[0]===me.cls;N.push({x:p.x+rnd(-30,30)*sc,y:p.y-(mine?90:120)*sc,t:'+'+arg[1],c:'#7dffa8',size:(mine?46:38)*sc,life:0,max:1.3,vy:-60*sc});return}
+    if(type==='stagger'){flash=.5;flashC='#ffd166';shake=Math.max(shake,RM?0:16);ring(b.x,b.y,'#ffd166',1000,.7,20);burst(b.x,b.y,'#ffd166',80,600,18,1.1);N.push({x:b.x,y:bossTop()+120*sc,t:'STAGGERED!',c:'#ffd166',size:96*sc,life:0,max:2.2,vy:-10*sc,big:1});return}
+    if(type==='impact'){flash=.4;flashC='#ff3b30';shake=Math.max(shake,RM?0:26);return}
+    if(type==='atk'){flash=.55;flashC='#ffffff';shake=Math.max(shake,RM?0:22);ring(b.x,b.y,'#ffffff',900,.5,16);return}
+    if(type==='win'){const p=at(arg[0]);N.push({x:p.x,y:p.y-(arg[0]===me.cls?300:330)*sc,t:arg[1],c:arg[2],size:(arg[0]===me.cls?92:70)*sc,life:0,max:1.9,vy:-18*sc,big:1});ring(p.x,p.y,arg[2],260,.45,10);burst(p.x,p.y,arg[2],34,380,14,.7);return}
     if(type==='elem'){const c=ELEM[arg].col;ring(b.x,b.y,c,700,.8,18);ring(b.x,b.y,'#ffffff',420,.5,8);burst(b.x,b.y,c,70,520,18,1.1);text(b.x,b.y-190*sc,ELEM[arg].name.toUpperCase(),c,64);flash=.25;flashC=c;shake=RM?0:10}
     if(type==='shatter'){sp('blast-frost',b.x,b.y,6.5);burst(b.x,b.y,C.ice,70,600,16,1,{kind:'shard',grav:200});ring(b.x,b.y,C.ice,380,.6,10);text(b.x,b.y-170*sc,'SHATTERED','#8fd3ff',60);shake=RM?0:14}
     if(type==='sanct'){for(const c of ORDER){const f=feet(c);sp('barrier-gold',f.x,f.y,3.2)}for(let i=0;i<3;i++)setTimeout(()=>{for(const c of ORDER){const p=at(c);ring(p.x,p.y,C.heal,160,.7,8)}},i*200);text(.5*W,.5*H,'SANCTUARY','#6dffa0',52)}
@@ -1628,7 +1893,7 @@ const FX=(()=>{
   function num(x,crit){if(!ctx||!W||G.mode!=='fight')return;const t=pickT();text(t.x+rnd(-60,60)*sc,t.y-80*sc,(crit?'CRIT ':'')+Math.round(x),crit?'#ffd166':'#ffffff',crit?52:36)}
   function spawn(dt){
     if(!G||G.mode!=='fight'||G.paused||G.inter>0)return;
-    const v=G.ev,stag=(v&&v.type==='stagger'&&v.st==='on')||G.stagT>0,hype=(stag?1.5:1)*(G.last?1.5:1);
+    const v=G.ev,stag=G.stagT>0||G.mst>0,hype=(stag?1.5:1)*(G.last?1.5:1);
     for(const r of G.riders){if(r.down)continue;
       const sb=subOf(r);
       if(sb==='necro'&&G.minions&&G.minions.length){cd.min=(cd.min||0)-dt;if(cd.min<=0){cd.min=rnd(.3,.55)/hype;const mn=pick(G.minions),q=minionPos(mn.slot);if(q){const t=pickT();
@@ -1699,15 +1964,18 @@ const FX=(()=>{
     const S=seg();NOW=tm;track();ctx.save();
     if(shake>.3)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
     const WC=WD(),bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,WC.bg[0]);bg.addColorStop(.55,WC.bg[1]);bg.addColorStop(1,WC.bg[2]);ctx.fillStyle=bg;ctx.fillRect(-30,-30,W+60,H+60);
-    ctx.fillStyle=WC.floor;ctx.beginPath();ctx.ellipse(W/2,RPOS.dps[1]*H+40*sc,.5*W,.2*H,0,0,6.283);ctx.fill();
+    {const bi=CU.world(WK,'background');if(bi){const k=Math.max(W/bi.naturalWidth,H/bi.naturalHeight),bw=bi.naturalWidth*k,bh=bi.naturalHeight*k;ctx.save();ctx.imageSmoothingEnabled=!CU.px;ctx.drawImage(bi,(W-bw)/2,(H-bh)/2,bw,bh);ctx.restore()}
+    else{ctx.fillStyle=WC.floor;ctx.beginPath();ctx.ellipse(W/2,RPOS.dps[1]*H+40*sc,.5*W,.2*H,0,0,6.283);ctx.fill()}}
     if(G.mode==='travel'){ctx.strokeStyle='#ffffff14';ctx.lineWidth=3*sc;for(let i=0;i<26;i++){const x=((i*137)%100)/100*W,y=((tm*.45+i*.173)%1)*H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+60*sc);ctx.stroke()}}
     else{
       ctx.setLineDash([12*sc,10*sc]);ctx.lineWidth=3*sc;ctx.strokeStyle='#ffffff30';ctx.fillStyle='#ffffff60';ctx.textAlign='center';ctx.font='500 '+Math.round(16*sc+4)+'px Barlow, sans-serif';
       if(S.count>1){for(let i=0;i<G.alive;i++){const m=mobAt(i,S.count),k=S.mobs&&S.mobs[i],h=MH();if(k&&mdraw(k,m.x,m.y+h*.45,h,tm*1000+i*237,'n',1,hitFl(m.x,m.y,h),i%2?-1:1))continue;ctx.beginPath();ctx.ellipse(m.x,m.y,95*sc,80*sc,0,0,6.283);ctx.stroke();ctx.fillText(S.one,m.x,m.y+6*sc)}}
       else{const b=bossAt();ctx.setLineDash([]);const gh=(bossBot()-bossTop())*.86,dy=G.mode==='dying'?Math.max(0,G.dieT/3):1,bob=Math.sin(tm*2.2)*4*sc;
-        if(S.mob&&mdraw(S.mob,b.x,bossBot()-6*sc+bob,gh,tm*1000,'n',G.mode==='dying'?dy:1,Math.max(hitFl(b.x,b.y,gh)*.3,G.mode==='dying'?(1-dy)*.8:0))){}
+        const cb=S.boss?CU.world(WK,'boss'):S.id==='gate'&&(S.mob===WD().gate.mob||S.art)?CU.world(WK,'gatekeeper'):null;
+        if(cb){const bt=bossTop(),bb=(LAYC||bossBot())+H*.04;cuDraw(ctx,cb,b.x,bb+bob,(bb-bt)*(S.boss?1:.8),{maxW:W*.58,alpha:G.mode==='dying'?dy:1,flash:Math.max(hitFl(b.x,b.y,bb-bt)*.25,G.mode==='dying'?(1-dy)*.8:0),filter:S.boss&&curEl()?ELEM[curEl()].filter:null})}
+        else if(S.mob&&mdraw(S.mob,b.x,bossBot()-6*sc+bob,gh,tm*1000,'n',G.mode==='dying'?dy:1,Math.max(hitFl(b.x,b.y,gh)*.3,G.mode==='dying'?(1-dy)*.8:0))){}
         else if(!(()=>{if(!S.boss)return SPR.draw(ctx,b.x,b.y,(bossBot()-bossTop())*.88,null);const bt=bossTop(),bb=(LAYC||bossBot())+H*.06;return fadeDraw(c=>SPR.draw(c,b.x,(bt+bb)/2,bb-bt,bossLook({x:b.x,y:(bt+bb)/2})),(LAYC||bossBot())-H*.03,(LAYC||bossBot())+H*.07)})()){ctx.setLineDash([12*sc,10*sc]);ctx.beginPath();ctx.ellipse(b.x,b.y,210*sc,140*sc,0,0,6.283);ctx.stroke();ctx.fillText(S.name+' art',b.x,b.y+6*sc)}
-        if(G.stagT>0||(G.ev&&G.ev.type==='stagger'&&G.ev.st==='on')){ctx.setLineDash([]);ctx.strokeStyle='#ffd16680';ctx.lineWidth=6*sc;ctx.beginPath();ctx.ellipse(b.x,b.y,225*sc,155*sc,0,0,6.283);ctx.stroke()}}
+        if(G.stagT>0||G.mst>0){ctx.setLineDash([]);ctx.strokeStyle='#ffd16680';ctx.lineWidth=6*sc;ctx.beginPath();ctx.ellipse(b.x,b.y,225*sc,155*sc,0,0,6.283);ctx.stroke()}}
       ctx.setLineDash([]);
       if(G.adds)G.adds.forEach((a,i)=>{if(a.hp<=0)return;const ap=addAt(i),x=ap.x,y=ap.y,h=AH();ctx.globalCompositeOperation='lighter';const gg=glow('#8fd3ff'),gs=230*sc;ctx.globalAlpha=.35;ctx.drawImage(gg,x-gs/2,y-gs/2,gs,gs);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(mdraw(WD().adds.mob,x,y+h*.45,h,tm*1000+i*311,WD().adds.tint||'n',1,hitFl(x,y,h),i?-1:1))return;ctx.globalCompositeOperation='lighter';const g=glow('#8fd3ff'),s=150*sc*(1+.08*Math.sin(tm*8+i));ctx.drawImage(g,x-s/2,y-s/2,s,s);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#e9f2f0';ctx.fillText(WD().adds.one,x,y+6*sc)});
       if(G.shield&&G.shield.hp>0){const b=bossAt();ctx.strokeStyle='#8fd3ff';ctx.lineWidth=(4+4*G.shield.hp/G.shield.max)*sc;ctx.globalAlpha=.5+.3*Math.sin(tm*6);ctx.beginPath();ctx.ellipse(b.x,b.y,250*sc,175*sc,0,0,6.283);ctx.stroke();ctx.globalAlpha=1}
@@ -1729,7 +1997,7 @@ const FX=(()=>{
     for(const c of ['dps','healer']){const r=byCls(c);if(!r||r.down||!shields[c])continue;const p=at(c),a=Math.min(1,shields[c]);ctx.globalAlpha=.25*a;ctx.drawImage(glow('#6fb1ff'),p.x-70*sc,p.y-76*sc,140*sc,140*sc);ctx.globalAlpha=1;sdraw('shield',p.x,p.y+52*sc,2.9*sc,tm*1000,0,a);ctx.globalCompositeOperation='lighter'}
     {const v=G.ev;
       const dr=byCls('dps');if(dr&&!dr.down&&dr.furyOn>0){const f=feet('dps');sdraw('fury',f.x,f.y,3.2*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
-      if(G.mode==='fight'&&(G.stagT>0||(v&&v.type==='stagger'&&v.st==='on'))){const b=bossAt();sdraw('stun',b.x,b.y-90*sc,3.4*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
+      if(G.mode==='fight'&&(G.stagT>0||G.mst>0)){const b=bossAt();sdraw('stun',b.x,b.y-90*sc,3.4*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
       if(v&&v.st==='on'&&v.type==='scorch')for(const r of G.riders)if(!r.down&&r.e<.9){const f=feet(r.cls);sdraw('burn',f.x,f.y,2.8*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
       if(v&&v.st==='on'&&v.type==='mark'&&v.tgt&&!v.tgt.down){const f=feet(v.tgt.cls);sdraw('poison',f.x,f.y,2.8*sc,tm*1000);ctx.globalCompositeOperation='lighter'}}
     if(tr&&!tr.down&&me.cls!=='tank'){const p=at('tank'),R=92*sc*(1+.03*Math.sin(tm*4));ctx.globalAlpha=.3;ctx.drawImage(glow('#4f8fff'),p.x-R*1.3,p.y-R*1.4,R*2.6,R*2.6);ctx.globalAlpha=1;sdraw(subOf(tr)==='crusader'?'thorns':'shield',p.x,p.y+70*sc,(subOf(tr)==='crusader'?4.6:3.8)*sc,tm*1000);ctx.globalCompositeOperation='lighter'}
@@ -1746,9 +2014,9 @@ const FX=(()=>{
       if(l.curve){ctx.moveTo(l.pts[0][0],l.pts[0][1]);ctx.quadraticCurveTo(l.pts[1][0],l.pts[1][1],l.pts[2][0],l.pts[2][1])}else l.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()}
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     for(let i=SPX.length-1;i>=0;i--){const q=SPX[i];if(!sdraw(q.k,q.x,q.y,q.s,q.t))SPX.splice(i,1)}
-    for(const n of N){const a=1-Math.max(0,n.life/n.max-.6)/.4;ctx.globalAlpha=a;ctx.font='700 '+Math.round(n.size)+'px Rajdhani, sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#000000aa';ctx.strokeText(n.t,n.x,n.y);ctx.fillStyle=n.c;ctx.fillText(n.t,n.x,n.y)}
+    for(const n of N){const a=1-Math.max(0,n.life/n.max-.6)/.4;ctx.globalAlpha=a;const pop=n.big?1+.7*Math.max(0,1-n.life/.16):1;ctx.font='800 '+Math.round(n.size*pop)+'px Rajdhani, sans-serif';if(n.big){ctx.textAlign='center';ctx.lineWidth=10*sc;ctx.strokeStyle='#000000';ctx.strokeText(n.t,n.x,n.y)}ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#000000aa';ctx.strokeText(n.t,n.x,n.y);ctx.fillStyle=n.c;ctx.fillText(n.t,n.x,n.y)}
     ctx.globalAlpha=1;ctx.restore();
-    if(G.press==='on'||G.press==='storm'){const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'#ff5a4e00');v.addColorStop(1,'#ff5a4e'+(G.press==='storm'?'66':'44'));ctx.globalAlpha=.75+.25*Math.sin(tm*4);ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+    if(G.press==='storm'){const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'#ff5a4e00');v.addColorStop(1,'#ff5a4e'+(G.press==='storm'?'66':'44'));ctx.globalAlpha=.75+.25*Math.sin(tm*4);ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
     if(flash>0){ctx.globalAlpha=Math.min(.35,flash);ctx.fillStyle=flashC;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
   }
   /* draw into an offscreen layer, then fade its bottom to nothing so sprites melt into the floor */
@@ -1776,7 +2044,7 @@ const FX=(()=>{
 /* ---------- drawing ---------- */
 function target(r){
   const v=G.ev;
-  if(G.mode==='travel')return seg().warm?.55+.25*Math.min(1,G.segT/G.dur):null;
+  if(G.mode==='travel')return seg().warm?(()=>{const pv=G.pracs&&G.pracs[r.cls],[B,i]=G.briefs&&G.briefs[r.cls]?[G.briefs[r.cls],G.bis[r.cls]]:[null,0];return pv?(EV[pv.type].need||1)+.03:B&&B[i]?B[i].e:.6})():null;
   if(G.mode==='regroup')return null;
   if(r.down||G.last)return 1;
   if(v&&v.st==='on'&&involved(v,r.cls)){
@@ -1799,7 +2067,7 @@ function drawRoute(){
 function drawTop(){
   const S=seg(),f=$('bhpf');let marks=[];
   if(S.kind==='travel'){
-    $('bn').textContent=S.warm?'Ride in':'Travel';$('ph').textContent='Next: '+S.to;
+    $('bn').textContent=S.warm?'Warmup':'Travel';$('ph').textContent='Next: '+S.to;
     f.style.width=(G.segT/G.dur*100)+'%';f.style.background='linear-gradient(#4fc3b0,#2a8f80)';
     $('bhpt').textContent='Arriving in '+mmss(G.dur-G.segT);$('enr').textContent='Total ride time';
   }else{
@@ -1811,10 +2079,9 @@ function drawTop(){
     $('enr').textContent='Fight time '+mmss(G.segT);
   }
   const pe=$('press');
-  if(G.mode==='fight'&&G.rh){const pr=P(),R=RHYTHMS[G.rh];pe.hidden=false;pe.className='press '+pr.cls;
-    if(G.press==='storm')pe.textContent='THE STORM BUILDS · +'+Math.round((pr.in/2-1)*100)+'% damage';
-    else{const left=tlDur(G.tlI)-G.tlT;let nx='';if(G.press!=='on'){for(let i=G.tlI+1,acc=left;i<R.tl.length;i++){if(R.tl[i][0]==='on'){nx=' · onslaught in '+mmss(acc);break}acc+=tlDur(i)}}
-      pe.textContent=pr.label+' · '+mmss(left)+nx}}
+  if(G.mode==='fight'&&G.rh){const pr=P();pe.hidden=false;pe.className='press '+pr.cls;
+    if(G.press==='storm')pe.textContent='ENRAGED · +'+Math.round((pr.in/2-1)*100)+'% damage';
+    else{const left=tlDur(G.tlI)-G.tlT+(G.loops||0)*tlDur(0);pe.textContent='Enrage in '+mmss(left);pe.className='press '+(left<=60?'on':'press')}}
   else pe.hidden=true;
   $('bmk').innerHTML=marks.map(x=>`<s style="left:${x*100}%"></s>`).join('');
   $('clk').textContent=mmss(G.t);
@@ -1841,7 +2108,7 @@ function drawBanner(){
   if(G.mode==='fight'&&G.inter>0&&seg().boss){bn.hidden=true;return}
   if(G.mode==='fight'&&G.inter>0){bn.hidden=false;bn.className='banner warn';bn.innerHTML='<b>Intermission · '+G.inter+'s</b><p>'+esc(S.name)+' is changing. Ride easy and recover. Nobody can hurt it right now.</p>';return}
   if(G.mode==='travel'){
-    bn.className='banner good';bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens say it fights like '+esc(RHYTHMS[G.rhNext].name)+'.':''}</p>`:S.warm?'<b>'+esc(S.name)+' · warm up</b><p>Build gradually toward tempo. The first pull is '+esc(S.to)+'.</p>':S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
+    bn.className='banner good';bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens show '+esc(omens())+'.':''}</p>`:S.warm?(()=>{const [B,bi]=myBrief(),st=B&&B[bi];if(!st)return'<b>Warmup</b><p>Ride easy.</p>';const nx=B[bi+1];return'<small class="who">Warmup · '+mmss(G.dur-G.segT)+' left'+(nx?' · next: '+esc(nx.t):'')+'</small><b>'+esc(st.t)+'</b><p>'+esc(st.b)+'</p>'})():S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
   if(G.mode==='regroup'){bn.className='banner on';bn.innerHTML='<b>Wipe · regroup in '+G.regT+'s</b><p>Catch your breath. The pull restarts with everyone at full health, and your loot stays.</p>';return}
   if(G.last){bn.className='banner on mine';bn.innerHTML='<b>Last Stand</b><p>'+esc(WD().boss.name)+' is breaking. Everyone above 100% FTP. Your damage is up 50%, and its attacks hit harder too.</p>';return}
   if(v&&G.mode==='fight'){bn.hidden=true;return}
@@ -1887,13 +2154,14 @@ function finish(win,why){
   clearInterval(timer);if(NET.on&&NET.host&&G){netSend('end',{win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
-  $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.rh?' Today '+WD().boss.name+' fought like '+RHYTHMS[G.rh].name+': '+RHYTHMS[G.rh].desc+'.':'');
+  $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   G=null;
 }
 
 /* ---------- controls ---------- */
 $('sw').addEventListener('input',e=>{pw.sim=+e.target.value;$('swo').textContent=pw.sim+' W'});
+$('sc').addEventListener('input',e=>{pw.simCad=+e.target.value;$('sco').textContent=pw.simCad+' rpm'});
 $('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pw.sim=Math.round(me.ftp*+b.dataset.p);syncSim()});
 $('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
 $('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
@@ -1908,7 +2176,7 @@ document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return
   if(e.key==='ArrowDown'){pw.sim=Math.max(0,pw.sim-10);syncSim();e.preventDefault()}});
 $('loot').addEventListener('click',e=>{const b=e.target.closest('.lc');const L=myLoot();if(!b||!L)return;choose(+b.dataset.i);draw()});
 netWrapFx();
-if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){return NET},nextSeg,seg:()=>seg()};
+if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){return NET},nextSeg,seg:()=>seg(),pw,EV,startEv,get ROUTE(){return ROUTE}};
 lobby();showPick();
 /* invite links: ?room=CODE joins that raid */
 {const m=location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);if(m)netOpen(m[1].toUpperCase(),false)}
