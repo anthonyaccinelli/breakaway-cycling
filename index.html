@@ -2052,7 +2052,7 @@ const FX=(()=>{
   }
   return{
     start(){if(!ctx||run||typeof requestAnimationFrame!=='function')return;run=true;last=0;resize();requestAnimationFrame(frame)},
-    ev(t,a){try{ev(t,a)}catch(e){}},num(x,c){try{num(x,c)}catch(e){}}
+    ev(t,a){try{ev(t,a)}catch(e){}},num(x,c){try{num(x,c)}catch(e){}},demoHit(b){try{const p=bossAt();impact('holy',p.x,p.y-60*sc,b);num(Math.round(b?60:20),b)}catch(e){}}
   };
 })();
 
@@ -2195,7 +2195,45 @@ if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){
 lobby();showPick();
 /* invite links: ?room=CODE joins that raid */
 {const m=location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);if(m)netOpen(m[1].toUpperCase(),false)}
+/* Demo panel (?demo=1): trigger every attack and effect without a trainer. Testing only. */
+(()=>{if(!/[?&]demo\b/.test(location.search))return;const d=document.createElement('div');d.id='demo';document.body.appendChild(d);
+  const A=[['slam','Bone Slam'],['mark','Death Mark'],['weak','Weak Point'],['adds','Adds'],['grip','Grave Grip'],['shield','Boss shield'],['sanctuary','Death Glare'],['scorch','Cursed Ground'],['dodge','Incoming!'],['beat','Drop the Beat']];
+  d.innerHTML='<button class="x" data-a="min">–</button><h4>DEMO</h4><div class="g"><button data-a="next">Skip ▶</button><button data-a="boss">To boss</button></div>'
+   +'<h4>ATTACKS</h4><div class="g">'+A.map(([k,n])=>'<button data-ev="'+k+'">'+n+'</button>').join('')+'</div>'
+   +'<h4>EFFECTS</h4><div class="g"><button data-a="hit">Hit</button><button data-a="crit">Crit</button><button data-a="stagger">Stagger</button><button data-a="bar">Fill my bar</button><button data-a="enrage">Enrage</button><button data-a="hurt">Hurt party</button><button data-a="kill">Kill enemy</button><button data-a="wipe">Wipe</button></div>'
+   +'<h4>MY EFFORT</h4><div class="g"><button data-w=".6">60%</button><button data-w=".9">90%</button><button data-w="1.1">110%</button><button data-w="1.25">125%</button><button data-c="70">70 rpm</button><button data-c="112">112 rpm</button></div>';
+  const fight=()=>G&&G.mode==='fight';
+  const toBoss=()=>{for(let i=0;i<40&&G&&!(fight()&&seg()&&seg().boss);i++)nextSeg()};
+  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.a==='min'){d.classList.toggle('min');return}
+    if(!G){say&&0;return}
+    const me=G.riders.find(isMe);
+    if(b.dataset.w){pw.sim=Math.round(me0().ftp*+b.dataset.w);const s=$('sw');if(s){s.value=pw.sim;$('swo').textContent=pw.sim+' W'}return}
+    if(b.dataset.c){pw.simCad=+b.dataset.c;const c=$('sc');if(c){c.value=pw.simCad;$('sco').textContent=pw.simCad+' rpm'}return}
+    if(b.dataset.ev){if(!fight())toBoss();G.ev=null;G.inter=0;G.mst=0;G.first=b.dataset.ev;G.breather=0;G.nextEv=G.segT;return}
+    switch(b.dataset.a){
+      case 'next':nextSeg();break;case 'boss':toBoss();break;
+      case 'hit':FX.demoHit(false);SPR.ev('hit');break;case 'crit':FX.demoHit(true);SPR.ev('hit');break;
+      case 'stagger':if(fight())G.sm=.01;break;
+      case 'bar':me.fury=100;me.gh=100;break;
+      case 'enrage':if(fight()&&G.rh){G.loops=0;G.tlI=0;G.tlT=tlDur(0)-2}break;
+      case 'hurt':for(const r of G.riders)if(!r.down){r.hp=Math.max(1,r.hp-r.max*.5)}break;
+      case 'kill':if(fight()){if(G.adds)G.adds.forEach(a=>a.hp=0);G.hp=1}break;
+      case 'wipe':for(const r of G.riders)r.hp=0;break}
+  });
+  function me0(){return me}
+})();
 }
 </script>
+<style>
+#demo{position:fixed;left:10px;top:330px;z-index:60;width:250px;max-height:calc(100vh - 345px);overflow:auto;padding:10px;border-radius:14px;background:#0b1418ee;border:1.5px solid #ffffff22;font:600 13px/1.2 system-ui,sans-serif;color:#dfeae8;box-shadow:0 8px 30px #0008}
+#demo h4{margin:2px 0 6px;font:800 12px/1 system-ui;letter-spacing:.12em;color:#ffd166}
+#demo .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:7px}
+#demo button{padding:5px 3px;border-radius:8px;border:1px solid #ffffff2a;background:#16262b;color:#eaf4f2;font:700 11px/1.1 system-ui;cursor:pointer}
+#demo button:hover{background:#21383f}#demo button.w{grid-column:span 2}
+#demo .x{position:absolute;right:8px;top:6px;padding:2px 7px}
+#demo.min .g,#demo.min h4~h4{display:none}#demo.min{width:auto}
+</style>
+
 </body>
 </html>
