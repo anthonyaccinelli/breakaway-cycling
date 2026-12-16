@@ -837,7 +837,8 @@ function lobby(){
 // feet on the same line) and list them here. Classes not listed use the gray placeholder.
 const CLASS_ART={necro:'art/classes/necromancer.png?v=3',mage:'art/classes/barbarian.png?v=3',rogue:'art/classes/summoner.png?v=2',cleric:'art/classes/white-mage.png?v=3',guardian:'art/classes/guardian.png?v=3',crusader:'art/classes/crusader.png?v=3'};
 // Mirrored in the lineup so the class faces the centre (the detail view keeps the original facing).
-const PK_FLIP={guardian:true};// winged knight turned toward the centre
+const PK_FLIP={guardian:true};const PK_SIZE={mage:1.3,rogue:.7};// Barbarian 30% taller, Summoner 30% smaller on the class line
+// winged knight turned toward the centre
 const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
 // Lineup arc by position: outer classes stand forward, middle ones further back.
 const PK_POSE=[[1.04,'0vh'],[.97,'-1.4vh'],[.92,'-2.4vh'],[.92,'-2.4vh'],[.97,'-1.4vh'],[1.04,'0vh']];
@@ -871,7 +872,7 @@ function pkTaken(role){
 function pickRender(){
   const line=$('pkLine');
   line.innerHTML=PICK.map((k,i)=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[i];
-    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt=""${PK_FLIP[k]?' style="transform:scaleX(-1)"':''}><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
+    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt="" style="transform-origin:50% 100%;transform:scale(${(PK_FLIP[k]?-1:1)*(PK_SIZE[k]||1)},${PK_SIZE[k]||1})"><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
   const cur=me.subs&&me.subs[me.cls];
   $('pkCont').hidden=!me.picked||!cur;
   if(cur)$('pkCont').textContent='Continue as '+SUB[cur].name+' →';
