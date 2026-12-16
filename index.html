@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wattbound</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Rajdhani;font-weight:500;font-display:swap;src:url(fonts/rajdhani-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Rajdhani;font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Rajdhani;font-weight:700;font-display:swap;src:url(fonts/rajdhani-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
 /* VOICE: a game HUD at night, a raid about to start, confident, a little stormy.
    IDEA: WoW-style raid frames over a Zwift-style race HUD.
    PICTURE: placeholder panel; the user will supply boss illustrations.
@@ -82,16 +86,6 @@ label{display:block;margin-bottom:10px;color:var(--mute);font-size:14px}label in
 .hb{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:6px;text-align:left}.hb .prog{margin:0}
 .prog{height:10px;background:#0d1f24;border-radius:5px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--tank);transition:width .3s}
 .bar{height:12px;background:#0d1f24;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;transition:width .4s}
-.party{position:absolute;inset:0}
-.pf{position:absolute;width:min(300px,21vw);transform:translateX(-50%);background:#0b1a1fc4;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:7px 12px}
-.pf.me{border-color:var(--c)}.pf.down{opacity:.55}
-.pf header{display:flex;gap:8px;align-items:baseline}.pf header b{font:700 clamp(17px,2.4vh,22px) Rajdhani}.pf header .hrt{font:700 clamp(15px,2.1vh,19px) Rajdhani;color:#ff8f86}.pf header span{font-size:15px}.pf header small{color:#d3e3e2;margin-left:auto;white-space:nowrap;font-size:15px}
-.pf .bar{height:clamp(14px,2.2vh,20px);margin-top:4px}.pf .bar i{background:var(--healer)}
-.pf .mini{height:6px;margin-top:5px}.pf .mini i{background:var(--c)}
-.pf .ml{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#c2d6d6;margin-top:2px;line-height:1.3}.pf .ml .hint{text-align:right;margin-left:auto;font-weight:400}
-.pf .ml.rdy{color:var(--c);font-weight:600}
-.pf .mini.ready{box-shadow:0 0 8px var(--c)}.pf .mini.ready i{animation:pulse 1.2s ease-in-out infinite}
-.pf .bn{display:block;font-size:12px;color:var(--gold);margin-top:2px}
 @keyframes pulse{50%{opacity:.4}}
 .hrbox{position:absolute;left:2.5vw;bottom:4vh;width:min(300px,22vw);background:#0b1a1fc4;border:2px solid #ff8f86;border-radius:16px;padding:10px 16px}
 .hrbox .k{display:block;font-size:clamp(13px,1.9vh,17px);color:#ffcbc6;font-weight:600}
@@ -101,17 +95,9 @@ label{display:block;margin-bottom:10px;color:var(--mute);font-size:14px}label in
 .hrbox.hot{border-color:#ff3b30;background:#4a0f0bd9;animation:hot 1s ease-in-out infinite}.hrbox.hot b{color:#ff6a60}
 @keyframes hot{50%{box-shadow:0 0 0 6px #ff3b3066}}
 @media(prefers-reduced-motion:reduce){.hrbox.hot{animation:none}}
-@media(prefers-reduced-motion:reduce){.pf .mini.ready i{animation:none}}
-.you{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(560px,38vw);text-align:center}
-.you>b{font:700 clamp(96px,21vh,190px) Rajdhani;line-height:.85;display:block;color:var(--c);text-shadow:0 4px 14px #000}
-.you>p{margin:6px 0 0;font-size:clamp(16px,2.8vh,26px);color:#e1ecea;text-shadow:0 1px 4px #000}
 .zone{position:relative;height:16px;border-radius:8px;margin-top:12px;background:linear-gradient(90deg,#3a5a60 0 34.4%,#2f7a62 34.4% 47%,#b58b2e 47% 59.4%,#c9632e 59.4% 68.8%,#b8352b 68.8%)}
 .zone i{position:absolute;top:-6px;bottom:-6px;width:8px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 8px #000;transition:left .5s}
 .zone s{position:absolute;top:-10px;bottom:-10px;width:0;border-left:3px dashed var(--gold);display:none}
-.abil{position:absolute;right:2.5vw;bottom:4vh;width:min(320px,24vw);background:#0b1a1fb8;border:2px solid var(--c);border-radius:16px;padding:12px 16px}
-.abil label{display:block;font:700 clamp(22px,3.6vh,34px) Rajdhani;color:var(--c);line-height:1.1;margin:0}
-.abil .bar{height:16px;margin-top:8px}
-.abil small{display:block;font-size:clamp(14px,2.1vh,19px);margin-top:6px;color:#e1ecea}
 .loot{position:absolute;left:50%;top:20vh;transform:translateX(-50%);width:min(920px,72vw);background:#0b1a1ff0;border:3px solid var(--gold);border-radius:18px;padding:14px 18px}
 .loot .lt{font:700 clamp(26px,4.4vh,40px) Rajdhani;color:var(--gold)}
 .lcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
@@ -127,35 +113,9 @@ label{display:block;margin-bottom:10px;color:var(--mute);font-size:14px}label in
 .lc small{color:var(--mute);font-size:14px;font-weight:500}.lc b{font:700 clamp(22px,3.6vh,32px) Rajdhani;line-height:1.1}.lc span{font-weight:400;font-size:clamp(15px,2.2vh,19px);color:#cfe0de;line-height:1.35}
 .lc .hold{display:block;height:10px;background:#0d1f24;border-radius:5px;margin-top:auto;overflow:hidden}.lc .hold i{display:block;height:100%;background:var(--gold);transition:width .3s}
 .lh{margin:8px 0 0;font-size:15px;color:#c2d6d6}
-@media(max-width:700px){.lcs{grid-template-columns:minmax(0,1fr)}.lc{min-height:0}.party{width:44vw}.abil{width:40vw}.route,.log{display:none}}
+@media(max-width:700px){.lcs{grid-template-columns:minmax(0,1fr)}.lc{min-height:0}.route,.log{display:none}}
 /* approved layout: thin boss line, slim cards, job callouts drop below the card */
 .banner b{font-size:clamp(20px,3.2vh,30px)!important}.banner p{font-size:clamp(13px,1.9vh,17px)!important}
-.party .pf{position:absolute;width:min(330px,23vw);transform:translateX(-50%);background:none;border:0;padding:0}
-.pf .pc{position:relative;z-index:1;background:#0b1a1fd9;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:6px 12px 7px}
-.pf.me .pc{border:2px solid var(--c);border-left-width:6px}
-.pf .pc header{display:flex;align-items:baseline;gap:8px;min-width:0}
-.pf .pc header b{font:700 clamp(17px,2.4vh,22px) Rajdhani;color:var(--c);white-space:nowrap}
-.pf .sub{font-size:14px;color:#c2d6d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.pf .ftp{margin-left:auto;font:700 clamp(18px,2.6vh,22px) Rajdhani;line-height:1;color:#e1ecea;white-space:nowrap}
-.pf.me .ftp{font-size:clamp(32px,5vh,46px);color:var(--c)}
-.pf .hpb{height:clamp(12px,1.8vh,16px);margin-top:5px}.pf .hpb i{background:var(--healer)}
-.pf .mini{height:5px;margin-top:4px}.pf .mini i{background:var(--c)}
-.pf .tab{margin:0 8px;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.9,.25,1),opacity .3s ease,padding .45s cubic-bezier(.2,.9,.25,1)}
-.pf .nx{max-height:44px;opacity:.95;display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#0b1a1fb3;border:2px dashed var(--c);border-top:0;border-radius:0 0 12px 12px;padding:4px 12px 6px;font-size:clamp(13px,1.8vh,15px);color:#d3e3e2}
-.pf .nx b{font:700 clamp(15px,2.2vh,18px) Rajdhani;color:#fff;white-space:nowrap}
-.pf .nx.rdy{color:var(--c);font-weight:600;border-style:solid}
-.pf .jb{max-height:0;opacity:0;padding:0 14px;background:#4a0f0bee;border:3px solid #ff5a4e;border-top:0;border-radius:0 0 14px 14px}
-.pf.job .nx{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-width:0}
-.pf.job .jb{max-height:180px;opacity:1;padding:6px 14px 10px}
-.pf.all .jb{background:#3a2e10ee;border-color:#ffd166}
-.pf .jw{display:block;font-size:13px;font-weight:600;color:#ffb3ab}.pf.all .jw{color:#ffd166}
-.pf .jr{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pf .jn{font:700 clamp(22px,3.4vh,30px) Rajdhani;color:#fff;line-height:1.05}.pf .jt{font:700 clamp(28px,4.4vh,40px) Rajdhani;color:#fff;line-height:1;white-space:nowrap}
-.pf .jh{margin:0;font-size:clamp(13px,1.9vh,15px);color:#e1ecea}
-.pf .jb .prog{height:8px;margin-top:6px}.pf .jb .prog i{background:var(--c)}
-.pf.down{opacity:.6}
-.pf.hot .pc{border-color:#ff3b30;background:#4a0f0bd9;animation:hot 1s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){.pf .tab{transition:none}.pf.hot .pc{animation:none}}
 /* top: centered boss name + bar; heart rate top left; phase/pressure/clock stacked top right */
 .bossbar{position:absolute;left:50%;top:12px;width:min(760px,50vw);transform:translateX(-50%);text-align:center}
 .bossbar b{display:block;font:700 clamp(22px,3.6vh,34px) Rajdhani;line-height:1.1;text-shadow:0 2px 6px #000}
@@ -169,7 +129,6 @@ label{display:block;margin-bottom:10px;color:var(--mute);font-size:14px}label in
 .sbox small{color:#d3e3e2;font-size:14px}
 .sbox #ph{font-size:clamp(13px,1.9vh,16px);color:#e1ecea;white-space:nowrap}
 .sbox .press{margin:0!important;font-size:clamp(14px,2vh,18px)!important}
-.you,.abil{display:none!important}
 .hrbox{left:2.5vw!important;top:12px!important;bottom:auto!important;width:min(300px,22vw)!important;padding:8px 14px 10px!important;border-width:3px!important}
 .hrbox b{font-size:clamp(48px,7.6vh,72px)!important}
 .hrbox .hz{position:relative;height:12px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,#4a7a8a 0 20%,#2f7a62 20% 40%,#b58b2e 40% 60%,#c9632e 60% 80%,#d6332a 80%)}
@@ -184,15 +143,6 @@ label{display:block;margin-bottom:10px;color:var(--mute);font-size:14px}label in
 .fade-t{height:20vh!important}.fade-b{height:26vh!important}
 .banner{top:calc(12px + clamp(60px,9vh,78px))!important;width:min(640px,46vw)!important;padding:6px 16px 8px!important}
 /* slim hero card (you) */
-.party .pf.me{width:min(390px,28vw)}.pf .hero .big,.pf .hero .big2,.pf .hero .meta b{white-space:nowrap}
-.pf .hero .hr1{display:flex;align-items:center;gap:12px}
-.pf .hero .big{font:700 clamp(40px,6.2vh,56px) Rajdhani;line-height:.95;color:var(--c)}
-.pf .hero .big2{font:700 clamp(30px,4.6vh,42px) Rajdhani;line-height:.95}.pf .hero .big2 small{font-size:.5em;color:#c2d6d6}
-.pf .hero .meta{margin-left:auto;text-align:right;line-height:1.2;min-width:0}.pf .hero .meta b{font:700 clamp(16px,2.3vh,20px) Rajdhani;color:var(--c)}.pf .hero .meta small{display:block;font-size:13px;color:#c2d6d6;white-space:nowrap}
-.pf .hero .hpb{position:relative;height:clamp(18px,2.6vh,24px);margin-top:6px}.pf .hero .hpb em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(14px,2vh,17px) Rajdhani;font-style:normal;color:#081418}
-.pf .hero .zb{position:relative;height:6px;border-radius:3px;margin-top:5px;background:linear-gradient(90deg,#3a5a60 0 34.4%,#2f7a62 34.4% 47%,#b58b2e 47% 59.4%,#c9632e 59.4% 68.8%,#b8352b 68.8%)}
-.pf .hero .zb i{position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;background:#fff;border-radius:2px;transition:left .5s}
-.pf .hero .zb s{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed #ffd166;display:none}
 /* health colors: green, yellow, flashing red */
 .hpb i.mid{background:#ffd166!important}.hpb i.low{background:#ff4a3d!important;animation:hplow .7s steps(2) infinite}
 @keyframes hplow{50%{opacity:.35}}
@@ -206,7 +156,6 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 @media(max-width:520px){.classes{grid-template-columns:minmax(0,1fr)}.classes button{min-height:0}.arena{min-height:240px}}
 
 /* your card in the centre; teammates shrink to name + health */
-.party{display:none!important}
 .mcw{position:absolute;left:50%;bottom:1.6vh;transform:translateX(-50%);width:min(560px,40vw);pointer-events:none}
 .mname{text-align:center;font:700 clamp(26px,4.8vh,44px)/1.05 Rajdhani,sans-serif;color:var(--c);text-shadow:0 3px 0 #081418,0 0 14px #081418;margin-bottom:4px}
 .mc{margin:0 40px;background:#0b1d20f2;border:3px solid var(--c);border-bottom:0;border-radius:18px 18px 0 0;padding:8px 18px 12px}
@@ -233,15 +182,10 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .dials{display:flex;align-items:flex-end;justify-content:center;gap:0;margin-bottom:6px;filter:drop-shadow(0 3px 0 #000a)}
 .dials:before{content:'';position:absolute;z-index:-1;left:50%;top:-4%;width:calc(var(--dd)*3.6);height:calc(var(--dd)*1.35);transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 55%,#05080cc8,#05080c00 70%)}
 .dial{position:relative;width:var(--dd);height:var(--dd)}.dmid{width:var(--dd)}
-.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.dial path{fill:none;stroke-width:13;stroke-linecap:round}.dial .trk{stroke:#ffffff1f}
-.dial .arc{stroke-dasharray:0 100;transition:stroke-dasharray .4s}
-.dfu .arc{stroke:var(--c)}.dhp .arc{stroke:#7fe08a}.dhp.mid .arc{stroke:#f2c14e}.dhp.low .arc{stroke:#ff5a4e}
 .dial .dp,.dial .dw{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);text-align:center;font:700 calc(var(--dd)*.37)/1 Rajdhani,sans-serif;color:var(--c);white-space:nowrap;text-shadow:0 3px 0 #000}
 .dial .dw{font-size:calc(var(--dd)*.25);transition:color .5s}
 .dial .dlab{position:absolute;left:-20%;right:-20%;bottom:-2px;text-align:center;font:700 calc(var(--dd)*.105) Rajdhani,sans-serif;letter-spacing:2px;color:var(--c);text-shadow:0 2px 0 #000;display:flex;justify-content:center;align-items:center;gap:6px}
 .dhp .dlab{color:#7fe08a}
-.dial.hot .arc{animation:hot 1s ease-in-out infinite}
 .mtab{width:calc(var(--dd)*2.7);margin:0 auto}
 .tm{position:absolute;bottom:4vh;width:min(330px,23vw);transform:translateX(-50%);text-align:center;pointer-events:none}
 #tmL{left:15%}#tmR{left:85%}
@@ -378,15 +322,9 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .mtab.full{box-shadow:0 0 22px var(--c),inset 0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
 .mtab.full .mfill{background:color-mix(in srgb,var(--c) 45%,transparent)}
 .mtab.cool{--c:#7fd0ff}
-.atkl{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(1100px,80vw);text-align:center;pointer-events:none;background:#06101499;border:2px solid #ff5a4e88;border-radius:16px;padding:14px 24px 16px;opacity:0;transition:opacity .35s}
-.atkl.show{opacity:1}.atkl b{display:block;font:800 clamp(34px,6vh,58px)/1 Rajdhani,sans-serif;color:#ff6b5e;letter-spacing:.04em;text-shadow:0 3px 0 #000}
-.atkl span{display:block;margin-top:8px;font:600 clamp(16px,2.4vh,24px)/1.3 Barlow,sans-serif;color:#f1f5f4}.atkl span i{font-style:normal;color:#ffd166}
-.hpn{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font:700 13px/1 Rajdhani,sans-serif;color:#fff;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
 .tmh .hpb{position:relative}
-.wdb{height:6px;margin:0 0 3px;border-radius:4px;background:#0c1a20;overflow:hidden;border:1px solid #7fb2ff66}.wdb i{display:block;height:100%;background:#7fb2ff;transition:width .9s linear}
 .tjob{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:80%;background:#081418ee;border:2px solid var(--c);border-radius:10px;padding:4px 8px;font:700 15px/1.1 Rajdhani,sans-serif;color:#fff;letter-spacing:.06em;overflow:hidden}
 .tjob[hidden]{display:none}.tjob i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c) 40%,transparent);transition:width .9s linear}.tjob span{position:relative}
-.dhp .hpv{display:block;font:700 13px/1 Rajdhani,sans-serif;color:#cfe;letter-spacing:.04em;margin-top:2px}
 
 .jbox{position:absolute;transform:translateX(-50%);width:min(350px,24vw);box-sizing:border-box;text-align:center;pointer-events:none;background:#071216f2;border:3px solid #ff6b5e;border-radius:14px;padding:10px 12px 10px;box-shadow:0 8px 24px #000a;overflow:hidden}
 .jbox[hidden]{display:none}
@@ -412,7 +350,6 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .mcw .mytag{position:absolute;left:50%;transform:translateX(-50%);top:-6px}
 
 /* bars instead of 3/4 circles: number, bar, label */
-.dial svg{display:none!important}
 .dial{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:calc(var(--dd)*1.25);height:auto;padding-bottom:2px}
 .dmid{width:calc(var(--dd)*.55)}
 .dial .dp,.dial .dw{position:static;transform:none;line-height:.95}
@@ -426,11 +363,10 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .dial .dbar i.sh,.hpb i.sh{position:absolute;left:0;top:0;height:100%;width:0;border-radius:999px;background:linear-gradient(#bfe6ff,#62b8ff 55%,#3d9cf0)!important;box-shadow:inset 0 0 0 1px #e6f6ffaa,0 0 8px 2px #4fb4ffcc,0 0 18px 4px #4fb4ff55;transition:width .4s;animation:none!important;z-index:1}
 .dhp .dbar,.hpb{overflow:visible!important}
 .hpb{position:relative}
-.dhp .hpv,.hpn,.wdb{display:none!important}
 
 
 /* readable mid-ride: big briefing and travel banners */
-#banner.banner{top:25vh!important;width:min(1400px,62vw)!important;padding:14px 34px 18px!important;border-radius:22px!important;background:#0b1a1fee!important;pointer-events:none}
+#banner.banner{top:max(25vh,272px)!important;width:min(1400px,62vw)!important;padding:14px 34px 18px!important;border-radius:22px!important;background:#0b1a1fee!important;pointer-events:none}
 #banner.banner b{font-size:clamp(34px,6.4vh,76px)!important;line-height:1.05}
 #banner.banner p{font-size:clamp(22px,3.7vh,44px)!important;line-height:1.3;margin-top:6px}
 #banner.banner .who{font-size:clamp(18px,2.6vh,30px)!important}
@@ -442,9 +378,13 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .sgb{display:block!important}.sgb[hidden]{display:none!important}
 .sgw{position:relative;height:clamp(16px,2.3vh,22px)!important;border-radius:6px!important}
 .sgb em{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;min-width:0!important;font-size:clamp(12px,1.7vh,16px)!important;color:#fff!important;text-shadow:0 1px 3px #000,0 0 6px #000}
+.fitrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:14px 0}.fitrow .go{max-width:320px;background:#2a6f63}.fitrow span{color:#cfe;font-size:15px;max-width:640px}
+#smallscr{display:none;position:fixed;left:8px;right:8px;top:8px;z-index:80;padding:10px 12px;border-radius:12px;background:#0b1a1ff2;border:2px solid #ffd166;color:#fff;font:600 14px/1.35 Barlow,sans-serif}
+#smallscr button{margin-left:8px;padding:4px 12px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700}
+@media (max-width:899px),(max-height:499px){#smallscr{display:block}}
 </style>
 </head>
-<body>
+<body><main id="app"><div id="smallscr" role="note">Wattbound is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
 
 <section id="pick" aria-label="Choose your class">
   <div class="pk-sky"></div><div class="pk-ground"></div><div class="pk-emb" id="pkEmb"></div>
@@ -518,14 +458,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
       </div>
     </div>
     <div id="banner" class="banner" aria-live="polite"></div>
-    <div id="atkl" class="atkl" aria-live="assertive"><b></b><span></span></div>
     <div class="jbox" id="jbM" hidden></div><div class="jbox" id="jbL" hidden></div><div class="jbox" id="jbR" hidden></div>
     <div id="loot" class="loot" hidden></div>
     <div id="rest" class="rest" hidden><b>REST UP, WARRIORS</b><span></span></div>
-    <div id="party" class="party"></div>
     <div id="mcw" class="mcw">
       <div class="mname"></div>
-      <div class="dials"><div class="dial dfu"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dp"></b><div class="dbar"><i></i></div><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><span class="dwr"><b class="dw"></b><b class="de"></b></span><div class="dbar"><i></i><i class="sh"></i></div><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
+      <div class="dials"><div class="dial dfu"><b class="dp"></b><div class="dbar"><i></i></div><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><span class="dwr"><b class="dw"></b><b class="de"></b></span><div class="dbar"><i></i><i class="sh"></i></div><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
       <div class="mc"><div class="top"><b class="p"></b><b class="w"></b></div>
         <div class="br"><span class="l1"></span><div class="bx"><i class="f1"></i></div></div>
         <div class="br efr"><span>EFFORT</span><div class="bx ef"><div class="dimL"></div><div class="dimR"></div><div class="tg"></div><i class="mk"></i></div></div>
@@ -535,8 +473,6 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     <div class="tm" id="tmL"><b></b><span class="st"><em class="th"></em><em class="tw"></em></span><div class="tmh"><div class="bx hpb"><i></i></div><span class="pots"></span></div></div>
     <div class="tm" id="tmR"><b></b><span class="st"><em class="th"></em><em class="tw"></em></span><div class="tmh"><div class="bx hpb"><i></i></div><span class="pots"></span></div></div>
     <div class="hrbox" id="hrbox"><span class="k">Your heart rate · <span id="hrmax"></span></span><b><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.8 3.8 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="hr">–</span><em>bpm</em></b><div class="hz" aria-hidden="true"><i id="hzm"></i><s></s></div><div class="hzl" aria-hidden="true"><span>Z1</span><span>Z2</span><span>Z3</span><span>Z4</span><span>Z5</span></div><small id="hrz">Connect heart rate in the lobby</small></div>
-    <div class="you" id="you"><b id="pc">0%</b><p>of FTP · <span id="w">0</span> W · <span id="cad">–</span> rpm</p><div class="zone" aria-hidden="true"><i id="zf"></i><s id="zt"></s></div></div>
-    <div class="abil" id="abil"><label id="ml">Fury</label><div class="bar"><i id="mf"></i></div><small id="mh"></small></div>
   </div>
 </section>
 
@@ -544,10 +480,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
   <h1 id="rt">Victory</h1>
   <p class="sub" id="rs"></p>
   <div class="card scroll"><table><thead><tr><th>Rider</th><th>Avg % FTP</th><th>Damage</th><th>Healing</th><th>Jobs done</th><th>Time down</th><th>Loot</th></tr></thead><tbody id="rb"></tbody></table></div>
+  <div class="fitrow"><button id="fitdl" class="go">Download ride (.FIT)</button><span id="fitnote"></span></div>
   <p><button id="again" class="go" style="max-width:320px">Back to lobby</button></p>
 </section>
 
 <script src="zwift-click.js"></script>
+<script src="fit-export.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -872,7 +810,7 @@ function pkTaken(role){
 function pickRender(){
   const line=$('pkLine');
   line.innerHTML=PICK.map((k,i)=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[i];
-    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name}, ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt="" style="transform-origin:50% 100%;transform:scale(${(PK_FLIP[k]?-1:1)*(PK_SIZE[k]||1)},${PK_SIZE[k]||1})"><span class="pk-plate"><b>${sb.name}</b><span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
+    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name} ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt="" style="transform-origin:50% 100%;transform:scale(${(PK_FLIP[k]?-1:1)*(PK_SIZE[k]||1)},${PK_SIZE[k]||1})"><span class="pk-plate"><b>${sb.name}</b> <span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
   const cur=me.subs&&me.subs[me.cls];
   $('pkCont').hidden=!me.picked||!cur;
   if(cur)$('pkCont').textContent='Continue as '+SUB[cur].name+' →';
@@ -972,6 +910,22 @@ const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])
 
 /* ---------- game ---------- */
 let G=null,timer=null,speed=1,evId=0;
+/* game clock: a Web Worker pings every 200 ms (hidden tabs barely throttle workers) and the game catches up any missed seconds */
+/* ride recording for the .FIT file: one sample per game second for this rider */
+const REC={s:[],t0:0,lastT:-1};
+function recReset(){REC.s=[];REC.t0=Math.floor(Date.now()/1000);REC.lastT=-1}
+function recSample(){if(!G||G.t===REC.lastT)return;REC.lastT=G.t;const hr=pw.hr&&Date.now()-(pw.hrAt||0)<5000?pw.hr:null;REC.s.push({t:REC.t0+G.t,w:Math.round(curWatts()),c:myCad(),hr})}
+const CLK={w:null,iv:0,fn:null,last:0,step:1000};
+function clockPump(){if(!CLK.fn)return;const now=performance.now();let n=Math.floor((now-CLK.last)/CLK.step);if(n<=0)return;if(n>900){CLK.last=now-900*CLK.step;n=900}
+  const f=CLK.fn;for(let i=0;i<n&&CLK.fn===f;i++){CLK.last+=CLK.step;try{f()}catch(e){console.error(e)}}}
+function clockStart(fn){clockStop();CLK.fn=fn;CLK.step=1000/speed;CLK.last=performance.now();
+  try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),200)'],{type:'text/javascript'}));CLK.w=new Worker(u);CLK.w.onmessage=clockPump}catch(e){CLK.w=null;CLK.iv=setInterval(clockPump,200)}}
+function clockStop(){if(CLK.w){CLK.w.terminate();CLK.w=null}clearInterval(CLK.iv);CLK.fn=null}
+/* keep the screen awake during a raid */
+const WL={l:null};
+async function wakeOn(){try{if('wakeLock' in navigator&&!WL.l&&document.visibilityState==='visible'){WL.l=await navigator.wakeLock.request('screen');WL.l.addEventListener('release',()=>{WL.l=null})}}catch(e){WL.l=null}}
+function wakeOff(){try{if(WL.l)WL.l.release()}catch(e){}WL.l=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G&&!$('raid').hidden){wakeOn();clockPump()}});
 /* ---------- multiplayer ----------
    Supabase Realtime relays messages; the party leader's browser runs the raid.
    Followers send watts + heart rate every second and draw the leader's snapshots. */
@@ -1072,7 +1026,7 @@ function netGone(uid){
   if(NET.inputs[uid])NET.inputs[uid].at=0;// a bot takes over on the next tick
 }
 function netHostLost(){
-  const inRaid=!!G&&!$('raid').hidden;clearInterval(timer);netClose();if(inRaid){G=null;$('raid').hidden=true;$('result').hidden=true;$('lobby').hidden=false}lobby();
+  const inRaid=!!G&&!$('raid').hidden;clockStop();netClose();if(inRaid){G=null;$('raid').hidden=true;$('result').hidden=true;$('lobby').hidden=false}lobby();
   alert(inRaid?'The party leader left or lost connection, so the raid ended.':'The party leader closed the raid.');
 }
 /* leader: start, run every tick, broadcast what everyone needs to draw */
@@ -1090,21 +1044,21 @@ function netTick(){
 /* follower: never ticks; it sends watts + heart rate and draws the leader's snapshots */
 function netFollowStart(p){
   NET.started=true;if(p.world)applyWorld(p.world);if(p.route)ROUTE=p.route;G=p.G;
-  $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;$('party').innerHTML='';
-  clearInterval(timer);syncSim();pw.hist=[];
+  $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;
+  clockStop();syncSim();pw.hist=[];
   clearInterval(NET.sendT);NET.sendT=setInterval(()=>netSend('in',{w:Math.round(curWatts()),cad:myCad(),hr:pw.hr&&Date.now()-pw.hrAt<5000?Math.round(pw.hr):null}),1000);
   draw();FX.start();
 }
 function netApply(p){
   if(!NET.started)return;
   if(p.world&&p.world!==WK)applyWorld(p.world);if(p.route)ROUTE=p.route;
-  G=p.G;if(G&&G.ev&&G.ev.tgt)G.ev.tgt=G.riders.find(r=>r.cls===G.ev.tgt.cls)||G.ev.tgt;
+  if(!WL.l)wakeOn();if(p.G&&(!G||p.G.t<G.t-5))recReset();G=p.G;recSample();if(G&&G.ev&&G.ev.tgt)G.ev.tgt=G.riders.find(r=>r.cls===G.ev.tgt.cls)||G.ev.tgt;
   for(const [o,k,a] of p.fx||[]){try{(o==='S'?SPR:FX)['_'+k](...a)}catch(e){}}
   draw();
 }
 function netQuit(){
   if(NET.host&&G)netSend('end',{win:false,why:'',G:netG()});
-  clearInterval(timer);clearInterval(NET.sendT);netClose();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby();
+  clockStop();clearInterval(NET.sendT);netClose();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby();
 }
 /* record effect calls the leader makes during a tick so followers can replay them */
 function netWrapFx(){for(const [o,tag] of [[FX,'F'],[SPR,'S']])for(const k of tag==='F'?['ev','num']:['ev']){const f=o[k];if(typeof f!=='function'||o['_'+k])continue;o['_'+k]=f;o[k]=function(...a){if(NET.rec)NET.fxq.push([tag,k,a]);return f.apply(o,a)}}}
@@ -1119,12 +1073,12 @@ function start(){
   const wk=WORLDS[me.world]?me.world:pick(Object.keys(WORLDS));applyWorld(wk);if(!DIFF[me.diff])me.diff='medium';ROUTE=buildRoute(wk,me.diff,0);
   G={world:wk,diff:me.diff,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
   pw.hist=[];
-  $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;$('party').innerHTML='';
-  syncSim();setSpeed(1);nextSeg();draw();FX.start();
+  $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;
+  recReset();syncSim();setSpeed(1);nextSeg();draw();FX.start();
 }
-function setSpeed(s){
+function setSpeed(s){wakeOn();
   speed=pw.live||NET.on?1:s;for(const b of $('spdctl').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.s===speed);
-  clearInterval(timer);timer=setInterval(NET.on?netTick:tick,1000/speed);
+  clockStart(NET.on?netTick:tick);
 }
 function syncSim(){
   $('simctl').style.display=pw.live?'none':'';$('simps').style.display=pw.live?'none':'';$('spdctl').style.display=pw.live||NET.on?'none':'';$('pause').style.display=NET.on?'none':'';
@@ -1335,19 +1289,12 @@ function nextType(){
   if(!G.q.length){const p=shuffle(seg().ph[G.phase].pool);if(p.length>1&&p[0]===G.lastType)p.push(p.shift());G.q=p}
   return G.q.shift();
 }
-const LINES={slam:['Hits the whole party hard','Tank: ride above 110% for 12s','Blocks all of it.'],mark:['A teammate burns, then explodes','Healer: ride above 100% for 8s','Cleanses the mark and stops the burn.'],
-  weak:['The boss leaves itself open','DPS: hold above 105% for 15s','Lands a huge hit.'],adds:['Two wisps attack the party and soak your damage','Tank: ride above 100% for 10s to pull them · DPS: kill them in 90s','Pulled wisps hit only the tank.'],
-  grip:['A teammate is grabbed and slowly crushed','Tank: ride above 115% for 10s','Breaks them free.'],shield:['The boss shields up and charges a blast','Everyone: push hard to break it in 30s','Breaking it stuns the boss.'],
-  sanctuary:["The boss's biggest blast is coming",'Healer: stay below 100% for 25 of 35s','Absorbs the whole blast.'],scorch:['The ground burns for 60s','Everyone: hold above 90%','No burn for you.']};
 /* job target for one rider: cadence jobs show a plain rpm number, riders without cadence get the power version */
 function jbTarget(ty,x){const v={type:ty,pw:G&&G.ev&&G.ev.type===ty?G.ev.pw:{}};const k=EV[ty].cad;if(k&&x&&cadJob(v,x))return{t:k==='hi'?cHi(x)+'+ RPM':k==='frz'?'UNDER '+cFrz(x)+' RPM':'MATCH '+cBeat(x)+' RPM',cad:true};return null}
 const JB={slam:['Hits entire party','TANK','110%+','Blocks all damage'],mark:['Burns a teammate, then explodes','HEALER','100%+','Cleanses the mark'],
   weak:['The boss is exposed','DPS','105%+','Huge hit on the boss'],grip:['Grabs and crushes a teammate','TANK','115%+','Frees your teammate'],
   sanctuary:['Biggest blast incoming','HEALER','UNDER 100%','Absorbs the whole blast'],adds:['Wisps attack the party','TANK','100%+','Wisps hit only the tank'],dodge:['A big hit aimed at one rider','DODGE','115%+','Dodge it completely'],beat:['The boss calls a rhythm','EVERYONE','90–110%','Resist the blast'],
   shield:['Shield up, blast charging','EVERYONE','PUSH HARD','Boss stunned for 15s'],scorch:['The ground burns','EVERYONE','90%+','No burn damage']};
-let atklT=0;
-function announce(type){const el=$('atkl');if(!el||!el.querySelector)return;const L=LINES[type]||['','',''];el.querySelector('b').textContent=EV[type].name.toUpperCase();
-  el.querySelector('span').innerHTML=L[0]+' · <i>'+L[1]+'</i> · '+L[2];el.classList.add('show');clearTimeout(atklT);atklT=setTimeout(()=>el.classList.remove('show'),4000)}
 function startEv(){
   const type=nextType();G.lastType=type;G.ev={id:++evId,type,st:'warn',left:EV[type].warn||10,prog:0,pr:{},pw:{}};SPR.ev('warn_'+type);
   {const live=up(),pk=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;if(type==='mark')G.ev.tgt=pk(live.filter(r=>r.cls!=='healer'))||pk(live);if(type==='grip')G.ev.tgt=pk(live.filter(r=>r.cls!=='tank'))||pk(live);if(type==='dodge')G.ev.tgt=pk(live)}
@@ -1416,49 +1363,10 @@ function evStep(v,pm,frz){
 }
 
 /* player cards and job callouts */
-const SHORT={slam:'Brace: above 110% FTP',weak:'Hold above 105% FTP',mark:'Cleanse: above 100% FTP',grip:'Break it: above 115% FTP',shield:'Break the shield: push hard',sanctuary:'Stay below 100% FTP',scorch:'Hold above 90% FTP or burn',stagger:'Attack! Double damage'};
 function nextFor(cls){
   if(G.mode!=='fight'||!G.q)return null;const list=(G.first?[G.first]:[]).concat(G.q);
   for(let i=0;i<list.length;i++){const t=list[i];if(involved({type:t},cls)){const soon=i===0&&!G.ev;return{t,eta:soon?mmss(Math.max(0,G.nextEv-G.segT)):'later'}}}
   return null;
-}
-function buildCards(){
-  const box=$('party');box.innerHTML=ORDER.map(c=>`<div class="pf" data-c="${c}" style="--c:${CLS[c].c};left:${RPOS[c][0]*100}%">${c===me.cls?`<div class="pc hero"><div class="hr1"><b class="big"></b><b class="big2"><span class="wv"></span><small> W</small></b><div class="meta"><b class="cn"></b><small class="sub"></small></div></div><div class="bar hpb"><i></i><em class="hpt"></em></div><div class="zb"><i></i><s></s></div></div>`:`<div class="pc"><header><b class="cn"></b><span class="sub"></span><span class="ftp"></span></header><div class="bar hpb"><i></i></div><div class="bar mini"><i></i></div></div>`}<div class="tab nx"><span class="nxa"></span><b class="nxb"></b></div><div class="tab jb"><small class="jw"></small><div class="jr"><b class="jn"></b><b class="jt"></b></div><p class="jh"></p><div class="prog"><i></i></div></div></div>`).join('');
-}
-function drawCards(){
-  const box=$('party');if(!box.querySelector||box.children.length!==3)buildCards();if(!box.querySelector)return;
-  const v=G.ev;
-  for(const r of G.riders){
-    const el=box.querySelector(`[data-c="${r.cls}"]`);if(!el)continue;const q=k=>el.querySelector(k),c=CLS[r.cls];
-    const job=G.mode==='fight'&&v&&involved(v,r.cls),all=job&&EV[v.type].who==='all',hot=r.hot>=10;
-    el.className='pf'+(isMe(r)?' me':'')+(r.down?' down':'')+(job?' job':'')+(all?' all':'')+(hot?' hot':'');
-    q('.cn').textContent=c.name+(isMe(r)?' · You':'');
-    const sub=r.cls==='dps'?(r.furyOn?'FURY '+r.furyOn+'s':'Fury '+Math.round(r.fury)+'%'):r.cls==='healer'?(r.gh>=100?'Heal READY':'Heal '+Math.round(r.gh)+'%'):'Absorb '+Math.round(mitOf(r)*100)+'%';
-    if(!isMe(r))q('.sub').textContent=(r.hr!=null?'♥ '+Math.round(r.hr)+(hot?' · ease off!':'')+' · ':'')+(hot?'':sub);
-    const hf=r.hp/r.max,hi=q('.hpb i');hi.style.width=(hf*100)+'%';hi.className=hf<=.3?'low':hf<=.6?'mid':'';
-    if(isMe(r)){q('.big').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.wv').textContent=Math.round(curWatts());q('.hpt').textContent=Math.round(r.hp)+' / '+r.max+' HP';
-      q('.sub').textContent=sub+(pw.live&&pw.cad!=null?' · '+Math.round(pw.cad)+' rpm':'');
-      q('.zb i').style.left=clamp(r.e/1.6*100,0,100)+'%';const tg=target(r),zs=q('.zb s');zs.style.display=tg?'block':'none';if(tg)zs.style.left=(tg/1.6*100)+'%';}
-    else{q('.ftp').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.mini i').style.width=(r.cls==='dps'?(r.furyOn?r.furyOn/r.m.furyDur*100:r.fury):r.cls==='healer'?r.gh:mitOf(r)*100)+'%';}
-    if(job){const d=EV[v.type],need=holdFor(v);
-      q('.jw').textContent=all?"Everyone's job":!isMe(r)?c.name+"'s job":'Your job';
-      q('.jn').textContent=d.name;q('.jt').textContent=v.st==='warn'?'in '+v.left+'s':v.left+'s';
-      q('.jh').textContent=v.type==='adds'?(r.cls==='dps'?'Burn the '+WD().adds.short+': push hard':(v.taunt?'Holding the '+WD().adds.short:'Pull them: above 100% FTP')):up5(SHORT[v.type]||'',v.type)+(v.tgt?' · '+v.tgt.name:'');
-      let pr=0;if(v.st==='on'){if(d.hold&&need)pr=v.prog/need;else if(v.type==='adds'&&G.adds){const t=G.adds.reduce((a,x)=>a+x.max,0);pr=1-G.adds.reduce((a,x)=>a+Math.max(0,x.hp),0)/t}else if(v.type==='shield'&&G.shield)pr=1-Math.max(0,G.shield.hp)/G.shield.max;else pr=1-v.left/d.dur}
-      q('.jb .prog i').style.width=Math.min(100,pr*100)+'%';
-    }else{
-      let a='',b='',rdy=false;
-      if(r.down){a='Down: ride above 100% FTP';b=r.sw+'/'+r.m.revive+'s'}
-      else if(G.mode==='travel'){const L=G.loot&&G.loot[r.cls];a=L&&!L.done?'Choosing loot…':'Travel · recover';b=''}
-      else if(G.mode==='regroup'){a='Regrouping';b=G.regT+'s'}
-      else if(G.mode==='dying'){a='Victory!';b=''}
-      else if(r.cls==='dps'&&r.furyOn){a='Fury: stay above 110% FTP';b=r.furyOn+'s';rdy=true}
-      else if(r.cls==='dps'&&r.fury>=100){a='Fury READY: sprint above 120%';rdy=true}
-      else if(r.cls==='healer'&&r.gh>=100){a='Group heal READY: surge above 115%';rdy=true}
-      else{const n=nextFor(r.cls);if(n){a='Next: '+EV[n.t].name;b=n.eta}else{a=r.cls==='dps'?'Ride above 90% FTP':r.cls==='healer'?'Ride 70–105% FTP':'Ride hard to block more'}}
-      q('.nxa').textContent=a;q('.nxb').textContent=b;q('.nx').className='tab nx'+(rdy?' rdy':'');
-    }
-  }
 }
 /* heart rate: real from a strap or the trainer; simulated for bots and for the simulator; none when riding a real trainer without HR */
 function hrStep(r){
@@ -1471,7 +1379,7 @@ function hrStep(r){
 const hrZone=r=>{const p=r.hr/r.mhr;return p<.6?1:p<.7?2:p<.8?3:p<.9?4:5};
 function tick(){
   if(!G||G.paused)return;
-  G.t++;G.segT++;
+  G.t++;G.segT++;recSample();
   for(const r of G.riders)hrStep(r);
   for(const r of G.riders){r.e=r.bot?botEffort(r):r.remote?remoteEffort(r):youEffort();r.sumE+=r.e;r.n++;r.hist.push(r.e);if(r.hist.length>20)r.hist.shift()}
   for(const r of G.riders)cadStep(r);
@@ -1710,9 +1618,9 @@ function drawMC(){
   let mv=r.cls==='dps'?(r.furyOn?r.furyOn/(sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur)*100:r.fury):(r.cls==='healer'||sb==='crusader')?r.gh:mitOf(r)*100;
   if(sb==='guardian'){const tm=G.riders.filter(x=>x.cls!=='tank');mv=tm.length?tm.reduce((a,x)=>a+(x.ward||0)/(x.max*.2),0)/tm.length*100:0}
   q('.l1').textContent=sb==='guardian'?'WARD':SUB[sb].meter;q('.f1').style.width=clamp(mv,0,100)+'%';
-  {q('.dfu .dlab').textContent=(sb==='guardian'?'WARD':SUB[sb].meter).toUpperCase();q('.dfu .arc').style.strokeDasharray=clamp(mv,0,100)+' 100';q('.dfu .dbar i').style.width=clamp(mv,0,100)+'%';
+  {q('.dfu .dlab').textContent=(sb==='guardian'?'WARD':SUB[sb].meter).toUpperCase();q('.dfu .dbar i').style.width=clamp(mv,0,100)+'%';
    q('.dp').textContent=Math.round(clamp(mv,0,100))+'%';q('.dw').textContent=q('.w').textContent;q('.dw').style.color=q('.w').style.color;q('.de').textContent=q('.p').textContent;
-   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.arc').style.strokeDasharray=clamp(hf2*100,0,100)+' 100';dh.querySelector('.dbar i').style.width=clamp(hf2*100,0,100)+'%';dh.querySelector('.dbar i.sh').style.width=(r.cls==='tank'?0:clamp((r.ward||0)/r.max*100,0,100))+'%';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
+   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.dbar i').style.width=clamp(hf2*100,0,100)+'%';dh.querySelector('.dbar i.sh').style.width=(r.cls==='tank'?0:clamp((r.ward||0)/r.max*100,0,100))+'%';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
    q('.dfu').className='dial dfu'+(r.hot>=10?' hot':'')}
   const pos=x=>clamp((x-.4)/1.1*100,0,100);q('.mk').style.left=pos(r.e)+'%';
   const T=jobTarget(r),dl=q('.dimL'),dr=q('.dimR'),tg=q('.tg');
@@ -1740,8 +1648,8 @@ function drawMC(){
     else t=({mage:nm+' · ride 90%+',rogue:nm+' · ride 90%+',cleric:nm+' · steady 70–105%',necro:nm+' · ride 90%+',guardian:nm+' · '+bl+' · ride hard',crusader:nm+' · '+bl})[sb]}
   if(r.hot>=10&&!k){t='Heart rate high: ease off';k='job'}
   let fill=null,full=false,cool=false;if(G.mode==='travel'&&myPrac())fill=myPrac().prog/myPrac().need;
-  if(G.mode==='fight'&&v&&involved(v,r.cls)&&!(G.inter>0)){const d=EV[v.type],need=holdFor(v)||1,L=LINES[v.type]||['','',''];
-    const how=v.type==='adds'?(r.cls==='tank'?'Ride above 100% for 10s to pull them':'Kill them'):v.type==='shield'?'Push hard to break it':L[1].replace(/^[A-Za-z]+: /,'').replace(/^r/,'R').replace(/^h/,'H').replace(/^s/,'S').replace(/^p/,'P');
+  if(G.mode==='fight'&&v&&involved(v,r.cls)&&!(G.inter>0)){const d=EV[v.type],need=holdFor(v)||1;
+    
     const J0=JB[v.type]||['','','',''],ct=jbTarget(v.type,r),pp=v.type==='beat'?(v.pr[r.cls]||0):v.prog;t=d.name+' · '+(v.type==='adds'&&r.cls==='dps'?'Kill them':ct?ct.t.toLowerCase().replace('rpm','rpm'):J0[2])+(ct&&r.cad!=null?' (now '+Math.round(r.cad)+')':'')+(v.st==='warn'?' · starts in '+v.left+'s':d.hold?' · '+Math.min(pp,need)+'/'+need+'s':' · '+v.left+'s left');cool=v.type==='sanctuary'&&!ct;if(ct)k='cad';
     if(v.st==='on'&&d.hold){fill=Math.min(1,pp/need)}}
   if(G.lastWin&&G.lastWin.cls===r.cls&&Date.now()-G.lastWin.t<2500){t=G.lastWin.name+' · done!';fill=1;full=true}
@@ -1773,8 +1681,7 @@ function drawMC(){
     el.querySelector('b').textContent=x.name+(x.down?' · DOWN':' · '+SUB[subOf(x)].name);
     {let ic=el.querySelector('.ticons');if(!ic){ic=document.createElement('span');ic.className='ticons';el.querySelector('.st').after(ic)}ic.innerHTML=tmIcons(x)}
     {const th=el.querySelector('.th'),tw=el.querySelector('.tw');if(th){th.textContent=x.hr!=null?'♥ '+Math.round(x.hr):'♥ –';th.className='th'+(x.hr!=null&&x.hr>=x.mhr*.9?' hi':'');tw.textContent=(x.down?0:Math.round(x.e*(x.ftp||me.ftp)))+' W'}}{const pe=el.querySelector('.pots'),k=String(x.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<x.pots?'':'used')+'"></b>').join('')}}const f=x.hp/x.max,hb=el.querySelector('.hpb'),i=hb.querySelector('i:not(.sh)');i.style.width=(f*100)+'%';i.className=f<=.3?'low':f<=.6?'mid':'';{let sh=hb.querySelector('i.sh');if(!sh){sh=document.createElement('i');sh.className='sh';hb.appendChild(sh)}sh.style.width=(x.cls==='tank'?0:Math.min(100,(x.ward||0)/x.max*100))+'%'}
-    let wd=el.querySelector('.wdb');if(!wd){wd=document.createElement('div');wd.className='wdb';wd.innerHTML='<i></i>';el.querySelector('.tmh').before(wd)}
-    wd.style.display=x.cls==='tank'?'none':'';wd.querySelector('i').style.width=Math.round((x.ward||0)/80*100)+'%';
+    
     {const v3=G.ev,mk=v3&&v3.tgt===x&&(v3.type==='mark'||v3.type==='grip')&&G.mode==='fight';el.classList.toggle('marked',!!(mk&&v3.type==='mark'));el.classList.toggle('grabbed',!!(mk&&v3.type==='grip'));
      let tg2=el.querySelector('.ttag');if(!tg2){tg2=document.createElement('span');tg2.className='ttag';el.prepend(tg2)}tg2.hidden=!mk;if(mk){tg2.textContent=v3.type==='mark'?'☠ MARKED':'✊ GRABBED';tg2.className='ttag'+(v3.type==='grip'?' grab':'')}}
     let tj=el.querySelector('.tjob');if(!tj){tj=document.createElement('div');tj.className='tjob';tj.innerHTML='<i></i><span></span>';el.appendChild(tj)}
@@ -2098,7 +2005,7 @@ function drawRoute(){
     return `<li class="${st}">${st==='done'?'✓ ':''}${esc(s.name)}</li>`}).join('');
 }
 function drawTop(){
-  const S=seg(),f=$('bhpf');let marks=[];
+  const S=seg(),f=$('bhpf');let marks=[];{const m=f.parentElement;m.setAttribute('aria-valuemin','0');m.setAttribute('aria-valuemax','100');m.setAttribute('aria-valuenow',String(Math.round(parseFloat(f.style.width)||0)))}
   if(S.kind==='travel'){
     $('bn').textContent=S.warm?'Warmup':'Travel';$('ph').textContent='Next: '+S.to;
     f.style.width=(G.segT/G.dur*100)+'%';f.style.background='linear-gradient(#4fc3b0,#2a8f80)';
@@ -2114,7 +2021,7 @@ function drawTop(){
   const pe=$('press');
   if(G.mode==='fight'&&G.rh){const pr=P();pe.hidden=false;pe.className='press '+pr.cls;
     if(G.press==='storm')pe.textContent='ENRAGED · +'+Math.round((pr.in/2-1)*100)+'% damage';
-    else{const left=tlDur(G.tlI)-G.tlT+(G.loops||0)*tlDur(0);pe.textContent='Enrage in '+mmss(left);pe.className='press '+(left<=60?'on':'press')}}
+    else{const left=tlDur(G.tlI)-G.tlT+(G.loops||0)*tlDur(0);pe.hidden=left>120;pe.textContent='Enrage in '+mmss(left);pe.className='press '+(left<=60?'on':'press')}}
   else pe.hidden=true;
   $('bmk').innerHTML=marks.map(x=>`<s style="left:${x*100}%"></s>`).join('');
   $('clk').textContent=mmss(G.t);
@@ -2163,17 +2070,6 @@ function draw(dealt,crit){
   if(!G)return;
   drawRoute();drawTop();drawBanner();drawLoot();drawRest();
   const R=meR(),e=R.e,w=Math.round(curWatts());
-  $('w').textContent=w;$('pc').textContent=Math.round(e*100)+'%';$('you').style.setProperty('--c',CLS[R.cls].c);$('abil').style.setProperty('--c',CLS[R.cls].c);$('cad').textContent=pw.live&&pw.cad!=null?Math.round(pw.cad):'–';
-  $('zf').style.left=clamp(e/1.6*100,0,100)+'%';
-  const tg=target(R),zt=$('zt');zt.style.display=tg?'block':'none';if(tg)zt.style.left=(tg/1.6*100)+'%';
-  const mf=$('mf');mf.style.background=CLS[R.cls].c;
-  if(R.cls==='dps'){$('ml').textContent=R.furyOn?'Fury active: '+R.furyOn+'s':'Fury';mf.style.width=(R.furyOn?R.furyOn/R.m.furyDur*100:R.fury)+'%';
-    $('mh').textContent=R.furyOn?'Stay above 110% for triple damage.':R.fury>=100?'Ready! Sprint above 120% FTP to unleash.':'Charges fastest above 90% FTP.'}
-  else if(R.cls==='healer'){$('ml').textContent='Group heal';mf.style.width=R.gh+'%';
-    $('mh').textContent=R.gh>=100?'Ready! Surge above 115% for 5s to heal everyone and revive.':'Charges fastest when you ride smooth and steady, 70 to 105% FTP.'}
-  else{const m=Math.round(mitOf(R)*100);$('ml').textContent='Damage absorbed: '+m+'%';mf.style.width=m+'%';$('mh').textContent='Ride harder to soak more.'}
-  if(R.down)$('mh').textContent='You are down. Ride above 100% FTP: '+R.sw+' of '+R.m.revive+' seconds.';
-  drawCards();
   layoutPos();
   drawMC();
   {const hb=$('hrbox'),p=R.hr!=null?R.hr/R.mhr:0,st=R.hr==null?'':p>=.95?' danger':p>=.9?' caution':'';hb.className='hrbox'+st;$('hrmax').textContent='max '+R.mhr;
@@ -2183,8 +2079,12 @@ function draw(dealt,crit){
   $('log').innerHTML=G.log.map(l=>`<li class="${l.cls}">${esc(l.txt)}</li>`).join('');
   if(dealt>0)floater(dealt,crit);
 }
-function finish(win,why){
-  clearInterval(timer);if(NET.on&&NET.host&&G){netSend('end',{win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
+function fitInfo(){const n=REC.s.length;$('fitdl').disabled=n<30;$('fitnote').textContent=n<30?'Ride too short to save.':(pw.live?'Upload it to Strava, Garmin Connect or TrainingPeaks as an indoor ride.':'Simulator ride: watts come from the slider, so keep this one off Strava.')}
+function fitSave(){try{const {bytes}=WBFIT.encode(REC.s);const d=new Date(REC.t0*1000),pad=x=>String(x).padStart(2,'0');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.ant.fit'}));
+  a.download='wattbound-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.fit';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('fitnote').textContent='Could not build the ride file: '+e.message}}
+function finish(win,why){wakeOff();setTimeout(fitInfo,0);
+  clockStop();if(NET.on&&NET.host&&G){netSend('end',{win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
   $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
@@ -2198,7 +2098,8 @@ $('sc').addEventListener('input',e=>{pw.simCad=+e.target.value;$('sco').textCont
 $('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pw.sim=Math.round(me.ftp*+b.dataset.p);syncSim()});
 $('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
 $('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
-$('quit').addEventListener('click',()=>{if(NET.on){netQuit();return}clearInterval(timer);G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby()});
+$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){netQuit();return}clockStop();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby()});
+$('fitdl').addEventListener('click',fitSave);
 $('again').addEventListener('click',()=>{$('result').hidden=true;$('lobby').hidden=false;lobby()});
 document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return;
   const L=myLoot();
@@ -2214,7 +2115,7 @@ lobby();showPick();
 /* invite links: ?room=CODE joins that raid */
 {const m=location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);if(m)netOpen(m[1].toUpperCase(),false)}
 /* Demo panel (?demo=1): trigger every attack and effect without a trainer. Testing only. */
-(()=>{if(!/[?&]demo\b/.test(location.search))return;const d=document.createElement('div');d.id='demo';document.body.appendChild(d);
+(()=>{if(!/[?&]demo\b/.test(location.search))return;const d=document.createElement('div');d.id='demo';document.body.appendChild(d);setInterval(()=>{d.style.display=G&&!$('raid').hidden?'':'none'},400);d.style.display='none';
   const A=[['slam','Bone Slam'],['mark','Death Mark'],['weak','Weak Point'],['adds','Adds'],['grip','Grave Grip'],['shield','Boss shield'],['sanctuary','Death Glare'],['scorch','Cursed Ground'],['dodge','Incoming!'],['beat','Drop the Beat']];
   d.innerHTML='<button class="x" data-a="min">–</button><h4>DEMO</h4><div class="g"><button data-a="next">Skip ▶</button><button data-a="boss">To boss</button></div>'
    +'<h4>ATTACKS</h4><div class="g">'+A.map(([k,n])=>'<button data-ev="'+k+'">'+n+'</button>').join('')+'</div>'
@@ -2253,5 +2154,5 @@ lobby();showPick();
 #demo.min .g,#demo.min h4~h4{display:none}#demo.min{width:auto}
 </style>
 
-</body>
+</main></body>
 </html>
