@@ -1,6 +1,6 @@
 /* Elder Stone homepage palette (2026-12): charcoal stone, bone text, bronze accents,
    blood-red primary button. Scoped to the mode-selection homepage only.
-   Ground #141416 · Panel #1F1F23 · Frame #4C4638 · Rule #34322C
+   Ground #141416 · Panel #1F1F23 (game rows use each game's own colours) · Frame #4C4638 · Rule #34322C
    Text #ECE2C8 · Muted #ADA38B · Accent #CFAB62 · Button #9E2B25 / #FFF3E6 */
 body[data-breakaway-screen="home"],
 body[data-breakaway-screen="home"][data-ride-experience]{
@@ -45,33 +45,49 @@ body[data-breakaway-screen="home"] #modeLanding .beta-report-open:hover{
   background:#B3352E!important;
   border-color:#B3352E!important;
 }
-/* Mode list: one stone panel with a bronze frame */
+/* Mode list: four separate panels, each in its own game's colours
+   (Coach paper, Pedalborne menu navy, Spindlkin teal, Wattbound dungeon leather). */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-links{
-  background:#1F1F23!important;
-  border:2px solid #4C4638!important;
-  border-radius:10px!important;
-  overflow:hidden!important;
+  gap:12px!important;
   height:auto!important;
 }
 body[data-breakaway-screen="home"] #modeLanding .mode-nav-link{
-  color:#ECE2C8!important;
-  border-bottom-color:#34322C!important;
+  --row-bg:#1F1F23;--row-hover:#2A2925;--row-border:#4C4638;--row-title:#ECE2C8;
+  --row-desc:#ADA38B;--row-num:#CFAB62;--row-arrow:#CFAB62;--row-focus:#ECE2C8;
+  background:var(--row-bg)!important;
+  border:2px solid var(--row-border)!important;
+  border-radius:10px!important;
+  color:var(--row-title)!important;
   padding-inline:22px!important;
 }
-body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:first-child{border-top:0!important}
-body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:last-child{border-bottom:0!important}
-body[data-breakaway-screen="home"] #modeLanding .mode-nav-number,
-body[data-breakaway-screen="home"] #modeLanding .mode-nav-arrow{
-  color:#CFAB62!important;
+body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:first-child{border-top:2px solid var(--row-border)!important}
+body[data-breakaway-screen="home"] #modeLanding #chooseClassic{
+  --row-bg:#EEF1F0;--row-hover:#E1E8E6;--row-border:#D5DCDA;--row-title:#17302E;
+  --row-desc:#4F5F5C;--row-num:#1E6A8C;--row-arrow:#1E6A8C;--row-focus:#17302E;
 }
-body[data-breakaway-screen="home"] #modeLanding .mode-nav-description{color:#ADA38B!important}
+body[data-breakaway-screen="home"] #modeLanding #chooseCycleQuest{
+  --row-bg:#102052;--row-hover:#18306E;--row-border:#9AADD8;--row-title:#F6F7FF;
+  --row-desc:#B5C4EF;--row-num:#FFE777;--row-arrow:#FFE777;--row-focus:#FFE777;
+}
+body[data-breakaway-screen="home"] #modeLanding #choosePedalkin{
+  --row-bg:#102F36;--row-hover:#173E46;--row-border:#2B654F;--row-title:#FCF0D6;
+  --row-desc:#B9D9B2;--row-num:#F6D58C;--row-arrow:#FBC5AB;--row-focus:#FCF0D6;
+}
+body[data-breakaway-screen="home"] #modeLanding #chooseWattbound{
+  --row-bg:#18120D;--row-hover:#241A11;--row-border:#5C4527;--row-title:#EFE4CB;
+  --row-desc:#AD9A77;--row-num:#E6BB5C;--row-arrow:#E6BB5C;--row-focus:#E6BB5C;
+}
+body[data-breakaway-screen="home"] #modeLanding .mode-nav-number{color:var(--row-num)!important}
+body[data-breakaway-screen="home"] #modeLanding .mode-nav-arrow{color:var(--row-arrow)!important}
+body[data-breakaway-screen="home"] #modeLanding .mode-nav-description{color:var(--row-desc)!important}
 body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:hover,
 body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:focus-visible{
-  background:#2A2925!important;
-  color:#F6EBCF!important;
+  background:var(--row-hover)!important;
+  color:var(--row-title)!important;
 }
 body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:focus-visible{
-  outline-color:#ECE2C8!important;
+  outline:3px solid var(--row-focus)!important;
+  outline-offset:3px!important;
 }
 /* Footer */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-footer,
