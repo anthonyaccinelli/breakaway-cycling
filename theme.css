@@ -205,3 +205,4 @@ input{background:#0e0a07!important;border:1px solid var(--brz)!important;border-
 @media(max-height:960px){.lt .myclass{grid-template-columns:48px 1fr!important;row-gap:4px!important}.lt .myclass img{grid-row:span 2}.lt .myclass button{grid-column:2!important;justify-self:start;min-height:28px!important;padding:0 14px!important;font-size:13px!important}.lt h3{margin:4px 0 1px!important}}
 @media(max-height:820px){#lobby .brand p{font-size:14px}.lt .myclass img{height:52px!important}.lt .two input,.lt #nm{min-height:32px!important}.lt label{margin:0!important}.rband{padding:6px 18px 6px}.rb-top{margin:0}.lb{gap:10px!important}.lt{padding:10px 16px 12px!important}.lt .slots li{padding:4px 10px!important}}
 @media(max-height:930px){.lb{gap:12px!important}#lobby .brand p{margin:0!important}}
+#lobby .brand{text-align:center}
