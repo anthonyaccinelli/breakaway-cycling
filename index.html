@@ -966,10 +966,10 @@ function lbReady(){
   const ok=lbOk(),fr=NET.on||me.mode==='friends',wait=fr&&NET.on&&!NET.host;
   for(const t of document.querySelectorAll('#lobby .lt'))t.classList.toggle('on',ok[t.dataset.p]);
   const miss=Object.keys(LP).filter(k=>!ok[k]),ready=!miss.length&&!wait,go=$('go');
-  go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent='Leeeeeroy Jenkins!';
-  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?'Enter your name to ride.':!ok.raid?'Create or join a raid, or switch to solo.':'Ready. Clip in.';
+  go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent=pw.live?'Leeeeeroy Jenkins!':'Simulator mode';go.classList.toggle('sim',!pw.live);
+  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?'Enter your name to ride.':!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
 }
-setInterval(()=>{if($('lobby').hidden)return;$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
+let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
 function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
