@@ -107,7 +107,7 @@ input{background:#0e0a07!important;border:1px solid var(--brz)!important;border-
 .lt input:not([type=range]){min-height:38px;padding:6px 10px}
 .lt .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lt .note,.lt .dnow{margin:3px 0!important;font-size:13.5px!important;line-height:1.3}
-.lt #db,.lt #soloNote p,.lt>.note{display:none}
+.lt #db,.lt>.note{display:none}
 .lt .seg{gap:6px!important;flex-wrap:wrap}.lt .seg button{min-height:36px;padding:4px 10px!important;font-size:14px!important;flex:1 1 auto}
 .lt .dticks{font-size:11.5px}
 .lt .myclass{grid-template-columns:48px 1fr!important;padding:8px 10px!important}
@@ -179,3 +179,29 @@ input{background:#0e0a07!important;border:1px solid var(--brz)!important;border-
 #pick .pk-art img{filter:brightness(0) drop-shadow(2.5px 0 0 var(--c)) drop-shadow(-2.5px 0 0 var(--c)) drop-shadow(0 2.5px 0 var(--c)) drop-shadow(0 -2.5px 0 var(--c)) drop-shadow(0 0 26px color-mix(in srgb,var(--c) 50%,transparent))!important}
 /* fonts: Marcellus SC headings (Azeroth), Source Sans 3 body, Barlow Semi Condensed for every live number */
 .num,b.n,.bhp em,.clock>span,.sbox #clk,.tools output,.hrbox b,.mc .p,.mc .w,.dial .dp,.dial .dw,.dial .dwr .de,.tm .st,.rest b,.jbox .n,.mpcode b,.lt .two input,#ftp,#mhr{font-family:WBNum,sans-serif!important}
+/* lobby: watt targets, solo note, sync tip, route band */
+.tgts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tgts div{padding:4px;text-align:center;border:1px solid var(--line);background:#0e0a07}
+.tgts b{display:block;font:700 19px/1 WBNum,sans-serif;color:var(--ink)}.tgts b small{font-size:13px;color:var(--mute);margin-left:2px}
+.tgts span{display:block;margin-top:3px;font:600 11.5px Barlow,sans-serif;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
+.tgts .s b{color:var(--dps)}
+.lt #soloNote p{font-size:13.5px;line-height:1.35}
+.synctip{margin-top:8px;padding:7px 10px;border:1px solid var(--line);background:#0e0a07;font:500 13.5px/1.35 Barlow,sans-serif;color:#c9b48a}.synctip b{color:var(--gold);font-weight:700}
+.rband{padding:8px 22px 10px;background:var(--stone);border:1px solid var(--brz);box-shadow:inset 0 0 0 3px #0b0806,inset 0 0 0 4px #4b3821,0 12px 34px #000c}
+.rb-top{display:flex;align-items:baseline;gap:14px;margin-bottom:2px}
+.rb-top b{font:400 20px Rajdhani,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);text-shadow:0 2px 0 #000}
+.rb-top span{font:500 14px Barlow,sans-serif;color:var(--mute)}.rb-top em{margin-left:auto;font:700 18px WBNum,sans-serif;font-style:normal;color:var(--ink);white-space:nowrap}
+.rb-tl{display:flex;align-items:flex-start;position:relative;list-style:none;margin:0;padding:0}
+.rb-tl:before{content:'';position:absolute;left:4%;right:4%;top:11px;height:2px;background:linear-gradient(90deg,var(--brz) 0,var(--brz) 70%,var(--boss))}
+.rb-tl li{flex:1;min-width:0;text-align:center;position:relative;font:500 13.5px/1.2 Barlow,sans-serif;color:#d9c9a6;padding:0 2px}
+.rb-tl li i{display:block;width:16px;height:16px;margin:3px auto 6px;border-radius:50%;background:#140f0b;border:2px solid var(--brz)}
+.rb-tl li small{display:block;margin-top:2px;font:600 11px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rb-tl .g{color:#f3d79a}.rb-tl .g i{border-color:var(--gold);background:#3a2a12}
+.rb-tl .c i{border-color:var(--healer)}
+.rb-tl .b{color:#ff9a8c;font-weight:700}.rb-tl .b i{width:22px;height:22px;margin-top:0;border-color:#d8463a;background:#5e120c;box-shadow:0 0 14px #d8463a}
+@media(max-height:820px){.tgts b{font-size:17px}.lt #soloNote p{display:none}.rb-tl li small{display:none}}
+#lobby .brand h1{font-size:clamp(34px,5vh,46px)!important}
+#lobby #go{min-height:clamp(52px,7vh,72px)!important}
+@media(max-height:960px){.lt .myclass{grid-template-columns:48px 1fr!important;row-gap:4px!important}.lt .myclass img{grid-row:span 2}.lt .myclass button{grid-column:2!important;justify-self:start;min-height:28px!important;padding:0 14px!important;font-size:13px!important}.lt h3{margin:4px 0 1px!important}}
+@media(max-height:820px){#lobby .brand p{font-size:14px}.lt .myclass img{height:52px!important}.lt .two input,.lt #nm{min-height:32px!important}.lt label{margin:0!important}.rband{padding:6px 18px 6px}.rb-top{margin:0}.lb{gap:10px!important}.lt{padding:10px 16px 12px!important}.lt .slots li{padding:4px 10px!important}}
+@media(max-height:930px){.lb{gap:12px!important}#lobby .brand p{margin:0!important}}

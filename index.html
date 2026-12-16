@@ -383,7 +383,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #smallscr button{margin-left:8px;padding:4px 12px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700}
 @media (max-width:899px),(max-height:499px){#smallscr{display:block}}
 </style>
-<link rel="stylesheet" href="theme.css?v=12">
+<link rel="stylesheet" href="theme.css?v=16">
 </head>
 <body><main id="app"><div id="smallscr" role="note">Wattbound is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
 
@@ -414,6 +414,8 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
         <label>Max HR (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label></div>
         <h3>Class</h3>
         <div id="myclass"></div>
+        <h3>Your targets</h3>
+        <div class="tgts" id="tgts"></div>
       
       </div>
       <div class="lt" data-p="dun"><h2>Dungeon options</h2>
@@ -439,10 +441,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
         <h3>Your party</h3>
         <ul id="slots" class="slots"></ul>
         <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
+        <div class="synctip"><b>Party sync +10%</b> · with 2+ riders, match cadence within 5 rpm.</div>
         <p class="note">The route: warmup, two enemy fights, a Gatekeeper, then the world's boss. Each enemy fight teaches one class its job. Between fights you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that fight.</p>
       
       </div>
     </div>
+    <div class="rband" id="rband" aria-label="Raid route"></div>
     <div class="lb-go"><button id="go" class="go">Leeeeeroy Jenkins!</button><p id="goHint" class="gohint"></p></div>
   </div>
 </section>
@@ -962,9 +966,21 @@ function netLobbyUI(){
 const LP={char:'Character',dun:'Dungeon',raid:'Raid'};
 function lbOk(){const fr=NET.on||me.mode==='friends';
   return{char:!!(me.name&&me.ftp>=80&&me.cls),dun:!!(DIFF[me.diff]&&WARM[me.warm||'full']),raid:!fr||NET.on}}
+function lbTargets(){const f=me.ftp||250;$('tgts').innerHTML=[[.9,'Ride 90%'],[1,'FTP 100%'],[1.2,'Surge 120%','s']].map(([k,l,c])=>`<div class="${c||''}"><b>${Math.round(f*k)}<small>W</small></b><span>${l}</span></div>`).join('')}
+let RB={k:'',r:null};
+function lbBand(){
+  const rnd=!WORLDS[me.world],wk=rnd?Object.keys(WORLDS)[0]:me.world,dk=DIFF[me.diff]?me.diff:'medium',k=wk+'|'+dk+'|'+(me.warm||'full');
+  if(RB.k!==k){try{RB.r=buildRoute(wk,dk,0)}catch(e){RB.r=null}RB.k=k}
+  const d=DIFF[dk],w=Math.round((WARM[me.warm]||WARM.full).dur/60),mins=d.mins?(d.mins[0]+w)+'–'+(d.mins[1]+w)+' min':d.time;
+  const W=WORLDS[wk],steps=(RB.r||[]).filter(x=>x.kind==='fight'||x.warm||x.camp).map(x=>
+    x.warm?['','Warmup',w+' min']:x.camp?['c','Campfire','Loot']:x.boss?['b',rnd?'World boss':x.name.split(',')[0],'Boss']:x.id==='gate'?['g',rnd?'Gatekeeper':x.name,'Gatekeeper']:['',rnd?'Enemies':x.name,'Enemies']);
+  $('rband').innerHTML=`<div class="rb-top"><b>${rnd?'Random world':esc(W.name)}</b><span>${esc(d.name)} · ${rnd?'A world is picked when the raid starts.':esc(W.blurb.split('.')[0]+'.')}</span><em>${mins}</em></div>
+   <ol class="rb-tl">${steps.map(([c,n,t])=>`<li class="${c}"><i></i>${esc(n)}<small>${t}</small></li>`).join('')}</ol>`;
+}
 function lbReady(){
   const ok=lbOk(),fr=NET.on||me.mode==='friends',wait=fr&&NET.on&&!NET.host;
   for(const t of document.querySelectorAll('#lobby .lt'))t.classList.toggle('on',ok[t.dataset.p]);
+  lbTargets();lbBand();
   const miss=Object.keys(LP).filter(k=>!ok[k]),ready=!miss.length&&!wait,go=$('go');
   go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent=pw.live?'Leeeeeroy Jenkins!':'Simulator mode';go.classList.toggle('sim',!pw.live);
   $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?'Enter your name to ride.':!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
