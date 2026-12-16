@@ -434,6 +434,10 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #banner.banner b{font-size:clamp(34px,6.4vh,76px)!important;line-height:1.05}
 #banner.banner p{font-size:clamp(22px,3.7vh,44px)!important;line-height:1.3;margin-top:6px}
 #banner.banner .who{font-size:clamp(18px,2.6vh,30px)!important}
+/* your card: ability charge % over its bar (left); watts + effort % side by side over health (right) */
+.dial .dp{font-size:calc(var(--dd)*.25)!important}
+.dial .dwr{display:flex;align-items:baseline;justify-content:center;gap:calc(var(--dd)*.07)}
+.dial .dwr .de{font:700 calc(var(--dd)*.31)/.95 Rajdhani,sans-serif;color:#ffffff;text-shadow:0 3px 0 #000;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -517,7 +521,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     <div id="party" class="party"></div>
     <div id="mcw" class="mcw">
       <div class="mname"></div>
-      <div class="dials"><div class="dial dfu"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dp"></b><div class="dbar"><i></i></div><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dw"></b><div class="dbar"><i></i><i class="sh"></i></div><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
+      <div class="dials"><div class="dial dfu"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><b class="dp"></b><div class="dbar"><i></i></div><span class="dlab"></span></div><div class="dmid"></div><div class="dial dhp"><svg viewBox="0 0 200 200"><path class="trk" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/><path class="arc" pathLength="100" d="M37.8 162.2 A88 88 0 1 1 162.2 162.2"/></svg><span class="dwr"><b class="dw"></b><b class="de"></b></span><div class="dbar"><i></i><i class="sh"></i></div><span class="dlab">HEALTH<span class="pots"></span></span></div></div>
       <div class="mc"><div class="top"><b class="p"></b><b class="w"></b></div>
         <div class="br"><span class="l1"></span><div class="bx"><i class="f1"></i></div></div>
         <div class="br efr"><span>EFFORT</span><div class="bx ef"><div class="dimL"></div><div class="dimR"></div><div class="tg"></div><i class="mk"></i></div></div>
@@ -1702,7 +1706,7 @@ function drawMC(){
   if(sb==='guardian'){const tm=G.riders.filter(x=>x.cls!=='tank');mv=tm.length?tm.reduce((a,x)=>a+(x.ward||0)/(x.max*.2),0)/tm.length*100:0}
   q('.l1').textContent=sb==='guardian'?'WARD':SUB[sb].meter;q('.f1').style.width=clamp(mv,0,100)+'%';
   {q('.dfu .dlab').textContent=(sb==='guardian'?'WARD':SUB[sb].meter).toUpperCase();q('.dfu .arc').style.strokeDasharray=clamp(mv,0,100)+' 100';q('.dfu .dbar i').style.width=clamp(mv,0,100)+'%';
-   q('.dp').textContent=q('.p').textContent;q('.dw').textContent=q('.w').textContent;q('.dw').style.color=q('.w').style.color;
+   q('.dp').textContent=Math.round(clamp(mv,0,100))+'%';q('.dw').textContent=q('.w').textContent;q('.dw').style.color=q('.w').style.color;q('.de').textContent=q('.p').textContent;
    const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.arc').style.strokeDasharray=clamp(hf2*100,0,100)+' 100';dh.querySelector('.dbar i').style.width=clamp(hf2*100,0,100)+'%';dh.querySelector('.dbar i.sh').style.width=(r.cls==='tank'?0:clamp((r.ward||0)/r.max*100,0,100))+'%';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
    q('.dfu').className='dial dfu'+(r.hot>=10?' hot':'')}
   const pos=x=>clamp((x-.4)/1.1*100,0,100);q('.mk').style.left=pos(r.e)+'%';
