@@ -446,7 +446,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </section>
 
 <section id="lobby" class="band" hidden>
-  <header class="brand"><h1>Wattbound</h1><p>Three riders, two trash pulls, a mini-boss and a boss, in 20 to 30 minutes. Everyone's effort counts as a share of their own FTP.</p></header>
+  <header class="brand"><h1>Wattbound</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
   <div class="lob">
     <div class="card">
       <h2>Your rider</h2>
@@ -482,7 +482,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
       <ul id="slots" class="slots"></ul>
       <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
       <button id="go" class="go">Start raid</button>
-      <p class="note">The route: ride in, two trash pulls, a Gatekeeper, then the world's boss. Each pull teaches one class its job. Between pulls you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that pull.</p>
+      <p class="note">The route: warmup, two enemy fights, a Gatekeeper, then the world's boss. Each enemy fight teaches one class its job. Between fights you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that pull.</p>
     </div>
   </div>
 </section>
@@ -555,7 +555,7 @@ const SUB={
   guardian:{role:'tank',name:'Guardian',meter:'BLOCK',dmg:.6,blurb:'Soaks hits and throws shields on the party. Surge on Brace to block slams.'},
   crusader:{role:'tank',name:'Crusader',meter:'WRATH',dmg:.12,blurb:'Huge health and shield, almost no damage of its own. Holds the boss, cuts the party\'s damage taken by 15% and hurts the boss with thorns every time it is hit. Wrath builds as you take hits: surge above 115% to unleash Retribution.'},
   mage:{role:'dps',name:'Barbarian',meter:'FURY',dmg:1.5,blurb:'Raw rage with sword and shield. Builds Fury, then sprints to unleash triple damage.'},
-  rogue:{role:'dps',name:'Rogue',meter:'COMBO',dmg:1,blurb:'Fast blades, big crits and stacking poison. Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.'},
+  rogue:{role:'dps',name:'Summoner',meter:'PACK',dmg:1,blurb:'A Hellhound and a Shadow Stalker fight at your side, and their bites keep the boss bleeding. Pack fills fast: sprint above 120% to Unleash them, 8 seconds of guaranteed crits.'},
   cleric:{role:'healer',name:'White Mage',meter:'HEAL',dmg:.4,blurb:'Pure healing. Steady riding charges a group heal that also revives.'},
   necro:{role:'healer',name:'Necromancer',meter:'SOULS',dmg:.32,blurb:'Life steal: its damage heals the party. A Wraith follows it everywhere. Riding above 90% gathers Souls: surge above 115% for Soul Harvest, which drains the boss, heals and revives everyone and raises two skeletons to fight. Fallen trash sometimes rises to fight for you too.'}
 };
@@ -614,11 +614,11 @@ function applyWorld(k){WK=k;const W=WD();for(const e in EV){EV[e].name=W.ev[e]||
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 /* difficulty: how long the ride is and how hard everything hits */
 const DIFF={
-  easy:{name:'Easy',time:'Under 20 min',mins:[9,12],pulls:1,gates:0,bossHp:.6,dmg:.75,warm:60,travel:45,camp:90,blurb:'One pull, a campfire and a short boss. A gentle way in.'},
-  medium:{name:'Medium',time:'20–30 min',mins:[21,26],pulls:2,gates:1,bossHp:1,dmg:1,warm:90,travel:50,camp:90,blurb:'Two pulls, a Gatekeeper, a campfire and the boss.'},
-  hard:{name:'Hard',time:'30–45 min',mins:[33,40],pulls:3,gates:1,bossHp:1.75,dmg:1.15,mobHp:1.3,warm:90,travel:60,camp:120,blurb:'Three pulls, a Gatekeeper and a tougher boss that hits harder.'},
-  extreme:{name:'Extreme',time:'45–60 min',mins:[52,62],pulls:4,gates:2,bossHp:2.5,dmg:1.15,mobHp:1.5,warm:90,travel:60,camp:120,blurb:'Four pulls, two Gatekeepers and a long, brutal boss.'},
-  wtf:{name:'WTF WHY',time:'60+ min',mins:[65,80],pulls:6,gates:3,bossHp:2.8,dmg:1.28,mobHp:1.6,warm:90,travel:60,camp:120,blurb:'Six pulls, three Gatekeepers and a boss that will not stop. Why are you like this.'},
+  easy:{name:'Easy',time:'Under 20 min',mins:[9,12],pulls:1,gates:0,bossHp:.6,dmg:.75,warm:60,travel:45,camp:90,blurb:'One enemy fight, a campfire and a short boss. A gentle way in.'},
+  medium:{name:'Medium',time:'20–30 min',mins:[21,26],pulls:2,gates:1,bossHp:1,dmg:1,warm:90,travel:50,camp:90,blurb:'Two enemy fights, a Gatekeeper, a campfire and the boss.'},
+  hard:{name:'Hard',time:'30–45 min',mins:[33,40],pulls:3,gates:1,bossHp:1.75,dmg:1.15,mobHp:1.3,warm:90,travel:60,camp:120,blurb:'Three enemy fights, a Gatekeeper and a tougher boss that hits harder.'},
+  extreme:{name:'Extreme',time:'45–60 min',mins:[52,62],pulls:4,gates:2,bossHp:2.5,dmg:1.15,mobHp:1.5,warm:90,travel:60,camp:120,blurb:'Four enemy fights, two Gatekeepers and a long, brutal boss.'},
+  wtf:{name:'WTF WHY',time:'60+ min',mins:[65,80],pulls:6,gates:3,bossHp:2.8,dmg:1.28,mobHp:1.6,warm:90,travel:60,camp:120,blurb:'Six enemy fights, three Gatekeepers and a boss that will not stop. Why are you like this.'},
   pogacar:{name:'Pogačar',time:'Endless',pulls:2,gates:1,bossHp:1.2,dmg:1.1,warm:90,travel:60,camp:120,endless:true,blurb:'Lap after lap, every lap 30% harder. No regroups: the first wipe ends it. Push until you die.'}
 };
 const WARM={full:{dur:600,note:'0–3 min your class, 3–8 min this boss\'s attacks with a practice rep for each of your jobs, 8–10 min ramp to tempo.'},
@@ -657,7 +657,7 @@ function buildRoute(k,dk,lap){
       const name=pl.name+(ti>=2?' '+['II','III','IV','V'][Math.floor(ti/2)-1]:'');
       const pool=ti===0?['slam']:ti===1?['mark','slam']:['slam','mark','weak'];
       r.push({kind:'fight',id:big?'wisps':'callers',name,one:p.one,mobs:p.mobs,mixed:p.mixed,count:big?3:2,hp:(big?1200:1800)*mh,auto:(big?45:50)*dm,aura:[(big?1:1.5)*dm],dm,ph:[{at:1,name:'',pool,first:pool[0]}],
-        teach:ti===0?'Tank job: brace the '+EV.slam.name+'s.':ti===1?'Healer job: cleanse the '+EV.mark.name+'s.':'Every pull gets meaner.'});ti++}
+        teach:ti===0?'Tank job: brace the '+EV.slam.name+'s.':ti===1?'Healer job: cleanse the '+EV.mark.name+'s.':'Every fight gets meaner.'});ti++}
     else{const first=gi===0,mob=first?W.gate.mob:ELITE[k][gi%3],name=first?W.gate.name:'The '+MOBN(mob);
       r.push({kind:'fight',id:'gate',name,one:first?W.gate.one:MOBN(mob),mob:first?W.gate.mob:mob,art:first?W.gate.art:null,count:1,hp:7000*mh,auto:60*dm,aura:[2*dm,3*dm],dm,pm:[1,1.2],ph:[{at:1,name:'Guarding',pool:['weak','slam'],first:'weak'},{at:.5,name:'Enraged',pool:['adds','weak','mark'],first:'adds'}],teach:'DPS job: hit the Weak Point, then burn the '+W.adds.short+'.',yell:first?W.gate.yell:'The '+MOBN(mob)+' enrages!'});gi++}
     const nx=order[oi+1];if(!nx)break;
@@ -810,7 +810,7 @@ function lobby(){
   {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.mins?(()=>{const w=Math.round((WARM[me.warm]||WARM.full).dur/60);return(d.mins[0]+w)+'–'+(d.mins[1]+w)+' min with warmup'})():d.time;$('db').textContent=d.blurb}
   {const wv=WARM[me.warm]?me.warm:'full';for(const b of $('wu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===wv);$('wunote').textContent=WARM[wv].note}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
-  $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Trash pulls are random every run.';
+  $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Enemies are random every run.';
   $('slots').innerHTML=ORDER.map(k=>{
     const uid=NET.on&&NET.roster?NET.roster[k]:null,mine=NET.on?uid===ME_UID:k===me.cls,mem=uid&&!mine?NET.members[uid]:null;
     const nm=mine?esc(me.name||'You'):mem?esc(mem.name||'Rider'):BOT[k],sb=mine?SUB[(me.subs||{})[k]||SUBS[k][0]].name:mem&&SUB[mem.sub]?SUB[mem.sub].name:CLS[k].name;
@@ -822,7 +822,7 @@ function lobby(){
 /* ---------- class select: D3-style lineup, then a half-screen detail ---------- */
 // Drop finished illustrations in art/classes/<key>.png (transparent, all on the same canvas,
 // feet on the same line) and list them here. Classes not listed use the gray placeholder.
-const CLASS_ART={necro:'art/classes/necromancer.png?v=3',mage:'art/classes/barbarian.png?v=3',rogue:'art/classes/rogue.png?v=3',cleric:'art/classes/white-mage.png?v=3',guardian:'art/classes/guardian.png?v=3',crusader:'art/classes/crusader.png?v=3'};
+const CLASS_ART={necro:'art/classes/necromancer.png?v=3',mage:'art/classes/barbarian.png?v=3',rogue:'art/classes/summoner.png?v=1',cleric:'art/classes/white-mage.png?v=3',guardian:'art/classes/guardian.png?v=3',crusader:'art/classes/crusader.png?v=3'};
 // Mirrored in the lineup so the class faces the centre (the detail view keeps the original facing).
 const PK_FLIP={guardian:true};// winged knight turned toward the centre
 const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
@@ -832,7 +832,7 @@ const TAG={
   guardian:'The shield wall. Stands in front of the boss, soaks its hits and throws shields on the party.',
   crusader:'The immovable one. Almost no damage of its own, but the boss breaks itself against you.',
   mage:'Raw rage with sword and shield. Builds Fury, then sprints in to unleash triple damage.',
-  rogue:'Fast blades, big crits and stacking poison. Short, sharp sprints pay off.',
+  rogue:'Two pets fight beside you: a Hellhound and a Shadow Stalker. Short, sharp sprints Unleash them.',
   cleric:'Pure healing. Steady riding keeps everyone alive, and a surge brings the fallen back.',
   necro:'Death magic. Drains the boss to heal the party and raises the dead to fight.'
 };
@@ -840,7 +840,7 @@ const HOW={
   guardian:['The harder you ride, the more you block, and you throw shields on the party.','Brace: surge above 110% FTP for 12 seconds to block the boss\'s slams.','Pull adds onto you by riding above 100% for 10 seconds.'],
   crusader:['A wall: huge health and shield, almost no damage of its own.','Cuts the party\'s damage taken by 15%, and every hit on you burns the boss with thorns.','Wrath builds as you take hits: surge above 115% to unleash Retribution.'],
   mage:['Ride above 90% FTP to build Fury.','Fury ready: sprint above 120% to unleash triple damage, then hold above 110%.','Weak Point: hold above 105% for 15 seconds to land a huge hit.'],
-  rogue:['Ride above 90% FTP to build Combo; poison stacks while you do.','Combo fills fast: sprint above 120% for Backstab, 8 seconds of guaranteed crits.','Burn down adds and shields with hard efforts.'],
+  rogue:['Ride above 90% FTP to build Pack; your pets\' bites stack while you do.','Pack fills fast: sprint above 120% to Unleash them, 8 seconds of guaranteed crits.','Burn down adds and shields with hard efforts.'],
   cleric:['Ride steady between 70 and 105% FTP to keep the party healed.','Group heal ready: surge above 115% to heal everyone and revive the fallen.','Cleanse marked riders by riding above 100% for 8 seconds.'],
   necro:['Life steal: the damage you do heals the party. A Wraith follows you everywhere.','Ride above 90% to gather Souls, then surge above 115% for Soul Harvest.','Soul Harvest drains the boss, revives everyone and raises two skeletons.']
 };
@@ -1149,7 +1149,7 @@ function startFight(){
   G.pois=0;G.minions=[];G.interN=0;G.prevEl=null;G.phase=0;G.rampT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.breather=0;G.q=[];G.first=S.ph[0].first;G.nextEv=S.boss?20:12;
   for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0}
   SPR.use(S.boss?WD().boss.art:S.id==='gate'?(S.art||null):null);SPR.ev('spawn');
-  say((S.boss?'Boss: ':S.id==='gate'?'Mini-boss: ':'Pull: ')+S.name+'! '+S.teach,'bad');
+  say((S.boss?'Boss: ':S.id==='gate'?'Mini-boss: ':'Enemies: ')+S.name+'! '+S.teach,'bad');
 }
 function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
 const NOP={label:'',in:1,vuln:1,gap:1,botE:null,cls:'',tip:''};
@@ -1186,8 +1186,8 @@ function offerChoice(S){
     {id:'blades',name:'Sharpen blades',txt:'The whole party deals 10% more damage to the boss.'},
     {id:'brace',name:'Bandage up',txt:'The whole party takes 12% less damage in the boss fight.'}],cur:0,mv:0,hold:0,done:null}}
   else G.ch={kind:'fork',title:'A fork in the road',opts:[
-    {id:'ridge',name:'The Hard Road',txt:'Next pull has 30% more health and hits 30% harder. The boss starts 6% weaker.'},
-    {id:'valley',name:'The Easy Road',txt:'Next pull has 20% less health. No bonus for the boss.'}],cur:0,mv:0,hold:0,done:null};
+    {id:'ridge',name:'The Hard Road',txt:'The next enemies have 30% more health and hits 30% harder. The boss starts 6% weaker.'},
+    {id:'valley',name:'The Easy Road',txt:'The next enemies have 20% less health. No bonus for the boss.'}],cur:0,mv:0,hold:0,done:null};
 }
 function choose(i){const C=G.ch;if(!C||C.done)return;const o=C.opts[i];C.done=o;C.pickI=i;C.doneAt=G.segT;
   if(C.kind==='fork'){if(o.id==='ridge'){G.fork={hp:1.3,dmg:1.3};G.bossCut+=.06}else G.fork={hp:.8,dmg:1}}
@@ -1244,7 +1244,7 @@ function briefPlan(dur,r){
   const cls={tank:'You hold the boss. Your jobs stop its biggest hits.',dps:'You hit hardest. Your jobs land the big damage.',healer:'You keep everyone alive. Your jobs cleanse and protect.'}[r.cls];
   const meter={guardian:'Your left bar is WARD: riding hard refills a shield on every teammate, drawn in blue on their health bar. It soaks the constant damage before their health drops.',
     crusader:'Your left bar is WRATH: it fills when you take hits. Surge above 115% for 5s to unleash Retribution. The party takes 15% less damage while you stand.',
-    mage:'Your left bar is FURY: ride above 90% to fill it, then sprint above 120% to unleash triple damage for 15s.',rogue:'Your left bar is COMBO: ride above 90% to fill it and stack poison, then sprint above 120% for Backstab: 8s of guaranteed crits.',
+    mage:'Your left bar is FURY: ride above 90% to fill it, then sprint above 120% to unleash triple damage for 15s.',rogue:'Your left bar is PACK: ride above 90% to fill it while your Hellhound and Shadow Stalker stack bites, then sprint above 120% to Unleash them: 8s of guaranteed crits.',
     cleric:'Your left bar is HEAL: steady 70–105% charges a group heal about 2.7× faster than surging. When it is full, surge above 115% to heal everyone for 280 and revive the fallen.',
     necro:'Your left bar is SOULS: ride above 90% to gather them, then surge above 115% for Soul Harvest: it drains the boss, heals and revives everyone, and raises two skeletons.'}[sb];
   if(!dur||dur<300){add(15,{t:'Warmup · '+SUB[sb].name,b:'Ride easy. Here is what '+WD().boss.name+' will throw at you.',e:.6});
@@ -1259,7 +1259,7 @@ function briefPlan(dur,r){
     add(20,{t:'Stagger',b:'Hard riding wears the boss down. Everyone above 90% drains the Stagger bar under its health. Empty it and the boss is stunned for 30s: it can\'t hurt you and takes double damage.',e:.65});
     for(const t of ts){const my=mine(t);add(each,{t:EV[t].name+(my?' · your job':''),b:BRIEF[t][0].replace('{a}',WD().adds.short)+'. '+BWHO[t]+': '+howFor(t,my?r:(byCls(EV[t].who)||r))+'. '+BRIEF[t][1]+'.'+(my&&EV[t].hold?' Try it now.':''),e:.65,rep:my&&EV[t].hold&&t!=='adds'?t:null})}
     add(Math.max(20,ai-20-each*ts.length),{t:'Elements',b:'At each phase change the boss rides easy for 30s, then comes back in a new form. Frostbound adds 5% to every power target.',e:.68});
-    const ri=full?120:60;add(ri-12,{t:'Ramp to tempo',b:'Build gradually toward 85%. First up: '+(seg().to||'the first pull')+'.',e:.8});add(12,{t:'Raid starting',b:'Good luck.',e:.85});}
+    const ri=full?120:60;add(ri-12,{t:'Ramp to tempo',b:'Build gradually toward 85%. First up: '+(seg().to||'the first enemies')+'.',e:.8});add(12,{t:'Raid starting',b:'Good luck.',e:.85});}
   let at=0;for(const st of steps){st.at=at;at+=st.d}const k=dur/at;for(const st of steps){st.at=Math.round(st.at*k);st.d=Math.round(st.d*k)}
   return steps}
 function warmTick(){
@@ -1487,9 +1487,9 @@ function fightTick(){
     const sb=subOf(r);let m=10*SUB[sb].dmg*f(r.e)*(1+r.m.dmg)*(S.boss&&G.camp==='blades'?1.1:1);
     if(stag)m*=2; if(G.last)m*=1.5; if(G.sync)m*=1.1;
     if(r.cls==='dps'){
-      const ab=sb==='rogue'?'Backstab':'Fury';
-      if(r.furyOn>0){m*=r.e>=1.1?3:1.5;if(sb==='rogue')crit=true;if(--r.furyOn===0){r.fury=0;say(r.name+"'s "+ab+" fades.")}}
-      else if(r.fury>=100){if(r.e>=1.2){r.furyOn=sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur;say(r.name+' unleashes '+ab+'!','good');FX.ev(sb==='rogue'?'backstab':'fury')}}
+      const ab=sb==='rogue'?'Unleash':'Fury';
+      if(r.furyOn>0){m*=r.e>=1.1?3:1.5;if(sb==='rogue')crit=true;if(--r.furyOn===0){r.fury=0;say(sb==='rogue'?r.name+"'s pack calms down.":r.name+"'s "+ab+" fades.")}}
+      else if(r.fury>=100){if(r.e>=1.2){r.furyOn=sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur;say(sb==='rogue'?r.name+' unleashes the pack!':r.name+' unleashes '+ab+'!','good');FX.ev(sb==='rogue'?'backstab':'fury')}}
       else r.fury=Math.min(100,r.fury+(r.e>=.9?1.2*r.e:.3*r.e)*(1+r.m.fury)*(sb==='rogue'?1.4:1));
       if(sb==='rogue'&&r.e>=.9)G.pois=Math.min(12,(G.pois||0)+1);
     }
@@ -1673,8 +1673,8 @@ function fitWatts(tp,pe,we){
   we.style.fontSize=Math.max(26,Math.min(avail/ww*100,pfs*1.25))+'px'}
 function tmIcons(x){const sb=subOf(x),o=[];
   if(x.down)o.push(['DOWN','dn']);
-  else{if(x.cls==='dps'&&x.furyOn)o.push([sb==='rogue'?'BACKSTAB':'FURY','hot']);
-    else if(x.cls==='dps'&&x.fury>=100)o.push([(sb==='rogue'?'BACKSTAB':'FURY')+' READY','rdy']);
+  else{if(x.cls==='dps'&&x.furyOn)o.push([sb==='rogue'?'UNLEASH':'FURY','hot']);
+    else if(x.cls==='dps'&&x.fury>=100)o.push([(sb==='rogue'?'UNLEASH':'FURY')+' READY','rdy']);
     if((x.cls==='healer'||sb==='crusader')&&x.gh>=100)o.push([({cleric:'GROUP HEAL',necro:'SOUL HARVEST',crusader:'RETRIBUTION'})[sb]+' READY','rdy']);
     const cru=G.riders.find(y=>!y.down&&subOf(y)==='crusader');if(cru&&cru!==x)o.push(['🛡 −15%','cru'])}
   return o.map(([t,c])=>'<em class="ti '+c+'">'+t+'</em>').join('')}
@@ -1713,11 +1713,11 @@ function drawMC(){
   else if(G.mode==='dying'){t='Victory!';k='gold'}
   else if(G.mode==='fight'&&v&&involved(v,r.cls)){const d=EV[v.type];t=d.name.toUpperCase()+(v.st==='warn'?' in '+v.left+'s':' · '+v.left+'s');k=v.st==='warn'?'warn':d.who==='all'?'all':'job'}
   else if(G.last){t='LAST STAND · 100%+';k='all'}
-  else if(r.cls==='dps'&&r.furyOn){t=(sb==='rogue'?'BACKSTAB':'FURY')+' · 110%+ · '+r.furyOn+'s';k='gold'}
-  else if(r.cls==='dps'&&r.fury>=100){t=(sb==='rogue'?'BACKSTAB':'FURY')+' READY · 120%+';k='gold'}
+  else if(r.cls==='dps'&&r.furyOn){t=(sb==='rogue'?'UNLEASH':'FURY')+' · 110%+ · '+r.furyOn+'s';k='gold'}
+  else if(r.cls==='dps'&&r.fury>=100){t=(sb==='rogue'?'UNLEASH':'FURY')+' READY · 120%+';k='gold'}
   else if((r.cls==='healer'||sb==='crusader')&&r.gh>=100){t=({cleric:'HEAL',necro:'HARVEST',crusader:'RETRIBUTION'})[sb]+' READY · 115%+';k='gold'}
   else{const n=nextFor(r.cls),bl='Block '+Math.round(mitOf(r)*100)+'%',m0=Math.round(clamp(mv,0,100));
-    const nm={mage:'Fury',rogue:'Combo',cleric:'Group heal',necro:'Souls',guardian:'Ward',crusader:'Wrath'}[sb]+' '+m0+'%';
+    const nm={mage:'Fury',rogue:'Pack',cleric:'Group heal',necro:'Souls',guardian:'Ward',crusader:'Wrath'}[sb]+' '+m0+'%';
     if(n&&/\d:\d\d/.test(n.eta))t=nm+(r.cls==='tank'?' · '+bl:'')+' · '+EV[n.t].name+' in '+n.eta;
     else t=({mage:nm+' · ride 90%+',rogue:nm+' · ride 90%+',cleric:nm+' · steady 70–105%',necro:nm+' · ride 90%+',guardian:nm+' · '+bl+' · ride hard',crusader:nm+' · '+bl})[sb]}
   if(r.hot>=10&&!k){t='Heart rate high: ease off';k='job'}
@@ -1796,6 +1796,7 @@ const FX=(()=>{
     const c=document.createElement('canvas');c.width=m.im.naturalWidth;c.height=m.im.naturalHeight;const x=c.getContext('2d');x.drawImage(m.im,0,0);
     if(v==='w'||v==='r'){x.globalCompositeOperation='source-atop';x.fillStyle=v==='r'?'#ff1f1f':'#ffffff';x.fillRect(0,0,c.width,c.height)}
     else if(v==='p'){x.globalCompositeOperation='color';x.fillStyle='#9a6bff';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.22;x.fillStyle='#e6d6ff';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.im,0,0)}
+    else if(v==='t'){x.globalCompositeOperation='color';x.fillStyle='#38e0c0';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.25;x.fillStyle='#d8fff6';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.im,0,0)}
     else if(v==='g'){x.globalCompositeOperation='color';x.fillStyle='#6fd0ff';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.28;x.fillStyle='#e6f8ff';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.im,0,0)}
     return m.c[v]=c}
   function mframe(k,ms){const m=MB[k];let t=((ms%m.tot)+m.tot)%m.tot;for(let i=0;i<m.n;i++){t-=m.ms[i];if(t<0)return i}return m.n-1}
@@ -1863,6 +1864,10 @@ const FX=(()=>{
   function minionPos(slot){const ne=necroR();if(!ne)return null;const p=at('healer');
     if(p.x>W*.4&&p.x<W*.6)return{x:p.x+(slot%2?1:-1)*(350+(slot>>1)*100)*sc,y:p.y+H*.12};
     const dir=p.x<W/2?1:-1;return{x:p.x+dir*(slot*88-70)*sc,y:p.y-6*sc}}
+  /* the Summoner's pets: a Hellhound and a Shadow Stalker beside the DPS, teal so nobody mistakes them for enemies */
+  const PETS=['hellhound','shadow-stalker'];let petTurn=0;const petLunge=[0,0];
+  const sumR=()=>G&&G.riders&&G.riders.find(r=>subOf(r)==='rogue'&&!r.down);
+  function petPos(slot){const p=at('dps');if(p.x>W*.4&&p.x<W*.6)return{x:p.x+(slot?1:-1)*330*sc,y:p.y-H*.03};const dir=p.x<W/2?1:-1;return{x:p.x+dir*(slot*96+120)*sc,y:p.y-4*sc}}
   function drainBeam(to){const b=pickT(),p=at(to);L.push({pts:[[b.x,b.y],[(b.x+p.x)/2,Math.min(b.y,p.y)-60*sc],[p.x,p.y-30*sc]],curve:true,c:'#b37bff',life:0,max:.4,w:6});{const f=feet(to);sp('drain-purple',f.x,f.y-10*sc,2.8)}burst(b.x,b.y,'#b37bff',6,160,12,.5)}
   function shieldCast(to){const a=at('tank'),b=at(to);L.push({pts:[[a.x,a.y-40*sc],[(a.x+b.x)/2,Math.min(a.y,b.y)-90*sc],[b.x,b.y-30*sc]],curve:true,c:C.shield,life:0,max:.3,w:7});shields[to]=2.8;ring(b.x,b.y-10*sc,C.shield,70,.35,5);{const f=feet(to);sp('barrier',f.x,f.y,2.8)}}
   function ev(type,arg){
@@ -1885,7 +1890,7 @@ const FX=(()=>{
     if(type==='kill'){if(!arg&&(seg().count>1||(G.adds&&G.adds.length)))return;const t=arg||b;sp('debris-gold',t.x,t.y,5);sp('blast-fire',t.x,t.y,5);impact('bomb',t.x,t.y,true);burst(t.x,t.y,C.gold,40,500,12,1,{grav:300})}
     if(type==='thorns'){const t=pickT(),a=at('tank');L.push({pts:jag(a.x,a.y-40*sc,t.x,t.y),c:C.gold,life:0,max:.14,w:4});sp('cross-steel',t.x,t.y,3.6);text(t.x+rnd(-40,40)*sc,t.y-60*sc,'THORNS',C.gold,30)}
     if(type==='retri'){const b2=bossAt();sp('light-gold',b2.x,b2.y,7);sp('cleave-gold',b2.x,b2.y,7);impact('bomb',b2.x,b2.y,true);ring(b2.x,b2.y,C.gold,420,.6,14);text(b2.x,b2.y-170*sc,'RETRIBUTION','#ffd166',60);shake=RM?0:14}
-    if(type==='backstab'){const b2=bossAt();sp('crit',b2.x,b2.y-30*sc,6);sp('cross-steel',b2.x,b2.y,6);text(b2.x,b2.y-170*sc,'BACKSTAB!','#ffd166',60);shake=Math.max(shake,RM?0:8)}
+    if(type==='backstab'){const b2=bossAt();sp('crit',b2.x,b2.y-30*sc,6);sp('cross-steel',b2.x,b2.y,6);text(b2.x,b2.y-170*sc,'UNLEASH!','#ffd166',60);shake=Math.max(shake,RM?0:8)}
     if(type==='harvest'){const b2=bossAt();sp('dark-purple',b2.x,b2.y,7);for(const c of ORDER){const f=feet(c);sp('drain-red',f.x,f.y-10*sc,3.4);L.push({pts:[[b2.x,b2.y],[(b2.x+at(c).x)/2,b2.y-80*sc],[at(c).x,at(c).y-30*sc]],curve:true,c:'#ff4a6a',life:0,max:.6,w:8})}text(b2.x,b2.y-170*sc,'SOUL HARVEST','#c79bff',56);shake=RM?0:10}
     if(type==='raise'){for(const sl of [0,1]){const q=minionPos(sl);if(!q)continue;sp('summon',q.x,q.y-40*sc,4.2);burst(q.x,q.y-40*sc,'#b37bff',20,220,12,.7)}const q0=minionPos(0);if(q0)text(q0.x,q0.y-160*sc,'RISE!','#c79bff',48)}
     if(type==='rise'){const q=minionPos(arg.slot);if(q){sp('summon',q.x,q.y-40*sc,4);text(q.x,q.y-150*sc,'RISEN','#c79bff',36)}}
@@ -1905,8 +1910,9 @@ const FX=(()=>{
         if(/archer/.test(mn.k)){L.push({pts:[[q.x,q.y-70*sc],[t.x,t.y]],c:'#e6d6ff',life:0,max:.12,w:3});sp('hit-shock',t.x,t.y,2.4)}
         else{L.push({pts:jag(q.x,q.y-70*sc,t.x,t.y),c:'#b37bff',life:0,max:.12,w:3});sp(pick(['thrust-steel','cross-steel']),t.x+rnd(-30,30)*sc,t.y+rnd(-30,30)*sc,2.8,{rot:rnd(-.6,.6)})}}}}
       if(sb==='rogue'){cd.dps-=dt;const rate=(1.3+3.4*f(r.e))*(r.furyOn?2.2:1)*hype;
-        if(cd.dps<=0){cd.dps=1/rate;const t=pickT(),o=at('dps');L.push({pts:[[o.x,o.y-40*sc],[t.x,t.y]],c:r.furyOn?C.gold:'#cfe3ff',life:0,max:.09,w:3});
-          const k=r.furyOn?(Math.random()<.5?'cross-steel':'crit'):pick(['thrust-steel','thrust-steel','cross-steel','cross-toxic']);sp(k,t.x+rnd(-30,30)*sc,t.y+rnd(-30,30)*sc,r.furyOn?4.2:3.2,{rot:rnd(-.6,.6)});
+        if(cd.dps<=0){cd.dps=1/rate;const t=pickT(),slot=(petTurn=1-petTurn),o=petPos(slot);petLunge[slot]=1;
+          L.push({pts:jag(o.x,o.y-50*sc,t.x,t.y),c:r.furyOn?C.gold:(slot?'#a98bff':'#ff9a4a'),life:0,max:.1,w:3});
+          const k=r.furyOn?(Math.random()<.5?'crit':(slot?'dark-purple':'hit-fire')):(slot?pick(['cross-toxic','dark-purple']):pick(['hit-fire','hit-fire','bash']));sp(k,t.x+rnd(-30,30)*sc,t.y+rnd(-30,30)*sc,r.furyOn?4.2:3.2,{rot:rnd(-.6,.6)});
           if(r.furyOn&&Math.random()<.4){burst(t.x,t.y,C.gold,10,320,10,.4)}}}
       else if(r.cls==='dps'){cd.dps-=dt;const rate=(.6+2.1*f(r.e))*(r.furyOn?2.4:1)*hype;
         // Barbarian: big sword cleaves and shield bashes at the target; Fury adds ground-shaking blows
@@ -1993,6 +1999,9 @@ const FX=(()=>{
      if(G.minions&&G.mode==='fight')for(const mn of G.minions){const q=minionPos(mn.slot);if(!q)continue;const h=(mn.perm?120:135)*sc,a=!mn.perm&&mn.t<3?Math.max(.2,mn.t/3):1;
        ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.3*a;const g=glow('#9b5cff');ctx.drawImage(g,q.x-h*.7,q.y-h*.9,h*1.4,h*1.1);ctx.restore();
        mdraw(mn.k,q.x,q.y,h,tm*1000+mn.slot*233,'p',a,hitFl(q.x,q.y-h/2,h)*.5,faceC(q.x))}}
+    if(G.mode==='fight'&&sumR())PETS.forEach((k,slot)=>{const q=petPos(slot),h=(slot?150:135)*sc,lunge=petLunge[slot]>0?petLunge[slot]:0;
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.28;const g=glow('#38e0c0');ctx.drawImage(g,q.x-h*.7,q.y-h*.9,h*1.4,h*1.1);ctx.restore();
+      mdraw(k,q.x+(faceC(q.x)>0?1:-1)*lunge*40*sc,q.y,h,tm*1000+slot*311,'t',1,0,faceC(q.x))});
     const hr=byCls('healer'),tr=byCls('tank');
     if(hr&&!hr.down&&me.cls!=='healer'){const h=at('healer');ctx.globalCompositeOperation='lighter';const pulse=1+.08*Math.sin(tm*3);const g=glow(subOf(hr)==='necro'?'#9b5cff':'#3ddc84');ctx.globalAlpha=.55;ctx.drawImage(g,h.x-160*sc*pulse,h.y-70*sc*pulse,320*sc*pulse,150*sc*pulse);ctx.globalAlpha=1;
       ctx.globalCompositeOperation='source-over';if(subOf(hr)==='necro'){const b2=bossAt();sdraw('curse',b2.x+50*sc,b2.y-60*sc,3.6*sc,tm*1000)}else sdraw('regen',h.x,h.y+44*sc,3.6*sc,tm*1000);
@@ -2037,6 +2046,7 @@ const FX=(()=>{
   function frame(ts){
     if(!G){run=false;P.length=PR.length=N.length=L.length=SPX.length=0;return}
     const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;
+    petLunge[0]=Math.max(0,petLunge[0]-dt*7);petLunge[1]=Math.max(0,petLunge[1]-dt*7);
     if(cv.clientWidth!==Math.round(W)||cv.clientHeight!==Math.round(H))resize();
     spawn(dt);upd(dt);render(ts/1000);requestAnimationFrame(frame);
   }
@@ -2114,7 +2124,7 @@ function drawBanner(){
   if(G.mode==='fight'&&G.inter>0){bn.hidden=false;bn.className='banner warn';bn.innerHTML='<b>Intermission · '+G.inter+'s</b><p>'+esc(S.name)+' is changing. Ride easy and recover. Nobody can hurt it right now.</p>';return}
   if(G.mode==='travel'){
     bn.className='banner good';bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens show '+esc(omens())+'.':''}</p>`:S.warm?(()=>{const [B,bi]=myBrief(),st=B&&B[bi];if(!st)return'<b>Warmup</b><p>Ride easy.</p>';const nx=B[bi+1];return'<small class="who">Warmup · '+mmss(G.dur-G.segT)+' left'+(nx?' · next: '+esc(nx.t):'')+'</small><b>'+esc(st.t)+'</b><p>'+esc(st.b)+'</p>'})():S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
-  if(G.mode==='regroup'){bn.className='banner on';bn.innerHTML='<b>Wipe · regroup in '+G.regT+'s</b><p>Catch your breath. The pull restarts with everyone at full health, and your loot stays.</p>';return}
+  if(G.mode==='regroup'){bn.className='banner on';bn.innerHTML='<b>Wipe · regroup in '+G.regT+'s</b><p>Catch your breath. The fight restarts with everyone at full health, and your loot stays.</p>';return}
   if(G.last){bn.className='banner on mine';bn.innerHTML='<b>Last Stand</b><p>'+esc(WD().boss.name)+' is breaking. Everyone above 100% FTP. Your damage is up 50%, and its attacks hit harder too.</p>';return}
   if(v&&G.mode==='fight'){bn.hidden=true;return}
   if(v){const d=EV[v.type],mine=involved(v,R.cls),need=holdFor(v);
