@@ -383,6 +383,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #smallscr button{margin-left:8px;padding:4px 12px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700}
 @media (max-width:899px),(max-height:499px){#smallscr{display:block}}
 </style>
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body><main id="app"><div id="smallscr" role="note">Wattbound is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
 
@@ -2114,6 +2115,13 @@ if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){
 lobby();showPick();
 /* invite links: ?room=CODE joins that raid */
 {const m=location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);if(m)netOpen(m[1].toUpperCase(),false)}
+// Sanctum theme: warmer, darker world backgrounds
+(function(){try{
+ const P={wilds:[['#2a2414','#17130b','#080604'],'#15110a'],crypts:[['#22201c','#13110f','#060505'],'#17140f'],abyss:[['#3a160f','#220c08','#0a0302'],'#26100a'],headwind:[['#1f2428','#121518','#06080a'],'#14181b']};
+ for(const k in P){if(WORLDS[k]){WORLDS[k].bg=P[k][0];WORLDS[k].floor=P[k][1]}}
+ const v=document.createElement('div');v.id='sceneVig';document.addEventListener('DOMContentLoaded',()=>{const c=document.getElementById('fx');if(c)c.after(v)});
+}catch(e){console.warn(e)}})();
+
 /* Demo panel (?demo=1): trigger every attack and effect without a trainer. Testing only. */
 (()=>{if(!/[?&]demo\b/.test(location.search))return;const d=document.createElement('div');d.id='demo';document.body.appendChild(d);setInterval(()=>{d.style.display=G&&!$('raid').hidden?'':'none'},400);d.style.display='none';
   const A=[['slam','Bone Slam'],['mark','Death Mark'],['weak','Weak Point'],['adds','Adds'],['grip','Grave Grip'],['shield','Boss shield'],['sanctuary','Death Glare'],['scorch','Cursed Ground'],['dodge','Incoming!'],['beat','Drop the Beat']];
