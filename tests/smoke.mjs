@@ -12,7 +12,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 for (const cls of ['tank', 'dps', 'healer']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', e => errors.push(cls + ': ' + e.message));
-  await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: 'random', diff: 'medium', warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);
+  await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: 'random', diff: 'medium', warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true, ok: { char: 1, dun: 1, raid: 1 } })), cls);
   await page.goto(BASE + '?demo=1');
   await page.click('#pkCont');
   await page.click('#go');

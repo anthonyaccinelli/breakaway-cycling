@@ -383,7 +383,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #smallscr button{margin-left:8px;padding:4px 12px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700}
 @media (max-width:899px),(max-height:499px){#smallscr{display:block}}
 </style>
-<link rel="stylesheet" href="theme.css?v=1">
+<link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body><main id="app"><div id="smallscr" role="note">Wattbound is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
 
@@ -401,42 +401,55 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 
 <section id="lobby" class="band" hidden>
   <header class="brand"><h1>Wattbound</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
-  <div class="lob">
-    <div class="card">
-      <h2>Your rider</h2>
-      <label>Name<input id="nm" maxlength="18" autocomplete="off"></label>
-      <label>FTP (watts)<input id="ftp" type="number" min="80" max="600" inputmode="numeric"></label>
-      <h3>Class</h3>
-      <div id="myclass"></div>
-      <h3>Power source</h3>
-      <div class="row"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
-      <label style="margin-top:10px">Max heart rate (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label>
-      <div class="row"><button id="zcbt">Connect Zwift Click</button><span id="zcst">Optional · Click, Click v2, Play or Ride: tap to shift virtual gears, hold <b>+</b> to pick a card, hold <b>−</b> for the next card</span></div>
-      <div class="row"><button id="bt">Connect trainer</button><span id="btst">Simulator: set watts with a slider or the arrow keys</span></div>
-      <h3>Difficulty</h3>
-      <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
-      <p class="dnow"><b id="dn"></b> <span id="dt"></span></p><p class="note" id="db"></p></div>
-      <h3>Warmup</h3>
-      <div class="seg" id="wu"><button data-v="full">10 min · full briefing</button><button data-v="short">5 min</button><button data-v="quick">2 min · I know this</button></div>
-      <p class="note" id="wunote"></p>
-      <h3>World</h3>
-      <div class="seg wseg" id="world"></div>
-      <p class="note" id="wnote"></p>
+  <div class="lb">
+    <div class="lb-dev">
+      <div class="dv" id="dvTr"><button id="bt">Connect trainer</button><span id="btst">Simulator: set watts with a slider or the arrow keys</span></div>
+      <div class="dv" id="dvHr"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
+      <div class="dv" id="dvZc"><button id="zcbt">Connect Zwift Click</button><span id="zcst">Optional · tap to shift gears, hold <b>+</b> to pick a card, hold <b>−</b> for the next card</span></div>
     </div>
-    <div class="card">
-      <h2>Raid lobby</h2>
-      <div class="seg" id="mode"><button data-m="solo" aria-pressed="true">Solo with 2 bots</button><button data-m="friends" aria-pressed="false">Ride with friends</button></div>
-      <div id="mp" class="mp" hidden>
-        <div id="mpOut"><p class="mpnote">One rider creates the raid and shares the code. Up to 3 riders: one tank, one DPS, one healer. Bots fill any empty role.</p>
-          <button id="mpCreate" class="go">Create a raid</button>
-          <div class="mpjoin"><input id="mpCode" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raid code"><button id="mpJoin">Join</button></div></div>
-        <div id="mpIn" hidden><div class="mpcode"><span>Raid code</span><b id="mpShow">—</b><button id="mpCopy">Copy invite link</button></div><p id="mpStatus" class="mpnote"></p><button id="mpLeave" class="mpleave">Leave this raid</button></div>
+    <div class="lb-opt">
+      <button class="lt" data-p="char"><b>Character<br>options</b><span id="ltChar"></span></button>
+      <button class="lt" data-p="dun"><b>Dungeon<br>options</b><span id="ltDun"></span></button>
+      <button class="lt" data-p="raid"><b>Raid<br>options</b><span id="ltRaid"></span></button>
+    </div>
+    <div class="lb-go"><button id="go" class="go">Leeeeeroy Jenkins!</button><p id="goHint" class="gohint"></p></div>
+  </div>
+  <div class="lpan" id="lpan" hidden>
+    <div class="lpbox card" role="dialog" aria-modal="true" aria-labelledby="lpTitle">
+      <button class="lpx" id="lpX" aria-label="Close">×</button>
+      <h2 id="lpTitle"></h2>
+      <div class="lpg" data-g="char">
+        <label>Name<input id="nm" maxlength="18" autocomplete="off"></label>
+        <label>FTP (watts)<input id="ftp" type="number" min="80" max="600" inputmode="numeric"></label>
+        <label>Max heart rate (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label>
+        <h3>Class</h3>
+        <div id="myclass"></div>
       </div>
-      <h3>Your party</h3>
-      <ul id="slots" class="slots"></ul>
-      <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
-      <button id="go" class="go">Start raid</button>
-      <p class="note">The route: warmup, two enemy fights, a Gatekeeper, then the world's boss. Each enemy fight teaches one class its job. Between fights you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that pull.</p>
+      <div class="lpg" data-g="dun">
+        <h3>Difficulty</h3>
+        <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
+        <p class="dnow"><b id="dn"></b> <span id="dt"></span></p><p class="note" id="db"></p></div>
+        <h3>Warmup</h3>
+        <div class="seg" id="wu"><button data-v="full">10 min · full briefing</button><button data-v="short">5 min</button><button data-v="quick">2 min · I know this</button></div>
+        <p class="note" id="wunote"></p>
+        <h3>World</h3>
+        <div class="seg wseg" id="world"></div>
+        <p class="note" id="wnote"></p>
+      </div>
+      <div class="lpg" data-g="raid">
+        <div class="seg" id="mode"><button data-m="solo" aria-pressed="true">Solo with 2 bots</button><button data-m="friends" aria-pressed="false">Ride with friends</button></div>
+        <div id="mp" class="mp" hidden>
+          <div id="mpOut"><p class="mpnote">One rider creates the raid and shares the code. Up to 3 riders: one tank, one DPS, one healer. Bots fill any empty role.</p>
+            <button id="mpCreate" class="mpbtn">Create a raid</button>
+            <div class="mpjoin"><input id="mpCode" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Raid code"><button id="mpJoin">Join</button></div></div>
+          <div id="mpIn" hidden><div class="mpcode"><span>Raid code</span><b id="mpShow">—</b><button id="mpCopy">Copy invite link</button></div><p id="mpStatus" class="mpnote"></p><button id="mpLeave" class="mpleave">Leave this raid</button></div>
+        </div>
+        <h3>Your party</h3>
+        <ul id="slots" class="slots"></ul>
+        <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
+        <p class="note">The route: warmup, two enemy fights, a Gatekeeper, then the world's boss. Each enemy fight teaches one class its job. Between fights you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that fight.</p>
+      </div>
+      <button class="lpdone" id="lpDone">Done</button>
     </div>
   </div>
 </section>
@@ -950,8 +963,32 @@ function netLobbyUI(){
     // only the leader sets world and difficulty
     $('dif').disabled=!NET.host;for(const b of $('wu').querySelectorAll('button'))b.disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
   }else{if(!$('pick').hidden)pickRender();$('dif').disabled=false;for(const b of $('wu').querySelectorAll('button'))b.disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
-  const go=$('go');go.disabled=fr&&(!NET.on||!NET.host);go.textContent=fr&&NET.on&&!NET.host?'Waiting for the leader':fr&&!NET.on?'Create or join a raid first':'Start raid';
+  lbReady();
 }
+/* ---------- lobby tiles: devices, three option panels, Leeeeeroy ---------- */
+const LP={char:'Character options',dun:'Dungeon options',raid:'Raid options'};let lpOpen=null;
+function lbOk(){me.ok=me.ok||{};const fr=NET.on||me.mode==='friends';
+  return{char:!!(me.ok.char&&me.name&&me.ftp>=80&&me.cls),dun:!!me.ok.dun,raid:!!(me.ok.raid&&(!fr||NET.on))}}
+function lbReady(){
+  const ok=lbOk(),fr=NET.on||me.mode==='friends',wait=fr&&NET.on&&!NET.host;
+  for(const t of document.querySelectorAll('#lobby .lt'))t.classList.toggle('on',ok[t.dataset.p]);
+  const d=DIFF[me.diff]||DIFF.medium,sb=SUB[(me.subs||{})[me.cls]||SUBS[me.cls][0]];
+  $('ltChar').innerHTML=me.name?`${esc(me.name)}<i>${sb.name} · FTP ${me.ftp}</i>`:'<i>Name, FTP and class</i>';
+  $('ltDun').innerHTML=`${d.name}<i>${WORLDS[me.world]?WORLDS[me.world].name:'Random world'} · ${Math.round((WARM[me.warm]||WARM.full).dur/60)} min warmup</i>`;
+  $('ltRaid').innerHTML=NET.on?`Raid ${esc(NET.room||'')}<i>${Object.keys(NET.members).length} rider${Object.keys(NET.members).length===1?'':'s'} · ${NET.host?'you lead':'joined'}</i>`:fr?'Ride with friends<i>Create or join a raid</i>':'Solo<i>With 2 bots</i>';
+  const miss=Object.keys(LP).filter(k=>!ok[k]),ready=!miss.length&&!wait,go=$('go');
+  go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent='Leeeeeroy Jenkins!';
+  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':miss.length?'Set your '+miss.map(k=>LP[k].split(' ')[0].toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1')+' options to ride.':'Ready. Clip in.';
+}
+function lpShow(k){lpOpen=k;$('lpTitle').textContent=LP[k];for(const g of document.querySelectorAll('#lpan .lpg'))g.hidden=g.dataset.g!==k;$('lpan').hidden=false;setTimeout(()=>{const f=$('lpan').querySelector('.lpg:not([hidden]) input,.lpg:not([hidden]) button');if(f)f.focus()},0)}
+function lpHide(){$('lpan').hidden=true;const t=document.querySelector(`#lobby .lt[data-p="${lpOpen}"]`);lpOpen=null;if(t)t.focus()}
+document.querySelector('#lobby .lb-opt').addEventListener('click',e=>{const t=e.target.closest('.lt');if(t)lpShow(t.dataset.p)});
+$('lpX').addEventListener('click',lpHide);
+$('lpan').addEventListener('click',e=>{if(e.target===$('lpan'))lpHide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lpOpen)lpHide()});
+$('lpDone').addEventListener('click',()=>{if(lpOpen==='char'&&!me.name){$('nm').focus();$('nm').placeholder='Pick a name';return}
+  me.ok=me.ok||{};me.ok[lpOpen]=true;save();lpHide();lobby()});
+setInterval(()=>{if($('lobby').hidden)return;$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
 function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
