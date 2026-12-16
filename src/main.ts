@@ -13,6 +13,7 @@ import './style.css';
 import './route-seed.css';
 import './homepage-fit.css';
 import './homepage-links.css';
+import './homepage-elder-stone.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import './ride-fullscreen.css';
 import {timeWeightedPower, slewGrade} from './trainer-smoothing';
