@@ -84,7 +84,7 @@ input{background:#0e0a07!important;border:1px solid var(--brz)!important;border-
 
 /* silhouettes: near-black figures with a gold outline, lit from behind */
 .pk-fig img{filter:brightness(0) drop-shadow(0 0 8px #00000066)!important}
-.pk-fig:hover img{filter:brightness(0) drop-shadow(2px 0 0 #ffe08a) drop-shadow(-2px 0 0 #ffe08a) drop-shadow(0 2px 0 #ffe08a) drop-shadow(0 -2px 0 #ffe08a) drop-shadow(0 0 22px #ffcf6aaa)!important}
+.pk-fig:hover img,.pk-fig:focus-visible img{filter:brightness(0) drop-shadow(2px 0 0 var(--c)) drop-shadow(-2px 0 0 var(--c)) drop-shadow(0 2px 0 var(--c)) drop-shadow(0 -2px 0 var(--c)) drop-shadow(0 0 22px color-mix(in srgb,var(--c) 60%,transparent))!important}
 
 /* ===== lobby: device row, three option tiles, Leeeeeroy ===== */
 #lobby{--tg:#d9be78;--tgi:#1c1409;--tl:#a3854e}
