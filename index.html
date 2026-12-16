@@ -438,6 +438,10 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .dial .dp{font-size:calc(var(--dd)*.25)!important}
 .dial .dwr{display:flex;align-items:baseline;justify-content:center;gap:calc(var(--dd)*.07)}
 .dial .dwr .de{font:700 calc(var(--dd)*.31)/.95 Rajdhani,sans-serif;color:#ffffff;text-shadow:0 3px 0 #000;white-space:nowrap}
+/* stagger bar: same width as the health bar, centred, label inside */
+.sgb{display:block!important}.sgb[hidden]{display:none!important}
+.sgw{position:relative;height:clamp(16px,2.3vh,22px)!important;border-radius:6px!important}
+.sgb em{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;min-width:0!important;font-size:clamp(12px,1.7vh,16px)!important;color:#fff!important;text-shadow:0 1px 3px #000,0 0 6px #000}
 </style>
 </head>
 <body>
@@ -503,7 +507,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     <ol id="route" class="route" aria-label="Raid route"></ol>
     <ol id="log" class="log" aria-live="polite"></ol>
     <div class="bossbar"><b id="bn">Ride in</b></div>
-    <div class="sgb" id="sgb" hidden><div class="sgw"><i id="sgf"></i></div><em id="sgt"></em></div>
+    <div class="sgb" id="sgb" hidden><div class="sgw"><i id="sgf"></i><em id="sgt"></em></div></div>
     <div class="bfl" id="bfl"><div class="bhp" role="meter" aria-label="Enemy health or travel progress"><i id="bhpf" style="width:100%"></i><span id="bmk"></span><em id="bhpt"></em></div></div>
     <div class="clock"><div class="sbox"><span id="ph"></span><span id="press" class="press" hidden></span><span id="clk">0:00</span><small id="enr"></small></div>
       <div class="tools">
@@ -2227,7 +2231,7 @@ lobby();showPick();
     switch(b.dataset.a){
       case 'next':nextSeg();break;case 'boss':toBoss();break;
       case 'hit':FX.demoHit(false);SPR.ev('hit');break;case 'crit':FX.demoHit(true);SPR.ev('hit');break;
-      case 'stagger':if(fight())G.sm=.01;break;
+      case 'stagger':if(fight()&&!(G.mst>0))G.sm=0;break;
       case 'bar':me.fury=100;me.gh=100;break;
       case 'enrage':if(fight()&&G.rh){G.loops=0;G.tlI=0;G.tlT=tlDur(0)-2}break;
       case 'hurt':for(const r of G.riders)if(!r.down){r.hp=Math.max(1,r.hp-r.max*.5)}break;
