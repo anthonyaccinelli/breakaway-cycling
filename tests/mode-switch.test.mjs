@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 
 const source = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
 const start = source.indexOf('function openModeLanding(){');
-const end = source.indexOf("modeLanding.querySelector('#modeDevices')", start);
+const end = source.indexOf("modeLanding.querySelector('#chooseClassic')", start);
 if (start < 0 || end < 0) throw new Error('Mode navigation was not found');
 const modeFunction = ts.transpile(source.slice(start, end));
 

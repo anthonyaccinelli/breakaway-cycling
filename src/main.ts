@@ -3131,7 +3131,6 @@ modeLanding.innerHTML = `
     </button>
   </nav>
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
-  <div class="mode-device-shortcut"><button type="button" id="modeDevices">CONNECT DEVICES</button><span>Optional — connect now or after choosing a mode.</span></div>
 `;
 // Reuse the live badge already connected by startRiderPresence. Moving the
 // same node preserves updates without creating another presence connection.
@@ -3226,11 +3225,6 @@ function openModeLanding(){
  window.scrollTo(0,0);
  return true;
 }
-modeLanding.querySelector('#modeDevices')!.addEventListener('click',()=>{
- document.body.dataset.deviceShortcut='true';
- rideExperience='classic';document.body.dataset.rideExperience='classic';syncQuestTrainerMode();
- modeLanding.hidden=true;modeHomeButton.hidden=false;showBreakawayScreen('setup');
-});
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
 // Pedalkin now ships independently. Keep the legacy engine temporarily as a
 // rollback path while the standalone launch and hardware are validated.
@@ -3259,13 +3253,6 @@ window.addEventListener('popstate',event=>{
  }else if(!openModeLanding())history.pushState({...(state||{}),breakawayPage:'mode',breakawayMode:rideExperience},'');
 });
 
-// Trainer Test Lab is a separate offline simulator, never connected to live ride state.
-const trainerLabLink=document.createElement('a');
-trainerLabLink.href='/trainer-lab.html';
-trainerLabLink.textContent='Trainer Test Lab ↗';
-trainerLabLink.title='Open simulated trainer diagnostics (no physical Bluetooth)';
-trainerLabLink.style.cssText='position:fixed;right:14px;bottom:14px;z-index:1000;padding:9px 13px;border-radius:9px;background:#172129;color:#d4f47b;border:1px solid #64776a;font:700 12px system-ui;text-decoration:none;box-shadow:0 4px 16px #0008';
-document.body.append(trainerLabLink);
 
 // Real-time stationary detection continues when browser animation frames are throttled.
 window.setInterval(()=>checkStationaryRide(performance.now()),500);
