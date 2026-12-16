@@ -159,3 +159,34 @@ test('Hidden main tab: the overlay still returns to Explore after an encounter (
  await qa.getByRole('button',{name:'ENCOUNTER',exact:true}).click();
  await expect(hh).toHaveAttribute('data-scene','encounter',{timeout:16000});
 });
+
+// Dec 2026 playtest: on the live subpath (ridebreakaway.com/spindlkin/) the
+// handheld asked for /pedalkin/creatures/*.png at the domain root (a 404),
+// so encounter creatures showed as broken images. The overlay must resolve
+// art against the game page's base URL. Simulate the subpath with <base> and
+// make the domain-root copy unreachable, then check every illustrated species.
+test('Handheld creature art loads under a subpath base (live /spindlkin/ hosting)',async({page})=>{
+ const rootHits=[];
+ await page.route(/\/spindlkin\/pedalkin\//,async route=>{
+  const url=new URL(route.request().url());url.pathname=url.pathname.replace('/spindlkin/','/');
+  await route.fulfill({response:await route.fetch({url:url.href})});
+ });
+ await page.goto('/?pedalkinPreview=explore');
+ await page.evaluate(()=>{const base=document.createElement('base');base.href='/spindlkin/';document.head.prepend(base);});
+ await page.route(/127\.0\.0\.1:\d+\/pedalkin\/(creatures|biomes)\//,route=>{rootHits.push(route.request().url());return route.fulfill({status:404,body:''});});
+ const pip=await openOverlay(page);
+ const ids=await page.evaluate(async()=>{
+  const m=await import('/src/pedalkin-creatures.ts');
+  return m.ALL_SPINDLKIN.filter(s=>s.artSrc&&s.weight>0).map(s=>({id:s.id,artSrc:s.artSrc}));
+ });
+ expect(ids.length).toBeGreaterThanOrEqual(29);
+ for(const {id,artSrc} of ids){
+  await page.evaluate(([id,artSrc])=>window.dispatchEvent(new CustomEvent('spindlkin:overlay-encounter-state',{detail:{scene:'encounter',
+   biomeId:'forest',speciesId:id,name:id,rarity:'common',artSrc,targetMin:100,targetMax:150,effort:120,unit:'W'}})),[id,artSrc]);
+  const art=pip.locator('.pk-hh-art');
+  await expect(art).toHaveAttribute('src',new RegExp('/spindlkin/'+artSrc.replace(/[.]/g,'\\.')+'$'));
+  await expect.poll(()=>art.evaluate(i=>i.complete&&i.naturalWidth>0),{message:id+' art'}).toBe(true);
+ }
+ await expect(pip.locator('.pk-hh-screen')).toHaveCSS('background-image',/\/spindlkin\/pedalkin\/biomes\/forest-scene\.png/);
+ expect(rootHits).toEqual([]);
+});

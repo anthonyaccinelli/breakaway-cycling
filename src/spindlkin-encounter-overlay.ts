@@ -62,7 +62,7 @@ function installOverlayBiomeLandscapes(svg:SVGSVGElement,source:Window):void{
   layer.setAttribute('preserveAspectRatio','xMidYMid slice');
   // Document Picture-in-Picture uses a distinct document. Absolute same-origin
   // URLs are essential: a relative URL can silently fail to show its image.
-  layer.setAttribute('href',new URL('/'+BIOME_LANDSCAPE_URLS[biome],source.location.href).href);
+  layer.setAttribute('href',new URL(BIOME_LANDSCAPE_URLS[biome].replace(/^\//,''),source.document.baseURI).href);
   layer.style.opacity='0';
   layer.style.transition='opacity '+OVERLAY_FADE_MS+'ms linear';
   group.append(layer);
@@ -255,7 +255,7 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
   const species=findSpindlkin(state.speciesId)||
    ALL_SPINDLKIN.find(item=>item.name.toLowerCase()===state.name?.toLowerCase());
   const requested=state.artSrc||species?.artSrc||'';
-  const src=requested.startsWith('/')?requested:requested?'/'+requested:'';
+  const src=requested?new URL(requested.startsWith('/')?requested.slice(1):requested,document.baseURI).pathname:'';
   const identity=state.speciesId||state.name||'';
   const artKey=identity+':'+src;
   if(artKey!==lastSrc&&art){
@@ -338,7 +338,7 @@ export function bindEncounterOverlay(svg:SVGSVGElement){
 }
 export async function openSpindlkinEncounterOverlay(pane:Window,source:Window):Promise<()=>void>{
  const doc=pane.document;
- const response=await source.fetch('/pedalkin/spindlkin-overlay-encounter.svg',{cache:'no-cache'});
+ const response=await source.fetch(new URL('pedalkin/spindlkin-overlay-encounter.svg',source.document.baseURI).href,{cache:'no-cache'});
  if(!response.ok)throw new Error('Encounter artwork failed to load: '+response.status);
  const xml=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
  const sourceSvg=xml.documentElement;

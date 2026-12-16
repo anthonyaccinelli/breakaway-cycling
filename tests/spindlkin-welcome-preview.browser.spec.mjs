@@ -8,7 +8,9 @@ test('opt-in welcome preview introduces and returns to existing Route without in
  await expect(page.getByRole('region',{name:'How to play Spindlkin'})).toBeVisible();
  const demo=page.locator('.sw-demo');
  await expect(demo).toBeVisible();
- await expect(demo.locator('img.sw-demo-dear')).toHaveAttribute('src','/pedalkin/creatures/dear.png');
+ // Relative path so the picture also loads under the live /spindlkin/ subpath (Dec 2026 fix).
+ await expect(demo.locator('img.sw-demo-dear')).toHaveAttribute('src','pedalkin/creatures/dear.png');
+ await expect.poll(()=>demo.locator('img.sw-demo-dear').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
  await expect(demo.locator('img.sw-demo-dear')).toBeVisible();
  await expect(page.locator('.sw-demo-world')).toHaveCSS('background-image',/forest-from-illustrator\.png/);
  const panelSize=await page.locator('.sw-help').evaluate(element=>({width:element.getBoundingClientRect().width,height:element.getBoundingClientRect().height}));

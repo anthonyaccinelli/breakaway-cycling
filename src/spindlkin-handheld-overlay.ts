@@ -235,7 +235,10 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
  let climbsFor:RouteShape|null=null;let climbs:Climb[]=[];
  let lastProfileKey='';
 
- const abs=(path:string)=>new URL(path.startsWith('/')?path:'/'+path,source.location.href).href;
+ // Resolve app files against the game page's base URL, never the domain root:
+ // live Spindlkin runs under ridebreakaway.com/spindlkin/, where /pedalkin/...
+ // is a 404 and the creature showed as a broken image (Dec 2026 playtest).
+ const abs=(path:string)=>new URL(path.startsWith('/')?path.slice(1):path,source.document.baseURI).href;
  const currentBiome=():BiomeId=>{
   const visible=source.document.querySelector<HTMLElement>('[data-pk-last-shown-biome]')?.dataset.pkLastShownBiome;
   if(isBiomeId(visible))return visible;

@@ -50,7 +50,7 @@ export function mountSpindlkinWelcomePreview():void {
    <div class="sw-demo" aria-label="Animated tutorial of Dear encounter and the Tame Gauge. Illustrative effort values; this is not a real ride.">
     <div class="sw-demo-heading"><span>MEET DEAR · A GENTLE SPINDLKIN</span><span class="sw-demo-time">8 SECOND LOOP · ILLUSTRATION</span></div>
     <div class="sw-demo-world">
-     <img class="sw-demo-dear" src="/pedalkin/creatures/dear.png" alt="Dear, the illustrated Pine Forest Spindlkin" width="400" height="400"/>
+     <img class="sw-demo-dear" src="pedalkin/creatures/dear.png" alt="Dear, the illustrated Pine Forest Spindlkin" width="400" height="400"/>
      <div class="sw-demo-prompt"><span class="sw-demo-intro">A GENTLE DEAR APPEARED!</span><span class="sw-demo-tamed">DEAR BEFRIENDED! ★</span></div>
     </div>
     <div class="sw-demo-hud">
