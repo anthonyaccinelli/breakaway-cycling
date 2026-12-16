@@ -235,7 +235,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #pick .pk-top{position:absolute;top:3.5vh;left:0;right:0;text-align:center;z-index:2;transition:opacity .35s}
 #pick .pk-top h1{margin:0;font:700 clamp(38px,7vh,74px)/1 Rajdhani,sans-serif;letter-spacing:.14em;color:#ffd166;text-shadow:0 3px 0 #081418,0 0 34px #ffb34766}
 #pick .pk-top p{margin:.6vh 0 0;color:var(--mute);font-size:clamp(13px,1.8vh,16px)}
-#pick .pk-line{position:absolute;left:0;right:0;bottom:15vh;height:64vh;display:flex;justify-content:center;align-items:flex-end;gap:0;padding:0 3vw;z-index:2}
+#pick .pk-line{position:absolute;left:0;right:0;bottom:15vh;height:64vh;display:flex;justify-content:center;align-items:flex-end;gap:1.3vw;padding:0 3vw;z-index:2}
 #pick .pk-fig{all:unset;cursor:pointer;position:relative;flex:0 1 15%;max-width:250px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transform:translateY(var(--y,0)) scale(var(--s,1));transform-origin:50% 100%;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s,opacity .35s;-webkit-tap-highlight-color:transparent}
 #pick .pk-fig img,#pick .pk-art img,.myclass img{image-rendering:pixelated}
 #pick .pk-fig img{display:block;width:100%;height:auto;max-height:88%;object-fit:contain;object-position:50% 100%;pointer-events:none;transition:filter .35s}
@@ -782,7 +782,7 @@ function lobby(){
 // feet on the same line) and list them here. Classes not listed use the gray placeholder.
 const CLASS_ART={necro:'art/classes/necromancer.png?v=3',mage:'art/classes/barbarian.png?v=3',rogue:'art/classes/summoner.png?v=2',cleric:'art/classes/white-mage.png?v=3',guardian:'art/classes/guardian.png?v=3',crusader:'art/classes/crusader.png?v=3'};
 // Mirrored in the lineup so the class faces the centre (the detail view keeps the original facing).
-const PK_FLIP={guardian:true};const PK_SIZE={guardian:0.982,crusader:0.969,mage:1.002,rogue:0.837,cleric:1.053,necro:0.793};// heads line up across the class line (art is drawn at different scales)
+const PK_FLIP={guardian:true};const PK_GROW=1.25;/* whole line-up 25% taller */const PK_SIZE={guardian:0.982,crusader:0.969,mage:1.002,rogue:0.837,cleric:1.053,necro:0.793};// heads line up across the class line (art is drawn at different scales)
 // winged knight turned toward the centre
 const PICK=['guardian','crusader','mage','rogue','cleric','necro'];
 // Lineup arc by position: outer classes stand forward, middle ones further back.
@@ -817,7 +817,7 @@ function pkTaken(role){
 function pickRender(){
   const line=$('pkLine');
   line.innerHTML=PICK.map((k,i)=>{const sb=SUB[k],r=sb.role,t=pkTaken(r),[sc,y]=PK_POSE[i];
-    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name} ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt="" style="transform-origin:50% 100%;transform:scale(${(PK_FLIP[k]?-1:1)*(PK_SIZE[k]||1)},${PK_SIZE[k]||1})"><span class="pk-plate"><b>${sb.name}</b> <span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
+    return `<button class="pk-fig${t?' taken':''}" data-k="${k}" style="--c:${CLS[r].c};--s:${sc};--y:${y}" aria-label="${sb.name} ${CLS[r].name}${t?', taken by '+esc(t):''}"><img src="${pkSrc(k)}" alt="" style="transform-origin:50% 100%;transform:scale(${(PK_FLIP[k]?-1:1)*(PK_SIZE[k]||1)*PK_GROW},${(PK_SIZE[k]||1)*PK_GROW})"><span class="pk-plate"><b>${sb.name}</b> <span>${CLS[r].name}</span>${t?`<small>Taken by ${esc(t)}</small>`:''}</span></button>`}).join('');
   const cur=me.subs&&me.subs[me.cls];
   $('pkCont').hidden=!me.picked||!cur;
   if(cur)$('pkCont').textContent='Continue as '+SUB[cur].name+' →';
