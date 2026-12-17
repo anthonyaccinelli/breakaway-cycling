@@ -986,7 +986,7 @@ function lbReady(){
   $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?'Enter your name to ride.':!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
-function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr}}
+function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,lead:!!NET.host,to:NET.host?null:NET.hostUid}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
 /* transport: Supabase Realtime by default; ?net=local uses BroadcastChannel (same-browser testing) */
@@ -1006,7 +1006,7 @@ async function netConnect(room,onMsg,onLeave){
 }
 function netSend(t,p){if(NET.tx)try{NET.tx.send({t,p,from:ME_UID,room:NET.room})}catch(e){}}
 async function netOpen(room,host){
-  netClose();NET.room=room;NET.host=host;NET.hostUid=host?ME_UID:null;NET.members={[ME_UID]:meInfo()};NET.seen={[ME_UID]:Date.now()};NET.roster=null;NET.inputs={};NET.started=false;NET.lastHost=Date.now();
+  netClose();NET.room=room;NET.host=host;NET.hostUid=host?ME_UID:null;NET.members={[ME_UID]:meInfo()};NET.seen={[ME_UID]:Date.now()};NET.roster=null;NET.inputs={};NET.started=false;NET.rid=null;NET.lastHost=Date.now();
   me.mode='friends';$('mpStatus').textContent='Connecting…';$('mpOut').hidden=true;$('mpIn').hidden=false;$('mpShow').textContent=room;
   try{NET.tx=await netConnect(room,netMsg,netGone)}catch(e){NET.tx=null;$('mpOut').hidden=false;$('mpIn').hidden=true;alert('Could not reach the raid server. Check your connection and try again.');return}
   NET.on=true;try{history.replaceState(null,'',location.pathname+'?room='+room+(/net=local/.test(location.search)?'&net=local':''))}catch(e){}
@@ -1038,9 +1038,10 @@ function netMsg(m){
   if(!m||m.room!==NET.room||m.from===ME_UID)return;const p=m.p||{};
   if(m.t==='hello'){
     NET.seen[m.from]=Date.now();
-    if(NET.host){if(NET.started){netSend('lobby',netLobby());return}const old=NET.members[m.from];NET.members[m.from]=Object.assign({},p,{joined:old?old.joined:Date.now()});if(!old||old.cls!==p.cls||old.name!==p.name||old.sub!==p.sub||old.ftp!==p.ftp)netAssign()}
+    if(NET.host){if(p.lead)return;if(p.to&&p.to!==ME_UID){if(NET.members[m.from]&&!NET.started){delete NET.members[m.from];netAssign()}return}/* they joined a different leader *//* another leader on this code: never add them to our party */if(NET.started){netSend('lobby',netLobby());return}const old=NET.members[m.from];NET.members[m.from]=Object.assign({},p,{joined:old?old.joined:Date.now()});if(!old||old.cls!==p.cls||old.name!==p.name||old.sub!==p.sub||old.ftp!==p.ftp)netAssign()}
   }else if(m.t==='lobby'&&!NET.host){
-    NET.lastHost=Date.now();NET.hostUid=p.host;NET.members=p.members||{};NET.roster=p.roster;
+    if(NET.hostUid&&p.host!==NET.hostUid)return;/* locked to our leader: ignore any other raid on this code */
+    const first=!NET.hostUid;NET.lastHost=Date.now();NET.hostUid=p.host;if(first)netSend('hello',meInfo());NET.members=p.members||{};NET.roster=p.roster;
     const mineK=ORDER.find(k=>p.roster&&p.roster[k]===ME_UID);
     if(p.started&&!NET.started&&!G&&!mineK){netClose();lobby();alert('That raid has already started.');return}
     if(!mineK&&NET.members[ME_UID]&&NET.members[ME_UID].full){netClose();lobby();alert('That raid is full (3 riders).');return}
@@ -1048,7 +1049,8 @@ function netMsg(m){
     if(ch){try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}}
     if(!G)lobby();
   }else if(m.t==='in'&&NET.host){NET.inputs[m.from]={w:+p.w||0,cad:p.cad!=null?+p.cad:null,hr:p.hr?+p.hr:null,at:Date.now()};NET.seen[m.from]=Date.now()}
-  else if(m.t==='start'&&!NET.host){NET.lastHost=Date.now();netFollowStart(p)}
+  else if(!NET.host&&(m.t==='start'||m.t==='snap'||m.t==='end')&&(m.from!==NET.hostUid||(m.t!=='start'&&NET.rid&&p.rid!==NET.rid)))return;/* not our leader, or not our raid */
+  else if(m.t==='start'&&!NET.host){if(NET.started&&NET.rid&&p.rid!==NET.rid)return;NET.rid=p.rid||null;NET.lastHost=Date.now();netFollowStart(p)}
   else if(m.t==='snap'&&!NET.host){NET.lastHost=Date.now();netApply(p)}
   else if(m.t==='end'&&!NET.host){NET.lastHost=Date.now();if(p.G)G=p.G;NET.started=false;clearInterval(NET.sendT);if(G&&!$('raid').hidden)finish(!!p.win,p.why||'')}
   else if(m.t==='bye'){if(m.from===NET.hostUid&&!NET.host)return netHostLost();netGone(m.from)}
@@ -1065,7 +1067,7 @@ function netHostLost(){
   alert(inRaid?'The party leader left or lost connection, so the raid ended.':'The party leader closed the raid.');
 }
 /* leader: start, run every tick, broadcast what everyone needs to draw */
-function netStart(){netAssign();NET.started=true;start();netSend('start',{route:ROUTE,world:WK,G:netG()});NET.sentLap=G.lap}
+function netStart(){netAssign();NET.started=true;NET.rid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);start();netSend('start',{rid:NET.rid,route:ROUTE,world:WK,G:netG()});NET.sentLap=G.lap}
 function netG(){return G}
 function netTick(){
   if(!G)return;
@@ -1073,7 +1075,7 @@ function netTick(){
   for(const r of G.riders)if(r.remote){const i=NET.inputs[r.uid];if((i&&now-i.at>15000)||(!i&&G.t>20)){r.remote=false;r.bot=true;r.uid=undefined;r.b={e:.7,rec:0,seed:Math.random()*200,ok:{}};say(r.name+' lost connection. A bot takes over as '+CLS[r.cls].name+'.','bad')}}
   NET.fxq=[];NET.rec=true;try{tick()}finally{NET.rec=false}
   if(!G||!NET.on||$('raid').hidden)return;
-  const pl={G:netG(),fx:NET.fxq};if(NET.sentLap!==G.lap){pl.route=ROUTE;pl.world=WK;NET.sentLap=G.lap}
+  const pl={rid:NET.rid,G:netG(),fx:NET.fxq};if(NET.sentLap!==G.lap){pl.route=ROUTE;pl.world=WK;NET.sentLap=G.lap}
   netSend('snap',pl);
 }
 /* follower: never ticks; it sends watts + heart rate and draws the leader's snapshots */
@@ -1092,7 +1094,7 @@ function netApply(p){
   draw();
 }
 function netQuit(){
-  if(NET.host&&G)netSend('end',{win:false,why:'',G:netG()});
+  if(NET.host&&G)netSend('end',{rid:NET.rid,win:false,why:'',G:netG()});
   clockStop();clearInterval(NET.sendT);netClose();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby();
 }
 /* record effect calls the leader makes during a tick so followers can replay them */
@@ -2119,7 +2121,7 @@ function fitSave(){try{const {bytes}=WBFIT.encode(REC.s);const d=new Date(REC.t0
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.ant.fit'}));
   a.download='wattbound-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.fit';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('fitnote').textContent='Could not build the ride file: '+e.message}}
 function finish(win,why){wakeOff();setTimeout(fitInfo,0);
-  clockStop();if(NET.on&&NET.host&&G){netSend('end',{win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
+  clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
   $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
