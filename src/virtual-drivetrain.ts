@@ -30,3 +30,37 @@ export function advanceRoadSpeed(speedMps:number,powerWatts:number,seconds:numbe
  for(let i=0;i<40;i++){const mid=(low+high)/2;if(balance(mid)>0)high=mid;else low=mid;}
  return (low+high)/2;
 }
+// ---- Virtual gears in FTMS simulation mode ------------------------------------
+// The trainer computes resistance from its own flywheel speed, which follows the
+// rider's PHYSICAL gear. A virtual gear is that gear scaled by k = virtual ratio /
+// physical ratio: grade and rolling force scale by k, air drag by k^3 (with a
+// steady headwind past the FTMS drag limit). Cadence never enters the command, so
+// a lagging or glitchy trainer cadence reading cannot spike the resistance, which
+// is what streaming a target power (ERG) from gear x cadence did.
+export const AIR_DRAG_COEFF=.5*1.225*.38;
+const FTMS_CW_MAX=2.54,FTMS_CRR_MAX=.0255;
+export type VirtualSimParams={windMmps:number;gradeHundredths:number;crrE4:number;cwE2:number};
+// The rider's physical ratio, learned from trainer speed per crank turn; nudged 10% per steady sample.
+export function learnPhysicalRatio(prev:number,speedMps:number,cadenceRpm:number):number{
+ if(!(cadenceRpm>55&&speedMps>2))return prev;
+ const r=speedMps/(cadenceRpm/60*WHEEL_CIRCUMFERENCE_M);
+ if(!(r>=.8&&r<=6))return prev;
+ return prev+(r-prev)*.1;
+}
+export function virtualGearSimParams(gear:number,physicalRatio:number,road:{gradePercent:number;crr:number}):VirtualSimParams{
+ const ratio=ZWIFT_GEAR_RATIOS[Math.max(0,Math.min(23,Math.round(gear)-1))];
+ const rp=Math.max(.8,Math.min(6,physicalRatio||2.4)),k=ratio/rp;
+ let cw=AIR_DRAG_COEFF*k*k*k,wind=0;
+ if(cw>FTMS_CW_MAX){const vp=80/60*rp*WHEEL_CIRCUMFERENCE_M;/* headwind tuned at 80 rpm */wind=vp*(Math.sqrt(cw/FTMS_CW_MAX)-1);cw=FTMS_CW_MAX;}
+ const grade=Math.max(-40,Math.min(40,(Number(road.gradePercent)||0)*k));
+ return{
+  windMmps:Math.round(Math.max(-30,Math.min(30,wind))*1000),
+  gradeHundredths:Math.round(grade*100),
+  crrE4:Math.max(1,Math.round(Math.min(FTMS_CRR_MAX,Math.max(0,road.crr)*k)*1e4)),
+  cwE2:Math.max(1,Math.round(cw*100))
+ };
+}
+export function simParamsCommand(p:VirtualSimParams):number[]{
+ const w=p.windMmps&0xffff,g=p.gradeHundredths&0xffff;
+ return [0x11,w&255,w>>8,g&255,g>>8,p.crrE4&255,p.cwE2&255];
+}

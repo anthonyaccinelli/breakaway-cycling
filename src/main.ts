@@ -1,4 +1,5 @@
-import {virtualGearTarget,advanceRoadSpeed} from './virtual-drivetrain';
+import {virtualGearTarget,advanceRoadSpeed,virtualGearSimParams,simParamsCommand,learnPhysicalRatio} from './virtual-drivetrain';
+let trainerSpeedMps=0;let trainerSpeedAt=0;let physicalRatio=2.4;let physicalRatioAt=0;let physicalCadencePrev=NaN;let lastVirtualSimKey='';
 import {createQuestIntroMusic} from './quest-intro-music';
 import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
@@ -1095,7 +1096,7 @@ function simRequestedGrade():number{
  const routeGrade=at(distance).grade*num('difficulty')/100;
  return Math.max(-12,Math.min(12,routeGrade));
 }
-function resetSimController(){simAppliedGrade=NaN;simLastTime=0;trainerGrade=NaN;virtualPowerLastTime=-Infinity;lastTarget=-1;}
+function resetSimController(){simAppliedGrade=NaN;simLastTime=0;trainerGrade=NaN;virtualPowerLastTime=-Infinity;lastTarget=-1;lastVirtualSimKey='';}
 async function updateSimResistance(now:number,immediate=false){
  if(drivetrainMode==='virtual'&&trainerMode==='sim'){await setVirtualGearResistance(immediate);return;}
  if(trainerMode!=='sim'||!running||!connected||!controlGranted||!realTelemetry||simBusy)return;
@@ -1116,6 +1117,7 @@ async function updateSimResistance(now:number,immediate=false){
 async function setVirtualGearResistance(immediate=false){
  if(drivetrainMode!=='virtual'||!connected||!controlGranted||!running||!realTelemetry||trainerMode==='target'||virtualPowerBusy)return;
  const now=performance.now();
+ if(trainerMode==='sim'){await setVirtualGearSim(now,immediate);return;}
  if(!immediate&&now-virtualPowerLastTime<250)return;
  const rpm=now-cadenceReceivedAt<=3000?cadence:0;
  const slope=questParked()?questParkedGrade():at(distance).grade*num('difficulty')/100;
@@ -1124,6 +1126,17 @@ async function setVirtualGearResistance(immediate=false){
  if(watts===lastTarget&&now-virtualPowerLastTime<2000)return;
  virtualPowerBusy=true;virtualPowerLastTime=now;
  try{if(await command([0x05,watts&255,(watts>>8)&255]))lastTarget=watts;}
+ finally{virtualPowerBusy=false;}
+}
+// Virtual gears in SIM: FTMS simulation settings scaled by the virtual/physical ratio.
+// Sent on a shift, when the route grade or learned cog moves, or every 10 s; never a target power.
+async function setVirtualGearSim(now:number,immediate:boolean){
+ const slope=questParked()?questParkedGrade():at(distance).grade*num('difficulty')/100;
+ const p=virtualGearSimParams(gear,physicalRatio,{gradePercent:slope,crr:Math.max(0,num('crr'))});
+ const key=p.windMmps+','+p.gradeHundredths+','+p.crrE4+','+p.cwE2;
+ if(!immediate&&(now-virtualPowerLastTime<1000||(key===lastVirtualSimKey&&now-virtualPowerLastTime<10000)))return;
+ virtualPowerBusy=true;virtualPowerLastTime=now;
+ try{if(await command(simParamsCommand(p)))lastVirtualSimKey=key;}
  finally{virtualPowerBusy=false;}
 }
 // True constant-wattage ERG: direct FTMS Set Target Power (0x05).
@@ -1142,9 +1155,10 @@ function parseBikeData(v:DataView){
  const flags=v.getUint16(0,true);let o=2;
  const has=(n:number)=>!!(flags&(1<<n));
  // Speed is present when bit 0 is 0. Cadence and power are optional.
- if(!has(0)&&o+2<=v.byteLength){/* speed available but virtual route uses modeled speed */o+=2;}
+ if(!has(0)&&o+2<=v.byteLength){/* the route uses modeled speed; trainer speed only teaches virtual gears the physical cog */trainerSpeedMps=v.getUint16(o,true)/360;trainerSpeedAt=performance.now();o+=2;}
  if(has(1))o+=2; // average speed
- if(has(2)&&o+2<=v.byteLength){cadence=v.getUint16(o,true)/2;cadenceReceivedAt=performance.now();o+=2;}
+ if(has(2)&&o+2<=v.byteLength){cadence=v.getUint16(o,true)/2;cadenceReceivedAt=performance.now();o+=2;
+  const t=cadenceReceivedAt;if(t-physicalRatioAt>=1000){physicalRatioAt=t;const steady=Number.isFinite(physicalCadencePrev)&&Math.abs(cadence-physicalCadencePrev)<=4;physicalCadencePrev=cadence;if(steady&&t-trainerSpeedAt<3000)physicalRatio=learnPhysicalRatio(physicalRatio,trainerSpeedMps,cadence);}}
  if(has(3))o+=2; // average cadence
  if(has(4))o+=3; // total distance
  if(has(5))o+=2; // resistance level
@@ -1431,7 +1445,7 @@ function applyDrivetrainMode(){
  ($('virtualShiftingSettings') as HTMLElement).hidden=!virtual;
  ($('connectClick') as HTMLButtonElement).disabled=!virtual;
  ($('drivetrainHelp') as HTMLElement).textContent=virtual
-  ?'Virtual gears use gear ratio, cadence, rider weight and slope to calculate pedal resistance. Live cadence is required. Keep the chain in one gear. Zwift Click, keyboard and on-screen shifting are supported.'
+  ?'Virtual gears scale the road the trainer simulates by your gear, so resistance responds instantly, like a real road. Keep the chain in one gear: Breakaway learns which cog from your speed and cadence. Zwift Click, keyboard and on-screen shifting are supported.'
   :'Use your physical cassette and chainrings. In SIM mode, Breakaway sends the route gradient directly to the trainer without virtual gear adjustments. ERG target mode ignores elevation.';
  if(!virtual&&trainerMode==='erg'){
   trainerMode='sim';($('trainerMode') as HTMLSelectElement).value='sim';
