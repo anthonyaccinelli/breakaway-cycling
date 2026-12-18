@@ -274,10 +274,12 @@ test('Readouts are swappable from the tile and the choice is saved for the next 
  await expect(fw(page)).toBeVisible({timeout:20000});
  const labels=()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
  await expect.poll(labels).toEqual(['TIME','DISTANCE','GEAR','HR','POWER']);
- // Titles are big enough to read from 6 feet: at least 40 design units.
+ // Titles stay big enough to read from 6 feet: 38 design units since the
+ // owner asked for all readout fonts ~10% smaller (Dec 17; was 42).
  const unit=await page.evaluate(()=>document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920);
  const k=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
- expect(k/unit).toBeGreaterThanOrEqual(40);
+ expect(k/unit).toBeGreaterThanOrEqual(37);
+ expect(k/unit).toBeLessThanOrEqual(39);
  // Swap GEAR for SPEED, then put CADENCE where TIME is.
  await page.locator('[data-fw-slot="2"]').click();
  await expect(page.locator('.pk-fw-picker')).toBeVisible();
@@ -461,3 +463,63 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
  // The page behind the screen (16:10 bars) uses the same colour.
  expect(await fw(page).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(221, 143, 52)');
 });
+
+/** Feed a mid-ride snapshot: gear 17 of 24 with virtual shifting, live power. */
+async function driveMidRide(page){
+ await page.evaluate(route=>{
+  window.addEventListener('spindlkin:fullwidth-hud',event=>{if(!event.detail?.__test)event.stopImmediatePropagation();},true);
+  window.__fwTimer=setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
+   scene:'explore',biome:'forest',message:'',status:'',statusState:'real',metric:'power',buddy:null,friendship:'',xpRatio:0,
+   encounterInSeconds:200,virtualShifting:true,gear:17,
+   frame:{...route,distanceMeters:8400,elapsedSeconds:36127,gradePercent:0,biomeId:'forest',speedMph:17.4,running:true,
+    powerWatts:1245,heartRateBpm:152,cadenceRpm:88}}})),80);
+ },ROUTE);
+}
+
+// Dec 17 playtest: "17 / 24" ran past the GEAR tile. Readout fonts are ~10%
+// smaller, and any value that still would not fit shrinks to fit its tile.
+for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,height:768}]){
+ test('Readout values stay inside their tiles at '+size.width+'x'+size.height,async({page})=>{
+  await page.setViewportSize(size);
+  await page.goto('/?pedalkinPreview=explore');
+  await expect(fw(page)).toBeVisible({timeout:20000});
+  await driveMidRide(page);
+  await expect(page.locator('[data-fw-tile="gear"] .v')).toHaveText('17 / 24');
+  await expect(page.locator('[data-fw-tile="time"] .v')).toHaveText('10:02:07');
+  const spill=await page.evaluate(()=>[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].map(t=>{
+   const box=t.getBoundingClientRect(),pad=parseFloat(getComputedStyle(t).paddingRight)+parseFloat(getComputedStyle(t).borderRightWidth);
+   const v=t.querySelector('.v'),range=document.createRange();range.selectNodeContents(v);
+   return {tile:t.dataset.fwTile,over:range.getBoundingClientRect().right-(box.right-pad)};}));
+  for(const s of spill)expect(s.over,s.tile+' value fits').toBeLessThanOrEqual(1);
+ });
+}
+
+// Dec 17 options for the owner (?exploreBand=): the menu returns under the
+// grade box where the route map was, and the route profile moves into the
+// wide middle box, alone ("profile") or beside the prompt ("profile-prompts").
+for(const option of ['profile','profile-prompts']){
+ test('Explore band option '+option+': menu under the grade box, route profile in the middle box',async({page})=>{
+  await page.goto('/?pedalkinPreview=explore&exploreBand='+option);
+  await expect(fw(page)).toBeVisible({timeout:20000});
+  await expect(fw(page)).toHaveAttribute('data-explore-band',option);
+  await driveMidRide(page);
+  const menu=page.locator('.pk-fw-side .pk-fw-menu');
+  await expect(menu).toBeVisible();
+  for(const k of ['journal','buddy','stats','save'])await expect(menu.locator('[data-fw-menu="'+k+'"]')).toBeVisible();
+  await expect(page.locator('.pk-fw-pause .pk-fw-menu')).toHaveCount(0);
+  const map=page.locator('.pk-fw-msgbar .pk-fw-mini');
+  await expect(map).toBeVisible();
+  await expect(page.locator('.pk-fw-msg')).toBeVisible({visible:option==='profile-prompts'});
+  const box=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
+   const u=r('.pk-fw-screen').width/1920,m=r('.pk-fw-mini'),bar=r('.pk-fw-msgbar'),g=r('.pk-fw-grade'),me=r('.pk-fw-side .pk-fw-menu'),band=r('.pk-fw-explore-band');
+   const c=document.querySelector('.pk-fw-mini');
+   return {aspect:c.width/c.height,canvasMatchesBox:Math.abs(c.width/c.height-m.width/m.height)<.05,
+    mapInBar:m.top>=bar.top-1&&m.bottom<=bar.bottom+1,menuUnderGrade:me.top>=g.bottom&&me.bottom<=band.bottom+1,menuWidthU:me.width/u};});
+  expect(box.canvasMatchesBox,'map canvas is drawn at the box shape, not stretched').toBe(true);
+  expect(box.aspect).toBeGreaterThan(2.5);
+  expect(box.mapInBar).toBe(true);
+  expect(box.menuUnderGrade).toBe(true);
+  // The strip still zooms into the Cat 4 climb and says so.
+  await expect(map).toHaveAttribute('data-zoom',/climb/);
+ });
+}

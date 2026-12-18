@@ -185,6 +185,24 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   window.dispatchEvent(new CustomEvent('spindlkin:tame-choice',{detail:{keep:button.dataset.fwTameKeep==='true'}}));
  }));
 
+ // ---- explore band layout options (Dec 17; ?exploreBand=) ----
+ const bandParam=new URLSearchParams(location.search).get('exploreBand');
+ const bandOption=bandParam==='profile'||bandParam==='profile-prompts'?bandParam:null;
+ if(bandOption){
+  root.dataset.exploreBand=bandOption;
+  q<HTMLElement>('.pk-fw-side').append(q<HTMLElement>('.pk-fw-menu'));
+  const box=document.createElement('div');box.className='pk-fw-routebox';
+  box.append(miniCanvas);q<HTMLElement>('.pk-fw-msgbar').append(box);
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>sizeMini()).observe(box);
+ }
+ // The map draws in design units (1 u = 1 canvas px), so a wide strip gets a
+ // canvas of its own shape instead of a stretched 560x210 one.
+ function sizeMini(){
+  if(!bandOption)return;
+  const per=screen.clientWidth/U;if(!(per>0))return;
+  const w=Math.round(miniCanvas.clientWidth/per),h=Math.round(miniCanvas.clientHeight/per);
+  if(w>0&&h>0&&(miniCanvas.width!==w||miniCanvas.height!==h)){miniCanvas.width=w;miniCanvas.height=h;miniDue=0;}
+ }
  // ---- state ----
  let hud:FullwidthHud|null=null;
  let snapshot:OverlayEncounterState|null=null;
@@ -247,6 +265,13 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
    case 'speed':return {value:finite(f.speedMph)?f.speedMph.toFixed(1):'—',unit:'MPH'};
   }
  }
+ // A value that would run past its tile (a two-digit gear, a long ride's
+ // clock) shrinks to fit instead of spilling (Dec 17).
+ function fitValue(v:HTMLElement){
+  v.style.fontSize='';
+  if(v.clientWidth>0&&v.scrollWidth>v.clientWidth)
+   v.style.fontSize=(parseFloat(getComputedStyle(v).fontSize)*v.clientWidth/v.scrollWidth*.97)+'px';
+ }
  function paintExploreReadouts(h:FullwidthHud){
   const play:ReadoutKey|null=h.metric==='power'?'power':h.metric==='heart-rate'?'heart':h.metric==='cadence'?'cadence':h.metric==='speed'?'speed':null;
   const shown=displayedReadouts(readouts,play);
@@ -257,8 +282,8 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
    const k=tile.querySelector<HTMLElement>('.k')!;
    if(k.textContent!==READOUT_TITLES[key])k.textContent=READOUT_TITLES[key];
    const {value,unit}=readoutValue(key,h);
-   const v=tile.querySelector('.v')!,html=unit?value+'<em>'+unit+'</em>':value;
-   if(v.innerHTML!==html)v.innerHTML=html;
+   const v=tile.querySelector<HTMLElement>('.v')!,html=unit?value+'<em>'+unit+'</em>':value;
+   if(v.innerHTML!==html){v.innerHTML=html;fitValue(v);}
    tile.classList.toggle('on',key===play);
    tile.dataset.metric=key===play?key:'';
   });
@@ -301,13 +326,21 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  let mapWin:{start:number;end:number}|null=null;
  function drawMini(f:FullwidthFrame,dt:number){
   const iw=miniCanvas.width,ih=miniCanvas.height;
-  const x0=16,y0=70,w=iw-32,h=ih-y0-22;
+  // Wide strip (middle box): the title reads down a panel at the left and
+  // the graph runs the rest of the width. Otherwise a title bar over it.
+  const wide=bandOption!==null;
+  // The panel is as wide as its longest line (at most 300), so a shorter
+  // middle box (prompt beside it) still leaves most of the width to the graph.
+  let panel=0;
+  if(wide){mg.font=FONT(30);const longest=Math.max(mg.measureText('0.0 / 00.0 MI').width,mg.measureText(miniCanvas.dataset.title||'').width);
+   mg.font=FONT(36);panel=Math.min(300,Math.ceil(Math.max(longest,mg.measureText('ROUTE').width)+32));}
+  const x0=panel+16,y0=wide?16:70,w=iw-x0-16,h=ih-y0-(wide?26:22);
   const ok=Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&f.totalMeters>0;
   mg.clearRect(0,0,iw,ih);
   mg.fillStyle='rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
   mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);
   mg.textBaseline='top';
-  if(!ok){mg.fillRect(0,0,iw,58);mg.fillStyle=INK;mg.font=FONT(36);mg.fillText('ROUTE',16,12);miniCanvas.dataset.zoom='route';return;}
+  if(!ok){if(wide)mg.fillRect(0,0,panel,ih);else mg.fillRect(0,0,iw,58);mg.fillStyle=INK;mg.font=FONT(36);mg.fillText('ROUTE',16,wide?14:12);miniCanvas.dataset.zoom='route';return;}
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
   const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
   if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
@@ -345,10 +378,17 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   const hot=focus&&(focus.category==='HC'||focus.category==='1');
   const right=c?(focus!.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI'):
    (rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' MI';
-  mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;mg.fillRect(0,0,iw,58);
-  mg.fillStyle=INK;mg.font=FONT(36);
-  mg.fillText(focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE',16,12);
-  mg.font=FONT(30);mg.fillText(right,iw-16-mg.measureText(right).width,16);
+  mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;
+  const title=focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE';
+  if(wide){
+   mg.fillRect(0,0,panel,ih);
+   mg.fillStyle=INK;mg.font=FONT(36);mg.fillText(title,16,14);
+   mg.font=FONT(30);mg.fillText(right,16,ih-14-30,panel-28);
+  }else{
+   mg.fillRect(0,0,iw,58);
+   mg.fillStyle=INK;mg.font=FONT(36);mg.fillText(title,16,12);
+   mg.font=FONT(30);mg.fillText(right,iw-16-mg.measureText(right).width,16);
+  }
   miniCanvas.dataset.title=right;
   miniCanvas.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';
   miniCanvas.dataset.category=focus?focus.category:'';
@@ -620,7 +660,8 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  window.addEventListener('spindlkin:overlay-encounter-state',onState);
  window.addEventListener('spindlkin:cinematic-frame',onFrame);
  // Re-fit the message line when the screen is resized.
- if(typeof ResizeObserver==='function')new ResizeObserver(()=>{q<HTMLElement>('.pk-fw-msg-text').textContent='';}).observe(screen);
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{q<HTMLElement>('.pk-fw-msg-text').textContent='';
+  slotTiles.forEach(t=>fitValue(t.querySelector<HTMLElement>('.v')!));sizeMini();}).observe(screen);
 
  function setScene(next:'explore'|'encounter',species?:SpokemonSpecies){
   const changed=next!==current||next==='encounter'&&species?.id!==speciesShown?.id;

@@ -24,6 +24,13 @@ Mockup (private): https://claude.ai/artifact/XiiACjzkQRhE5jRH585eDz. Supersedes 
 - Tabs and Game Controls are tucked away and revealed on hover or focus.
 - Egg discovery/hatch announcements draw above both views.
 
+## Dec 17 playtest: readout size and band options (owner to choose)
+- **Readouts ~10% smaller** (owner request): tile titles 42→38 u, values 66→59 u, units scale with the value; grade 68→61 u, ascent 60→54 u. Any value that still would not fit its tile (e.g. GEAR "17 / 24", a 10-hour clock) shrinks to fit instead of spilling.
+- **Band options, preview only** (`?exploreBand=`); the default band is unchanged until the owner picks one:
+  - `profile`: the menu (JOURNAL · BUDDY · STATS · SAVE & CLOSE, 2×2) moves under the grade box where the route map was; the route profile fills the wide middle box (title and miles in a panel at its left). No prompt.
+  - `profile-prompts`: the same, with the prompt (CRUISING / RUSTLING… / MOVEMENT! / INCOMING!) kept in a box at the left of the middle box, beside the route profile.
+  - In both, the PAUSED box (30 s stopped or Esc) keeps its title and hint; its buttons now live in the band.
+
 ## Encounter
 - **Top 1920×720:** the biome's scene painting, framed with `src/spindlkin-scenes.ts` maths at 1920×720 (240×135 frame, scale 8, 512 px creature, feet on row 89).
 - **Transition:** the scene fades in over the road at whole-image framing, then a ~1.1 s camera push. The readouts swap as it starts. The creature pops in with "A WILD <NAME> APPEARS!". Exit reverses this with a 0.9 s pull-out. This replaces the Pixel Wave/Color Wipe on the full-width layout; those remain on `?layout=artboard` (and `classicWipe=1` / the transition lab).
