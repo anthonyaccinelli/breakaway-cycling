@@ -26,7 +26,12 @@ Mockup (private): https://claude.ai/artifact/XiiACjzkQRhE5jRH585eDz. Supersedes 
 
 ## Dec 17 playtest: readout size and band options (owner to choose)
 - **Readouts ~10% smaller** (owner request): tile titles 42→38 u, values 66→59 u, units scale with the value; grade 68→61 u, ascent 60→54 u. Any value that still would not fit its tile (e.g. GEAR "17 / 24", a 10-hour clock) shrinks to fit instead of spilling.
-- **Band options, preview only** (`?exploreBand=`); the default band is unchanged until the owner picks one:
+- **Owner decision (Dec 17): `profile-prompts`, with the grade box and Buddy box swapped. This is now the default band.**
+  - Readout row (unchanged); right column: **Buddy box** (name, rarity border, XP) over the **menu** (JOURNAL / BUDDY / STATS / SAVE & CLOSE, 2×2) where the route map was.
+  - Lower row: **grade | ascent box**, then the **prompt**, then the **route profile** as a wide strip (title and miles in a panel at its left; climb zoom and tint as before).
+  - Readout row ~15% shorter (194 → 165 u); the lower row gets the room (108 → 137 u), so the route strip is taller and the prompt is back to 60 u (shrinks to fit).
+  - `?exploreBand=classic` still shows the Nov 25 band; `?exploreBand=profile` drops the prompt.
+- Options shown to the owner (`?exploreBand=`):
   - `profile`: the menu (JOURNAL · BUDDY · STATS · SAVE & CLOSE, 2×2) moves under the grade box where the route map was; the route profile fills the wide middle box (title and miles in a panel at its left). No prompt.
   - `profile-prompts`: the same, with the prompt (CRUISING / RUSTLING… / MOVEMENT! / INCOMING!) kept in a box at the left of the middle box, beside the route profile.
   - In both, the PAUSED box (30 s stopped or Esc) keeps its title and hint; its buttons now live in the band.

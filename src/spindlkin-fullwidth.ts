@@ -187,10 +187,17 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
 
  // ---- explore band layout options (Dec 17; ?exploreBand=) ----
  const bandParam=new URLSearchParams(location.search).get('exploreBand');
- const bandOption=bandParam==='profile'||bandParam==='profile-prompts'?bandParam:null;
+ // Owner chose "profile-prompts" with the grade box and Buddy box swapped
+ // (Dec 17); it is now the default. ?exploreBand=classic shows the Nov 25 band,
+ // ?exploreBand=profile the profile-only option.
+ const bandOption=bandParam==='classic'?null:bandParam==='profile'?'profile':'profile-prompts';
  if(bandOption){
   root.dataset.exploreBand=bandOption;
-  q<HTMLElement>('.pk-fw-side').append(q<HTMLElement>('.pk-fw-menu'));
+  // Buddy (name, rarity, XP) heads the right column; the grade box takes its
+  // place at the left of the message row.
+  const side=q<HTMLElement>('.pk-fw-side'),bar=q<HTMLElement>('.pk-fw-msgbar');
+  side.prepend(q<HTMLElement>('.pk-fw-bud'));bar.prepend(q<HTMLElement>('.pk-fw-grade'));
+  side.append(q<HTMLElement>('.pk-fw-menu'));
   const box=document.createElement('div');box.className='pk-fw-routebox';
   box.append(miniCanvas);q<HTMLElement>('.pk-fw-msgbar').append(box);
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>sizeMini()).observe(box);

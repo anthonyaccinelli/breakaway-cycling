@@ -308,10 +308,10 @@ test('The play metric is always on screen even when the rider did not pick it',a
  await expect(page.locator('[data-fw-slot="2"]')).toHaveClass(/\bon\b/);
 });
 
-test('Grade box (grade | ascent) over the route map, in a column right of the readouts spanning both rows, with a yellow position line',async({page})=>{
+test('Classic band (?exploreBand=classic): Grade box (grade | ascent) over the route map, in a column right of the readouts spanning both rows, with a yellow position line',async({page})=>{
  // Block the game's own HUD from page start so only the synthetic route draws.
  await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
- await page.goto('/?pedalkinPreview=explore');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=classic');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
  await setDistance(page,8700);
@@ -345,8 +345,8 @@ test('Grade box (grade | ascent) over the route map, in a column right of the re
  expect(px).toEqual([255,210,31]);
 });
 
-test('Menu lives in a PAUSED box: Esc opens and closes it, and 30 s of not moving opens it',async({page})=>{
- await page.goto('/?pedalkinPreview=explore&pauseAfterSeconds=2');
+test('Classic band (?exploreBand=classic): Menu lives in a PAUSED box: Esc opens and closes it, and 30 s of not moving opens it',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore&exploreBand=classic&pauseAfterSeconds=2');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const pause=page.locator('.pk-fw-pause');
  await page.mouse.move(5,5);
@@ -393,12 +393,14 @@ test('Prompts are one or two big words with no status box, and count down to the
  const sizes=await text.evaluate(el=>{const sc=document.querySelector('.pk-fw-screen').getBoundingClientRect();
   const box=el.parentElement.getBoundingClientRect(),t=el.getBoundingClientRect();
   return {font:parseFloat(getComputedStyle(el).fontSize)/(sc.width/1920),inside:t.right<=box.right+1&&t.left>=box.left-1};});
- expect(sizes.font).toBeGreaterThanOrEqual(60);
+ // The prompt box shares the middle row with the route profile since the
+ // owner chose that band (Dec 17): 50 u, shrinking only to fit its box.
+ expect(sizes.font).toBeGreaterThanOrEqual(40);
  expect(sizes.inside).toBe(true);
 });
 
-test('Map title bar (owner chose option B): big dark type on a tinted bar, readable from 6 feet',async({page})=>{
- await page.goto('/?pedalkinPreview=explore');
+test('Classic band (?exploreBand=classic): Map title bar (owner chose option B): big dark type on a tinted bar, readable from 6 feet',async({page})=>{
+ await page.goto('/?pedalkinPreview=explore&exploreBand=classic');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
  const map=page.locator('.pk-fw-mini');
@@ -494,12 +496,13 @@ for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,h
  });
 }
 
-// Dec 17 options for the owner (?exploreBand=): the menu returns under the
-// grade box where the route map was, and the route profile moves into the
-// wide middle box, alone ("profile") or beside the prompt ("profile-prompts").
-for(const option of ['profile','profile-prompts']){
- test('Explore band option '+option+': menu under the grade box, route profile in the middle box',async({page})=>{
-  await page.goto('/?pedalkinPreview=explore&exploreBand='+option);
+// Dec 17: the owner chose the route profile beside the prompt in the middle
+// box, with the menu where the map was and the Buddy box and grade box swapped.
+// It is the default; ?exploreBand=profile drops the prompt, and
+// ?exploreBand=classic shows the Nov 25 band.
+for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=profile']]){
+ test('Explore band '+(query?'option '+option:'default ('+option+')')+': Buddy and menu in the right column, grade box and route profile in the lower row',async({page})=>{
+  await page.goto('/?pedalkinPreview=explore'+query);
   await expect(fw(page)).toBeVisible({timeout:20000});
   await expect(fw(page)).toHaveAttribute('data-explore-band',option);
   await driveMidRide(page);
@@ -507,18 +510,30 @@ for(const option of ['profile','profile-prompts']){
   await expect(menu).toBeVisible();
   for(const k of ['journal','buddy','stats','save'])await expect(menu.locator('[data-fw-menu="'+k+'"]')).toBeVisible();
   await expect(page.locator('.pk-fw-pause .pk-fw-menu')).toHaveCount(0);
+  await expect(page.locator('.pk-fw-side>.pk-fw-bud')).toBeVisible();
+  await expect(page.locator('.pk-fw-msgbar>.pk-fw-grade')).toBeVisible();
   const map=page.locator('.pk-fw-msgbar .pk-fw-mini');
   await expect(map).toBeVisible();
   await expect(page.locator('.pk-fw-msg')).toBeVisible({visible:option==='profile-prompts'});
   const box=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
-   const u=r('.pk-fw-screen').width/1920,m=r('.pk-fw-mini'),bar=r('.pk-fw-msgbar'),g=r('.pk-fw-grade'),me=r('.pk-fw-side .pk-fw-menu'),band=r('.pk-fw-explore-band');
-   const c=document.querySelector('.pk-fw-mini');
+   const m=r('.pk-fw-mini'),bar=r('.pk-fw-msgbar'),g=r('.pk-fw-grade'),bud=r('.pk-fw-bud'),me=r('.pk-fw-side .pk-fw-menu'),band=r('.pk-fw-explore-band'),tile=r('.pk-fw-tile');
+   const c=document.querySelector('.pk-fw-mini'),gb=document.querySelector('.pk-fw-grade');
    return {aspect:c.width/c.height,canvasMatchesBox:Math.abs(c.width/c.height-m.width/m.height)<.05,
-    mapInBar:m.top>=bar.top-1&&m.bottom<=bar.bottom+1,menuUnderGrade:me.top>=g.bottom&&me.bottom<=band.bottom+1,menuWidthU:me.width/u};});
+    mapInBar:m.top>=bar.top-1&&m.bottom<=bar.bottom+1,gradeFirstInBar:Math.abs(g.left-bar.left)<2&&g.right<m.left,
+    budOverMenu:bud.bottom<=me.top&&Math.abs(bud.top-tile.top)<2,menuInBand:me.bottom<=band.bottom+1,
+    gradeFits:gb.scrollWidth<=gb.clientWidth+1,
+    rowsU:[tile.height,bar.height].map(v=>Math.round(v/(r('.pk-fw-screen').width/1920)))};});
+  // Readout row ~15% shorter (owner, Dec 17) so the lower row gets the room.
+  expect(box.rowsU[0]).toBeGreaterThanOrEqual(160);
+  expect(box.rowsU[0]).toBeLessThanOrEqual(170);
+  expect(box.rowsU[1]).toBe(137);
   expect(box.canvasMatchesBox,'map canvas is drawn at the box shape, not stretched').toBe(true);
   expect(box.aspect).toBeGreaterThan(2.5);
   expect(box.mapInBar).toBe(true);
-  expect(box.menuUnderGrade).toBe(true);
+  expect(box.gradeFirstInBar,'grade box at the left of the lower row').toBe(true);
+  expect(box.budOverMenu,'Buddy box heads the right column, over the menu').toBe(true);
+  expect(box.menuInBand).toBe(true);
+  expect(box.gradeFits).toBe(true);
   // The strip still zooms into the Cat 4 climb and says so.
   await expect(map).toHaveAttribute('data-zoom',/climb/);
  });
