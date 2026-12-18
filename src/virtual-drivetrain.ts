@@ -45,7 +45,7 @@ export function learnPhysicalRatio(prev:number,speedMps:number,cadenceRpm:number
  if(!(cadenceRpm>55&&speedMps>2))return prev;
  const r=speedMps/(cadenceRpm/60*WHEEL_CIRCUMFERENCE_M);
  if(!(r>=.8&&r<=6))return prev;
- return prev+(r-prev)*.1;
+ return Number.isFinite(prev)?prev+(r-prev)*.1:r;/* NaN prev: return the raw sample */
 }
 export function virtualGearSimParams(gear:number,physicalRatio:number,road:{gradePercent:number;crr:number}):VirtualSimParams{
  const ratio=ZWIFT_GEAR_RATIOS[Math.max(0,Math.min(23,Math.round(gear)-1))];

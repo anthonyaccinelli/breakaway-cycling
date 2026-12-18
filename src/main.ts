@@ -1,5 +1,5 @@
 import {virtualGearTarget,advanceRoadSpeed,virtualGearSimParams,simParamsCommand,learnPhysicalRatio} from './virtual-drivetrain';
-let trainerSpeedMps=0;let trainerSpeedAt=0;let physicalRatio=2.4;let physicalRatioAt=0;let physicalCadencePrev=NaN;let lastVirtualSimKey='';
+let trainerSpeedMps=0;let trainerSpeedAt=0;let physicalRatio=2.4;let physicalRatioAt=0;let physicalCadencePrev=NaN;let lastVirtualSimKey='';let physicalSamples:number[]=[];let physicalLocked=false;
 import {createQuestIntroMusic} from './quest-intro-music';
 import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
@@ -1134,7 +1134,7 @@ async function setVirtualGearSim(now:number,immediate:boolean){
  const slope=questParked()?questParkedGrade():at(distance).grade*num('difficulty')/100;
  const p=virtualGearSimParams(gear,physicalRatio,{gradePercent:slope,crr:Math.max(0,num('crr'))});
  const key=p.windMmps+','+p.gradeHundredths+','+p.crrE4+','+p.cwE2;
- if(!immediate&&(now-virtualPowerLastTime<1000||(key===lastVirtualSimKey&&now-virtualPowerLastTime<10000)))return;
+ if(!immediate&&(now-virtualPowerLastTime<1000||key===lastVirtualSimKey))return;/* only when a shift or the route grade changes the settings */
  virtualPowerBusy=true;virtualPowerLastTime=now;
  try{if(await command(simParamsCommand(p)))lastVirtualSimKey=key;}
  finally{virtualPowerBusy=false;}
@@ -1158,7 +1158,7 @@ function parseBikeData(v:DataView){
  if(!has(0)&&o+2<=v.byteLength){/* the route uses modeled speed; trainer speed only teaches virtual gears the physical cog */trainerSpeedMps=v.getUint16(o,true)/360;trainerSpeedAt=performance.now();o+=2;}
  if(has(1))o+=2; // average speed
  if(has(2)&&o+2<=v.byteLength){cadence=v.getUint16(o,true)/2;cadenceReceivedAt=performance.now();o+=2;
-  const t=cadenceReceivedAt;if(t-physicalRatioAt>=1000){physicalRatioAt=t;const steady=Number.isFinite(physicalCadencePrev)&&Math.abs(cadence-physicalCadencePrev)<=4;physicalCadencePrev=cadence;if(steady&&t-trainerSpeedAt<3000)physicalRatio=learnPhysicalRatio(physicalRatio,trainerSpeedMps,cadence);}}
+  const t=cadenceReceivedAt;if(t-physicalRatioAt>=1000){physicalRatioAt=t;const steady=Number.isFinite(physicalCadencePrev)&&Math.abs(cadence-physicalCadencePrev)<=4;physicalCadencePrev=cadence;if(steady&&t-trainerSpeedAt<3000&&!physicalLocked){/* learned once over 30 steady seconds, then locked, so the settings sent to the trainer never drift */const r=learnPhysicalRatio(NaN,trainerSpeedMps,cadence);if(Number.isFinite(r)){physicalSamples.push(r);if(physicalSamples.length>=30){const a=physicalSamples.slice().sort((x,y)=>x-y);physicalRatio=Math.round(a[a.length>>1]*20)/20;physicalLocked=true;}}}}}
  if(has(3))o+=2; // average cadence
  if(has(4))o+=3; // total distance
  if(has(5))o+=2; // resistance level
