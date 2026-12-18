@@ -501,7 +501,7 @@ for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,h
 // It is the default; ?exploreBand=profile drops the prompt, and
 // ?exploreBand=classic shows the Nov 25 band.
 for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=profile']]){
- test('Explore band '+(query?'option '+option:'default ('+option+')')+': Buddy and menu in the right column, grade box and route profile in the lower row',async({page})=>{
+ test('Explore band '+(query?'option '+option:'default ('+option+')')+': Buddy and menu in the right column; prompt, grade box and route profile in the lower row',async({page})=>{
   await page.goto('/?pedalkinPreview=explore'+query);
   await expect(fw(page)).toBeVisible({timeout:20000});
   await expect(fw(page)).toHaveAttribute('data-explore-band',option);
@@ -519,7 +519,9 @@ for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=pro
    const m=r('.pk-fw-mini'),bar=r('.pk-fw-msgbar'),g=r('.pk-fw-grade'),bud=r('.pk-fw-bud'),me=r('.pk-fw-side .pk-fw-menu'),band=r('.pk-fw-explore-band'),tile=r('.pk-fw-tile');
    const c=document.querySelector('.pk-fw-mini'),gb=document.querySelector('.pk-fw-grade');
    return {aspect:c.width/c.height,canvasMatchesBox:Math.abs(c.width/c.height-m.width/m.height)<.05,
-    mapInBar:m.top>=bar.top-1&&m.bottom<=bar.bottom+1,gradeFirstInBar:Math.abs(g.left-bar.left)<2&&g.right<m.left,
+    mapInBar:m.top>=bar.top-1&&m.bottom<=bar.bottom+1,
+    // Prompt first, then grade | ascent, then the route strip (owner, Dec 17).
+    gradeFirstInBar:(document.querySelector('.pk-fw-msg').offsetParent?Math.abs(r('.pk-fw-msg').left-bar.left)<2&&r('.pk-fw-msg').right<g.left:Math.abs(g.left-bar.left)<2)&&g.right<m.left,
     budOverMenu:bud.bottom<=me.top&&Math.abs(bud.top-tile.top)<2,menuInBand:me.bottom<=band.bottom+1,
     gradeFits:gb.scrollWidth<=gb.clientWidth+1,
     rowsU:[tile.height,bar.height].map(v=>Math.round(v/(r('.pk-fw-screen').width/1920)))};});
@@ -530,7 +532,7 @@ for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=pro
   expect(box.canvasMatchesBox,'map canvas is drawn at the box shape, not stretched').toBe(true);
   expect(box.aspect).toBeGreaterThan(2.5);
   expect(box.mapInBar).toBe(true);
-  expect(box.gradeFirstInBar,'grade box at the left of the lower row').toBe(true);
+  expect(box.gradeFirstInBar,'lower row reads prompt, grade, route').toBe(true);
   expect(box.budOverMenu,'Buddy box heads the right column, over the menu').toBe(true);
   expect(box.menuInBand).toBe(true);
   expect(box.gradeFits).toBe(true);

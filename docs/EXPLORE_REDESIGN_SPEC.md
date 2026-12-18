@@ -28,7 +28,7 @@ Mockup (private): https://claude.ai/artifact/XiiACjzkQRhE5jRH585eDz. Supersedes 
 - **Readouts ~10% smaller** (owner request): tile titles 42→38 u, values 66→59 u, units scale with the value; grade 68→61 u, ascent 60→54 u. Any value that still would not fit its tile (e.g. GEAR "17 / 24", a 10-hour clock) shrinks to fit instead of spilling.
 - **Owner decision (Dec 17): `profile-prompts`, with the grade box and Buddy box swapped. This is now the default band.**
   - Readout row (unchanged); right column: **Buddy box** (name, rarity border, XP) over the **menu** (JOURNAL / BUDDY / STATS / SAVE & CLOSE, 2×2) where the route map was.
-  - Lower row: **grade | ascent box**, then the **prompt**, then the **route profile** as a wide strip (title and miles in a panel at its left; climb zoom and tint as before).
+  - Lower row: the **prompt**, then the **grade | ascent box**, then the **route profile** as a wide strip (title and miles in a panel at its left; climb zoom and tint as before).
   - Readout row ~15% shorter (194 → 165 u); the lower row gets the room (108 → 137 u), so the route strip is taller and the prompt is back to 60 u (shrinks to fit).
   - `?exploreBand=classic` still shows the Nov 25 band; `?exploreBand=profile` drops the prompt.
 - Options shown to the owner (`?exploreBand=`):

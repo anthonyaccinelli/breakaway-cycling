@@ -193,10 +193,12 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  const bandOption=bandParam==='classic'?null:bandParam==='profile'?'profile':'profile-prompts';
  if(bandOption){
   root.dataset.exploreBand=bandOption;
-  // Buddy (name, rarity, XP) heads the right column; the grade box takes its
-  // place at the left of the message row.
+  // Buddy (name, rarity, XP) heads the right column; the grade box moves into
+  // the message row.
   const side=q<HTMLElement>('.pk-fw-side'),bar=q<HTMLElement>('.pk-fw-msgbar');
-  side.prepend(q<HTMLElement>('.pk-fw-bud'));bar.prepend(q<HTMLElement>('.pk-fw-grade'));
+  side.prepend(q<HTMLElement>('.pk-fw-bud'));
+  // Lower row: prompt, then grade | ascent, then the route strip (owner, Dec 17).
+  q<HTMLElement>('.pk-fw-msg').after(q<HTMLElement>('.pk-fw-grade'));
   side.append(q<HTMLElement>('.pk-fw-menu'));
   const box=document.createElement('div');box.className='pk-fw-routebox';
   box.append(miniCanvas);q<HTMLElement>('.pk-fw-msgbar').append(box);
