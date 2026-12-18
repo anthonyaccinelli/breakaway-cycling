@@ -466,10 +466,14 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
  expect(await fw(page).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(221, 143, 52)');
 });
 
-/** Feed a mid-ride snapshot: gear 17 of 24 with virtual shifting, live power. */
+/** Feed a mid-ride snapshot: gear 17 of 24 with virtual shifting, live power.
+ * The game's own snapshots are blocked from page start (call before goto),
+ * since a blocker added after load can lose the race to the app's listener. */
+async function blockGameHud(page){
+ await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
+}
 async function driveMidRide(page){
  await page.evaluate(route=>{
-  window.addEventListener('spindlkin:fullwidth-hud',event=>{if(!event.detail?.__test)event.stopImmediatePropagation();},true);
   window.__fwTimer=setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
    scene:'explore',biome:'forest',message:'',status:'',statusState:'real',metric:'power',buddy:null,friendship:'',xpRatio:0,
    encounterInSeconds:200,virtualShifting:true,gear:17,
@@ -483,6 +487,7 @@ async function driveMidRide(page){
 for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,height:768}]){
  test('Readout values stay inside their tiles at '+size.width+'x'+size.height,async({page})=>{
   await page.setViewportSize(size);
+  await blockGameHud(page);
   await page.goto('/?pedalkinPreview=explore');
   await expect(fw(page)).toBeVisible({timeout:20000});
   await driveMidRide(page);
@@ -502,6 +507,7 @@ for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,h
 // ?exploreBand=classic shows the Nov 25 band.
 for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=profile']]){
  test('Explore band '+(query?'option '+option:'default ('+option+')')+': Buddy and menu in the right column; prompt, grade box and route profile in the lower row',async({page})=>{
+  await blockGameHud(page);
   await page.goto('/?pedalkinPreview=explore'+query);
   await expect(fw(page)).toBeVisible({timeout:20000});
   await expect(fw(page)).toHaveAttribute('data-explore-band',option);
