@@ -5,6 +5,7 @@ const OWNER_KEY='breakaway.account.owner.v1';
 const MAX_SETTING_BYTES=1024*1024;
 const IGNORE=new Set([
  'breakaway-remembered-ble-v1', // Browser-specific BLE IDs aren't portable.
+ 'breakaway-trainer-calibration-v1', // Keyed by the same browser-specific IDs.
  'cycle-quest-share-cards-v1' // Generated PNG data URLs are not preferences.
 ]);
 let accountId='';

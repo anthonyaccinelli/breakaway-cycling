@@ -19,6 +19,10 @@ Use desktop Chrome/Edge at the local Vite URL. Import an elevation-bearing GPX f
 - Stop pedaling if resistance behaves unexpectedly. Close other apps connected to the trainer.
 
 
+## Trainer calibration
+
+**02 Devices → Calibrate trainer** runs a spin-down through the standard FTMS Spin Down Control command (`0x13`), so trainers whose own app is gone (the Kinetic R1, for example) can still be calibrated. The trainer measures and stores the result; success is shown only when the trainer reports it. Code: `src/trainer-calibration.ts`. Tested against a simulated trainer, not yet on real hardware.
+
 ## Click packet decoder (v0.6)
 Confirmed from user logs: `37 08 00 10 01` = plus pressed, `37 08 01 10 01` = both released. Expected minus pressed: `37 08 01 10 00` (not yet verified on user hardware). `19 10 5d` is ignored by the button decoder. Shift occurs only on transition to pressed. In SIM mode gears remain display-only; experimental ERG mode sends physical target power commands.
 

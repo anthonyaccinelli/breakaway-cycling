@@ -17,6 +17,7 @@ import './homepage-elder-stone.css';
 import {bindFullscreenButton} from './ride-fullscreen';
 import './ride-fullscreen.css';
 import {timeWeightedPower, slewGrade} from './trainer-smoothing';
+import {mountTrainerCalibration,supportsSpinDown} from './trainer-calibration';
 import './live-ride-themes.css';
 import { CLASSIC_DESIGN_OVERLAY_CSS } from './classic-overlay-preview';
 import { fitClassicOverlayNumbers, fitSurvivalOverlayNumbers } from './classic-overlay-readout-fit';
@@ -54,6 +55,9 @@ const CSC_MEASUREMENT='00002a5b-0000-1000-8000-00805f9b34fb';
 const CONTROL='00002ad9-0000-1000-8000-00805f9b34fb';
 const STATUS='00002ada-0000-1000-8000-00805f9b34fb';
 const BIKE='00002ad2-0000-1000-8000-00805f9b34fb';
+const FEATURE='00002acc-0000-1000-8000-00805f9b34fb';
+let trainerCalibration:ReturnType<typeof mountTrainerCalibration>|null=null;
+let spinDownSupported:boolean|null=null;
 // Pedalborne: true while a battle, reward, level-up or boss warmup is on screen. The rider
 // stops on the route (distance holds; the odometer still counts every pedal stroke) and the
 // grade locks where the fight began. A summit boss is ridden flat. At the end of a finite
@@ -559,7 +563,7 @@ function confirmManualFinish(){
  overlay.querySelector<HTMLButtonElement>('#manualConfirmFinish')!.onclick=()=>{overlay.remove();finishRide();};
  overlay.querySelector<HTMLButtonElement>('#manualKeepRiding')!.focus();
 }
-function beginRide(){rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
+function beginRide(){if(trainerCalibration?.busy())return;rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
 function pauseRide(){if(!running)return;rideAwaitingPedaling=(breakawayScreen==='ride'||rideExperience==='cyclequest')&&!rideEnd;running=false;lastActiveTick=0;pedalSince=0;$('start').textContent='Resume ride';if(connected&&controlGranted)void command([0x08,0x02]);}
 function finishRide(){
  closeStationaryPrompt();stationarySince=0;
@@ -1065,19 +1069,26 @@ function update(){const currentClimb=refreshClimbState();const p=at(distance),ma
 // Serialize FTMS control point operations and wait for the indicated result.
 // A successful GATT write is NOT proof that the trainer accepted a command.
 async function command(bytes:number[]):Promise<boolean>{
+ const v=await controlRequest(bytes);
+ if(!v)return false;
+ if(v.byteLength<3||v.getUint8(1)!==bytes[0]||v.getUint8(2)!==1){
+  status(`FTMS: Error: FTMS rejected opcode ${bytes[0]} (result ${v.byteLength>=3?v.getUint8(2):'missing'})`);
+  return false;
+ }
+ return true;
+}
+// The trainer's raw reply, or null if it never answered.
+async function controlRequest(bytes:number[]):Promise<DataView|null>{
  const operation=async()=>{
-  if(!control||!connected) return false;
+  if(!control||!connected) return null;
   try{
    const response=new Promise<DataView>((resolve,reject)=>{
     const timer=setTimeout(()=>{controlResponseWaiter=null;reject(Error('FTMS response timeout'));},3000);
     controlResponseWaiter=(v)=>{clearTimeout(timer);controlResponseWaiter=null;resolve(v);};
    });
    await control.writeValue(new Uint8Array(bytes));
-   const v=await response;
-   if(v.byteLength<3||v.getUint8(0)!==0x80||v.getUint8(1)!==bytes[0]||v.getUint8(2)!==1)
-    throw Error(`FTMS rejected opcode ${bytes[0]} (result ${v.byteLength>=3?v.getUint8(2):'missing'})`);
-   return true;
-  }catch(e){controlResponseWaiter=null;status('FTMS: '+String(e));return false;}
+   return await response;
+  }catch(e){controlResponseWaiter=null;status('FTMS: '+String(e));return null;}
  };
  const result=controlQueue.then(operation,operation);
  controlQueue=result.then(()=>undefined,()=>undefined);
@@ -1142,7 +1153,8 @@ function parseBikeData(v:DataView){
  const flags=v.getUint16(0,true);let o=2;
  const has=(n:number)=>!!(flags&(1<<n));
  // Speed is present when bit 0 is 0. Cadence and power are optional.
- if(!has(0)&&o+2<=v.byteLength){/* speed available but virtual route uses modeled speed */o+=2;}
+ let flywheelKmh:number|null=null;
+ if(!has(0)&&o+2<=v.byteLength){/* for calibration only: the virtual route uses modeled speed */flywheelKmh=v.getUint16(o,true)/100;o+=2;}
  if(has(1))o+=2; // average speed
  if(has(2)&&o+2<=v.byteLength){cadence=v.getUint16(o,true)/2;cadenceReceivedAt=performance.now();o+=2;}
  if(has(3))o+=2; // average cadence
@@ -1155,6 +1167,7 @@ function parseBikeData(v:DataView){
  if(has(10))o+=1; // MET
  if(has(11))o+=2; // elapsed time
  if(has(12))o+=2; // remaining time
+ trainerCalibration?.telemetry(flywheelKmh,cadence);
  realTelemetry=true;
  const sampleTime=performance.now();
  powerHistory.push({time:sampleTime,watts:Math.max(0,power)});
@@ -1296,8 +1309,9 @@ async function connectTrainerDevice(selected:any){try{
  if(device?.gatt?.connected&&device.id!==selected.id)device.gatt.disconnect();
  const bluetooth=(navigator as any).bluetooth;if(!bluetooth)throw Error('Use desktop Chrome or Edge over localhost/HTTPS.');
  device=selected;
- device.addEventListener('gattserverdisconnected',()=>{if(rideStart&&!rideEnd){pauseRide();saveRideRecovery();}connected=false;void syncWakeLock();controlGranted=false;realTelemetry=false;running=false;setRideFocus(false);resetSimController();speed=0;power=0;cadence=0;$('start').textContent='Let’s Ride!';update();status('Trainer disconnected — ride paused and saved. Reconnect to resume.');});
+ device.addEventListener('gattserverdisconnected',()=>{if(rideStart&&!rideEnd){pauseRide();saveRideRecovery();}connected=false;void syncWakeLock();controlGranted=false;trainerCalibration?.disconnected();realTelemetry=false;running=false;setRideFocus(false);resetSimController();speed=0;power=0;cadence=0;$('start').textContent='Let’s Ride!';update();status('Trainer disconnected — ride paused and saved. Reconnect to resume.');});
  const server=await device.gatt.connect();
+ spinDownSupported=null;
  let service:any;
  try{service=await server.getPrimaryService(FTMS);}catch(err){
   if((selected.name||'').toLowerCase().includes('kickr')||(selected.name||'').toLowerCase().includes('wahoo')){
@@ -1318,6 +1332,13 @@ async function connectTrainerDevice(selected:any){try{
  const bike=await service.getCharacteristic(BIKE);
  await bike.startNotifications();
  bike.addEventListener('characteristicvaluechanged',(event:any)=>parseBikeData(event.target.value));
+ // Both optional: a trainer without them still rides, it just can't report calibration.
+ try{spinDownSupported=supportsSpinDown(await (await service.getCharacteristic(FEATURE)).readValue());}catch{}
+ try{
+  const machineStatus=await service.getCharacteristic(STATUS);
+  await machineStatus.startNotifications();
+  machineStatus.addEventListener('characteristicvaluechanged',(event:any)=>trainerCalibration?.status(event.target.value));
+ }catch{}
  connected=true;void syncWakeLock();controlGranted=await command([0x00]);
  status(controlGranted?'Trainer connected via FTMS; waiting for live power/cadence':'Trainer connected, but FTMS control not granted');
  }catch(err){status('Trainer connection error: '+String(err));throw err;}
@@ -3033,6 +3054,16 @@ function refreshSetupDeviceCards(){
 for(const entry of setupDeviceDefinitions){
  document.getElementById(entry.id)?.addEventListener('click',()=>{setupPairingPending[entry.id]=true;refreshSetupDeviceCards();});
 }
+const trainerTile=document.getElementById('connect')?.closest<HTMLElement>('.setup-device-tile');
+if(trainerTile)trainerCalibration=mountTrainerCalibration(trainerTile,{
+ trainer:()=>device?{id:device.id,name:device.name||'Trainer'}:null,
+ connected:()=>connected,controlGranted:()=>controlGranted,riding:()=>running,
+ supported:()=>spinDownSupported,
+ send:controlRequest,
+ // A flat road first, so an old climb or ERG target can't hold the rider under the target speed.
+ prepare:()=>setGrade(0),
+ finished:async()=>{resetSimController();await command([0x00]);}
+});
 function updateSetupReadiness(){
  const ready=trainerReadyForRide()||sensorReadyForRide();
  const fromHome=document.body.dataset.deviceShortcut==='true';
