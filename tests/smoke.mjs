@@ -12,6 +12,9 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 for (const cls of ['tank', 'dps', 'healer']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', e => errors.push(cls + ': ' + e.message));
+  // buddies: each class rides with a different temperament (Spindlkin captures + the pet chosen on Ride Breakaway home)
+  const PET = { tank: 'shroomble', dps: 'krablegs', healer: 'dear' }[cls];
+  await page.addInitScript(id => { localStorage.setItem('spokemon-caught-v1', JSON.stringify([{ id, count: 1, xp: 1200 }])); localStorage.setItem('ride-breakaway.pet.v1', id); }, PET);
   await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: c === 'dps' ? 'crypts' : 'random', diff: 'medium', dl: 1, warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);
   await page.goto(BASE + '?demo=1');
   await page.click('#pkCont');
@@ -22,6 +25,13 @@ for (const cls of ['tank', 'dps', 'healer']) {
   for (const ev of ['slam', 'mark', 'weak', 'adds', 'grip', 'shield', 'sanctuary', 'scorch', 'dodge', 'beat', 'wisps']) { await click(`#demo [data-ev=${ev}]`); await page.waitForTimeout(1500); }
   for (const a of ['hit', 'crit', 'stagger', 'bar', 'enrage', 'hurt']) { await click(`#demo [data-a=${a}]`); await page.waitForTimeout(500); }
   await click('#spdctl button[data-s="10"]'); await page.waitForTimeout(15000);
+  // a big boss hit: a Shy buddy's Veil blocks it (once per phase); everyone else takes it
+  const hitTaken = await page.evaluate(() => window.__petHit());
+  if (cls === 'tank' && hitTaken !== 0) errors.push('tank: Veil did not block the big hit (' + hitTaken + ')');
+  const pet = await page.evaluate(() => window.__petCheck && window.__petCheck());
+  if (!pet || !pet.pet) errors.push(cls + ': buddy not riding along ' + JSON.stringify(pet));
+  else if (!pet.hud) errors.push(cls + ': buddy not shown on the HUD');
+  else if (!(pet.uses > 0)) errors.push(cls + ': buddy move never fired (' + pet.t + ')');
   await click('#demo [data-a=kill]'); await page.waitForTimeout(9000);
   // patch spec: the win pays XP into the shared character and opens the 2-minute next-dungeon screen
   const after = await page.evaluate(() => ({
@@ -47,4 +57,4 @@ for (const cls of ['tank', 'dps', 'healer']) {
 }
 await browser.close();
 if (errors.length) { console.error('Smoke test failed:\n' + errors.join('\n')); process.exit(1); }
-console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, Coach handoff, next-dungeon screen, 6 effects, sped-up fight, FIT encoder.');
+console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-dungeon screen, 6 effects, sped-up fight, FIT encoder.');
