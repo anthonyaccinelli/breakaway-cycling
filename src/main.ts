@@ -10,6 +10,7 @@ import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
 // Shared Ride Breakaway character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
 import {awardSharedRide} from './shared-character';
+import {mountSharedFtp} from './shared-ftp';
 import './vendor/breakaway-coach/breakaway-coach.css';
 import './coach-banner.css';
 import './style.css';
@@ -584,7 +585,7 @@ function finishRide(){
  }
  const coachReview=typeof coachRuntime==='undefined'?null:coachRuntime?.finish();
  if(coachReview)$('rideSummary').append(coachReview);
- try{const card=awardSharedRide({mode:rideExperience,samples:rideSamples,coachFinished:!!coachReview,legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(card)$('rideSummary').append(card);}
+ try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,coachFinished:!!coachReview,legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){$('rideSummary').append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
  catch(error){console.warn('Shared character award failed',error);}
  const completedRideId=rideStart;
  void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
@@ -932,6 +933,7 @@ $('resetElevation').addEventListener('click',()=>{if(!editingAllowed()||!editOri
 // Live heart-rate trace over the elevation profile, aligned to ride distance.
 const ftpSetting=$('ftp') as HTMLInputElement;
 try{const stored=localStorage.getItem('breakaway-rider-ftp');if(stored&&Number(stored)>=50&&Number(stored)<=1000)ftpSetting.value=stored;}catch{}
+const sharedFtpSync=mountSharedFtp(document,ftpSetting,message=>status(message));
 ftpSetting.addEventListener('change',()=>{const value=Math.max(50,Math.min(1000,Math.round(Number(ftpSetting.value)||250)));ftpSetting.value=String(value);try{localStorage.setItem('breakaway-rider-ftp',String(value));}catch{}refreshHeartRateProfile();});
 function refreshHeartRateProfile(){
  const {start,max}=profileBounds();

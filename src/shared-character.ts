@@ -27,7 +27,7 @@ export function coachCompleted(now=Date.now()):boolean{
   }catch{return false;}
 }
 
-export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:boolean;legacyFtp:number}):HTMLElement|null{
+export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:boolean;legacyFtp:number}):{card:HTMLElement;ftpUp:number;ftp:number|null}|null{
   const RC=(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter;
   if(!RC||!o.samples.length)return null;
   if(o.legacyFtp>=80)RC.adoptLegacyFtp(o.legacyFtp);
@@ -42,7 +42,7 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:bo
   card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+
     (res.coach?' · Coach workout ×1.25':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
     (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
-    (res.ftpUp?' · FTP up '+res.ftpUp+' W to '+res.ftp+' W':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
+    (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Coach, Classic, Pedalborne and Wattbound all use it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
     '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborne and Wattbound.</p>';
-  return card;
+  return {card,ftpUp:res.ftpUp,ftp:res.ftp};
 }
