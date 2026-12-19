@@ -26,7 +26,9 @@ const SCOPE = 'read,activity:read_all,activity:write'; // reading history for Co
 const MAX_UPLOAD = 4 * 1024 * 1024; // Vercel's request body limit is 4.5 MB
 const MAX_PAGES = 10; // 1,000 activities per sync at most; Coach asks again for the rest.
 
-const env = () => ({id: process.env.STRAVA_CLIENT_ID, secret: process.env.STRAVA_CLIENT_SECRET, session: process.env.STRAVA_SESSION_SECRET, verify: process.env.STRAVA_WEBHOOK_VERIFY_TOKEN});
+// Trimmed: a value pasted into Vercel with a trailing space or line break would otherwise be rejected by Strava.
+const clean = v => (typeof v === 'string' ? v.trim() : v) || undefined;
+const env = () => ({id: clean(process.env.STRAVA_CLIENT_ID), secret: clean(process.env.STRAVA_CLIENT_SECRET), session: clean(process.env.STRAVA_SESSION_SECRET), verify: clean(process.env.STRAVA_WEBHOOK_VERIFY_TOKEN)});
 const key = secret => createHash('sha256').update('breakaway-strava:' + secret).digest();
 
 export function seal(data, secret) {
@@ -58,7 +60,12 @@ const withFlag = (path, flag) => path + (path.includes('?') ? '&' : '?') + 'stra
 async function token(e, params) {
   const r = await fetch('https://www.strava.com/oauth/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: new URLSearchParams({client_id: e.id, client_secret: e.secret, ...params})});
-  if (!r.ok) throw Object.assign(new Error('Strava token request failed'), {status: r.status});
+  if (!r.ok) {
+    // Log Strava's reason (never the secret or the code) so a failed connection can be diagnosed.
+    const why = await r.text().catch(() => '');
+    console.error('strava token ' + params.grant_type + ' failed', r.status, why.slice(0, 300).replace(/[A-Za-z0-9]{30,}/g, '…'));
+    throw Object.assign(new Error('Strava token request failed'), {status: r.status});
+  }
   return r.json();
 }
 
@@ -127,7 +134,7 @@ export default async function handler(req, res) {
       const s = {r: t.refresh_token, a: t.access_token, x: t.expires_at, id: t.athlete?.id ?? null, n: t.athlete?.firstname ?? '', w: /activity:write/.test(scope)};
       res.setHeader('Set-Cookie', [clear, cookie(SESSION, seal(s, e.session), 60 * 60 * 24 * 365)]);
       return go('connected');
-    } catch { res.setHeader('Set-Cookie', clear); return go('failed'); }
+    } catch (err) { console.error('strava callback failed', err?.status || err?.message || err); res.setHeader('Set-Cookie', clear); return go('failed'); }
   }
 
   if (!session) return res.status(401).json({error: 'Strava is not connected.'});
