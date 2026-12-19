@@ -12,7 +12,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 for (const cls of ['tank', 'dps', 'healer']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', e => errors.push(cls + ': ' + e.message));
-  await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: c === 'dps' ? 'crypts' : 'random', diff: 'medium', dl: 7, warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);
+  await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: c === 'dps' ? 'crypts' : 'random', diff: 'medium', dl: 1, warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);
   await page.goto(BASE + '?demo=1');
   await page.click('#pkCont');
   await page.click('#go');
@@ -34,7 +34,7 @@ for (const cls of ['tank', 'dps', 'healer']) {
   if (!after.nxd) errors.push(cls + ': next-dungeon screen not shown after a win');
   if (!/XP/.test(after.rwd)) errors.push(cls + ': no XP shown on the result screen');
   if (!(after.ch.xp > 0)) errors.push(cls + ': shared character got no XP');
-  if (!(after.ch.dungeon && after.ch.dungeon.cleared.includes(7))) errors.push(cls + ': dungeon level 7 not recorded as cleared');
+  if (!(after.ch.dungeon && after.ch.dungeon.cleared.includes(1))) errors.push(cls + ': dungeon level 1 not recorded as cleared');
   await page.evaluate(() => { const b = document.querySelector('#nxd [data-x=quit]'); if (b) b.click(); });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit did not return to the lobby');

@@ -692,7 +692,9 @@ function chSync(){/* the character owns FTP and name; Wattbound's old settings s
   if(c.ftp)me.ftp=c.ftp;
   if(!c.name&&me.name)RCH.setName(me.name);else if(c.name&&!me.name)me.name=c.name}
 chSync();
-const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,lv:c.level,par:c.paragon,eff:c.effectiveLevel}};
+const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,saddle:clamp(+((c.gear||{}).saddle)||0,0,60),lv:c.level,par:c.paragon,eff:c.effectiveLevel}};
+/* Pedalborne saddle: a slight shield at the start of every fight, half the saddle's percent of max health (5% saddle = 2.5%, 30% = 15%) */
+const SADDLE_SHIELD=.5;
 const HOME_URL=/^\/wattbound/.test(location.pathname)?'/':'https://ridebreakaway.com/';
 /* job log: every job attempt, human or bot, to tune bot fail rates against real riders */
 function jobLog(type,r,ok){try{const k='wattbound-job-log-v1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push({t:Date.now(),m:type,c:r.cls,ok:!!ok,bot:!!r.bot,w:WK});localStorage.setItem(k,JSON.stringify(a.slice(-2000)))}catch(e){}}
@@ -1027,7 +1029,7 @@ const isMe=r=>r.uid?r.uid===ME_UID:!r.bot;
 window.wbNetSave=()=>{if(NET.on&&!NET.started){if(NET.host)setTimeout(netAssign,0);else setTimeout(()=>netSend('hello',meInfo()),0)}};
 function rider(cls){const r=rider0(cls),mem=r.remote?NET.members[r.uid]||{}:null;r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:mem?clamp(+mem.ftp||250,80,600):me.ftp;r.sub=r.bot?pick(SUBS[cls]):mem?(SUB[mem.sub]&&SUB[mem.sub].role===cls?mem.sub:SUBS[cls][0]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;
   /* character power: you and your bots use your character; friends send theirs */
-  {const mp=myPow(),pp=mem&&mem.pw?mem.pw:mp;r.atk=clamp(+pp.atk||1,.01,1e9);r.hpM=clamp(+pp.hp||1,.01,1e9);r.taken=clamp(+pp.taken||1,.5,1);r.lv=pp.lv||1}
+  {const mp=myPow(),pp=mem&&mem.pw?mem.pw:mp;r.atk=clamp(+pp.atk||1,.01,1e9);r.hpM=clamp(+pp.hp||1,.01,1e9);r.taken=clamp(+pp.taken||1,.5,1);r.saddle=clamp(+pp.saddle||0,0,60);r.lv=pp.lv||1}
   return r}
 function rider0(cls){const uid=NET.on&&NET.roster?NET.roster[cls]:null,mine=NET.on?uid===ME_UID:cls===me.cls,mem=uid&&!mine?NET.members[uid]:null,bot=!mine&&!mem;return{uid:mine&&NET.on?ME_UID:mem?uid:undefined,remote:!!mem,hr:88,mhr:bot?Math.round(rnd(178,192)):mem?clamp(+mem.mhr||185,120,230):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:mem?(mem.name||'Rider'):(me.name||(NET.on?'Rider':'You')),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
 function netLobbyUI(){
@@ -1069,7 +1071,7 @@ function lbReady(){
   $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
-function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,lv:p.lv,par:p.par},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
+function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,lv:p.lv,par:p.par},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
 /* transport: Supabase Realtime by default; ?net=local uses BroadcastChannel (same-browser testing) */
@@ -1214,7 +1216,7 @@ const byCls=c=>G.riders.find(r=>r.cls===c);
 const seg=()=>ROUTE[G.si];
 const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
-function hurt(r,a,aura){if(r.down||a<=0)return;a*=((G&&G.dm)||1)*((G&&r.lvIn)||1);if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function hurt(r,a,aura){if(r.down||a<=0)return;a*=((G&&G.dm)||1)*((G&&r.lvIn)||1);if(aura)a*=1-r.m.auraRed;if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;if(a<=0)return}r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
 function heal(r,a){if(r.down)return 0;const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
@@ -1242,7 +1244,7 @@ function startFight(){
   const fk=G.fork;G.fork=null;G.segFork=fk;
   G.hpMax=Math.round(S.hp*S.count*(G.lvHp||1)*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
   G.pois=0;G.minions=[];G.interN=0;G.prevEl=null;G.phase=0;G.rampT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.breather=0;G.q=[];G.first=S.ph[0].first;G.nextEv=S.boss?20:12;
-  for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0}
+  for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0;r.sad=r.max*(r.saddle||0)/100*SADDLE_SHIELD}
   SPR.use(S.boss?WD().boss.art:S.id==='gate'?(S.art||null):null);SPR.ev('spawn');
   say((S.boss?'Boss: ':S.id==='gate'?'Mini-boss: ':'Enemies: ')+S.name+'! '+S.teach,'bad');
 }
@@ -1760,7 +1762,7 @@ function drawMC(){
   q('.l1').textContent=sb==='guardian'?'WARD':SUB[sb].meter;q('.f1').style.width=clamp(mv,0,100)+'%';
   {q('.dfu .dlab').textContent=(sb==='guardian'?'WARD':SUB[sb].meter).toUpperCase();q('.dfu .dbar i').style.width=clamp(mv,0,100)+'%';
    q('.dp').textContent=Math.round(clamp(mv,0,100))+'%';q('.dw').textContent=q('.w').textContent;q('.dw').style.color=q('.w').style.color;q('.de').textContent=q('.p').textContent;
-   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.dbar i').style.width=clamp(hf2*100,0,100)+'%';dh.querySelector('.dbar i.sh').style.width=(r.cls==='tank'?0:clamp((r.ward||0)/r.max*100,0,100))+'%';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
+   const hf2=r.hp/r.max,dh=q('.dhp');dh.querySelector('.dbar i').style.width=clamp(hf2*100,0,100)+'%';dh.querySelector('.dbar i.sh').style.width=clamp(((r.cls==='tank'?0:(r.ward||0))+(r.sad||0))/r.max*100,0,100)+'%';dh.className='dial dhp'+(hf2<=.3?' low':hf2<=.6?' mid':'');
    q('.dfu').className='dial dfu'+(r.hot>=10?' hot':'')}
   const pos=x=>clamp((x-.4)/1.1*100,0,100);q('.mk').style.left=pos(r.e)+'%';
   const T=jobTarget(r),dl=q('.dimL'),dr=q('.dimR'),tg=q('.tg');
@@ -1819,7 +1821,7 @@ function drawMC(){
   [[$('tmL'),L],[$('tmR'),R]].forEach(([el,c])=>{const x=byCls(c);if(!x||!el.querySelector)return;el.style.setProperty('--c',CC[c]);el.className='tm'+(x.down?' down':'');
     el.querySelector('b').textContent=x.name+(x.down?' · DOWN':' · '+SUB[subOf(x)].name);
     {let ic=el.querySelector('.ticons');if(!ic){ic=document.createElement('span');ic.className='ticons';el.querySelector('.st').after(ic)}ic.innerHTML=tmIcons(x)}
-    {const th=el.querySelector('.th'),tw=el.querySelector('.tw');if(th){th.textContent=x.hr!=null?'♥ '+Math.round(x.hr):'♥ –';th.className='th'+(x.hr!=null&&x.hr>=x.mhr*.9?' hi':'');tw.textContent=(x.down?0:Math.round(x.e*(x.ftp||me.ftp)))+' W'}}{const pe=el.querySelector('.pots'),k=String(x.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<x.pots?'':'used')+'"></b>').join('')}}const f=x.hp/x.max,hb=el.querySelector('.hpb'),i=hb.querySelector('i:not(.sh)');i.style.width=(f*100)+'%';i.className=f<=.3?'low':f<=.6?'mid':'';{let sh=hb.querySelector('i.sh');if(!sh){sh=document.createElement('i');sh.className='sh';hb.appendChild(sh)}sh.style.width=(x.cls==='tank'?0:Math.min(100,(x.ward||0)/x.max*100))+'%'}
+    {const th=el.querySelector('.th'),tw=el.querySelector('.tw');if(th){th.textContent=x.hr!=null?'♥ '+Math.round(x.hr):'♥ –';th.className='th'+(x.hr!=null&&x.hr>=x.mhr*.9?' hi':'');tw.textContent=(x.down?0:Math.round(x.e*(x.ftp||me.ftp)))+' W'}}{const pe=el.querySelector('.pots'),k=String(x.pots);if(pe&&pe.dataset.k!==k){pe.dataset.k=k;pe.innerHTML=[0].map(i=>'<b class="'+(i<x.pots?'':'used')+'"></b>').join('')}}const f=x.hp/x.max,hb=el.querySelector('.hpb'),i=hb.querySelector('i:not(.sh)');i.style.width=(f*100)+'%';i.className=f<=.3?'low':f<=.6?'mid':'';{let sh=hb.querySelector('i.sh');if(!sh){sh=document.createElement('i');sh.className='sh';hb.appendChild(sh)}sh.style.width=Math.min(100,((x.cls==='tank'?0:(x.ward||0))+(x.sad||0))/x.max*100)+'%'}
     
     {const v3=G.ev,mk=v3&&v3.tgt===x&&(v3.type==='mark'||v3.type==='grip')&&G.mode==='fight';el.classList.toggle('marked',!!(mk&&v3.type==='mark'));el.classList.toggle('grabbed',!!(mk&&v3.type==='grip'));
      let tg2=el.querySelector('.ttag');if(!tg2){tg2=document.createElement('span');tg2.className='ttag';el.prepend(tg2)}tg2.hidden=!mk;if(mk){tg2.textContent=v3.type==='mark'?'☠ MARKED':'✊ GRABBED';tg2.className='ttag'+(v3.type==='grip'?' grab':'')}}
