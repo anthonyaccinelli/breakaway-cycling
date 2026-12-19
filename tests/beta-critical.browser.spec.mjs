@@ -86,6 +86,9 @@ test('real-session finish waits for durable local history before clearing checkp
  expect(xml).toContain('<DistanceMeters>');
  expect(xml).toContain('<Trackpoint>');
  await expect(page.locator('.pk-finish-overlay')).toBeVisible();
+ // The finished ride is handed to Coach (Ride Breakaway) through the shared outbox, with the same TCX.
+ const sent=await page.evaluate(async()=>(await globalThis.RideOutbox.list()).map(r=>({mode:r.mode,tcx:r.tcx})));
+ expect(sent.length).toBe(1);expect(sent[0].mode).toBe('spindlkin');expect(sent[0].tcx).toBe(xml);
  const archive=await page.evaluate(()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('pedalkin-activity-history-v1');
   req.onsuccess=()=>{

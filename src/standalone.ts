@@ -31,7 +31,7 @@ import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {openPedalkinFinishCard} from './pedalkin-finish-card';
-import {awardSpindlkinRide,sharedFtp} from './spindlkin-shared-character';
+import {awardSpindlkinRide,sharedFtp,sendSpindlkinRideToCoach} from './spindlkin-shared-character';
 import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
 import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState} from './zwift-click';
@@ -712,6 +712,9 @@ async function finishRide():Promise<boolean>{
   let sharedXp='';
   try{const award=awardSpindlkinRide(samples);if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP ('+award.label+').';}
   catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
+  // Every ride goes to Coach (and from Coach to Strava), after the ride is safely archived.
+  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Coach; it uploads to Strava next time you open Ride Breakaway home.';}
+  catch(error){console.warn('Sending the ride to Coach failed; the ride archive is safe',error);}
   let downloadRequested=false;
   try{
    download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');

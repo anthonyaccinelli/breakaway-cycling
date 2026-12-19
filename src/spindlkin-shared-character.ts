@@ -40,3 +40,25 @@ export function awardSpindlkinRide(points:Point[]):(Award&{label:string})|null{
   const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36});
   return {...res,label:RC.summary().label};
 }
+
+// Every finished ride goes to Coach (Ride Breakaway's ride history) through the shared outbox;
+// Ride Breakaway adds it to Coach's history and uploads it to Strava when Strava is connected.
+import './ride-outbox.js';
+type Outbox={add(ride:Record<string,unknown>):Promise<void>};
+export type CoachRide={id:string;start:string;end:string;name:string;mode:'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
+
+/** The ride record Coach stores, from Spindlkin's validated TCX and trackpoints. */
+export function coachRide(o:{tcx:string;points:Point[];seconds:number;meters:number;climbingFeet:number}):CoachRide|null{
+  if(!o.tcx||o.points.length<2)return null;
+  const watts=rideWattsPerSecond(o.points),powered=o.points.some(p=>(Number(p.power)||0)>0);
+  const start=new Date(o.points[0].t).toISOString(),end=new Date(o.points[o.points.length-1].t).toISOString();
+  const kj=watts.reduce((a,w)=>a+w,0)/1000;
+  return {id:'spindlkin:'+start,start,end,name:'Spindlkin ride',mode:'spindlkin',meters:Math.max(0,o.meters||0),elapsed:Math.max(0,Math.round(o.seconds||0)),
+    kcal:Math.round(kj),gain:Math.max(0,o.climbingFeet||0),avgPower:powered&&watts.length?watts.reduce((a,w)=>a+w,0)/watts.length:null,tcx:o.tcx};
+}
+/** Hands the ride to Coach. Resolves true once it is waiting in the outbox. */
+export async function sendSpindlkinRideToCoach(o:{tcx:string;points:Point[];seconds:number;meters:number;climbingFeet:number}):Promise<boolean>{
+  const box=(globalThis as unknown as {RideOutbox?:Outbox}).RideOutbox,ride=coachRide(o);
+  if(!box||!ride)return false;
+  await box.add(ride);return true;
+}

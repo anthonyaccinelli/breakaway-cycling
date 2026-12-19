@@ -33,3 +33,17 @@ test('a ride without power still earns easy-endurance XP',async()=>{
  assert.equal(m.sharedFtp(),null);
  assert.equal(r.xp,180);
 });
+
+test('a finished ride becomes the record Coach stores, with its TCX',async()=>{
+ const m=await load();
+ const pts=[];for(let i=0;i<600;i++)pts.push({t:Date.UTC(2026,11,19,8,0,i),power:200});
+ const r=m.coachRide({tcx:'<?xml version="1.0"?><TrainingCenterDatabase/>',points:pts,seconds:600,meters:5000,climbingFeet:120});
+ assert.equal(r.id,'spindlkin:2026-12-19T08:00:00.000Z');
+ assert.equal(r.mode,'spindlkin');
+ assert.equal(r.elapsed,600);
+ assert.equal(r.meters,5000);
+ assert.equal(r.gain,120);
+ assert.equal(Math.round(r.avgPower),200);
+ assert.equal(r.kcal,120);
+ assert.equal(m.coachRide({tcx:'',points:pts,seconds:1,meters:0,climbingFeet:0}),null);
+});
