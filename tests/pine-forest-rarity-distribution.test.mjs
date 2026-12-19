@@ -16,7 +16,7 @@ test('only the 19 artist-illustrated Pine Forest species are playable while the 
  assert.equal(PINE_FOREST_WILD.length,19);
  assert.equal(new Set(species.map(s=>s.id)).size,19);
  assert.equal(EGG_EXCLUSIVE_IDS.size,10,'all future egg-exclusive ids remain reserved');
- for(const [rarity,expected] of Object.entries({common:11,uncommon:3,rare:4,mystic:1}))
+ for(const [rarity,expected] of Object.entries({common:9,uncommon:2,rare:4,mystic:4}))
   assert.equal(species.filter(s=>normalizedRarity(s.rarity)===rarity).length,expected,rarity+' count');
  for(const item of species){
   assert.ok(item.artSrc?.startsWith('pedalkin/creatures/'),item.name+' has uploaded art');

@@ -8,13 +8,14 @@ async function catalogue(){
   bundle:true,platform:'node',format:'esm',write:false});
  return import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].contents).toString('base64'));
 }
-// Nov 18 artist roster: name, rarity and biome exactly as labelled on the uploads.
+// Nov 18 artist roster (names and biomes as labelled on the uploads). Rarities follow the Dec 19
+// Ride Breakaway patch spec, which gives every temperament all four rarities for Wattbound pets.
 const ROSTER={
- forest:[['hushowl','Hushowl','rare'],['lanternmoth','Lanternmoth','uncommon'],['pebblepup','Pebblepup','common']],
- coast:[['krablegs','Krablegs','common'],['pb-jelly','PB Jelly','common'],['sealine','Sealine','common'],
-  ['oktokin','Oktokin','uncommon'],['seaswole','Seaswole','common'],['germwhale','Germwhale','rare']],
- desert:[['sandsneak','Sandsneak','common'],['scorpiyo','ScorpiYo','common'],['volcamel','Volcamel','common']],
- mountain:[['sketi','Sketi','rare']]
+ forest:[['hushowl','Hushowl','rare'],['lanternmoth','Lanternmoth','mystic'],['pebblepup','Pebblepup','common']],
+ coast:[['krablegs','Krablegs','uncommon'],['pb-jelly','PB Jelly','common'],['sealine','Sealine','uncommon'],
+  ['oktokin','Oktokin','rare'],['seaswole','Seaswole','common'],['germwhale','Germwhale','rare']],
+ desert:[['sandsneak','Sandsneak','common'],['scorpiyo','ScorpiYo','common'],['volcamel','Volcamel','uncommon']],
+ mountain:[['sketi','Sketi','mystic']]
 };
 
 test('every new Spindlkin has its labelled biome, rarity, temperament and original 64px art',async()=>{
@@ -55,4 +56,15 @@ test('encounters draw only from the rider\'s current biome, and every species ca
   for(let r=0;r<1;r+=.05)assert.ok(BIOME_SPOKEMON[biome].some(s=>s.id===chooseBiomeSpokemon(biome,()=>r).id),biome+' never spawns outsiders');
  }
  assert.ok(biomeWild('unknown').length>0,'unknown biome falls back to Pine Forest');
+});
+
+test('every temperament has a common, uncommon, rare and mystic Spindlkin (Wattbound pet boons)',async()=>{
+ const {ALL_SPINDLKIN}=await catalogue();
+ for(const t of ['gentle','shy','stubborn','curious','playful'])
+  for(const r of ['common','uncommon','rare','mystic'])
+   assert.ok(ALL_SPINDLKIN.some(s=>s.personality===t&&s.rarity===r),t+' has a '+r);
+ const of=id=>ALL_SPINDLKIN.find(s=>s.id===id);
+ assert.equal(of('germwhale').personality,'stubborn');
+ assert.equal(of('starfern').personality,'stubborn');
+ assert.equal(of('starfern').rarity,'mystic');
 });
