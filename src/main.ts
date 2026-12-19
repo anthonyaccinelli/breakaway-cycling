@@ -3155,13 +3155,13 @@ modeLanding.innerHTML = `
   <p class="rb-inbox-note" id="rbInboxNote" role="status" hidden></p>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
-      <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span><span class="mode-nav-note">Finished Coach workouts earn ×1.25 XP</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span><span class="mode-nav-note">Coach workouts earn ×1.25 XP and ×1.5 coins</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborne — a retro cycling RPG">
-      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns coins · home of the shop</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns the most coins</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Spindlkin — ride, explore and befriend creatures">
-      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span><span class="mode-nav-note">Rest-day ride · XP</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span><span class="mode-nav-note">Rest-day ride · catch your Wattbound buddy</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Wattbound — a boss raid powered by your watts">
       <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound</strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span><span class="mode-nav-note" id="rbDungeonNote">Dungeon ladder · 150 levels</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>

@@ -16,6 +16,14 @@ type Market={TIERS:{name:string}[];PARTS:Record<string,{name:string;values:numbe
   partPrice(who:string,tier:number):number;partBonus(s:unknown,who:string,part:string):number;
   buyPart(s:unknown,who:string,part:string,tier:number):{ok:boolean;reason?:string;price?:number};marketFor(s:unknown):unknown};
 
+// Buddy: a captured Spindlkin creature chosen as the rider's pet (ride-pets.js reads Spindlkin's
+// collection and never writes it).
+import './ride-pets.js';
+type Pet={id:string;name:string;rarity:string;temperament:string;temperamentName:string;ride:string;role:string;accent:string;art:string;
+  level:number;boon:number;boonLabel:string;move:string;moveText:string;caught?:boolean;count?:number};
+type Pets={roster():Pet[];current():Pet|null;choose(id:string|null):boolean;ORDER:string[];TEMPERAMENTS:Record<string,{name:string}>};
+const pets=()=>(globalThis as unknown as {RidePets?:Pets}).RidePets||null;
+
 const SAVE_KEY='cycle-quest-character-v1';
 const rc=()=>(globalThis as unknown as {RideCharacter?:RC}).RideCharacter||null;
 const esc=(t:unknown)=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));
@@ -45,7 +53,7 @@ export function mountHomeCharacter(home:HTMLElement){
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
   document.body.append(screen);
-  let filter='all',notice='';
+  let filter='all',notice='',panel:'shop'|'buddy'='shop',petFilter='all',keepScroll=true;
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
@@ -63,7 +71,8 @@ export function mountHomeCharacter(home:HTMLElement){
     return '<span class="rb-who">'+badge(c,'big')+'<span><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(title)+' · power ×'+c.atk.toFixed(2)+'</small></span></span>'+
       '<span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small class="rb-xpt">'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small>'+
       '<span class="rb-stats2">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(String(rides),'Rides')+'</span>'+
-      '<span class="rb-gearlist"><small>EQUIPPED GEAR</small>'+gear().map(g=>'<span><span>'+NAME[g.part]+'</span><span>'+tierName(g.tier)+'</span></span>').join('')+'</span>'+
+      '<span class="rb-gearlist"><small>EQUIPPED GEAR</small>'+gear().map(g=>'<span><span>'+NAME[g.part]+'</span><span>'+tierName(g.tier)+'</span></span>').join('')+
+      '<span><span>Buddy</span><span>'+esc(pets()?.current()?.name||'None')+'</span></span></span>'+
       '<button type="button" class="rb-open" data-rb="open">OPEN CHARACTER &amp; SHOP</button>';
   }
   function shopCards(){
@@ -88,11 +97,48 @@ export function mountHomeCharacter(home:HTMLElement){
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
-      '</section><section class="rb-shop"><span class="rb-shophead"><h3>SHOP</h3><small>Every ride earns coins · Pedalborne pays the most · gear counts in Pedalborne and Wattbound</small></span>'+
+      '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():
+        '<span class="rb-shophead"><small>Every ride earns coins · Pedalborne pays the most · gear counts in Pedalborne and Wattbound</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
-        '<span class="rb-items">'+shopCards()+'</span></section></div>';
+        '<span class="rb-items">'+shopCards()+'</span>')+'</section></div>';
   }
-  function render(){side.innerHTML=sideHtml();if(!screen.hidden)screen.innerHTML=screenHtml();}
+  function tabs(){
+    const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
+    return '<span class="rb-tabs" role="tablist">'+t('shop','SHOP')+t('buddy','BUDDY')+'</span>';
+  }
+  const petArt=(p:Pet,size:string)=>'<span class="rb-petart '+size+(p.caught===false?' locked':'')+'" style="--pet:'+esc(p.accent)+'"><img src="'+esc(p.art)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"></span>';
+  function buddyPanel(){
+    const P=pets();if(!P)return '<p class="rb-empty">Buddies could not load. Try again in a moment.</p>';
+    const cur=P.current(),all=P.roster(),have=all.filter(p=>p.caught).length;
+    const chipP=(id:string,label:string)=>'<button type="button" class="rb-chip'+(petFilter===id?' on':'')+'" data-rb="petfilter" data-f="'+id+'" aria-pressed="'+(petFilter===id)+'">'+label+'</button>';
+    const top=cur?'<span class="rb-buddy">'+petArt(cur,'big')+'<span class="rb-buddytext"><small>YOUR BUDDY</small><b>'+esc(cur.name)+'</b>'+
+        '<span class="rb-petmeta"><i class="rb-rarity '+cur.rarity+'">'+cap(cur.rarity.toUpperCase())+'</i> '+esc(cur.temperamentName)+' · buddy level '+cur.level+' · best with '+esc(cur.role.toLowerCase())+'</span>'+
+        '<span class="rb-boon"><b>'+esc(cur.boonLabel)+'</b> in Wattbound</span><span class="rb-move"><b>'+esc(cur.move)+'</b> once per boss phase: '+esc(cur.moveText)+'</span>'+
+        '<button type="button" class="rb-clear" data-rb="pet" data-id="">Leave buddy at home</button></span></span>'
+      :'<span class="rb-buddy none"><span class="rb-buddytext"><small>YOUR BUDDY</small><b>No buddy yet</b><span class="rb-petmeta">'+(have?'Pick one of the creatures you caught in Spindlkin. It rides with you in Wattbound.':'Catch creatures in Spindlkin, then pick one here to ride with you in Wattbound.')+'</span></span></span>';
+    const list=all.filter(p=>petFilter==='all'||p.temperament===petFilter).map(p=>{
+      const on=cur?.id===p.id;
+      return '<button type="button" class="rb-pet'+(on?' on':'')+(p.caught?'':' locked')+'" data-rb="pet" data-id="'+esc(p.id)+'"'+(p.caught?'':' disabled')+' aria-pressed="'+on+'" title="'+esc(p.caught?p.move+': '+p.moveText:'Not caught yet: find it in Spindlkin')+'">'+
+        petArt(p,'')+'<b>'+esc(p.caught?p.name:'???')+'</b><i class="rb-rarity '+p.rarity+'">'+cap(p.rarity.toUpperCase())+'</i>'+
+        '<small>'+(p.caught?esc(p.boonLabel)+(p.level>1?' · Lv '+p.level:''):'Not caught')+'</small></button>';
+    }).join('');
+    return '<span class="rb-shophead"><small>Caught '+have+' of '+all.length+' · a buddy\'s temperament sets its boon; rarity and buddy level make it stronger</small></span>'+top+
+      '<span class="rb-chips">'+chipP('all','All')+P.ORDER.map(t=>chipP(t,P.TEMPERAMENTS[t].name)).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
+      '<span class="rb-pets">'+list+'</span>';
+  }
+  function choosePet(id:string){
+    const P=pets();if(!P)return;
+    if(!id){P.choose(null);notice='';render();return;}
+    notice=P.choose(id)?'':'Catch that creature in Spindlkin first.';render();
+  }
+  function render(){
+    side.innerHTML=sideHtml();
+    if(screen.hidden)return;
+    const list=screen.querySelector('.rb-pets,.rb-items'),top=list?list.scrollTop:0,kind=list?.className;
+    screen.innerHTML=screenHtml();
+    const again=screen.querySelector('.rb-pets,.rb-items');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
+    keepScroll=true;
+  }
   function open(){screen.hidden=false;notice='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
   function close(){screen.hidden=true;render();}
   function buy(part:string,tier:number){
@@ -116,12 +162,15 @@ export function mountHomeCharacter(home:HTMLElement){
     notice='Bought! '+cap(market.TIERS[tier].name)+' '+NAME[part].toLowerCase()+' fitted.';render();
   }
   const onClick=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-rb]');if(!b)return;
-    const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';render();}
+    const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';keepScroll=false;render();}
+    else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':'shop';notice='';keepScroll=false;render();}
+    else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
+    else if(a==='pet')choosePet(b.dataset.id||'');
     else if(a==='buy')buy(b.dataset.part||'',Number(b.dataset.tier));};
   side.addEventListener('click',onClick);screen.addEventListener('click',onClick);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!screen.hidden)close();});
   rc()?.onChange(render);
-  window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)render();});
+  window.addEventListener('storage',e=>{if(e.key===SAVE_KEY||e.key==='spokemon-caught-v1')render();});
   render();loadMarket().then(render);
   return {render,close};
 }
