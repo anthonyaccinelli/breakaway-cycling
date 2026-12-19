@@ -1,0 +1,378 @@
+/* Ride Breakaway shared character (patch spec, preview build).
+ *
+ * One character for every Ride Breakaway game: Classic, Spindlkin, Pedalborne and Wattbound.
+ * Stored in the browser under ridebreakaway.com, which every game is served from, so all
+ * games see the same character. A real server ledger replaces this later.
+ *
+ *   XP        = training stress (TSS) x 10, in every game. Coach-prescribed workouts x1.25.
+ *               After ~150 TSS in a day, further XP counts at 50%.
+ *   Levels    = 1-100, cost 600 + 30 x current level. Past 100: unlimited paragon levels.
+ *   Power     = attack and HP multiplier 1.04^(effective level - 1). Paragon adds a small,
+ *               diminishing number of effective levels. Pedalborne gear adds on top.
+ *   Coins     = earned only in Pedalborne (mirrored here so other games can show them).
+ *   FTP       = auto-detected: starts from weight x rider type, rises from ride data.
+ *               It is never lowered by hand; only a Coach FTP test can set it lower.
+ *
+ * Plain script: defines globalThis.RideCharacter. Import it for its side effect in module code.
+ * Keep the copies in wattbound, breakaway-cycling and pedalkin identical.
+ */
+(function (root) {
+  'use strict';
+  var KEY = 'ride-breakaway.character.v1';
+  var LOG_KEY = 'ride-breakaway.character-log.v1';
+  var MAX_LEVEL = 100;
+  var DAILY_TSS_FULL = 150;
+  var COACH_BONUS = 1.25;
+  var BREAKTHROUGH_XP_PER_PCT = 500;
+  var POWER_STEP = 1.04;
+
+  /* rider types: FTP in watts per kg for an untested starting estimate */
+  var RIDER_TYPES = {
+    new: { name: 'New to riding', wkg: 2.0 },
+    casual: { name: 'Casual rider', wkg: 2.6 },
+    fit: { name: 'Fit rider', wkg: 3.2 },
+    racer: { name: 'Racer', wkg: 3.9 }
+  };
+
+  function today(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function blank() {
+    return {
+      v: 1,
+      name: '',
+      xp: 0,
+      coins: 0,
+      ftp: null, // { w, src: 'estimate'|'rides'|'test'|'legacy', at }
+      weightKg: null,
+      riderType: null,
+      gear: null, // Pedalborne rider gear: { frame, saddle, wheels, tires } as percent bonuses
+      day: { date: today(), tss: 0 },
+      titles: [],
+      dungeon: { cleared: [], best: 0 },
+      rides: 0,
+      updatedAt: 0
+    };
+  }
+
+  function storage() {
+    try {
+      return root.localStorage || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function load() {
+    var s = storage();
+    var c = blank();
+    if (!s) return c;
+    try {
+      var raw = s.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        for (var k in o) if (Object.prototype.hasOwnProperty.call(c, k)) c[k] = o[k];
+      }
+    } catch (e) {}
+    if (!c.day || c.day.date !== today()) c.day = { date: today(), tss: 0 };
+    if (!c.dungeon || !Array.isArray(c.dungeon.cleared)) c.dungeon = { cleared: [], best: 0 };
+    if (!Array.isArray(c.titles)) c.titles = [];
+    return c;
+  }
+
+  var listeners = [];
+  function save(c) {
+    c.updatedAt = Date.now();
+    var s = storage();
+    if (s) {
+      try {
+        s.setItem(KEY, JSON.stringify(c));
+      } catch (e) {}
+    }
+    for (var i = 0; i < listeners.length; i++) {
+      try {
+        listeners[i](c);
+      } catch (e) {}
+    }
+    return c;
+  }
+
+  /* ---------- levels ---------- */
+  function levelCost(level) {
+    return 600 + 30 * level;
+  }
+  function xpToReach(level) {
+    // total XP to reach `level` from level 1: sum of costs 1..level-1
+    var n = Math.max(0, level - 1);
+    return 600 * n + 15 * n * (n + 1);
+  }
+  function levelInfo(xp) {
+    xp = Math.max(0, Number(xp) || 0);
+    // solve 15n^2 + 615n - xp = 0 for n = levels gained
+    var n = Math.floor((-615 + Math.sqrt(615 * 615 + 60 * xp)) / 30);
+    while (xpToReach(n + 2) <= xp) n++;
+    while (n > 0 && xpToReach(n + 1) > xp) n--;
+    var raw = n + 1;
+    var into = xp - xpToReach(raw);
+    var need = levelCost(raw);
+    return {
+      rawLevel: raw,
+      level: Math.min(MAX_LEVEL, raw),
+      paragon: Math.max(0, raw - MAX_LEVEL),
+      into: into,
+      need: need,
+      pct: need ? into / need : 0
+    };
+  }
+  function paragonLevels(p) {
+    // diminishing: Paragon 30 ~ +21 levels, 300 ~ +72, 3000 ~ +138
+    return p > 0 ? 30 * Math.log(1 + p / 30) : 0;
+  }
+  function effectiveLevel(xp) {
+    var L = levelInfo(xp);
+    return L.level + paragonLevels(L.paragon);
+  }
+  function powerFor(xp, gear) {
+    var e = effectiveLevel(xp);
+    var base = Math.pow(POWER_STEP, e - 1);
+    var g = gear || {};
+    return {
+      effectiveLevel: e,
+      atk: base * (1 + (Number(g.wheels) || 0) / 100),
+      hp: base * (1 + (Number(g.frame) || 0) / 100),
+      taken: 1 - (Number(g.tires) || 0) / 100
+    };
+  }
+
+  /* ---------- ride math ---------- */
+  function rolling(samples, win) {
+    // best average over `win` seconds of 1 Hz samples
+    if (!samples || samples.length < win) return 0;
+    var sum = 0,
+      best = 0;
+    for (var i = 0; i < samples.length; i++) {
+      sum += Number(samples[i]) || 0;
+      if (i >= win) sum -= Number(samples[i - win]) || 0;
+      if (i >= win - 1 && sum / win > best) best = sum / win;
+    }
+    return best;
+  }
+  function normalizedPower(samples) {
+    if (!samples || !samples.length) return 0;
+    if (samples.length < 30) {
+      var s = 0;
+      for (var j = 0; j < samples.length; j++) s += Number(samples[j]) || 0;
+      return s / samples.length;
+    }
+    var sum = 0,
+      acc = 0,
+      n = 0;
+    for (var i = 0; i < samples.length; i++) {
+      sum += Number(samples[i]) || 0;
+      if (i >= 30) sum -= Number(samples[i - 30]) || 0;
+      if (i >= 29) {
+        acc += Math.pow(sum / 30, 4);
+        n++;
+      }
+    }
+    return Math.pow(acc / n, 0.25);
+  }
+  function tssFor(samples, ftp) {
+    if (!samples || !samples.length || !(ftp > 0)) return 0;
+    var np = normalizedPower(samples);
+    var IF = np / ftp;
+    return ((samples.length * np * IF) / (ftp * 3600)) * 100;
+  }
+  function estimateFtp(samples) {
+    // best 20 min x 0.95, else best 8 min x 0.90, else best 5 min x 0.85
+    var e20 = rolling(samples, 1200) * 0.95;
+    var e8 = rolling(samples, 480) * 0.9;
+    var e5 = rolling(samples, 300) * 0.85;
+    return Math.round(Math.max(e20, e8, e5));
+  }
+
+  /* ---------- FTP ---------- */
+  function ftpOf(c) {
+    return c.ftp && c.ftp.w > 0 ? c.ftp.w : null;
+  }
+  function setStartingEstimate(weightKg, riderType) {
+    var c = load();
+    var t = RIDER_TYPES[riderType] || RIDER_TYPES.casual;
+    c.weightKg = Number(weightKg) || null;
+    c.riderType = RIDER_TYPES[riderType] ? riderType : 'casual';
+    if (!ftpOf(c) && c.weightKg) c.ftp = { w: Math.round((c.weightKg * t.wkg) / 5) * 5, src: 'estimate', at: Date.now() };
+    return save(c);
+  }
+  function adoptLegacyFtp(w) {
+    // a game's old FTP setting, used once when the character has none
+    var c = load();
+    w = Math.round(Number(w) || 0);
+    if (ftpOf(c) || !(w >= 80 && w <= 600)) return c;
+    c.ftp = { w: w, src: 'legacy', at: Date.now() };
+    return save(c);
+  }
+  function setFtpFromTest(w) {
+    var c = load();
+    w = Math.round(Number(w) || 0);
+    if (!(w >= 60 && w <= 700)) return c;
+    c.ftp = { w: w, src: 'test', at: Date.now() };
+    return save(c);
+  }
+
+  /* ---------- awarding a ride ---------- */
+  /* opts: { game, samples (1 Hz watts), seconds, tss, coach (bool), bonusXp } */
+  function awardRide(opts) {
+    opts = opts || {};
+    var c = load();
+    var before = levelInfo(c.xp);
+    var ftp = ftpOf(c);
+    var samples = opts.samples || null;
+    var tss = opts.tss != null ? Number(opts.tss) || 0 : ftp ? tssFor(samples, ftp) : 0;
+    // soft cap: TSS beyond 150 in a day counts half
+    var full = Math.max(0, Math.min(tss, DAILY_TSS_FULL - c.day.tss));
+    var half = Math.max(0, tss - full);
+    var rideXp = (full + half * 0.5) * 10;
+    if (opts.coach) rideXp *= COACH_BONUS;
+    c.day.tss += tss;
+    // auto FTP: rides only ever raise it
+    var ftpUp = 0,
+      breakthroughXp = 0;
+    if (samples && samples.length >= 300) {
+      var est = estimateFtp(samples);
+      if (est > 0 && (!ftp || est > ftp)) {
+        if (ftp) {
+          var pct = ((est - ftp) / ftp) * 100;
+          breakthroughXp = Math.round(pct * BREAKTHROUGH_XP_PER_PCT);
+          ftpUp = est - ftp;
+        }
+        c.ftp = { w: est, src: 'rides', at: Date.now() };
+      }
+    }
+    var bonusXp = Math.max(0, Number(opts.bonusXp) || 0);
+    var gained = Math.round(rideXp + bonusXp + breakthroughXp);
+    c.xp += gained;
+    c.rides += 1;
+    save(c);
+    var after = levelInfo(c.xp);
+    var result = {
+      game: opts.game || '',
+      tss: Math.round(tss),
+      rideXp: Math.round(rideXp),
+      bonusXp: Math.round(bonusXp),
+      breakthroughXp: breakthroughXp,
+      xp: gained,
+      coach: !!opts.coach,
+      softCapped: half > 0,
+      ftp: ftpOf(c),
+      ftpUp: ftpUp,
+      before: before,
+      after: after,
+      levelsGained: after.rawLevel - before.rawLevel
+    };
+    logRide(result);
+    return result;
+  }
+  function logRide(r) {
+    var s = storage();
+    if (!s) return;
+    try {
+      var a = JSON.parse(s.getItem(LOG_KEY) || '[]');
+      a.unshift({ at: Date.now(), game: r.game, tss: r.tss, xp: r.xp, coach: r.coach });
+      s.setItem(LOG_KEY, JSON.stringify(a.slice(0, 200)));
+    } catch (e) {}
+  }
+
+  /* ---------- Pedalborne bridge ---------- */
+  function syncPedalborne(coins, gearPercents) {
+    var c = load();
+    if (coins != null) c.coins = Math.max(0, Math.round(Number(coins) || 0));
+    if (gearPercents) c.gear = gearPercents;
+    return save(c);
+  }
+
+  /* ---------- Wattbound dungeon record ---------- */
+  function clearDungeon(level, title) {
+    var c = load();
+    level = Math.round(Number(level) || 0);
+    if (level > 0 && c.dungeon.cleared.indexOf(level) < 0) c.dungeon.cleared.push(level);
+    if (level > c.dungeon.best) c.dungeon.best = level;
+    var newTitle = title && c.titles.indexOf(title) < 0;
+    if (newTitle) c.titles.push(title);
+    save(c);
+    return { newTitle: newTitle ? title : null };
+  }
+
+  function summary() {
+    var c = load();
+    var L = levelInfo(c.xp);
+    var P = powerFor(c.xp, c.gear);
+    return {
+      name: c.name,
+      xp: c.xp,
+      level: L.level,
+      paragon: L.paragon,
+      into: L.into,
+      need: L.need,
+      pct: L.pct,
+      label: L.paragon ? 'Level 100 · Paragon ' + L.paragon : 'Level ' + L.level,
+      effectiveLevel: P.effectiveLevel,
+      atk: P.atk,
+      hp: P.hp,
+      taken: P.taken,
+      coins: c.coins,
+      ftp: ftpOf(c),
+      ftpSource: c.ftp ? c.ftp.src : null,
+      weightKg: c.weightKg,
+      riderType: c.riderType,
+      gear: c.gear,
+      titles: c.titles.slice(),
+      dungeon: { cleared: c.dungeon.cleared.slice(), best: c.dungeon.best }
+    };
+  }
+
+  root.RideCharacter = {
+    KEY: KEY,
+    MAX_LEVEL: MAX_LEVEL,
+    RIDER_TYPES: RIDER_TYPES,
+    POWER_STEP: POWER_STEP,
+    load: load,
+    save: save,
+    summary: summary,
+    levelCost: levelCost,
+    xpToReach: xpToReach,
+    levelInfo: levelInfo,
+    paragonLevels: paragonLevels,
+    effectiveLevel: effectiveLevel,
+    powerFor: powerFor,
+    normalizedPower: normalizedPower,
+    tssFor: tssFor,
+    estimateFtp: estimateFtp,
+    setStartingEstimate: setStartingEstimate,
+    adoptLegacyFtp: adoptLegacyFtp,
+    setFtpFromTest: setFtpFromTest,
+    awardRide: awardRide,
+    syncPedalborne: syncPedalborne,
+    clearDungeon: clearDungeon,
+    setName: function (n) {
+      var c = load();
+      c.name = String(n || '').slice(0, 18);
+      return save(c);
+    },
+    onChange: function (fn) {
+      listeners.push(fn);
+    }
+  };
+  if (root.addEventListener) {
+    root.addEventListener('storage', function (e) {
+      if (e.key !== KEY) return;
+      var c = load();
+      for (var i = 0; i < listeners.length; i++) {
+        try {
+          listeners[i](c);
+        } catch (x) {}
+      }
+    });
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -382,6 +382,36 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #smallscr{display:none;position:fixed;left:8px;right:8px;top:8px;z-index:80;padding:10px 12px;border-radius:12px;background:#0b1a1ff2;border:2px solid #ffd166;color:#fff;font:600 14px/1.35 Barlow,sans-serif}
 #smallscr button{margin-left:8px;padding:4px 12px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700}
 @media (max-width:899px),(max-height:499px){#smallscr{display:block}}
+/* patch spec: dungeon ladder, character strip, next-dungeon screen, HR warning, big tutorial */
+#dlv{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #c9a13a;background:#0b1418;color:#f3ead6;font-weight:700;font-size:18px;line-height:1.2}
+#dlv option.done{color:#7d8a88}
+.charline{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#0b141888;border:1px solid #ffffff1f;font-size:15px;line-height:1.4}
+.charline b{color:#ffd166}.charline .xpb{height:8px;border-radius:999px;background:#ffffff1f;overflow:hidden;margin-top:6px}.charline .xpb i{display:block;height:100%;background:#ffd166}
+.ftpline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ftpline b{font-size:26px;color:#fff}.ftpline small{color:#8fa6a3}
+.homebtn{position:fixed;right:14px;top:12px;z-index:40;padding:8px 14px;border-radius:10px;border:1.5px solid #ffffff33;background:#0b1418cc;color:#f3ead6;font-weight:700;font-size:14px;line-height:1;cursor:pointer;text-decoration:none}
+.homebtn:hover{background:#16262b}
+.rwd{margin:14px auto;max-width:760px;padding:14px 18px;border-radius:14px;background:#0b141899;border:1.5px solid #ffd16655;text-align:left}
+.rwd .gr{display:inline-block;min-width:64px;text-align:center;font-weight:800;font-size:54px;line-height:1;color:#ffd166;margin-right:14px;vertical-align:middle}
+.rwd .gr.S{color:#ffe27a;text-shadow:0 0 18px #ffd16699}.rwd .gr.C{color:#b8c4c2}
+.rwd .lines{display:inline-block;vertical-align:middle;font-size:17px;line-height:1.45}
+.rwd .xpb{height:10px;border-radius:999px;background:#ffffff1f;overflow:hidden;margin-top:10px}.rwd .xpb i{display:block;height:100%;background:#ffd166}
+.nxd{margin:16px auto;max-width:760px;padding:16px 18px;border-radius:14px;background:#10221f;border:2px solid #4fe0c8;text-align:center}
+.nxd b.t{display:block;font-weight:800;font-size:clamp(28px,4.6vh,46px);line-height:1.1;color:#fff}
+.nxd .nxclock{font-weight:800;font-size:clamp(44px,8vh,80px);line-height:1;color:#7cf0e0;margin:6px 0}
+.nxd .st{font-size:20px;color:#dfeae8}.nxd .st.stop{color:#ffb347}
+.nxd .row{display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap}.nxd .row button{padding:10px 18px;border-radius:10px;border:0;font-weight:700;font-size:16px;line-height:1;cursor:pointer}
+.nxd .row .y{background:#4fe0c8;color:#062420}.nxd .row .n{background:#2b3a3d;color:#fff}
+#hrbox.hot{animation:hrflash .9s ease-in-out infinite}
+@keyframes hrflash{0%,100%{background:#0b1418cc;box-shadow:none}50%{background:#7a0d0dee;box-shadow:0 0 0 3px #ff3b3b,0 0 28px #ff3b3b}}
+#hredge{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;box-shadow:inset 0 0 0 0 #ff2a2a00}
+#hredge.on{animation:hrbeat 1s ease-in-out infinite}
+@keyframes hrbeat{0%{opacity:.25;box-shadow:inset 0 0 40px 10px #ff2a2a}12%{opacity:1;box-shadow:inset 0 0 120px 40px #ff2a2a}24%{opacity:.4}36%{opacity:.9;box-shadow:inset 0 0 100px 30px #ff2a2a}100%{opacity:.2;box-shadow:inset 0 0 40px 10px #ff2a2a}}
+#banner.banner.tut{top:6vh!important;width:80vw!important;max-width:none!important;min-height:58vh;display:flex;flex-direction:column;justify-content:center;padding:4vh 4vw!important}
+#banner.banner.tut[hidden]{display:none!important}
+#banner.banner.tut b{font-size:clamp(48px,9vh,110px)!important}
+#banner.banner.tut p{font-size:clamp(30px,5.2vh,62px)!important;line-height:1.28}
+#banner.banner.tut .who{font-size:clamp(22px,3.2vh,38px)!important}
+.loot .lh.big{font-size:18px;color:#fff}
 </style>
 <link rel="stylesheet" href="theme.css?v=17">
 </head>
@@ -400,6 +430,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </section>
 
 <section id="lobby" class="band" hidden>
+  <a class="homebtn" id="homeA" href="/">⌂ Ride Breakaway home</a>
   <header class="brand"><h1>Wattbound</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
   <div class="lb">
     <div class="lb-dev">
@@ -409,8 +440,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     </div>
     <div class="lb-opt">
       <div class="lt" data-p="char"><h2>Character options</h2>
+        <div class="charline" id="charline"></div>
         <label>Name<input id="nm" maxlength="18" autocomplete="off"></label>
-        <div class="two"><label>FTP (watts)<input id="ftp" type="number" min="80" max="600" inputmode="numeric"></label>
+        <div class="ftpline"><span>FTP</span><b id="ftpv">–</b><small id="ftpsrc"></small></div>
+        <div class="two" id="ftpest"><label>Weight (kg)<input id="wkg" type="number" min="35" max="160" inputmode="numeric"></label>
+        <label>Rider type<select id="rtype"><option value="new">New to riding</option><option value="casual">Casual rider</option><option value="fit">Fit rider</option><option value="racer">Racer</option></select></label></div>
+        <div class="two"><input id="ftp" type="hidden">
         <label>Max HR (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label></div>
         <h3>Class</h3>
         <div id="myclass"></div>
@@ -419,8 +454,8 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
       
       </div>
       <div class="lt" data-p="dun"><h2>Dungeon options</h2>
-        <h3>Difficulty</h3>
-        <div class="dif"><input id="dif" type="range" min="0" max="5" step="1" aria-label="Difficulty"><div class="dticks"><span>Easy</span><span>Medium</span><span>Hard</span><span>Extreme</span><span>WTF WHY</span><span>Pogačar</span></div>
+        <h3>Dungeon level</h3>
+        <div class="dif"><select id="dlv" aria-label="Dungeon level"></select>
         <p class="dnow"><b id="dn"></b> <span id="dt"></span></p><p class="note" id="db"></p></div>
         <h3>Warmup</h3>
         <div class="seg" id="wu"><button data-v="full">10 min · full briefing</button><button data-v="short">5 min</button><button data-v="quick">2 min · I know this</button></div>
@@ -440,9 +475,9 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
         </div>
         <h3>Your party</h3>
         <ul id="slots" class="slots"></ul>
-        <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about one in seven, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
+        <div class="invite" id="soloNote"><b>Solo raid</b><p>Your two bot teammates take the classes you didn't pick. They ride their jobs and miss about 15% of the time, so they need you to do yours. Switch to "Ride with friends" to raid together.</p></div>
         <div class="synctip"><b>Party sync +10%</b> · with 2+ riders, match cadence within 5 rpm.</div>
-        <p class="note">The route: warmup, two enemy fights, a Gatekeeper, then the world's boss. Each enemy fight teaches one class its job. Between fights you travel, recover and pick 1 of 3 loot upgrades by pedaling. A wipe restarts only that fight.</p>
+        <p class="note">The route: warmup, two enemy fights, a Gatekeeper, then the world's boss. Each enemy fight teaches one class its job. Between fights you travel, recover and choose your road with the pedals. Loot drops are boons for this run only. A wipe restarts only that fight.</p>
       
       </div>
     </div>
@@ -490,11 +525,15 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 <section id="result" class="band res" hidden>
   <h1 id="rt">Victory</h1>
   <p class="sub" id="rs"></p>
-  <div class="card scroll"><table><thead><tr><th>Rider</th><th>Avg % FTP</th><th>Damage</th><th>Healing</th><th>Jobs done</th><th>Time down</th><th>Loot</th></tr></thead><tbody id="rb"></tbody></table></div>
+  <div class="card scroll"><table><thead><tr><th>Rider</th><th>Avg % FTP</th><th>Damage</th><th>Healing</th><th>Jobs done</th><th>Time down</th><th>Boons (this run)</th></tr></thead><tbody id="rb"></tbody></table></div>
+  <div class="rwd" id="rwd" hidden></div>
+  <div class="nxd" id="nxd" hidden></div>
   <div class="fitrow"><button id="fitdl" class="go">Download ride (.FIT)</button><span id="fitnote"></span></div>
-  <p><button id="again" class="go" style="max-width:320px">Back to lobby</button></p>
+  <p><button id="again" class="go" style="max-width:320px">Back to lobby</button> <a class="go" id="homeB" href="/" style="max-width:320px;display:inline-block;text-align:center;text-decoration:none;background:#2b3a3d">Ride Breakaway home</a></p>
 </section>
 
+<div id="hredge" aria-hidden="true"></div>
+<script src="ride-character.js"></script>
 <script src="zwift-click.js"></script>
 <script src="fit-export.js"></script>
 <script>
@@ -536,6 +575,7 @@ const EV={
   sanctuary:{name:'Eye of the Storm',who:'healer',dur:35,hold:25,need:1,below:true,cad:'frz',ok:e=>e<1,txt:'Channel Sanctuary: stay below 100% FTP for 25 of the next 35 seconds to shield the party from the blast. Going over 100% breaks the channel.'},
   scorch:{name:'Scorched Ground',who:'all',dur:60,need:.9,txt:'Everyone: hold above 90% FTP or take burn damage every second.'},
   dodge:{name:'Incoming!',who:'tgt',dur:10,hold:5,cad:'hi',need:1.15,warn:5,ok:e=>e>=1.15,txt:'{B} winds up a hit aimed at one rider. Spin fast for 5 seconds to dodge it.'},
+  wisps:{name:'Ghost Wisps',who:'all',dur:20,hold:10,warn:8,need:1.05,txt:'Three Ghost Wisps each target a rider. Everyone: do your job for 10 of the next 20 seconds to stun your wisp. Every wisp left unstunned hits the whole party.'},
   beat:{name:'Drop the Beat',who:'all',dur:25,hold:15,cad:'beat',need:1,txt:'{B} calls a rhythm. Everyone: match the beat for 15 of the next 25 seconds to resist its blast.'}
 };
 
@@ -633,9 +673,29 @@ function buildRoute(k,dk,lap){
   return r;
 }
 
-let me={name:'',ftp:250,cls:'dps',len:'full',diff:'medium',mhr:185,world:'random',subs:{tank:'guardian',dps:'mage',healer:'cleric'}};
+let me={name:'',ftp:250,cls:'dps',len:'full',diff:'medium',dl:1,mhr:185,world:'random',subs:{tank:'guardian',dps:'mage',healer:'cleric'}};
 try{Object.assign(me,JSON.parse(localStorage.getItem('raid-me')||'{}'))}catch(e){}
+/* patch spec: one route shape for every dungeon; the dungeon level sets how hard it is */
+me.diff='medium';me.dl=clamp(Math.round(+me.dl||1),1,150);
 const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}if(window.wbNetSave)window.wbNetSave()};
+/* ---------- shared Ride Breakaway character (ride-character.js) ---------- */
+const RCH=window.RideCharacter||null;
+const DL_MAX=150,DL_STEP=1.04,dlScale=d=>Math.pow(DL_STEP,clamp(d,1,DL_MAX)-1);
+const BANDS=['Initiate','Squire','Outrider','Vanguard','Veteran','Warden','Champion','Paladin','Warlord','Hero','Exalted','Mythic','Ascendant','Eternal','Legend'];
+const bandOf=d=>BANDS[Math.min(BANDS.length-1,Math.floor((clamp(d,1,DL_MAX)-1)/10))];
+const KILL_XP={S:900,A:650,B:450,C:300};
+const BOT_FAIL=.15;/* bots miss about 15% of their jobs, like real riders (tune from the job log) */
+function chSum(){return RCH?RCH.summary():{level:1,paragon:0,label:'Level 1',pct:0,into:0,need:630,atk:1,hp:1,taken:1,ftp:null,ftpSource:null,titles:[],dungeon:{cleared:[],best:0},effectiveLevel:1}}
+function chSync(){/* the character owns FTP and name; Wattbound's old settings seed it once */
+  if(!RCH)return;let c=chSum();
+  if(!c.ftp&&me.ftp>=80&&localStorage.getItem('raid-me')){RCH.adoptLegacyFtp(me.ftp);c=chSum()}
+  if(c.ftp)me.ftp=c.ftp;
+  if(!c.name&&me.name)RCH.setName(me.name);else if(c.name&&!me.name)me.name=c.name}
+chSync();
+const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,lv:c.level,par:c.paragon,eff:c.effectiveLevel}};
+const HOME_URL=/^\/wattbound/.test(location.pathname)?'/':'https://ridebreakaway.com/';
+/* job log: every job attempt, human or bot, to tune bot fail rates against real riders */
+function jobLog(type,r,ok){try{const k='wattbound-job-log-v1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push({t:Date.now(),m:type,c:r.cls,ok:!!ok,bot:!!r.bot,w:WK});localStorage.setItem(k,JSON.stringify(a.slice(-2000)))}catch(e){}}
 
 /* ---------- power input ---------- */
 const pw={hrLive:false,hr:null,hrAt:0,live:false,w:0,cad:null,cadAt:0,at:0,lastCrank:null,sim:Math.round(me.ftp*.85),simCad:88};
@@ -687,6 +747,7 @@ function zcUp(b){
   if(!h.long&&zcRiding())vgShift(b==='plus'?1:-1);
 }
 function zcPress(btn){
+  if(NXD.t&&!$('result').hidden&&btn==='plus'){if(!(NET.on&&!NET.host))nxdGo();return}
   const L=myLoot();
   if(L){if(btn==='plus')choose(L.cur);else{L.cur=(L.cur+1)%L.opts.length;L.hold=0}draw();return}
   if(!$('pick').hidden){
@@ -764,12 +825,28 @@ async function connectHR(){
 function curWatts(){return pw.live?(Date.now()-pw.at>3000?0:pw.w):pw.sim}
 
 /* ---------- lobby ---------- */
+function lobbyChar(){
+  const c=chSum();chSync();
+  $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best dungeon '+c.dungeon.best:'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Ride Breakaway game</small>';
+  $('ftpv').textContent=c.ftp?c.ftp+' W':'not set';
+  $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'From a Coach FTP test':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
+  const est=!c.ftp||c.ftpSource==='estimate';$('ftpest').style.display=est?'':'none';
+  if(c.weightKg)$('wkg').value=c.weightKg;if(c.riderType)$('rtype').value=c.riderType;else $('rtype').value='casual';
+}
+function dlOptions(){
+  const c=chSum(),done=new Set((c.dungeon&&c.dungeon.cleared)||[]),sel=$('dlv');
+  sel.innerHTML=Array.from({length:DL_MAX},(_,i)=>i+1).map(d=>`<option value="${d}"${done.has(d)?' class="done"':''}>Level ${d} · ${BANDS[Math.floor((d-1)/10)]}${done.has(d)?' · cleared':''}${d===Math.min(100,c.level)&&!c.paragon?' · your level':''}</option>`).join('');
+  sel.value=String(me.dl);
+}
 function lobby(){
+  lobbyChar();
   $('nm').value=me.name;$('ftp').value=me.ftp;$('mhr').value=me.mhr;
   me.subs=me.subs||{tank:'guardian',dps:'mage',healer:'cleric'};
   {const k=me.subs[me.cls]||SUBS[me.cls][0];$('myclass').className='myclass';$('myclass').style.setProperty('--c',CLS[me.cls].c);
    $('myclass').innerHTML=`<img src="${pkSrc(k)}" alt=""><div><b>${SUB[k].name}</b><span>${CLS[me.cls].name}</span><small>${TAG[k]}</small></div><button type="button">Change class</button>`}
-  {const d=DIFF[me.diff]||DIFF.medium;$('dif').value=DKEYS.indexOf(me.diff in DIFF?me.diff:'medium');$('dn').textContent=d.name;$('dt').textContent=d.mins?(()=>{const w=Math.round((WARM[me.warm]||WARM.full).dur/60);return(d.mins[0]+w)+'–'+(d.mins[1]+w)+' min with warmup'})():d.time;$('db').textContent=d.blurb}
+  {dlOptions();const c=chSum(),d=DIFF.medium,w=Math.round((WARM[me.warm]||WARM.full).dur/60),ratio=(myPow().atk)/dlScale(me.dl),mins=t=>Math.max(6,Math.round(t*(.35+.65/Math.max(.05,ratio))));
+   $('dn').textContent='Level '+me.dl+' · '+bandOf(me.dl);$('dt').textContent='about '+(mins(d.mins[0])+w)+'–'+(mins(d.mins[1])+w)+' min with warmup';
+   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+' Cleared levels stay greyed out but you can always ride them again.'}
   {const wv=WARM[me.warm]?me.warm:'full';for(const b of $('wu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===wv);$('wunote').textContent=WARM[wv].note}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Enemies are random every run.';
@@ -881,9 +958,12 @@ $('myclass').addEventListener('click',e=>{if(e.target.closest('button'))showPick
   document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))fs()})}
 $('wu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;me.warm=b.dataset.v;save();lobby()});
 $('world').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.world=b.dataset.v;save();lobby()});
-$('dif').addEventListener('input',e=>{me.diff=DKEYS[+e.target.value]||'medium';save();lobby()});
-$('nm').addEventListener('input',e=>{me.name=e.target.value.trim();save();lobby()});
-$('ftp').addEventListener('change',e=>{me.ftp=clamp(+e.target.value||250,80,600);e.target.value=me.ftp;pw.sim=Math.round(me.ftp*.85);save();lbReady()});
+$('dlv').addEventListener('change',e=>{me.dl=clamp(+e.target.value||1,1,DL_MAX);save();lobby()});
+$('nm').addEventListener('input',e=>{me.name=e.target.value.trim();if(RCH)RCH.setName(me.name);save();lbReady()});
+{const est=()=>{const w=+$('wkg').value;if(!RCH||!(w>=35&&w<=160))return;const c=chSum();if(c.ftp&&c.ftpSource!=='estimate')return;
+   /* re-estimating replaces an earlier estimate only */
+   const raw=RCH.load();if(raw.ftp&&raw.ftp.src==='estimate')raw.ftp=null;RCH.save(raw);RCH.setStartingEstimate(w,$('rtype').value);chSync();pw.sim=Math.round(me.ftp*.85);save();lobby()};
+ $('wkg').addEventListener('change',est);$('rtype').addEventListener('change',est)}
 $('bt').addEventListener('click',connect);
 $('hrbt').addEventListener('click',connectHR);
 $('zcbt').addEventListener('click',connectClick);
@@ -945,7 +1025,10 @@ const ME_UID=(()=>{const t=/[?&]net=local/.test(location.search)&&location.searc
 const NET={on:false,host:false,room:null,hostUid:null,members:{},seen:{},roster:null,inputs:{},fxq:[],rec:false,started:false,sentLap:-1,tx:null,sendT:null,beat:null,lastHost:0};
 const isMe=r=>r.uid?r.uid===ME_UID:!r.bot;
 window.wbNetSave=()=>{if(NET.on&&!NET.started){if(NET.host)setTimeout(netAssign,0);else setTimeout(()=>netSend('hello',meInfo()),0)}};
-function rider(cls){const r=rider0(cls),mem=r.remote?NET.members[r.uid]||{}:null;r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:mem?clamp(+mem.ftp||250,80,600):me.ftp;r.sub=r.bot?pick(SUBS[cls]):mem?(SUB[mem.sub]&&SUB[mem.sub].role===cls?mem.sub:SUBS[cls][0]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;return r}
+function rider(cls){const r=rider0(cls),mem=r.remote?NET.members[r.uid]||{}:null;r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:mem?clamp(+mem.ftp||250,80,600):me.ftp;r.sub=r.bot?pick(SUBS[cls]):mem?(SUB[mem.sub]&&SUB[mem.sub].role===cls?mem.sub:SUBS[cls][0]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;
+  /* character power: you and your bots use your character; friends send theirs */
+  {const mp=myPow(),pp=mem&&mem.pw?mem.pw:mp;r.atk=clamp(+pp.atk||1,.01,1e9);r.hpM=clamp(+pp.hp||1,.01,1e9);r.taken=clamp(+pp.taken||1,.5,1);r.lv=pp.lv||1}
+  return r}
 function rider0(cls){const uid=NET.on&&NET.roster?NET.roster[cls]:null,mine=NET.on?uid===ME_UID:cls===me.cls,mem=uid&&!mine?NET.members[uid]:null,bot=!mine&&!mem;return{uid:mine&&NET.on?ME_UID:mem?uid:undefined,remote:!!mem,hr:88,mhr:bot?Math.round(rnd(178,192)):mem?clamp(+mem.mhr||185,120,230):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:mem?(mem.name||'Rider'):(me.name||(NET.on?'Rider':'You')),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
 function netLobbyUI(){
   const fr=NET.on||me.mode==='friends';
@@ -958,14 +1041,14 @@ function netLobbyUI(){
     // roles taken by other riders can't be picked
     if(!$('pick').hidden)pickRender();
     // only the leader sets world and difficulty
-    $('dif').disabled=!NET.host;for(const b of $('wu').querySelectorAll('button'))b.disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
-  }else{if(!$('pick').hidden)pickRender();$('dif').disabled=false;for(const b of $('wu').querySelectorAll('button'))b.disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
+    $('dlv').disabled=!NET.host;for(const b of $('wu').querySelectorAll('button'))b.disabled=!NET.host;for(const b of $('world').querySelectorAll('button'))b.disabled=!NET.host;
+  }else{if(!$('pick').hidden)pickRender();$('dlv').disabled=false;for(const b of $('wu').querySelectorAll('button'))b.disabled=false;for(const b of $('world').querySelectorAll('button'))b.disabled=false}
   lbReady();
 }
 /* ---------- lobby tiles: devices, three option panels, Leeeeeroy ---------- */
 const LP={char:'Character',dun:'Dungeon',raid:'Raid'};
 function lbOk(){const fr=NET.on||me.mode==='friends';
-  return{char:!!(me.name&&me.ftp>=80&&me.cls),dun:!!(DIFF[me.diff]&&WARM[me.warm||'full']),raid:!fr||NET.on}}
+  return{char:!!(me.name&&me.ftp>=80&&me.cls&&(!RCH||chSum().ftp)),dun:!!(DIFF[me.diff]&&WARM[me.warm||'full']),raid:!fr||NET.on}}
 function lbTargets(){const f=me.ftp||250;$('tgts').innerHTML=[[.9,'Ride 90%'],[1,'FTP 100%'],[1.2,'Surge 120%','s']].map(([k,l,c])=>`<div class="${c||''}"><b>${Math.round(f*k)}<small>W</small></b><span>${l}</span></div>`).join('')}
 let RB={k:'',r:null};
 function lbBand(){
@@ -973,8 +1056,8 @@ function lbBand(){
   if(RB.k!==k){try{RB.r=buildRoute(wk,dk,0)}catch(e){RB.r=null}RB.k=k}
   const d=DIFF[dk],w=Math.round((WARM[me.warm]||WARM.full).dur/60),mins=d.mins?(d.mins[0]+w)+'–'+(d.mins[1]+w)+' min':d.time;
   const W=WORLDS[wk],steps=(RB.r||[]).filter(x=>x.kind==='fight'||x.warm||x.camp).map(x=>
-    x.warm?['','Warmup',w+' min']:x.camp?['c','Campfire','Loot']:x.boss?['b',rnd?'World boss':x.name.split(',')[0],'Boss']:x.id==='gate'?['g',rnd?'Gatekeeper':x.name,'Gatekeeper']:['',rnd?'Enemies':x.name,'Enemies']);
-  $('rband').innerHTML=`<div class="rb-top"><b>${rnd?'Random world':esc(W.name)}</b><span>${esc(d.name)} · ${rnd?'A world is picked when the raid starts.':esc(W.blurb.split('.')[0]+'.')}</span><em>${mins}</em></div>
+    x.warm?['','Warmup',w+' min']:x.camp?['c','Campfire','Choose']:x.boss?['b',rnd?'World boss':x.name.split(',')[0],'Boss']:x.id==='gate'?['g',rnd?'Gatekeeper':x.name,'Gatekeeper']:['',rnd?'Enemies':x.name,'Enemies']);
+  $('rband').innerHTML=`<div class="rb-top"><b>${rnd?'Random world':esc(W.name)}</b><span>Dungeon level ${me.dl} · ${rnd?'A world is picked when the raid starts.':esc(W.blurb.split('.')[0]+'.')}</span><em>${mins}</em></div>
    <ol class="rb-tl">${steps.map(([c,n,t])=>`<li class="${c}"><i></i>${esc(n)}<small>${t}</small></li>`).join('')}</ol>`;
 }
 function lbReady(){
@@ -983,10 +1066,10 @@ function lbReady(){
   lbTargets();lbBand();
   const miss=Object.keys(LP).filter(k=>!ok[k]),ready=!miss.length&&!wait,go=$('go');
   go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent=pw.live?'Leeeeeroy Jenkins!':'Simulator mode';go.classList.toggle('sim',!pw.live);
-  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?'Enter your name to ride.':!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
+  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
-function meInfo(){return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,lead:!!NET.host,to:NET.host?null:NET.hostUid}}
+function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,lv:p.lv,par:p.par},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
 /* transport: Supabase Realtime by default; ?net=local uses BroadcastChannel (same-browser testing) */
@@ -1025,7 +1108,7 @@ function netBeat(){
     else netSend('lobby',netLobby());
   }else if(NET.hostUid&&now-NET.lastHost>12000){netHostLost()}
 }
-function netLobby(){return{host:ME_UID,world:me.world||'random',diff:me.diff,warm:me.warm||'full',roster:NET.roster,members:NET.members,started:NET.started}}
+function netLobby(){return{host:ME_UID,world:me.world||'random',diff:me.diff,dl:me.dl,warm:me.warm||'full',roster:NET.roster,members:NET.members,started:NET.started}}
 /* the leader gives each rider one role, first come first served; a rider whose role is taken gets the first free one */
 function netAssign(){
   if(!NET.on&&!NET.host)return;
@@ -1045,7 +1128,7 @@ function netMsg(m){
     const mineK=ORDER.find(k=>p.roster&&p.roster[k]===ME_UID);
     if(p.started&&!NET.started&&!G&&!mineK){netClose();lobby();alert('That raid has already started.');return}
     if(!mineK&&NET.members[ME_UID]&&NET.members[ME_UID].full){netClose();lobby();alert('That raid is full (3 riders).');return}
-    let ch=false;if(mineK&&mineK!==me.cls){me.cls=mineK;ch=true}if(me.world!==p.world||me.diff!==p.diff||(p.warm&&me.warm!==p.warm)){me.world=p.world;me.diff=p.diff;if(p.warm)me.warm=p.warm;ch=true}
+    let ch=false;if(mineK&&mineK!==me.cls){me.cls=mineK;ch=true}if(me.world!==p.world||me.diff!==p.diff||(p.dl&&me.dl!==p.dl)||(p.warm&&me.warm!==p.warm)){me.world=p.world;me.diff=p.diff;if(p.dl)me.dl=p.dl;if(p.warm)me.warm=p.warm;ch=true}
     if(ch){try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}}
     if(!G)lobby();
   }else if(m.t==='in'&&NET.host){NET.inputs[m.from]={w:+p.w||0,cad:p.cad!=null?+p.cad:null,hr:p.hr?+p.hr:null,at:Date.now()};NET.seen[m.from]=Date.now()}
@@ -1108,8 +1191,11 @@ $('mpCopy').addEventListener('click',async()=>{const u=location.origin+location.
 window.addEventListener('pagehide',()=>{if(NET.on)netSend('bye',{uid:ME_UID})});
 function start(){
   const wk=WORLDS[me.world]?me.world:pick(Object.keys(WORLDS));applyWorld(wk);if(!DIFF[me.diff])me.diff='medium';ROUTE=buildRoute(wk,me.diff,0);
-  G={world:wk,diff:me.diff,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
+  G={world:wk,diff:me.diff,dl:me.dl,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
   pw.hist=[];
+  /* dungeon level vs character power: enemy health scales with the party's attack, damage taken with each rider's health */
+  {const sc=dlScale(G.dl),a=G.riders.reduce((t,r)=>t+r.atk,0)/G.riders.length;G.lvHp=sc/a;for(const r of G.riders)r.lvIn=sc/r.hpM*r.taken;G.atk=a;G.t0=Date.now()}
+  nxdStop();
   $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;
   recReset();syncSim();setSpeed(1);nextSeg();draw();FX.start();
 }
@@ -1128,7 +1214,7 @@ const byCls=c=>G.riders.find(r=>r.cls===c);
 const seg=()=>ROUTE[G.si];
 const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
-function hurt(r,a,aura){if(r.down||a<=0)return;a*=(G&&G.dm)||1;if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function hurt(r,a,aura){if(r.down||a<=0)return;a*=((G&&G.dm)||1)*((G&&r.lvIn)||1);if(aura)a*=1-r.m.auraRed;r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
 function heal(r,a){if(r.down)return 0;const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
@@ -1154,7 +1240,7 @@ function startFight(){
   G.rh=null;G.press=null;
   if(S.boss){G.rh='flat';G.tlI=0;G.tlT=0;G.storm=0;G.loops=S.loops||0;G.press=RHYTHMS[G.rh].tl[0][0]}
   const fk=G.fork;G.fork=null;G.segFork=fk;
-  G.hpMax=Math.round(S.hp*S.count*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
+  G.hpMax=Math.round(S.hp*S.count*(G.lvHp||1)*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
   G.pois=0;G.minions=[];G.interN=0;G.prevEl=null;G.phase=0;G.rampT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.breather=0;G.q=[];G.first=S.ph[0].first;G.nextEv=S.boss?20:12;
   for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0}
   SPR.use(S.boss?WD().boss.art:S.id==='gate'?(S.art||null):null);SPR.ev('spawn');
@@ -1191,7 +1277,6 @@ function lootOpts(r){
 /* party choices made with the pedals: ride above 50% to move, ease off for 3 seconds to take */
 function offerChoice(S){
   if(S.camp){G.ch={kind:'camp',title:'Campfire · choose how to face '+WD().boss.name,opts:[
-    {id:'omens',name:'Read the omens',txt:'Learn which forms the boss will take, and its signature attack in each.'},
     {id:'blades',name:'Sharpen blades',txt:'The whole party deals 10% more damage to the boss.'},
     {id:'brace',name:'Bandage up',txt:'The whole party takes 12% less damage in the boss fight.'}],cur:0,mv:0,hold:0,done:null}}
   else G.ch={kind:'fork',title:'A fork in the road',opts:[
@@ -1203,14 +1288,17 @@ function choose(i){const C=G.ch;if(!C||C.done)return;const o=C.opts[i];C.done=o;
   else{G.camp=o.id;if(o.id==='omens')say('The omens show '+omens()+'.','good')}
   say(meR().name+' chooses '+o.name+'.','good')}
 function omens(){const B=ROUTE.find(x=>x.boss);if(!B)return'nothing';const f=B.ph.filter(p=>p.el).map(p=>ELEM[p.el].name+' ('+EV[ELEM[p.el].sig].name+')');return f.length?'its forms: '+f.join(', then '):'no change of form'}
+/* the choice stays up for the whole ride: pedaling keeps the highlighted option, stopping for 3 seconds switches it,
+   and with 10 seconds of travel left the highlighted option is taken. Zwift Click: + takes it, − switches. */
+const pedaling=()=>{const c=myCad();return curWatts()>=Math.max(25,me.ftp*.1)||(c!=null&&c>=20)};
 function choiceTick(){
   const S=seg();if(!S||S.kind!=='travel'||S.warm||S.wave)return;
-  if(!G.ch&&G.segT>=(S.camp?11:8))offerChoice(S);
+  if(!G.ch&&G.segT>=2)offerChoice(S);
   const C=G.ch;if(!C||C.done)return;
-  const e=curWatts()/me.ftp;
-  if(e>=.5){C.hold=0;if(++C.mv>=2){C.mv=0;C.cur=(C.cur+1)%C.opts.length}}
-  else{C.mv=0;if(++C.hold>=3)choose(C.cur)}
-  if(G.segT>=G.dur-2)choose(C.cur);
+  if(NET.on&&!NET.host)return;
+  if(pedaling()){C.hold=0;C.armed=true}
+  else if(++C.hold>=3&&C.armed!==false){C.cur=(C.cur+1)%C.opts.length;C.hold=0;C.armed=false}
+  if(G.segT>=G.dur-10)choose(C.cur);
 }
 function myLoot(){return G&&G.ch&&!G.ch.done&&G.mode==='travel'?G.ch:null}
 
@@ -1232,22 +1320,26 @@ function cadStep(r){
 /* does this rider use cadence for this job, or the power version (no cadence data) */
 const cadJob=(v,r)=>!!(EV[v.type].cad&&r&&r.hasCad&&!(v.pw&&v.pw[r.cls]));
 function cadOk(v,r){const k=EV[v.type].cad,c=r.cad;if(c==null)return false;return k==='hi'?c>=cHi(r):k==='frz'?c>0&&c<=cFrz(r):k==='beat'?Math.abs(c-cBeat(r))<=5:false}
-function powOk(v,r){const e=r.e-FB();return v.type==='sanctuary'?r.e<1:v.type==='beat'?e>=.9&&e<=1.1:v.type==='dodge'?e>=1.15:EV[v.type].ok?EV[v.type].ok(e):false}
+function powOk(v,r){const e=r.e-FB();return v.type==='wisps'?e>=WISP_NEED[r.cls]:v.type==='sanctuary'?r.e<1:v.type==='beat'?e>=.9&&e<=1.1:v.type==='dodge'?e>=1.15:EV[v.type].ok?EV[v.type].ok(e):false}
+/* Ghost Wisps (Skeleton King's world): each class stuns its own wisp by riding its job */
+const WISP_NEED={tank:1.05,dps:1.1,healer:1};
+const wispsFor=t=>t==='adds'&&WK==='crypts'?'wisps':t;
 const jobOwner=v=>{const d=EV[v.type];return d.who==='tgt'?v.tgt:d.who!=='all'?byCls(d.who):null};
 const jobFor=(v,r)=>involved(v,r.cls)||(v.type==='grip'&&v.tgt===r);
 /* ---------- warmup briefing: your class, this boss's attacks with practice reps, then a ramp to tempo ---------- */
 const BRIEF={slam:['Hits the whole party hard','Blocks all of it'],mark:['A teammate burns, then explodes','Cleanses the mark and stops the burn'],weak:['The boss leaves itself open','Lands a huge hit (6% of its health)'],
   adds:['Two {a} attack the party and soak your damage','Pulled adds hit only the tank. Kill them within 90s or they heal the boss 3%'],grip:['A teammate is grabbed, deals no damage and is slowly crushed','Breaks them free before the crush'],
   shield:['The boss shields up and charges a party-wide blast','Breaking it in 30s stuns the boss for 15s'],sanctuary:["The boss's biggest blast is coming",'Absorbs the whole blast'],scorch:['The ground burns for 60s','No burn for riders who hold it'],
-  dodge:['The boss winds up a hit aimed at one rider','You dodge it completely'],beat:['The boss calls a rhythm','On the beat, you resist its blast']};
-const BWHO={slam:'Tank',mark:'Healer',weak:'DPS',adds:'Tank pulls, DPS kills',grip:'Tank (the grabbed rider can wriggle)',shield:'Everyone, DPS hardest',sanctuary:'Healer',scorch:'Everyone',dodge:'Whoever is targeted',beat:'Everyone'};
+  dodge:['The boss winds up a hit aimed at one rider','You dodge it completely'],wisps:['Three Ghost Wisps target the party, one per rider','Your wisp is stunned and cut down. Each one left unstunned hits everyone'],beat:['The boss calls a rhythm','On the beat, you resist its blast']};
+const BWHO={slam:'Tank',mark:'Healer',weak:'DPS',adds:'Tank pulls, DPS kills',grip:'Tank (the grabbed rider can wriggle)',shield:'Everyone, DPS hardest',sanctuary:'Healer',scorch:'Everyone',dodge:'Whoever is targeted',wisps:'Everyone stuns their own wisp',beat:'Everyone'};
 function howFor(ty,r){const ct=jbTarget(ty,r);const n=EV[ty].hold;if(ty==='adds')return r.cls==='dps'?'kill them within 90s':'ride above 100% for '+(r.m?r.m.taunt:10)+'s to pull them';if(ty==='shield')return'push hard to break it in 30s';
   if(ty==='scorch')return'hold above 90%';if(ty==='grip'&&r.cls!=='tank')return ct?'if grabbed, spin above '+cHi(r)+' rpm to wriggle free faster':'if grabbed, wait for the tank';
   if(ct)return(ty==='sanctuary'?'freeze: keep cadence below '+cFrz(r)+' rpm for 25 of 35s':ty==='beat'?'match '+cBeat(r)+' rpm (±5) for 15 of 25s':'spin above '+cHi(r)+' rpm for 5s');
+  if(ty==='wisps')return'ride above '+Math.round(WISP_NEED[r.cls]*100)+'% for 10 of 20s';
   return({slam:'ride above 110% for 12s',mark:'ride above 100% for 8s',weak:'hold above 105% for 15s',grip:'ride above 115% for 10s',sanctuary:'stay below 100% for 25 of 35s',dodge:'ride above 115% for 5s',beat:'hold 90–110% for 15 of 25s'})[ty]}
 function briefPlan(dur,r){
   const sb=subOf(r),B=ROUTE.find(x=>x.boss),seen=new Set(),types=[];
-  for(const t of ['slam','mark','weak','adds','scorch','shield','grip','sanctuary','dodge','beat'])if(B&&B.ph.some(p=>p.pool.includes(t))&&!seen.has(t)){seen.add(t);types.push(t)}
+  for(const t0 of ['slam','mark','weak','adds','scorch','shield','grip','sanctuary','dodge','beat']){const t=wispsFor(t0);if(B&&B.ph.some(p=>p.pool.includes(t0))&&!seen.has(t)){seen.add(t);types.push(t)}}
   const mine=t=>involved({type:t,tgt:t==='dodge'?r:null},r.cls)||t==='dodge'||t==='beat',full=dur>=600,short=dur>=300&&!full;
   const steps=[];const add=(d,o)=>steps.push(Object.assign({d},o));
   const cls={tank:'You hold the boss. Your jobs stop its biggest hits.',dps:'You hit hardest. Your jobs land the big damage.',healer:'You keep everyone alive. Your jobs cleanse and protect.'}[r.cls];
@@ -1299,7 +1391,7 @@ function botEffort(r){
     if(r.cls==='healer'&&!sanct&&r.gh>=100&&G.riders.some(x=>x.down||x.hp/x.max<.6))tgt=1.2;
     if((r.sub==='crusader'||r.sub==='necro')&&!sanct&&r.gh>=100)tgt=1.2;
     if(v&&v.st==='on'){
-      if(b.ok[v.id]===undefined)b.ok[v.id]=Math.random()<.85;
+      if(b.ok[v.id]===undefined)b.ok[v.id]=Math.random()>=BOT_FAIL;
       if(b.ok[v.id]&&jobFor(v,r)){
         const d=EV[v.type];
         if(v.type==='sanctuary')tgt=.92;
@@ -1307,6 +1399,7 @@ function botEffort(r){
         else if(v.type==='adds')tgt=r.cls==='dps'?Math.max(tgt,1.15):(v.taunt?.9:1.08);
         else if(v.type==='shield')tgt=Math.max(tgt,r.cls==='dps'?1.22:1);
         else if(v.type==='scorch')tgt=Math.max(tgt,.96+FB());
+        else if(v.type==='wisps')tgt=Math.max(tgt,WISP_NEED[r.cls]+.08+FB());
         else tgt=Math.max(tgt,d.need+.08+FB());
       }
     }
@@ -1322,15 +1415,15 @@ function youEffort(){pw.hist.push(curWatts());if(pw.hist.length>3)pw.hist.shift(
 /* mechanics */
 function holdFor(v){const d=EV[v.type],o=G&&v.id?jobOwner(v):d.who!=='all'&&d.who!=='tgt'&&G?byCls(d.who):null;if(!d.hold)return 0;if(v.type==='adds')return o?o.m.taunt:10;return Math.max(4,d.hold-(o?o.m.holdCut:0))}
 function nextType(){
-  if(G.first){const t=G.first;G.first=null;return t}
+  if(G.first){const t=G.first;G.first=null;return wispsFor(t)}
   if(!G.q.length){const p=shuffle(seg().ph[G.phase].pool);if(p.length>1&&p[0]===G.lastType)p.push(p.shift());G.q=p}
-  return G.q.shift();
+  return wispsFor(G.q.shift());
 }
 /* job target for one rider: cadence jobs show a plain rpm number, riders without cadence get the power version */
 function jbTarget(ty,x){const v={type:ty,pw:G&&G.ev&&G.ev.type===ty?G.ev.pw:{}};const k=EV[ty].cad;if(k&&x&&cadJob(v,x))return{t:k==='hi'?cHi(x)+'+ RPM':k==='frz'?'UNDER '+cFrz(x)+' RPM':'MATCH '+cBeat(x)+' RPM',cad:true};return null}
 const JB={slam:['Hits entire party','TANK','110%+','Blocks all damage'],mark:['Burns a teammate, then explodes','HEALER','100%+','Cleanses the mark'],
   weak:['The boss is exposed','DPS','105%+','Huge hit on the boss'],grip:['Grabs and crushes a teammate','TANK','115%+','Frees your teammate'],
-  sanctuary:['Biggest blast incoming','HEALER','UNDER 100%','Absorbs the whole blast'],adds:['Wisps attack the party','TANK','100%+','Wisps hit only the tank'],dodge:['A big hit aimed at one rider','DODGE','115%+','Dodge it completely'],beat:['The boss calls a rhythm','EVERYONE','90–110%','Resist the blast'],
+  sanctuary:['Biggest blast incoming','HEALER','UNDER 100%','Absorbs the whole blast'],adds:['Wisps attack the party','TANK','100%+','Wisps hit only the tank'],dodge:['A big hit aimed at one rider','DODGE','115%+','Dodge it completely'],wisps:['Wisps target every rider','EVERYONE','YOUR JOB','Stuns your wisp'],beat:['The boss calls a rhythm','EVERYONE','90–110%','Resist the blast'],
   shield:['Shield up, blast charging','EVERYONE','PUSH HARD','Boss stunned for 15s'],scorch:['The ground burns','EVERYONE','90%+','No burn damage']};
 function startEv(){
   const type=nextType();G.lastType=type;G.ev={id:++evId,type,st:'warn',left:EV[type].warn||10,prog:0,pr:{},pw:{}};SPR.ev('warn_'+type);
@@ -1350,7 +1443,7 @@ function activate(v){
 }
 function done(v,ok,msg){
   const d=EV[v.type],o=jobOwner(v);
-  if(o){o.jobsT++;if(ok)o.jobs++}
+  if(o){o.jobsT++;if(ok)o.jobs++;jobLog(v.type,o,ok)}
   if(v.type==='adds'||v.type==='shield'){const dp=byCls('dps');if(dp!==o){dp.jobsT++;if(ok)dp.jobs++}}
   SPR.ev((ok?'ok_':'fail_')+v.type);
   if(ok&&o){G.lastWin={cls:o.cls,t:Date.now(),name:d.name};G.lastJb=v.type}
@@ -1366,6 +1459,8 @@ function evStep(v,pm,frz){
   if(d.hold&&o&&!o.down&&(cadJob(v,o)?cadOk(v,o):powOk(v,o)))v.prog++;
   if(v.type==='grip'&&v.tgt&&!v.tgt.down&&v.tgt.hasCad&&!(v.pw&&v.pw[v.tgt.cls])&&cadOk({type:'dodge'},v.tgt)){v.prog++;v.wr=(v.wr||0)+1}
   if(v.type==='beat')for(const r of up()){if(cadJob(v,r)?cadOk(v,r):powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1}
+  if(v.type==='wisps'&&v.st==='on'){v.stun=v.stun||{};for(const r of up()){if(v.stun[r.cls])continue;if(powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1;
+    if((v.pr[r.cls]||0)>=need){v.stun[r.cls]=true;FX.ev('win',[r.cls,'STUNNED!','#b9a6ff']);say((isMe(r)?'You stun':r.name+' stuns')+' a Ghost Wisp.','good')}}}
   if(frz){/* stagger: countdowns frozen, the boss can't hit; burns already on a rider keep ticking */
     if(v.type==='mark'){hurt(v.tgt,12*pm,true);FX.ev('burnnum',[v.tgt.cls,Math.round(12*pm*((G&&G.dm)||1))]);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the '+d.name+'.')}}
     else if(v.type==='scorch'){for(const r of up())if(r.e<.9+FB())hurt(r,18*pm,true)}
@@ -1378,7 +1473,7 @@ function evStep(v,pm,frz){
       if(v.left<=0)return done(v,false,'The crack seals over. Opening missed.');break;
     case 'mark':hurt(v.tgt,12*pm,true);FX.ev('burnnum',[v.tgt.cls,Math.round(12*pm*((G&&G.dm)||1))]);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the '+d.name+'.')}
       if(v.left<=0){hurt(v.tgt,200*pm);FX.ev('hit',v.tgt.cls);return done(v,false,'The '+d.name+' explodes on '+v.tgt.name+'.')}break;
-    case 'adds':{
+    case 'adds':{addKills();
       if(!v.taunt&&v.prog>=need){v.taunt=true;say(o.name+' pulled the '+WD().adds.short+'.','good')}
       const alive=G.adds.filter(a=>a.hp>0);
       if(!alive.length){FX.ev('kill');return done(v,true,(G.adds.length>2?'All ':'Both ')+WD().adds.name+' are down.')}
@@ -1394,6 +1489,11 @@ function evStep(v,pm,frz){
     case 'scorch':for(const r of up())if(r.e<.9+FB())hurt(r,18*pm,true);if(v.left<=0)endEv();break;
     case 'dodge':if(v.prog>=need){FX.ev('block');return done(v,true,v.tgt.name+' dodges the hit.')}
       if(v.left<=0){hurt(v.tgt,240*pm);FX.ev('hit',v.tgt.cls);FX.ev('slam');return done(v,false,'The hit lands on '+v.tgt.name+'.')}break;
+    case 'wisps':{const st=v.stun||{},n=ORDER.filter(c=>st[c]).length;
+      if(n===ORDER.length){for(const r of G.riders){r.jobsT++;r.jobs++;jobLog('wisps',r,true)}FX.ev('kill');return done(v,true,'All three Ghost Wisps are stunned and cut down. The attack fizzles.')}
+      if(v.left<=0){const miss=ORDER.length-n;for(const r of G.riders){r.jobsT++;if(st[r.cls])r.jobs++;jobLog('wisps',r,!!st[r.cls])}
+        for(let i=0;i<miss;i++)aoe(110,80,pm);FX.ev('slam');
+        return done(v,false,(n?n+' wisp'+(n>1?'s':'')+' stunned and cut down. ':'')+miss+' unstunned wisp'+(miss>1?'s hit':' hits')+' the whole party.')}break;}
     case 'beat':if(v.left<=0){const miss=up().filter(r=>(v.pr[r.cls]||0)<need);for(const r of miss)hurt(r,200*pm);if(miss.length)FX.ev('slam');
       return done(v,!miss.length,miss.length?'Off the beat: '+miss.map(r=>r.name).join(' and ')+(miss.length>1?' take':' takes')+' the blast.':'The whole party is on the beat. The blast fizzles.')}break;
   }
@@ -1402,7 +1502,7 @@ function evStep(v,pm,frz){
 /* player cards and job callouts */
 function nextFor(cls){
   if(G.mode!=='fight'||!G.q)return null;const list=(G.first?[G.first]:[]).concat(G.q);
-  for(let i=0;i<list.length;i++){const t=list[i];if(involved({type:t},cls)){const soon=i===0&&!G.ev;return{t,eta:soon?mmss(Math.max(0,G.nextEv-G.segT)):'later'}}}
+  for(let i=0;i<list.length;i++){const t=wispsFor(list[i]);if(involved({type:t},cls)){const soon=i===0&&!G.ev;return{t,eta:soon?mmss(Math.max(0,G.nextEv-G.segT)):'later'}}}
   return null;
 }
 /* heart rate: real from a strap or the trainer; simulated for bots and for the simulator; none when riding a real trainer without HR */
@@ -1411,7 +1511,7 @@ function hrStep(r){
   else if(!r.bot&&pw.live){r.hrSim=false;r.hr=(pw.hr&&Date.now()-pw.hrAt<5000)?pw.hr:null}
   else if(!r.bot&&pw.hrLive){r.hrSim=false;r.hr=Date.now()-pw.hrAt<5000?pw.hr:null}
   else{r.hrSim=!r.bot;const tg=90+(r.mhr-90)*clamp(.22+.66*r.e,0,1.04);r.hr=(r.hr||88)+(tg-(r.hr||88))*(tg>(r.hr||88)?.05:.035)}
-  if(r.hr!=null&&r.hr>=r.mhr*.95){if(++r.hot===10&&isMe(r))say('Your heart rate is very high. Ease off for a bit. The raid can wait.','bad')}else r.hot=Math.max(0,r.hot-2);
+  if(r.hr!=null&&r.hr>=r.mhr*.95){++r.hot}else r.hot=Math.max(0,r.hot-2);
 }
 const hrZone=r=>{const p=r.hr/r.mhr;return p<.6?1:p<.7?2:p<.8?3:p<.9?4:5};
 function tick(){
@@ -1512,7 +1612,7 @@ function fightTick(){
 const ART={
   skel:{dir:'art/skeleton/',m:{"idleW": 420, "idleH": 349, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 420, "h": 349, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Impatient": {"f": "idle-impatient.webp", "n": 20, "w": 420, "h": 347, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn": {"f": "spawn.webp", "n": 30, "w": 422, "h": 383, "ms": 80, "dx": -2, "dy": -32, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 24, "w": 583, "h": 383, "ms": 80, "dx": -84, "dy": -32, "fit": 0.99}, "Berserk": {"f": "berserk.webp", "n": 40, "w": 683, "h": 383, "ms": 80, "dx": -130, "dy": -32, "fit": 0.99}, "Double Slam": {"f": "double-slam.webp", "n": 20, "w": 544, "h": 360, "ms": 80, "dx": -64, "dy": -10, "fit": 0.99}, "Slam Left": {"f": "slam-left.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -8, "dy": -2, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 16, "w": 430, "h": 354, "ms": 80, "dx": -2, "dy": -2, "fit": 0.99}, "Fire Breath": {"f": "fire-breath.webp", "n": 30, "w": 555, "h": 356, "ms": 80, "dx": -68, "dy": -6, "fit": 0.99}, "Lightning Rain": {"f": "lightning-rain.webp", "n": 40, "w": 663, "h": 383, "ms": 80, "dx": -124, "dy": -32, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 16, "w": 418, "h": 348, "ms": 80, "dx": 0, "dy": 2, "fit": 1.0}, "Stunned": {"f": "stunned.webp", "n": 10, "w": 462, "h": 304, "ms": 110, "dx": -24, "dy": 40, "fit": 0.84}, "Recover": {"f": "recover.webp", "n": 18, "w": 462, "h": 360, "ms": 80, "dx": -20, "dy": -10, "fit": 0.99}, "Eye Laser": {"f": "eye-laser.webp", "n": 30, "w": 566, "h": 349, "ms": 80, "dx": -76, "dy": -2, "fit": 0.99}, "Clap Crush": {"f": "clap-crush.webp", "n": 20, "w": 539, "h": 352, "ms": 80, "dx": -60, "dy": -2, "fit": 0.99}, "Crown Storm": {"f": "crown-storm.webp", "n": 38, "w": 590, "h": 380, "ms": 80, "dx": -90, "dy": -32, "fit": 0.99}, "Crown Boomerang": {"f": "crown-boomerang.webp", "n": 30, "w": 683, "h": 350, "ms": 70, "dx": -130, "dy": 0, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 7, "w": 424, "h": 351, "ms": 60, "dx": -2, "dy": -2, "fit": 0.99}, "Laugh": {"f": "laugh.webp", "n": 18, "w": 420, "h": 350, "ms": 70, "dx": -2, "dy": -4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 48, "w": 432, "h": 354, "ms": 80, "dx": -6, "dy": 0, "fit": 0.97}}},idle:['Idle'],loopOn:{stun:'Stunned',guard:'Guard'},
     map:{spawn:'Spawn',storm:'Berserk',phase:'Roar',on_slam:'Double Slam',fail_slam:'Slam Right',ok_slam:'Hit',
-      on_scorch:'Fire Breath',fail_shield:'Lightning Rain',on_mark:'Eye Laser',on_grip:'Clap Crush',fail_grip:'Slam Left',fail_sanctuary:'Crown Storm',on_adds:'Crown Boomerang',
+      on_scorch:'Fire Breath',fail_shield:'Lightning Rain',on_mark:'Eye Laser',on_grip:'Clap Crush',fail_grip:'Slam Left',fail_sanctuary:'Crown Storm',on_adds:'Crown Boomerang',on_wisps:'Crown Boomerang',fail_wisps:'Crown Storm',
       ok_weak:'Hit',ok_shield:'Recover',down:'Laugh',hit:'Hit',death:'Death',last:'Berserk'}},
   orc:{dir:'art/orc/',m:{"idleW": 321, "idleH": 325, "anims": {"Idle": {"f": "idle.webp", "n": 8, "w": 321, "h": 325, "ms": 100, "dx": 0, "dy": 0, "fit": 1.0}, "Idle Blink": {"f": "idle-blink.webp", "n": 26, "w": 318, "h": 324, "ms": 90, "dx": 0, "dy": 0, "fit": 0.99}, "Spawn Drop": {"f": "spawn-drop.webp", "n": 32, "w": 412, "h": 383, "ms": 80, "dx": -46, "dy": -56, "fit": 0.99}, "Roar": {"f": "roar.webp", "n": 26, "w": 393, "h": 341, "ms": 86, "dx": -36, "dy": -14, "fit": 0.99}, "Enrage": {"f": "enrage.webp", "n": 42, "w": 422, "h": 350, "ms": 80, "dx": -50, "dy": -22, "fit": 0.98}, "Slam Left": {"f": "slam-left.webp", "n": 18, "w": 366, "h": 350, "ms": 80, "dx": -44, "dy": -22, "fit": 0.99}, "Slam Right": {"f": "slam-right.webp", "n": 18, "w": 365, "h": 350, "ms": 80, "dx": -2, "dy": -24, "fit": 0.99}, "Chest Beat": {"f": "chest-beat.webp", "n": 22, "w": 320, "h": 324, "ms": 87, "dx": 0, "dy": 0, "fit": 0.99}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 30, "w": 494, "h": 342, "ms": 80, "dx": -162, "dy": -18, "fit": 0.99}, "Hit": {"f": "hit.webp", "n": 8, "w": 324, "h": 332, "ms": 60, "dx": -2, "dy": -6, "fit": 0.99}, "Stunned": {"f": "stunned.webp", "n": 12, "w": 348, "h": 297, "ms": 110, "dx": -14, "dy": 12, "fit": 0.89}, "Belly Laugh": {"f": "belly-laugh.webp", "n": 22, "w": 320, "h": 332, "ms": 70, "dx": 0, "dy": -6, "fit": 0.99}, "Guard": {"f": "guard.webp", "n": 18, "w": 320, "h": 323, "ms": 80, "dx": 0, "dy": 4, "fit": 0.99}, "Death": {"f": "death.webp", "n": 46, "w": 395, "h": 325, "ms": 80, "dx": -36, "dy": 4, "fit": 0.96}}},idle:['Idle','Idle','Idle Blink'],loopOn:{stun:'Stunned',guard:'Guard'},
     map:{spawn:'Spawn Drop',onslaught:'Roar',storm:'Enrage',last:'Enrage',warn_weak:'Chest Beat',warn_slam:'Chest Beat',ok_weak:'Hit',on_slam:'Slam Left',fail_slam:'Slam Right',ok_slam:'Hit',on_adds:'Roar',on_mark:'Fireball Spit',on_scorch:'Fireball Spit',fail_shield:'Slam Right',ok_shield:'Hit',on_grip:'Slam Left',fail_grip:'Slam Right',fail_sanctuary:'Slam Left',phase:'Enrage',down:'Belly Laugh',hit:'Hit',death:'Death'}},
@@ -1521,6 +1621,8 @@ const ART={
   wyrma:{px:1,dir:'art/wyrm-azure/',m:{"idleW": 335, "idleH": 244, "anims": {"Idle": {"f": "idle.webp", "n": 36, "w": 335, "h": 244, "ms": 62, "dx": 0, "dy": 0, "fit": 1.0}, "Sniff": {"f": "sniff.webp", "n": 42, "w": 332, "h": 271, "ms": 62, "dx": 0, "dy": -24, "fit": 0.98}, "Spawn Rise": {"f": "spawn-rise.webp", "n": 54, "w": 341, "h": 276, "ms": 62, "dx": -4, "dy": -44, "fit": 0.91}, "Roar": {"f": "roar.webp", "n": 42, "w": 353, "h": 323, "ms": 62, "dx": -12, "dy": -44, "fit": 0.95}, "Enrage": {"f": "enrage.webp", "n": 48, "w": 357, "h": 326, "ms": 60, "dx": -12, "dy": -48, "fit": 1.0}, "Hit": {"f": "hit.webp", "n": 15, "w": 338, "h": 283, "ms": 49, "dx": 0, "dy": -36, "fit": 0.96}, "Stunned": {"f": "stunned.webp", "n": 36, "w": 358, "h": 264, "ms": 62, "dx": -12, "dy": -20, "fit": 0.92}, "Coil Guard": {"f": "coil-guard.webp", "n": 45, "w": 330, "h": 249, "ms": 62, "dx": 0, "dy": 0, "fit": 0.99}, "Death": {"f": "death.webp", "n": 69, "w": 373, "h": 303, "ms": 60, "dx": -20, "dy": -44, "fit": 0.92}, "Double Claw Slam": {"f": "double-claw-slam.webp", "n": 45, "w": 341, "h": 326, "ms": 60, "dx": -4, "dy": -32, "fit": 0.99}, "Claw Swipe Left": {"f": "claw-swipe-left.webp", "n": 36, "w": 380, "h": 257, "ms": 60, "dx": -48, "dy": 0, "fit": 0.98}, "Claw Swipe Right": {"f": "claw-swipe-right.webp", "n": 36, "w": 387, "h": 254, "ms": 60, "dx": -4, "dy": 0, "fit": 0.98}, "Tail Slam": {"f": "tail-slam.webp", "n": 45, "w": 386, "h": 325, "ms": 60, "dx": -44, "dy": -52, "fit": 0.98}, "Tail Sweep": {"f": "tail-sweep.webp", "n": 48, "w": 351, "h": 339, "ms": 60, "dx": -8, "dy": -48, "fit": 0.98}, "Fire Breath": {"f": "fire-breath.webp", "n": 51, "w": 339, "h": 402, "ms": 57, "dx": 0, "dy": -8, "fit": 0.97}, "Fireball Spit": {"f": "fireball-spit.webp", "n": 45, "w": 338, "h": 390, "ms": 57, "dx": 0, "dy": 0, "fit": 0.98}, "Breath Beam": {"f": "breath-beam.webp", "n": 54, "w": 339, "h": 394, "ms": 57, "dx": 0, "dy": -12, "fit": 0.97}, "Eruption Pillars": {"f": "eruption-pillars.webp", "n": 51, "w": 344, "h": 375, "ms": 57, "dx": -8, "dy": -4, "fit": 0.97}, "Blood Lightning": {"f": "blood-lightning.webp", "n": 51, "w": 446, "h": 404, "ms": 57, "dx": -60, "dy": -28, "fit": 0.97}, "Spine Volley": {"f": "spine-volley.webp", "n": 42, "w": 402, "h": 353, "ms": 57, "dx": -40, "dy": -24, "fit": 0.98}, "Bite Lunge": {"f": "bite-lunge.webp", "n": 39, "w": 339, "h": 252, "ms": 60, "dx": -4, "dy": 0, "fit": 0.98}, "Heavy Charge": {"f": "heavy-charge.webp", "n": 51, "w": 341, "h": 326, "ms": 57, "dx": -4, "dy": -36, "fit": 0.98}}},idle:['Idle','Idle','Idle','Sniff'],loopOn:{stun:'Stunned',guard:'Coil Guard'},map:{spawn:'Spawn Rise',onslaught:'Roar',storm:'Enrage',last:'Enrage',phase:'Roar',warn_slam:'Sniff',on_slam:'Double Claw Slam',fail_slam:'Tail Slam',ok_slam:'Hit',warn_weak:'Heavy Charge',ok_weak:'Hit',on_mark:'Spine Volley',fail_mark:'Fireball Spit',on_scorch:'Eruption Pillars',fail_shield:'Blood Lightning',ok_shield:'Hit',on_grip:'Bite Lunge',fail_grip:'Claw Swipe Left',on_sanctuary:'Fire Breath',fail_sanctuary:'Breath Beam',on_adds:'Fireball Spit',down:'Tail Sweep',hit:'Hit',death:'Death'}}
 };
 /* each element swaps in different attack animations, so later phases look different too */
+/* other worlds' adds: a kill counts the moment an add's health hits 0 */
+function addKills(){if(!G.adds)return;for(const a of G.adds)if(a.hp<=0&&!a.dead){a.dead=true;FX.ev('kill');const left=G.adds.filter(x=>x.hp>0).length;if(left)say('A '+WD().adds.one+' falls. '+left+' left.','good')}}
 {const WY={frost:{warn_slam:'Heavy Charge',on_slam:'Tail Slam',fail_slam:'Tail Sweep',on_mark:'Breath Beam',fail_mark:'Spine Volley',on_scorch:'Fire Breath',on_adds:'Roar'},
   void:{on_adds:'Blood Lightning',on_mark:'Fireball Spit',on_grip:'Claw Swipe Right',fail_grip:'Bite Lunge',on_scorch:'Eruption Pillars',on_slam:'Claw Swipe Left'},
   gold:{on_shield:'Coil Guard',fail_shield:'Breath Beam',on_slam:'Heavy Charge',fail_slam:'Double Claw Slam',on_mark:'Spine Volley'},
@@ -1609,12 +1711,13 @@ function layoutPos(){
 }
 /* what part of the effort bar is the target right now: [from, to] in share of FTP */
 function jobTarget(r){
-  const v=G.ev;if(G.mode==='travel'&&myLoot())return[.4,.5];if(G.mode!=='fight'||G.inter>0)return null;
+  const v=G.ev;if(G.mode==='travel'&&myLoot())return null;if(G.mode!=='fight'||G.inter>0)return null;
   if(r.down||G.last)return[1+FB(),1.5];
   if(v&&involved(v,r.cls)){
     if(EV[v.type].cad&&cadJob(v,r))return null;
     if(v.type==='sanctuary')return[.4,1];
     if(v.type==='beat')return[.9+FB(),1.1+FB()];
+    if(v.type==='wisps')return[WISP_NEED[r.cls]+FB(),1.5];
     if(v.type==='adds'&&r.cls==='tank'&&v.taunt)return null;
     return[(v.type==='adds'?(r.cls==='dps'?1.1:1):v.type==='shield'?(r.cls==='dps'?1.2:1):EV[v.type].need)+FB(),1.5];
   }
@@ -1670,7 +1773,7 @@ function drawMC(){
   if(r.down){t='DOWN · 100%+ to get up · '+r.sw+'/'+r.m.revive+'s';k='job'}
   else if(G.mode==='travel'&&myPrac()){const pv=myPrac(),c0=jbTarget(pv.type,r);t='Practice '+EV[pv.type].name+' · '+(c0?c0.t.toLowerCase():(JB[pv.type]||['','',''])[2])+' · '+pv.prog+'/'+pv.need+'s';k=c0?'cad':'job'}
   else if(G.mode==='travel'&&seg().warm&&myBrief()[0]&&myBrief()[0][myBrief()[1]]){t='Warmup · '+myBrief()[0][myBrief()[1]].t+' · '+mmss(G.dur-G.segT)}
-  else if(G.mode==='travel'){t=myLoot()?(NET.on&&!NET.host?'The party leader picks':'Choose with your pedals'):seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
+  else if(G.mode==='travel'){t=myLoot()?(NET.on&&!NET.host?'The party leader picks':'Pedal to keep · stop 3s to switch'):seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
   else if(G.mode==='fight'&&G.inter>0){t='INTERMISSION · '+G.inter+'s';k='gold'}
   else if(G.mode==='regroup'){t='Regrouping · '+G.regT+'s'}
   else if(G.mode==='dying'){t='Victory!';k='gold'}
@@ -1683,11 +1786,10 @@ function drawMC(){
     const nm={mage:'Fury',rogue:'Pack',cleric:'Group heal',necro:'Souls',guardian:'Ward',crusader:'Wrath'}[sb]+' '+m0+'%';
     if(n&&/\d:\d\d/.test(n.eta))t=nm+(r.cls==='tank'?' · '+bl:'')+' · '+EV[n.t].name+' in '+n.eta;
     else t=({mage:nm+' · ride 90%+',rogue:nm+' · ride 90%+',cleric:nm+' · steady 70–105%',necro:nm+' · ride 90%+',guardian:nm+' · '+bl+' · ride hard',crusader:nm+' · '+bl})[sb]}
-  if(r.hot>=10&&!k){t='Heart rate high: ease off';k='job'}
   let fill=null,full=false,cool=false;if(G.mode==='travel'&&myPrac())fill=myPrac().prog/myPrac().need;
   if(G.mode==='fight'&&v&&involved(v,r.cls)&&!(G.inter>0)){const d=EV[v.type],need=holdFor(v)||1;
     
-    const J0=JB[v.type]||['','','',''],ct=jbTarget(v.type,r),pp=v.type==='beat'?(v.pr[r.cls]||0):v.prog;t=d.name+' · '+(v.type==='adds'&&r.cls==='dps'?'Kill them':ct?ct.t.toLowerCase().replace('rpm','rpm'):J0[2])+(ct&&r.cad!=null?' (now '+Math.round(r.cad)+')':'')+(v.st==='warn'?' · starts in '+v.left+'s':d.hold?' · '+Math.min(pp,need)+'/'+need+'s':' · '+v.left+'s left');cool=v.type==='sanctuary'&&!ct;if(ct)k='cad';
+    const J0=(JB[v.type]||['','','','']).slice(),ct=jbTarget(v.type,r),pp=(v.type==='beat'||v.type==='wisps')?(v.pr[r.cls]||0):v.prog;if(v.type==='wisps')J0[2]=Math.round(WISP_NEED[r.cls]*100)+'%+';t=d.name+' · '+(v.type==='adds'&&r.cls==='dps'?'Kill them':ct?ct.t.toLowerCase().replace('rpm','rpm'):J0[2])+(ct&&r.cad!=null?' (now '+Math.round(r.cad)+')':'')+(v.st==='warn'?' · starts in '+v.left+'s':d.hold?' · '+Math.min(pp,need)+'/'+need+'s':' · '+v.left+'s left');cool=v.type==='sanctuary'&&!ct;if(ct)k='cad';
     if(v.st==='on'&&d.hold){fill=Math.min(1,pp/need)}}
   if(G.lastWin&&G.lastWin.cls===r.cls&&Date.now()-G.lastWin.t<2500){t=G.lastWin.name+' · done!';fill=1;full=true}
   {const mk=G.mode==='fight'&&v&&v.tgt===r&&(v.type==='mark'||v.type==='grip');w.classList.toggle('marked',!!mk);
@@ -1704,8 +1806,8 @@ function drawMC(){
      if(G.mode==='travel'&&myPrac()&&id==='jbM'){const pv=myPrac(),ct=jbTarget(pv.type,x)||{t:(JB[pv.type]||['','',''])[2]};const c0=jbTarget(pv.type,x);el.innerHTML='<b class="n">PRACTICE · '+EV[pv.type].name.toUpperCase()+'</b><span class="h"><i style="width:'+Math.round(pv.prog/pv.need*100)+'%"></i><span>'+(c0?'⟳ ':'')+ct.t+' · '+pv.prog+' / '+pv.need+'S</span></span><span class="t">'+pv.left+'S LEFT'+(c0&&x.cad!=null?' · NOW '+Math.round(x.cad)+' RPM':'')+'</span>';el.className='jbox on'+(c0?' cad':'');el.hidden=false;continue}
      if(!ty||!JB[ty]){el.hidden=true;continue}
      const J=JB[ty].slice();if(FB()&&ty!=='sanctuary')J[2]=J[2].replace(/(\d+)%/,(m,n)=>(+n+5)+'%');const need=holdFor({type:ty})||EV[ty].hold||0,secs=EV[ty].hold?' '+need+'S':'';
-     const ct=jbTarget(ty,x),role=ty==='adds'&&c==='dps'?'DPS':ty==='dodge'?(isMe(x)?'YOU':x.name.toUpperCase()):J[1],tgt=ty==='adds'&&c==='dps'?'KILL THEM':ct?ct.t:J[2];
-     const myP=ty==='beat'&&v2&&v2.pr?(v2.pr[c]||0):v2?v2.prog:0,prog=st==='on'&&v2&&EV[ty].hold?Math.min(1,myP/(need||1)):st==='done'?1:0;
+     const ct=jbTarget(ty,x),role=ty==='adds'&&c==='dps'?'DPS':ty==='dodge'?(isMe(x)?'YOU':x.name.toUpperCase()):J[1],tgt=ty==='adds'&&c==='dps'?'KILL THEM':ty==='wisps'?Math.round(WISP_NEED[c]*100)+'%+ TO STUN':ct?ct.t:J[2];
+     const myP=(ty==='beat'||ty==='wisps')&&v2&&v2.pr?(v2.pr[c]||0):v2?v2.prog:0,prog=st==='on'&&v2&&EV[ty].hold?Math.min(1,myP/(need||1)):st==='done'?1:0;
      const tl=st==='warn'?'STARTS IN '+v2.left+'S':st==='on'?(EV[ty].hold?Math.min(myP,need)+' / '+need+'S':v2.left+'S LEFT'):'DONE!';
      const tg=v2&&v2.tgt&&ty===v2.type?v2.tgt:null,tn=tg?(isMe(tg)?'YOU':tg.name):'';
      const what=ty==='mark'&&tg?'Burns '+tn+', then explodes':ty==='grip'&&tg?'Grabs '+tn+' and crushes '+(isMe(tg)?'you':'them'):J[0];
@@ -2074,10 +2176,10 @@ function drawLoot(){
   const show=C&&(!C.done||G.segT-C.doneAt<3);
   if(!show){box.hidden=true;box.dataset.k='';return}
   box.hidden=false;
-  const key=[C.cur,C.hold,C.done?C.pickI:'-'].join('|');if(box.dataset.k===key)return;box.dataset.k=key;
+  const key=[C.cur,C.hold,C.done?C.pickI:'-',G.segT].join('|');if(box.dataset.k===key)return;box.dataset.k=key;
   box.style.setProperty('--n',C.opts.length);
-  box.innerHTML=`<b class="lt">${C.done?'You chose '+esc(C.done.name)+'!':esc(C.title)}</b><div class="lcs${C.done?' done':''}" style="grid-template-columns:repeat(${C.opts.length},minmax(0,1fr))">${C.opts.map((o,i)=>`<button class="lc${C.done?(i===C.pickI?' taken':''):(i===C.cur?' on':'')}" data-i="${i}"><b>${esc(o.name)}</b><span>${esc(o.txt)}</span>${C.done?(i===C.pickI?'<em class="got">Chosen</em>':''):i===C.cur?`<i class="hold"><i style="width:${C.hold/3*100}%"></i></i>`:''}</button>`).join('')}</div>
-  <p class="lh">${C.done?'':'Pedal to move right · ease off under 50% FTP to hover · hover 3 seconds to choose · Zwift Click: hold + to pick, hold − for next'}</p>`;
+  box.innerHTML=`<b class="lt">${C.done?'You chose '+esc(C.done.name)+'!':esc(C.title)}</b><div class="lcs${C.done?' done':''}" style="grid-template-columns:repeat(${C.opts.length},minmax(0,1fr))">${C.opts.map((o,i)=>`<button class="lc${C.done?(i===C.pickI?' taken':''):(i===C.cur?' on':'')}" data-i="${i}"><b>${esc(o.name)}</b><span>${esc(o.txt)}</span>${C.done?(i===C.pickI?'<em class="got">Chosen</em>':''):i!==C.cur?`<i class="hold"><i style="width:${C.hold/3*100}%"></i></i>`:''}</button>`).join('')}</div>
+  <p class="lh big">${C.done?'':'Keep pedaling to keep '+esc(C.opts[C.cur].name)+' · stop pedaling for 3s to switch · picked automatically in '+Math.max(0,G.dur-10-G.segT)+'s · Zwift Click: + to take it, − to switch'}</p>`;
 }
 function drawBanner(){
   const v=G.ev,bn=$('banner'),R=meR(),S=seg();
@@ -2085,7 +2187,7 @@ function drawBanner(){
   if(G.mode==='fight'&&G.inter>0&&seg().boss){bn.hidden=true;return}
   if(G.mode==='fight'&&G.inter>0){bn.hidden=false;bn.className='banner warn';bn.innerHTML='<b>Intermission · '+G.inter+'s</b><p>'+esc(S.name)+' is changing. Ride easy and recover. Nobody can hurt it right now.</p>';return}
   if(G.mode==='travel'){
-    bn.className='banner good';bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens show '+esc(omens())+'.':''}</p>`:S.warm?(()=>{const [B,bi]=myBrief(),st=B&&B[bi];if(!st)return'<b>Warmup</b><p>Ride easy.</p>';const nx=B[bi+1];return'<small class="who">Warmup · '+mmss(G.dur-G.segT)+' left'+(nx?' · next: '+esc(nx.t):'')+'</small><b>'+esc(st.t)+'</b><p>'+esc(st.b)+'</p>'})():S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
+    bn.className='banner good'+(S.warm&&!myPrac()?' tut':'');bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens show '+esc(omens())+'.':''}</p>`:S.warm?(()=>{const [B,bi]=myBrief(),st=B&&B[bi];if(!st)return'<b>Warmup</b><p>Ride easy.</p>';const nx=B[bi+1];return'<small class="who">Warmup · '+mmss(G.dur-G.segT)+' left'+(nx?' · next: '+esc(nx.t):'')+'</small><b>'+esc(st.t)+'</b><p>'+esc(st.b)+'</p>'})():S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
   if(G.mode==='regroup'){bn.className='banner on';bn.innerHTML='<b>Wipe · regroup in '+G.regT+'s</b><p>Catch your breath. The fight restarts with everyone at full health, and your loot stays.</p>';return}
   if(G.last){bn.className='banner on mine';bn.innerHTML='<b>Last Stand</b><p>'+esc(WD().boss.name)+' is breaking. Everyone above 100% FTP. Your damage is up 50%, and its attacks hit harder too.</p>';return}
   if(v&&G.mode==='fight'){bn.hidden=true;return}
@@ -2109,7 +2211,7 @@ function draw(dealt,crit){
   const R=meR(),e=R.e,w=Math.round(curWatts());
   layoutPos();
   drawMC();
-  {const hb=$('hrbox'),p=R.hr!=null?R.hr/R.mhr:0,st=R.hr==null?'':p>=.95?' danger':p>=.9?' caution':'';hb.className='hrbox'+st;$('hrmax').textContent='max '+R.mhr;
+  {const hb=$('hrbox'),p=R.hr!=null?R.hr/R.mhr:0,st=R.hr==null?'':p>=.95?' danger':p>=.9?' caution':'',hot=R.hot>=10&&!R.hrSim;hb.className='hrbox'+st+(hot?' hot':'');{const he=$('hredge');if(he)he.classList.toggle('on',hot)}$('hrmax').textContent='max '+R.mhr;
     $('hzm').style.left=clamp((p-.5)*200,0,100)+'%';
     if(R.hr==null){$('hr').textContent='–';$('hrz').textContent=pw.live?'No heart rate from your trainer. Connect a strap in the lobby.':'Connect heart rate in the lobby'}
     else{$('hr').textContent=Math.round(R.hr);const pc=Math.round(p*100);$('hrz').textContent=p>=.95?'EASE OFF NOW · '+pc+'% of max':p>=.9?'Caution: '+pc+'% of max. Ease up soon':''}}
@@ -2120,13 +2222,41 @@ function fitInfo(){const n=REC.s.length;$('fitdl').disabled=n<30;$('fitnote').te
 function fitSave(){try{const {bytes}=WBFIT.encode(REC.s);const d=new Date(REC.t0*1000),pad=x=>String(x).padStart(2,'0');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.ant.fit'}));
   a.download='wattbound-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.fit';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('fitnote').textContent='Could not build the ride file: '+e.message}}
-function finish(win,why){wakeOff();setTimeout(fitInfo,0);
+/* rewards: ride XP from training stress, plus kill XP graded against the party's expected time */
+function gradeFor(){const base=(DIFF.medium.mins[0]+DIFF.medium.mins[1])/2*60,exp=base*(.35+.65*(G.lvHp||1)),warm=(ROUTE[0]&&ROUTE[0].warm?ROUTE[0].dur:0),act=Math.max(1,G.t-warm);
+  const jt=G.riders.reduce((a,r)=>a+r.jobsT,0),jd=G.riders.reduce((a,r)=>a+r.jobs,0),mech=jt?jd/jt:1;
+  const g=act<=exp*.85&&mech>=.7?'S':act<=exp?'A':act<=exp*1.1?'B':'C';return{g,exp,act,mech}}
+function award(win){
+  if(!RCH)return null;
+  const watts=REC.s.map(x=>x.w),sim=!pw.live,dl=G.dl||1;
+  let gr=null,kill=0;if(win){gr=gradeFor();kill=Math.round(KILL_XP[gr.g]*(1+.02*(dl-1)))}
+  const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill});
+  let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
+  chSync();return{res,gr,kill,title,sim,dl}}
+function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden=false;const r=A.res,c=chSum();
+  el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
+   +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')
+   +'<b>+'+r.xp.toLocaleString()+' XP</b> · ride '+r.rideXp.toLocaleString()+(A.kill?' · kill '+A.kill.toLocaleString():'')+(r.breakthroughXp?' · FTP breakthrough '+r.breakthroughXp.toLocaleString():'')+(r.softCapped?' · daily soft cap reached':'')
+   +'<br>'+(r.levelsGained>0?'<b>LEVEL UP!</b> ':'')+esc(c.label)+(r.ftpUp?' · <b>FTP up '+r.ftpUp+' W to '+r.ftp+' W</b>':'')+(A.title?' · new title: <b>'+esc(A.title)+'</b>':'')+(A.sim?'<br><small>Simulator ride: XP counts, but FTP is only detected from a real trainer.</small>':'')
+   +'</span><div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div>'}
+/* next dungeon: 2 minutes to recover and decide. Pedaling when it runs out starts the next one; stopped saves and quits. */
+const NXD={t:null,left:0};
+function nxdStop(){clearInterval(NXD.t);NXD.t=null;const el=$('nxd');if(el)el.hidden=true}
+function nxdGo(){nxdStop();if(NET.on){if(NET.host)netStart();return}start()}
+function nxdQuit(){nxdStop();if(NET.on&&!NET.host)netQuit();$('result').hidden=true;$('lobby').hidden=false;lobby()}
+function nxdDraw(){const el=$('nxd'),p=pedaling(),wait=NET.on&&!NET.host;
+  el.innerHTML='<b class="t">Next dungeon?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':'next dungeon (level '+me.dl+')')+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
+function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=false;nxdDraw();
+  NXD.t=setInterval(()=>{if(--NXD.left<=0){const p=pedaling();if(!p)return nxdQuit();if(NET.on&&!NET.host){NXD.left=0;nxdStop();return}return nxdGo()}nxdDraw()},1000)}
+$('nxd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
+function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=award(win)}catch(e){console.warn(e)}
   clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
-  $('rs').textContent=DIFF[G.diff].name+(DIFF[G.diff].endless?' · lap '+(G.lap+1):'')+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
+  $('rs').textContent='Dungeon level '+(G.dl||1)+' · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
-  G=null;
+  showRewards(A);
+  G=null;if(win)nxdStart();else nxdStop();
 }
 
 /* ---------- controls ---------- */
@@ -2135,9 +2265,11 @@ $('sc').addEventListener('input',e=>{pw.simCad=+e.target.value;$('sco').textCont
 $('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pw.sim=Math.round(me.ftp*+b.dataset.p);syncSim()});
 $('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
 $('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
-$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){netQuit();return}clockStop();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby()});
+/* leaving mid-run keeps the XP ridden so far */
+$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){try{if(G)award(false)}catch(e){}netQuit();return}finish(false,'')});
 $('fitdl').addEventListener('click',fitSave);
-$('again').addEventListener('click',()=>{$('result').hidden=true;$('lobby').hidden=false;lobby()});
+$('again').addEventListener('click',()=>{nxdStop();$('result').hidden=true;$('lobby').hidden=false;lobby()});
+for(const id of ['homeA','homeB']){const a=$(id);if(a)a.href=HOME_URL}
 document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return;
   const L=myLoot();
   if(L&&(e.key==='+'||e.key==='='||e.key==='Enter')){choose(L.cur);draw();e.preventDefault();return}
@@ -2160,7 +2292,7 @@ lobby();showPick();
 
 /* Demo panel (?demo=1): trigger every attack and effect without a trainer. Testing only. */
 (()=>{if(!/[?&]demo\b/.test(location.search))return;const d=document.createElement('div');d.id='demo';document.body.appendChild(d);setInterval(()=>{d.style.display=G&&!$('raid').hidden?'':'none'},400);d.style.display='none';
-  const A=[['slam','Bone Slam'],['mark','Death Mark'],['weak','Weak Point'],['adds','Adds'],['grip','Grave Grip'],['shield','Boss shield'],['sanctuary','Death Glare'],['scorch','Cursed Ground'],['dodge','Incoming!'],['beat','Drop the Beat']];
+  const A=[['slam','Bone Slam'],['mark','Death Mark'],['weak','Weak Point'],['adds','Adds'],['grip','Grave Grip'],['shield','Boss shield'],['sanctuary','Death Glare'],['scorch','Cursed Ground'],['dodge','Incoming!'],['beat','Drop the Beat'],['wisps','Ghost Wisps']];
   d.innerHTML='<button class="x" data-a="min">–</button><h4>DEMO</h4><div class="g"><button data-a="next">Skip ▶</button><button data-a="boss">To boss</button></div>'
    +'<h4>ATTACKS</h4><div class="g">'+A.map(([k,n])=>'<button data-ev="'+k+'">'+n+'</button>').join('')+'</div>'
    +'<h4>EFFECTS</h4><div class="g"><button data-a="hit">Hit</button><button data-a="crit">Crit</button><button data-a="stagger">Stagger</button><button data-a="bar">Fill my bar</button><button data-a="enrage">Enrage</button><button data-a="hurt">Hurt party</button><button data-a="kill">Kill enemy</button><button data-a="wipe">Wipe</button></div>'
