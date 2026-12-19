@@ -15,8 +15,10 @@ test('Spindlkin trackpoints become one watt value per second',async()=>{
 test('a finished Spindlkin ride pays XP into the shared character and never coins',async()=>{
  mem.clear();
  const m=await load();
+ globalThis.RideCharacter.setFtpFromTest(250);
+ assert.equal(m.sharedFtp(),250);
  const pts=[];for(let i=0;i<3600;i++)pts.push({t:i*1000,power:150});
- const r=m.awardSpindlkinRide(pts,250);
+ const r=m.awardSpindlkinRide(pts);
  // one hour at 60% FTP = 36 TSS = 360 XP
  assert.ok(r.xp>=355&&r.xp<=365,'xp '+r.xp);
  const c=JSON.parse(mem.get('ride-breakaway.character.v1'));
@@ -27,6 +29,7 @@ test('a ride without power still earns easy-endurance XP',async()=>{
  mem.clear();
  const m=await load();
  const pts=[];for(let i=0;i<1800;i++)pts.push({t:i*1000});
- const r=m.awardSpindlkinRide(pts,0);
+ const r=m.awardSpindlkinRide(pts);
+ assert.equal(m.sharedFtp(),null);
  assert.equal(r.xp,180);
 });

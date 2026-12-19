@@ -7,9 +7,8 @@ import './ride-character.js';
 type Point={t:number;power?:number};
 type Award={xp:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
 type RideCharacterApi={
-  adoptLegacyFtp(w:number):unknown;
+  summary():{label:string;ftp:number|null};
   awardRide(o:{game:string;samples?:number[]|null;tss?:number}):Award;
-  summary():{label:string};
 };
 
 /** One watt value per second since the first trackpoint; seconds with no point count as 0 W. */
@@ -25,13 +24,18 @@ export function rideWattsPerSecond(points:Point[]):number[]{
   return out;
 }
 
+const character=()=>(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter||null;
+
+/** The one FTP shared by every Ride Breakaway game (set in Coach, raised by rides), or null. */
+export function sharedFtp():number|null{return character()?.summary().ftp??null;}
+
 /** Pays the ride into the shared character. Returns null if the character script is missing. */
-export function awardSpindlkinRide(points:Point[],legacyFtp:number):(Award&{label:string})|null{
-  const RC=(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter;
+export function awardSpindlkinRide(points:Point[]):(Award&{label:string})|null{
+  const RC=character();
   if(!RC||!points.length)return null;
-  if(legacyFtp>=80)RC.adoptLegacyFtp(legacyFtp);
   const watts=rideWattsPerSecond(points);
-  const hasPower=points.some(p=>(Number(p.power)||0)>0);
+  // With no shared FTP yet, power can't be turned into training stress: count time instead.
+  const hasPower=!!RC.summary().ftp&&points.some(p=>(Number(p.power)||0)>0);
   // Speed/cadence-only rides: count as easy endurance (IF 0.6 = 36 TSS an hour).
   const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36});
   return {...res,label:RC.summary().label};

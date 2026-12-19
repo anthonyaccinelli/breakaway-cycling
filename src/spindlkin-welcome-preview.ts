@@ -42,6 +42,7 @@ export function mountSpindlkinWelcomePreview():void {
    <div class="sw-actions">
     <button type="button" class="sw-primary" data-sw-action="begin">BEGIN ADVENTURE <span aria-hidden="true">›</span></button>
     <button type="button" class="sw-secondary" data-sw-action="help">HOW TO PLAY</button>
+    <a class="sw-secondary sw-home" data-sw-action="home" href="${/^\/spindlkin/i.test(location.pathname)?'/':'https://ridebreakaway.com/'}">⌂ RIDE BREAKAWAY HOME</a>
    </div>
    <p class="sw-footnote">Works with compatible cycling trainers and speed, cadence or power sensors.<br>Continue to Route → Devices → Ride to get started.</p>
   </div>

@@ -31,7 +31,7 @@ import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {openPedalkinFinishCard} from './pedalkin-finish-card';
-import {awardSpindlkinRide} from './spindlkin-shared-character';
+import {awardSpindlkinRide,sharedFtp} from './spindlkin-shared-character';
 import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
 import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState} from './zwift-click';
@@ -710,7 +710,7 @@ async function finishRide():Promise<boolean>{
   }catch(error){console.warn('Ride summary backup failed; full archive is safe',error);}
   // Shared Ride Breakaway character: XP only, after the ride is safely archived.
   let sharedXp='';
-  try{const award=awardSpindlkinRide(samples,Number(get<HTMLInputElement>('ftp').value)||0);if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP ('+award.label+').';}
+  try{const award=awardSpindlkinRide(samples);if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP ('+award.label+').';}
   catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
   let downloadRequested=false;
   try{
@@ -978,7 +978,7 @@ function publishFrame(now:number){
   heartRateAvailable:lastHeartRateAt>0&&wall-lastHeartRateAt<4500&&heartRate!==null,
   speedMph:routeSpeedMps*2.236936,
   speedEstimated:!!coast||progress.source==='cadence'||progress.source==='power',
-  gear:get<HTMLSelectElement>('drivetrainMode').value==='virtual'?gear:null,ftpWatts:Number(get<HTMLInputElement>('ftp').value)||250,
+  gear:get<HTMLSelectElement>('drivetrainMode').value==='virtual'?gear:null,ftpWatts:sharedFtp()||Number(get<HTMLInputElement>('ftp').value)||250,
   running:riding&&sessionLive,connected:sessionLive};
  window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:frame}));
 }
