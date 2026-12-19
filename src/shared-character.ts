@@ -7,7 +7,7 @@ type Sample={seconds:number;power:number;hasPower?:boolean};
 type RideCharacterApi={
   summary():{label:string;pct:number;into:number;need:number;ftp:number|null};
   adoptLegacyFtp(w:number):unknown;
-  awardRide(o:{game:string;samples?:number[]|null;tss?:number;coach?:boolean}):{xp:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;coach?:boolean}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
 };
 const GAME:Record<string,string>={classic:'classic',survival:'classic',cyclequest:'pedalborne',pedalkin:'spindlkin'};
 
@@ -40,8 +40,8 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:bo
     :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,coach});
   const c=RC.summary();
   const card=document.createElement('section');card.className='shared-character-card';
-  card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+
-    (res.coach?' · Coach workout ×1.25':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
+  card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
+    (res.coach?' · Coach workout bonus':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
     (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
     (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Coach, Classic, Pedalborne and Wattbound all use it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
     '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborne and Wattbound.</p>';

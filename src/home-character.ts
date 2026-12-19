@@ -3,10 +3,15 @@
 // rider's Pedalborne bike gear. "Open character & shop" opens stats on the left and the
 // Pedalborne shop on the right. Buying uses Pedalborne's own buyPart() on Pedalborne's saved
 // character, so coins and gear stay in one place, and the shared character is synced after.
+// Every game pays coins now: coins earned outside Pedalborne wait on the shared character
+// (coinsBank) and go into Pedalborne's wallet at the next purchase or the next time Pedalborne
+// opens. Before a Pedalborne save exists, the shop buys from that bank and Pedalborne fits the
+// parts when it first opens.
 
 type Summary={label:string;level:number;paragon:number;into:number;need:number;pct:number;xp:number;atk:number;hp:number;
-  ftp:number|null;ftpSource:string|null;coins:number;titles:string[];dungeon:{best:number};name:string};
-type RC={summary():Summary;load():{rides:number};syncPedalborne(coins:number,gear:Record<string,number>):unknown;onChange(fn:()=>void):void};
+  ftp:number|null;ftpSource:string|null;coins:number;coinsBank:number;hubGear:Record<string,number>|null;titles:string[];dungeon:{best:number};name:string};
+type RC={summary():Summary;load():{rides:number};syncPedalborne(coins:number,gear:Record<string,number>):unknown;onChange(fn:()=>void):void;
+  takeBank():number;takeHubGear():Record<string,number>|null;buyFromBank(part:string,tier:number,price:number,percent:number):{ok:boolean;reason?:string}};
 type Market={TIERS:{name:string}[];PARTS:Record<string,{name:string;values:number[]}>;PART_ORDER:string[];
   partPrice(who:string,tier:number):number;partBonus(s:unknown,who:string,part:string):number;
   buyPart(s:unknown,who:string,part:string,tier:number):{ok:boolean;reason?:string;price?:number};marketFor(s:unknown):unknown};
@@ -43,9 +48,11 @@ export function mountHomeCharacter(home:HTMLElement){
   let filter='all',notice='';
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
-    const s=pedalborneSave(),g=s?.gear?.you||{};
-    return PARTS.map(part=>{const tier=Number.isInteger(g[part])?g[part]:-1;
-      const pct=market&&s?market.partBonus(s,'you',part):tier>=0?[5,10,16,23,30][tier]:0;return {part,tier,pct};});
+    const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
+    return PARTS.map(part=>{
+      const own=Number.isInteger(g[part])?g[part]:-1,bought=Number.isInteger(hub[part])?hub[part]:-1,tier=Math.max(own,bought);
+      const pct=market&&s&&own>=bought?market.partBonus(s,'you',part):tier>=0?(market?market.PARTS[part].values[tier]:[5,10,16,23,30][tier]):0;
+      return {part,tier,pct};});
   }
   const stat=(v:string,l:string)=>'<span class="rb-stat"><b>'+esc(v)+'</b><small>'+esc(l)+'</small></span>';
   const badge=(c:Summary,size:string)=>'<span class="rb-badge '+size+'"><b>'+(c.paragon?'P'+c.paragon:c.level)+'</b><small>'+(c.paragon?'PARAGON':'LEVEL')+'</small></span>';
@@ -61,9 +68,7 @@ export function mountHomeCharacter(home:HTMLElement){
   }
   function shopCards(){
     if(!market)return '<p class="rb-empty">The shop could not load. Try again in a moment.</p>';
-    const s=pedalborneSave();
-    if(!s)return '<p class="rb-empty">Ride Pedalborne to create your character and start earning coins. Its shop opens here after your first ride.</p>';
-    const coins=Math.floor(Number(s.coins)||0),out:string[]=[];
+    const coins=Math.floor(rc()?.summary().coins||0),out:string[]=[];
     for(const g of gear()){
       if(filter!=='all'&&filter!==g.part)continue;
       const P=market.PARTS[g.part];
@@ -83,7 +88,7 @@ export function mountHomeCharacter(home:HTMLElement){
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
-      '</section><section class="rb-shop"><span class="rb-shophead"><h3>SHOP</h3><small>Coins come from Pedalborne rides · gear counts in Pedalborne and Wattbound</small></span>'+
+      '</section><section class="rb-shop"><span class="rb-shophead"><h3>SHOP</h3><small>Every ride earns coins · Pedalborne pays the most · gear counts in Pedalborne and Wattbound</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
         '<span class="rb-items">'+shopCards()+'</span></section></div>';
   }
@@ -91,8 +96,19 @@ export function mountHomeCharacter(home:HTMLElement){
   function open(){screen.hidden=false;notice='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
   function close(){screen.hidden=true;render();}
   function buy(part:string,tier:number){
-    const s=pedalborneSave();if(!s||!market)return;
+    const R=rc(),s=pedalborneSave();if(!R||!market)return;
+    if(!s){
+      // No Pedalborne character yet: buy from the coins earned in the other games.
+      const out=R.buyFromBank(part,tier,market.partPrice('you',tier),market.PARTS[part].values[tier]);
+      notice=out.ok?'Bought! '+cap(market.TIERS[tier].name)+' '+NAME[part].toLowerCase()+' fitted.':out.reason||'Could not buy that.';render();return;
+    }
+    // Move the coins (and any parts) waiting on the shared character into Pedalborne's wallet first.
+    market.marketFor(s);
+    const you=(s.gear as {you:Record<string,number>}).you,hub=R.takeHubGear();
+    if(hub)for(const [p,t] of Object.entries(hub))if(Number.isInteger(t)&&p in you&&t>you[p])you[p]=t;
+    const banked=R.takeBank();s.coins=(Number(s.coins)||0)+banked;
     const out=market.buyPart(s,'you',part,tier);
+    if(!out.ok&&(banked||hub)){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch{}}
     if(!out.ok){notice=out.reason||'Could not buy that.';render();return;}
     try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch{notice='Could not save the purchase.';render();return;}
     const g=Object.fromEntries(PARTS.map(p=>[p,market!.partBonus(s,'you',p)]));

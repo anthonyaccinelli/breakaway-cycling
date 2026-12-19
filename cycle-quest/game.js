@@ -1307,9 +1307,57 @@ function syncSharedCharacter() {
 }
 let lastSlotMirror = -Infinity;
 let migratedChapterLengths = false;
+// The home screen's character hub (Ride Breakaway) can buy gear with this save while the game
+// sits paused in the background. When nothing is riding, take the stored save instead of
+// locking up as if another tab had changed it.
+function adoptStoredSave() {
+  if (running) return false;
+  try {
+    const text = localStorage.getItem(key);
+    if (!text) return false;
+    s = readCharacter(text);
+    persistedSave = text;
+    sharedSyncKey = '';
+    return true;
+  } catch {
+    return false;
+  }
+}
+// One wallet: coins earned in the other games (and parts bought at the home shop before this
+// save existed) wait on the shared character until Pedalborne takes them into this save.
+function depositSharedCoins() {
+  const RC = globalThis.RideCharacter;
+  if (!RC?.takeBank || !s || invalidStoredSave || externalSaveChanged) return;
+  try {
+    marketFor(s);
+    const hub = RC.takeHubGear();
+    let parts = 0;
+    if (hub)
+      for (const [part, tier] of Object.entries(hub))
+        if (Number.isInteger(tier) && part in s.gear.you && tier > s.gear.you[part]) {
+          s.gear.you[part] = tier;
+          parts++;
+        }
+    const n = RC.takeBank();
+    if (n > 0) s.coins = (s.coins || 0) + n;
+    if (n > 0 || parts) {
+      save({ force: true });
+      notice(
+        (n > 0 ? '+' + n.toLocaleString() + ' coins from your other rides' : '') +
+          (n > 0 && parts ? ' · ' : '') +
+          (parts ? parts + (parts === 1 ? ' part' : ' parts') + ' from the shop equipped' : '') +
+          '.',
+        8000
+      );
+    }
+  } catch (e) {
+    console.warn('Shared coin deposit failed', e);
+  }
+}
 function save({ force = false } = {}) {
   if (externalSaveChanged) return;
   try {
+    if (localStorage.getItem(key) !== persistedSave && adoptStoredSave()) queueMicrotask(render);
     if (localStorage.getItem(key) !== persistedSave) {
       externalSaveChanged = true;
       running = false;
@@ -6378,6 +6426,7 @@ try {
 } catch {}
 load();
 if (migratedChapterLengths) save({ force: true });
+depositSharedCoins();
 // Saves from before the story system start at the next scene, not the chapter's first one.
 if (!s.story) {
   storyFor(s);
@@ -6603,6 +6652,10 @@ window.addEventListener('message', e => {
     music.suspend(!m.active);
     // Coming back to the game (maybe from Coach): pick up Coach's FTP and today's pick.
     if (m.active) parentSend({ type: 'coach-request' });
+    if (m.active) {
+      if (localStorage.getItem(key) !== persistedSave && adoptStoredSave()) render();
+      depositSharedCoins();
+    }
     if (m.active) parentSend({ type: 'quest-page', page: questBaseline?.getPage?.() || 'route' });
     return;
   }

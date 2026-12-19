@@ -77,3 +77,44 @@ test('Pedalborne sync stores coins and gear; dungeon clears record titles once',
   assert.equal(RC.clearDungeon(4, 'Initiate').newTitle, null);
   assert.deepEqual(RC.summary().dungeon, { cleared: [3, 4], best: 4 });
 });
+
+test('coins: every game but Pedalborne pays 15 per measured TSS, Coach workouts x1.5, no coins without power', () => {
+  mem.clear();
+  RC.adoptLegacyFtp(200);
+  const hour = w => Array.from({ length: 3600 }, () => w);
+  const a = RC.awardRide({ game: 'wattbound', samples: hour(150) }); // IF .75 -> 56.25 TSS
+  assert.equal(a.coins, Math.round(56.25 * 15));
+  const b = RC.awardRide({ game: 'classic', samples: hour(150), coach: true });
+  assert.equal(b.coins, Math.round(56.25 * 15 * 1.5));
+  assert.equal(RC.awardRide({ game: 'pedalborne', samples: hour(150) }).coins, 0); // Pedalborne pays in-game
+  assert.equal(RC.awardRide({ game: 'spindlkin', tss: 36 }).coins, 0); // time-based ride, no power
+  const s = RC.summary();
+  assert.equal(s.coinsBank, a.coins + b.coins);
+  assert.equal(s.coins, a.coins + b.coins);
+});
+
+test('coins past 150 TSS in a day count half, like XP', () => {
+  mem.clear();
+  RC.adoptLegacyFtp(200);
+  const r1 = RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 7200 }, () => 200) }); // 200 TSS
+  assert.equal(r1.coins, Math.round((150 + 25) * 15));
+});
+
+test('one wallet: the bank deposits into Pedalborne, home purchases before Pedalborne are handed over', () => {
+  mem.clear();
+  RC.adoptLegacyFtp(200);
+  RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 3600 }, () => 200) }); // 100 TSS -> 1500
+  assert.equal(RC.buyFromBank('saddle', 0, 2000, 3).ok, false);
+  const ok = RC.buyFromBank('saddle', 0, 500, 3);
+  assert.ok(ok.ok);
+  assert.equal(RC.summary().coinsBank, 1000);
+  assert.equal(RC.summary().gear.saddle, 3);
+  assert.equal(RC.buyFromBank('saddle', 0, 500, 3).ok, false);
+  assert.deepEqual(RC.takeHubGear(), { saddle: 0 });
+  assert.equal(RC.takeHubGear(), null);
+  RC.syncPedalborne(400, null);
+  assert.equal(RC.summary().coins, 1400);
+  assert.equal(RC.takeBank(), 1000);
+  assert.equal(RC.takeBank(), 0);
+  assert.equal(RC.summary().coins, 1400);
+});

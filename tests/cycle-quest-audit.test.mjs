@@ -127,6 +127,7 @@ test('autosave checks for a newer tab write even before the storage event arrive
     $: () => status
   };
   vm.createContext(c);
+  vm.runInContext(fn('adoptStoredSave'), c);
   vm.runInContext(fn('save'), c);
   vm.runInContext('save()', c);
   assert.equal(writes, 0);
@@ -325,4 +326,43 @@ test('a save made mid-ride today loads: sessions no longer carry startAttack', (
   assert(validCharacter({ ...fresh(), session }));
   assert(validCharacter({ ...fresh(), session: { ...session, startAttack: 3 } }), 'older rides still load');
   assert.equal(validCharacter({ ...fresh(), session: { ...session, startXP: -1 } }), false);
+});
+
+test('while nothing is riding, a save changed by the home shop is taken in instead of locking the game', () => {
+  let writes = 0,
+    pauses = 0;
+  const c = {
+    key: 'fixture',
+    s: { coins: 10 },
+    persistedSave: 'old save',
+    externalSaveChanged: false,
+    running: false,
+    sharedSyncKey: 'x',
+    message: '',
+    readCharacter: t => JSON.parse(t),
+    characterText: s => JSON.stringify(s),
+    queueMicrotask: () => {},
+    render: () => {},
+    mirrorActive() {},
+    saveHistory() {},
+    syncSharedCharacter() {},
+    performance: { now: () => 0 },
+    lastSlotMirror: 0,
+    localStorage: {
+      getItem: () => '{"coins":2500}',
+      setItem() {
+        writes++;
+      }
+    },
+    parentSend: () => pauses++,
+    $: () => ({ textContent: '' })
+  };
+  vm.createContext(c);
+  vm.runInContext(fn('adoptStoredSave'), c);
+  vm.runInContext(fn('save'), c);
+  vm.runInContext('save()', c);
+  assert.equal(pauses, 0);
+  assert.equal(c.externalSaveChanged, false);
+  assert.equal(c.s.coins, 2500);
+  assert.equal(c.persistedSave, '{"coins":2500}');
 });
