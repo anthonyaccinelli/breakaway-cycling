@@ -434,7 +434,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
   <header class="brand"><h1>Wattbound</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
   <div class="lb">
     <div class="lb-dev">
-      <div class="dv" id="dvTr"><button id="bt">Connect trainer</button><span id="btst">Simulator: set watts with a slider or the arrow keys</span></div>
+      <div class="dv" id="dvTr"><button id="bt">Connect trainer</button><span id="btst">Required · a smart trainer or power meter over Bluetooth</span></div>
       <div class="dv" id="dvHr"><button id="hrbt">Connect heart rate</button><span id="hrst">Optional · a chest strap or armband over Bluetooth</span></div>
       <div class="dv" id="dvZc"><button id="zcbt">Connect Zwift Click</button><span id="zcst">Optional · tap to shift gears, hold <b>+</b> to pick a card, hold <b>−</b> for the next card</span></div>
     </div>
@@ -680,6 +680,8 @@ me.diff='medium';me.dl=clamp(Math.round(+me.dl||1),1,150);
 const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}if(window.wbNetSave)window.wbNetSave()};
 /* ---------- shared Ride Breakaway character (ride-character.js) ---------- */
 const RCH=window.RideCharacter||null;
+/* No simulator mode for players: you need a trainer. The ?demo=1 test panel keeps simulated watts for automated tests only. */
+const TEST_SIM=/[?&]demo\b/.test(location.search);
 const DL_MAX=150,DL_STEP=1.04,dlScale=d=>Math.pow(DL_STEP,clamp(d,1,DL_MAX)-1);
 const BANDS=['Initiate','Squire','Outrider','Vanguard','Veteran','Warden','Champion','Paladin','Warlord','Hero','Exalted','Mythic','Ascendant','Eternal','Legend'];
 const bandOf=d=>BANDS[Math.min(BANDS.length-1,Math.floor((clamp(d,1,DL_MAX)-1)/10))];
@@ -719,7 +721,7 @@ function parseCPS(dv){
 }
 async function connect(){
   const st=$('btst');
-  if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab. The simulator still works.';return}
+  if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
   try{
     st.textContent='Choose your trainer or power meter…';
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1818]}],optionalServices:[0x1826,0x1818]});
@@ -730,10 +732,10 @@ async function connect(){
     await ch.startNotifications();
     if(ftms)await vgTakeControl(ftms);
     pw.live=true;st.textContent='Connected: '+(dev.name||'trainer');$('bt').textContent='Trainer connected';
-    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;VG.ctl=null;VG.ok=false;st.textContent='Trainer disconnected. Simulator is back on.';$('bt').textContent='Connect trainer';syncSim()});
+    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;VG.ctl=null;VG.ok=false;st.textContent='Trainer disconnected. Reconnect to keep riding.';$('bt').textContent='Connect trainer';syncSim()});
     syncSim();
   }catch(e){
-    st.textContent=(e&&e.name==='NotFoundError')?'No device chosen. Simulator is still on.':'Bluetooth was blocked here. Open this page in its own Chrome tab, or host the file on your site. Simulator is still on.';
+    st.textContent=(e&&e.name==='NotFoundError')?'No device chosen.':'Bluetooth was blocked here. Open this page in its own Chrome tab.';
   }
 }
 /* Zwift Click / Click v2 / Play / Ride: + picks, − moves to the next choice (campfire loot and the class screen). */
@@ -831,7 +833,7 @@ function lobbyChar(){
   const c=chSum();chSync();
   $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best dungeon '+c.dungeon.best:'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Ride Breakaway game</small>';
   $('ftpv').textContent=c.ftp?c.ftp+' W':'not set';
-  $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'From a Coach FTP test':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
+  $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'Set in Coach · rides raise it':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
   const est=!c.ftp||c.ftpSource==='estimate';$('ftpest').style.display=est?'':'none';
   if(c.weightKg)$('wkg').value=c.weightKg;if(c.riderType)$('rtype').value=c.riderType;else $('rtype').value='casual';
 }
@@ -970,7 +972,7 @@ $('bt').addEventListener('click',connect);
 $('hrbt').addEventListener('click',connectHR);
 $('zcbt').addEventListener('click',connectClick);
 $('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
-$('go').addEventListener('click',()=>{if(NET.on){if(NET.host)netStart()}else start()});
+$('go').addEventListener('click',()=>{if(!pw.live&&!TEST_SIM)return;if(NET.on){if(NET.host)netStart()}else start()});
 
 /* ---------- route and loot ---------- */
 let ROUTE=buildRoute('headwind','medium');
@@ -1066,9 +1068,9 @@ function lbReady(){
   const ok=lbOk(),fr=NET.on||me.mode==='friends',wait=fr&&NET.on&&!NET.host;
   for(const t of document.querySelectorAll('#lobby .lt'))t.classList.toggle('on',ok[t.dataset.p]);
   lbTargets();lbBand();
-  const miss=Object.keys(LP).filter(k=>!ok[k]),ready=!miss.length&&!wait,go=$('go');
-  go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent=pw.live?'Leeeeeroy Jenkins!':'Simulator mode';go.classList.toggle('sim',!pw.live);
-  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':pw.live?'Ready. Clip in.':'No trainer connected. You will set your watts with a slider or the arrow keys.';
+  const miss=Object.keys(LP).filter(k=>!ok[k]),dev=pw.live||TEST_SIM,ready=!miss.length&&!wait&&dev,go=$('go');
+  go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent='Leeeeeroy Jenkins!';go.classList.remove('sim');
+  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':dev?'Ready. Clip in.':'Connect your trainer to ride.';
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
 function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,lv:p.lv,par:p.par},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
@@ -1206,7 +1208,7 @@ function setSpeed(s){wakeOn();
   clockStart(NET.on?netTick:tick);
 }
 function syncSim(){
-  $('simctl').style.display=pw.live?'none':'';$('simps').style.display=pw.live?'none':'';$('spdctl').style.display=pw.live||NET.on?'none':'';$('pause').style.display=NET.on?'none':'';
+  $('simctl').style.display=pw.live||!TEST_SIM?'none':'';$('simps').style.display=pw.live||!TEST_SIM?'none':'';$('spdctl').style.display=pw.live||NET.on||!TEST_SIM?'none':'';$('pause').style.display=NET.on?'none':'';
   const s=$('sw');s.max=Math.round(me.ftp*2);s.value=pw.sim;$('swo').textContent=pw.sim+' W';{const c=$('sc');if(c){c.value=pw.simCad;$('sco').textContent=pw.simCad+' rpm'}}
   if(pw.live&&G)setSpeed(1);
 }
@@ -2239,7 +2241,7 @@ function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden
   el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
    +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')
    +'<b>+'+r.xp.toLocaleString()+' XP</b> · ride '+r.rideXp.toLocaleString()+(A.kill?' · kill '+A.kill.toLocaleString():'')+(r.breakthroughXp?' · FTP breakthrough '+r.breakthroughXp.toLocaleString():'')+(r.softCapped?' · daily soft cap reached':'')
-   +'<br>'+(r.levelsGained>0?'<b>LEVEL UP!</b> ':'')+esc(c.label)+(r.ftpUp?' · <b>FTP up '+r.ftpUp+' W to '+r.ftp+' W</b>':'')+(A.title?' · new title: <b>'+esc(A.title)+'</b>':'')+(A.sim?'<br><small>Simulator ride: XP counts, but FTP is only detected from a real trainer.</small>':'')
+   +'<br>'+(r.levelsGained>0?'<b>LEVEL UP!</b> ':'')+esc(c.label)+(r.ftpUp?' · <b>FTP up '+r.ftpUp+' W to '+r.ftp+' W</b>':'')+(A.title?' · new title: <b>'+esc(A.title)+'</b>':'')+(A.sim?'<br><small>Test ride (demo panel): no real power, so FTP was not checked.</small>':'')
    +'</span><div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div>'}
 /* next dungeon: 2 minutes to recover and decide. Pedaling when it runs out starts the next one; stopped saves and quits. */
 const NXD={t:null,left:0};
@@ -2276,7 +2278,7 @@ document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return
   const L=myLoot();
   if(L&&(e.key==='+'||e.key==='='||e.key==='Enter')){choose(L.cur);draw();e.preventDefault();return}
   if(L&&e.key==='-'){L.cur=(L.cur+1)%L.opts.length;L.hold=0;draw();e.preventDefault();return}
-  if(pw.live)return;
+  if(pw.live||!TEST_SIM)return;
   if(e.key==='ArrowUp'){pw.sim=Math.min(me.ftp*2,pw.sim+10);syncSim();e.preventDefault()}
   if(e.key==='ArrowDown'){pw.sim=Math.max(0,pw.sim-10);syncSim();e.preventDefault()}});
 $('loot').addEventListener('click',e=>{const b=e.target.closest('.lc');const L=myLoot();if(!b||!L)return;choose(+b.dataset.i);draw()});
