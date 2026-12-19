@@ -31,6 +31,7 @@ import {FtmsController,FTMS_CONTROL_POINT,slewGradient} from './ftms-control';
 import {virtualGearTarget} from './virtual-drivetrain';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {openPedalkinFinishCard} from './pedalkin-finish-card';
+import {awardSpindlkinRide} from './spindlkin-shared-character';
 import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
 import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
 import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState} from './zwift-click';
@@ -707,6 +708,10 @@ async function finishRide():Promise<boolean>{
    const previous=JSON.parse(progressStorage().getItem('spokemon-rides-v1')||'[]');
    progressStorage().setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
   }catch(error){console.warn('Ride summary backup failed; full archive is safe',error);}
+  // Shared Ride Breakaway character: XP only, after the ride is safely archived.
+  let sharedXp='';
+  try{const award=awardSpindlkinRide(samples,Number(get<HTMLInputElement>('ftp').value)||0);if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP ('+award.label+').';}
+  catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
   let downloadRequested=false;
   try{
    download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
@@ -718,9 +723,9 @@ async function finishRide():Promise<boolean>{
   // Only the committed history archive allows deletion of the emergency checkpoint.
   try{await clearLiveCheckpoint();}
   catch(error){console.warn('Archived ride checkpoint cleanup failed',error);}
-  status(downloadRequested
+  status((downloadRequested
    ?'Ride safely archived in this browser. TCX download requested; verify it in Downloads.'
-   :'Ride safely archived in history. TCX download could not start; keep a backup of history.');
+   :'Ride safely archived in history. TCX download could not start; keep a backup of history.')+sharedXp);
   return true;
  }catch(error){
   // The real samples and Finish control stay intact, so the player can retry.

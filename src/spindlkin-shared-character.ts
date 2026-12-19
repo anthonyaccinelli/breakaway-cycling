@@ -1,0 +1,38 @@
+// Shared Ride Breakaway character (patch spec). Spindlkin is the rest-day game: every finished
+// ride pays XP (training stress x 10) into the one character that Classic, Pedalborne and
+// Wattbound also use. Spindlkin earns no coins and ignores gear. Rides only ever raise the
+// auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
+import './ride-character.js';
+
+type Point={t:number;power?:number};
+type Award={xp:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
+type RideCharacterApi={
+  adoptLegacyFtp(w:number):unknown;
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number}):Award;
+  summary():{label:string};
+};
+
+/** One watt value per second since the first trackpoint; seconds with no point count as 0 W. */
+export function rideWattsPerSecond(points:Point[]):number[]{
+  if(!points.length)return [];
+  const t0=points[0].t,out:number[]=[];
+  for(const p of points){
+    const i=Math.max(0,Math.floor((p.t-t0)/1000));
+    if(i>6*3600)break;
+    while(out.length<=i)out.push(0);
+    out[i]=Math.max(0,Number(p.power)||0);
+  }
+  return out;
+}
+
+/** Pays the ride into the shared character. Returns null if the character script is missing. */
+export function awardSpindlkinRide(points:Point[],legacyFtp:number):(Award&{label:string})|null{
+  const RC=(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter;
+  if(!RC||!points.length)return null;
+  if(legacyFtp>=80)RC.adoptLegacyFtp(legacyFtp);
+  const watts=rideWattsPerSecond(points);
+  const hasPower=points.some(p=>(Number(p.power)||0)>0);
+  // Speed/cadence-only rides: count as easy endurance (IF 0.6 = 36 TSS an hour).
+  const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36});
+  return {...res,label:RC.summary().label};
+}
