@@ -1,3 +1,4 @@
+import {OPEN_BETA} from '../api/cycle-quest.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handleCloud,validCode,hashCode} from '../api/_quest-cloud.js';
@@ -51,7 +52,7 @@ test('bad codes, non-characters, oversized saves and missing setup are refused',
  const failing={config:db.config,fetchImpl:async()=>{throw Error('down');}};
  assert.equal((await handleCloud('load',{code:'ABCD-EFGH-JKLM'},failing))[0],502);
 });
-test('cloud requests need an unlocked beta session',async()=>{
+test('cloud requests need an unlocked beta session',{skip:OPEN_BETA&&'preview build: Pedalborne is open without the beta password'},async()=>{
  process.env.CYCLE_QUEST_PASSWORD='pw';process.env.CYCLE_QUEST_SESSION_SECRET='secret';
  const {default:handler}=await import('../api/cycle-quest.js');
  const res={code:0,body:null,headers:{},setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},json(b){this.body=b;return this;},end(){return this;},send(b){this.body=b;return this;}};
