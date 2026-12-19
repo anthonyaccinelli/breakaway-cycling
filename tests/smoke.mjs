@@ -35,6 +35,11 @@ for (const cls of ['tank', 'dps', 'healer']) {
   if (!/XP/.test(after.rwd)) errors.push(cls + ': no XP shown on the result screen');
   if (!(after.ch.xp > 0)) errors.push(cls + ': shared character got no XP');
   if (!(after.ch.dungeon && after.ch.dungeon.cleared.includes(1))) errors.push(cls + ': dungeon level 1 not recorded as cleared');
+  // a real (non-test) ride is handed to Coach through the shared outbox
+  const sent = await page.evaluate(async () => { const n = window.__coachHandoff(); await new Promise(r => setTimeout(r, 300));
+    const l = await RideOutbox.list(); return { n, l: l.length, tcx: l[0] && /<Trackpoint>/.test(l[0].tcx), mode: l[0] && l[0].mode }; });
+  if (sent.n >= 60 && !(sent.l === 1 && sent.tcx && sent.mode === 'wattbound')) errors.push(cls + ': ride not handed to Coach ' + JSON.stringify(sent));
+  if (sent.n < 60) errors.push(cls + ': fight too short to test the Coach handoff (' + sent.n + ' samples)');
   await page.evaluate(() => { const b = document.querySelector('#nxd [data-x=quit]'); if (b) b.click(); });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit did not return to the lobby');
@@ -42,4 +47,4 @@ for (const cls of ['tank', 'dps', 'healer']) {
 }
 await browser.close();
 if (errors.length) { console.error('Smoke test failed:\n' + errors.join('\n')); process.exit(1); }
-console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, next-dungeon screen, 6 effects, sped-up fight, FIT encoder.');
+console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, Coach handoff, next-dungeon screen, 6 effects, sped-up fight, FIT encoder.');

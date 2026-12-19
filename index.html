@@ -534,6 +534,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 
 <div id="hredge" aria-hidden="true"></div>
 <script src="ride-character.js"></script>
+<script src="ride-outbox.js"></script>
 <script src="zwift-click.js"></script>
 <script src="fit-export.js"></script>
 <script>
@@ -2222,7 +2223,7 @@ function draw(dealt,crit){
   $('log').innerHTML=G.log.map(l=>`<li class="${l.cls}">${esc(l.txt)}</li>`).join('');
   if(dealt>0)floater(dealt,crit);
 }
-function fitInfo(){const n=REC.s.length;$('fitdl').disabled=n<30;$('fitnote').textContent=n<30?'Ride too short to save.':(pw.live?'Upload it to Strava, Garmin Connect or TrainingPeaks as an indoor ride.':'Simulator ride: watts come from the slider, so keep this one off Strava.')}
+function fitInfo(){const n=REC.s.length;$('fitdl').disabled=n<30;$('fitnote').textContent=n<30?'Ride too short to save.':coachNote||(pw.live?'Upload it to Garmin Connect or TrainingPeaks as an indoor ride.':'Test ride: keep this one off Strava.')}
 function fitSave(){try{const {bytes}=WBFIT.encode(REC.s);const d=new Date(REC.t0*1000),pad=x=>String(x).padStart(2,'0');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.ant.fit'}));
   a.download='wattbound-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.fit';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('fitnote').textContent='Could not build the ride file: '+e.message}}
@@ -2236,7 +2237,16 @@ function award(win){
   let gr=null,kill=0;if(win){gr=gradeFor();kill=Math.round(KILL_XP[gr.g]*(1+.02*(dl-1)))}
   const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill});
   let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
-  chSync();return{res,gr,kill,title,sim,dl}}
+  chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl}}
+/* every real ride goes to Coach (Ride Breakaway's ride history); Coach uploads it to Strava */
+let coachNote='';
+if(TEST_SIM)window.__coachHandoff=()=>{sendToCoach(true,1,false);return REC.s.length};
+function sendToCoach(win,dl,sim){coachNote='';
+  if(sim||!window.RideOutbox||REC.s.length<60)return;
+  try{const ride=RideOutbox.rideFromSamples(REC.s,{mode:'wattbound',name:'Wattbound · dungeon level '+dl+' · '+(win?'boss down':'raid ended')});
+    coachNote='Sent to Coach. It joins your ride history and uploads to Strava the next time you open Ride Breakaway home.';
+    RideOutbox.add(ride).catch(e=>{coachNote='Could not send this ride to Coach: '+e.message+' Download the .FIT file instead.';fitInfo()})}
+  catch(e){coachNote='Could not send this ride to Coach: '+e.message}}
 function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden=false;const r=A.res,c=chSum();
   el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
    +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')
