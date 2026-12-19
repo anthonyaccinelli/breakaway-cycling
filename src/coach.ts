@@ -31,7 +31,7 @@ export interface CoachBridge {
   setMode:(mode:'target'|'sim')=>void;
   setTarget:(watts:number)=>void;
   isRiding:()=>boolean;
-  getPlatformRides:()=>Promise<{start:number;elapsed:number;avgPower:number|null;mode:'classic'|'survival'|'cyclequest'|'pedalkin'|null;name:string}[]>;
+  getPlatformRides:()=>Promise<{start:number;elapsed:number;avgPower:number|null;mode:'classic'|'survival'|'cyclequest'|'pedalkin'|'wattbound'|'spindlkin'|null;name:string}[]>;
 }
 type Session = {
   workout:CoachWorkout; mode:CoachMode; control:CoachControl; ftp:number;
@@ -894,7 +894,7 @@ export function mountCoach(bridge:CoachBridge){
       const recent=platformRides.filter(r=>Number.isFinite(r.start)&&r.start>=Date.now()-7*86400000&&r.start<=Date.now());
       const hours=recent.reduce((total,r)=>total+Math.max(0,r.elapsed),0)/3600;
       const modes=['classic','survival','cyclequest'] as const;
-      output.innerHTML='<p class="coach-small">'+platformRides.length+' locally saved rides · '+hours.toFixed(1)+' hours in the last 7 days. All three riding modes contribute to your training history. Only Classic uses prescribed workouts.</p>'+
+      output.innerHTML='<p class="coach-small">'+platformRides.length+' locally saved rides · '+hours.toFixed(1)+' hours in the last 7 days. Rides from every game (Classic, Pedalborne, Spindlkin and Wattbound) count toward your training history. Only Classic uses prescribed workouts.</p>'+
        modes.map(mode=>'<div class="coach-history-row"><strong>'+({classic:'CLASSIC',survival:'SURVIVAL',cyclequest:'PEDALBORNE'}[mode])+'</strong><span>'+recent.filter(r=>r.mode===mode).length+' rides · '+(recent.filter(r=>r.mode===mode).reduce((total,r)=>total+r.elapsed,0)/3600).toFixed(1)+' hours this week</span></div>').join('')+
        '<p class="coach-small">Older rides without a mode label count toward total hours. A potential hard-game-day alert uses duration and average power, not a clinical recovery assessment.</p>';
       render();

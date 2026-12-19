@@ -9,6 +9,9 @@ import {questCoachWorkouts,saveCoachFTP} from './quest-coach-bridge';
 import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
 // Shared Ride Breakaway character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
+import {drainRideInbox,inboxMessage} from './ride-inbox';
+import {parseXmlRide,mergeRides} from './coach-history-core';
+import {loadHistoricalRides,saveHistoricalRides} from './coach-history-import';
 import {awardSharedRide} from './shared-character';
 import {mountSharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
@@ -417,7 +420,7 @@ function buildRideTcx(){
  return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd"><Activities><Activity Sport="Biking"><Id>${start}</Id><Lap StartTime="${start}"><TotalTimeSeconds>${(activeRideMs/1000).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${sessionDistanceMeters().toFixed(2)}</DistanceMeters><Calories>${Math.round(energyKcal)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${entries}</Track></Lap><Notes>${tcxEscape(routeName)}\nElevation gain: ${Math.round(sessionGainFeet())} ft (${Math.round(sessionGainFeet()/FEET_PER_METER)} m)</Notes></Activity></Activities></TrainingCenterDatabase>`;
 }
 
-type SavedRide={id:string;start:string;end:string;name:string;mode?:'classic'|'survival'|'cyclequest'|'pedalkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
+type SavedRide={id:string;start:string;end:string;name:string;mode?:'classic'|'survival'|'cyclequest'|'pedalkin'|'wattbound'|'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
 const RIDE_DB=localHistoryDatabase('breakaway-local-rides-v1'),RIDE_STORE='rides';
 function rideDb():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const request=indexedDB.open(RIDE_DB,1);
@@ -3133,6 +3136,7 @@ modeLanding.innerHTML = `
   <aside class="rb-side"><span class="rb-brand">RIDE BREAKAWAY</span><div id="rbChar" class="rb-char"></div></aside>
   <div class="rb-main">
   <div class="mode-landing-brand"><div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1></div><div class="mode-landing-meta"></div></div>
+  <p class="rb-inbox-note" id="rbInboxNote" role="status" hidden></p>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
       <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span><span class="mode-nav-note">Finished Coach workouts earn ×1.25 XP</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
@@ -3157,6 +3161,23 @@ if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(hom
 document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const homeCharacter=mountHomeCharacter(modeLanding);
+// Rides from Wattbound and Spindlkin arrive through the shared outbox: Coach adds them to the
+// ride history (and its training history) and uploads them to Strava.
+async function takeRidesFromGames(){
+ if(running||(rideStart&&!rideEnd))return;
+ const result=await drainRideInbox({
+  save:ride=>saveRide(ride),
+  addToCoachHistory:async ride=>{
+   const parsed=parseXmlRide(ride.tcx,ride.id+'.tcx',ride.name,null);
+   await saveHistoricalRides(mergeRides(await loadHistoricalRides(),[parsed]).rides);
+  }
+ });
+ const msg=inboxMessage(result);
+ if(msg){status(msg);const note=document.getElementById('rbInboxNote');if(note){note.textContent=msg;note.hidden=false;}void renderRideHistory();}
+}
+setTimeout(()=>void takeRidesFromGames(),1500);
+window.addEventListener('focus',()=>void takeRidesFromGames());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void takeRidesFromGames();});
 {const note=()=>{const best=(globalThis as unknown as {RideCharacter?:{summary():{dungeon:{best:number}}}}).RideCharacter?.summary().dungeon.best||0;const el=document.getElementById('rbDungeonNote');if(el&&best)el.textContent='Best dungeon: level '+best;};note();window.addEventListener('focus',note);}
 const modeHomeButton=document.createElement('button');
 modeHomeButton.type='button';modeHomeButton.id='modeHomeButton';modeHomeButton.textContent='← CHANGE MODE';
@@ -3527,7 +3548,7 @@ coachRuntime=mountCoach({
   input.dispatchEvent(new Event('change',{bubbles:true}));
  },
  isRiding:()=>running||!!(rideStart&&!rideEnd),
- getPlatformRides:async()=> (await savedRides()).map(r=>({start:Date.parse(r.start),elapsed:r.elapsed,avgPower:r.avgPower,mode:r.mode||null,name:r.name})),
+ getPlatformRides:async()=> (await savedRides()).map(r=>({start:Date.parse(r.start),elapsed:r.elapsed,avgPower:r.avgPower,mode:r.mode==='spindlkin'?'pedalkin':r.mode==='wattbound'?null:r.mode||null,name:r.name})),
  // Coach's Strava connection: same-origin serverless function, tokens in an encrypted HttpOnly cookie.
  stravaEndpoint:'/api/strava'
 });

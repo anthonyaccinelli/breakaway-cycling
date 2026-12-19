@@ -2538,3 +2538,6 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-landing-footer{gri
 .strava-upload-card .strava-connect{display:inline-block;padding:8px 14px;border-radius:8px;background:#fc4c02;color:#fff;text-decoration:none}
 .strava-auto{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
 .strava-history-note{font-size:12px;margin-left:6px}
+/* Rides arriving from Wattbound and Spindlkin */
+body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--row-num);letter-spacing:.02em}
+body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note[hidden]{display:none}
