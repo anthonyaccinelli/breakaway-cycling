@@ -5,7 +5,7 @@
 import './ride-character.js';
 
 type Point={t:number;power?:number};
-type Award={xp:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
+type Award={xp:number;coins?:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
 type RideCharacterApi={
   summary():{label:string;ftp:number|null};
   awardRide(o:{game:string;samples?:number[]|null;tss?:number}):Award;

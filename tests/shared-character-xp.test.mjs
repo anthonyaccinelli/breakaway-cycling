@@ -12,7 +12,7 @@ test('Spindlkin trackpoints become one watt value per second',async()=>{
  assert.deepEqual(m.rideWattsPerSecond([{t:1000,power:100},{t:2000,power:120},{t:4000,power:90}]),[100,120,0,90]);
  assert.deepEqual(m.rideWattsPerSecond([]),[]);
 });
-test('a finished Spindlkin ride pays XP into the shared character and never coins',async()=>{
+test('a finished Spindlkin ride with power pays XP and shop coins (15 per TSS) into the shared character',async()=>{
  mem.clear();
  const m=await load();
  globalThis.RideCharacter.setFtpFromTest(250);
@@ -22,7 +22,9 @@ test('a finished Spindlkin ride pays XP into the shared character and never coin
  // one hour at 60% FTP = 36 TSS = 360 XP
  assert.ok(r.xp>=355&&r.xp<=365,'xp '+r.xp);
  const c=JSON.parse(mem.get('ride-breakaway.character.v1'));
- assert.equal(c.coins,0);
+ assert.equal(c.coins,0); // Pedalborne's wallet is untouched
+ assert.equal(c.coinsBank,r.coins); // the coins wait for the shop
+ assert.ok(r.coins>=530&&r.coins<=550,'coins '+r.coins);
  assert.equal(c.ftp.w,250);
 });
 test('a ride without power still earns easy-endurance XP',async()=>{
@@ -32,6 +34,7 @@ test('a ride without power still earns easy-endurance XP',async()=>{
  const r=m.awardSpindlkinRide(pts);
  assert.equal(m.sharedFtp(),null);
  assert.equal(r.xp,180);
+ assert.equal(r.coins,0); // no power, no coins
 });
 
 test('a finished ride becomes the record Coach stores, with its TCX',async()=>{

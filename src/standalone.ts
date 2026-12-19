@@ -710,7 +710,7 @@ async function finishRide():Promise<boolean>{
   }catch(error){console.warn('Ride summary backup failed; full archive is safe',error);}
   // Shared Ride Breakaway character: XP only, after the ride is safely archived.
   let sharedXp='';
-  try{const award=awardSpindlkinRide(samples);if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP ('+award.label+').';}
+  try{const award=awardSpindlkinRide(samples);if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP'+(award.coins?' and +'+award.coins.toLocaleString()+' coins':'')+' ('+award.label+').';}
   catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
   // Every ride goes to Coach (and from Coach to Strava), after the ride is safely archived.
   try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Coach; it uploads to Strava next time you open Ride Breakaway home.';}
