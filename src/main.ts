@@ -609,7 +609,7 @@ function finishRide(){
  }
  const coachReview=typeof coachRuntime==='undefined'?null:coachRuntime?.finish();
  if(coachReview)$('rideSummary').append(coachReview);
- try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,coachFinished:!!coachReview,legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){$('rideSummary').append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
+ try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,coachFinished:!!coachReview,coachComplete:coachReview?.dataset.complete==='1'&&coachReview.dataset.custom!=='1',legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){$('rideSummary').append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
  catch(error){console.warn('Shared character award failed',error);}
  const completedRideId=rideStart;
  void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));

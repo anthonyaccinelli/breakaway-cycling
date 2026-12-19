@@ -1,6 +1,6 @@
 // Pays each finished host ride (Classic, Survival, Pedalborne, the sensor ride) into the shared
 // Ride Breakaway character from ride-character.js. XP = training stress x 10; a Coach workout
-// finished as prescribed earns x1.25. Rides only ever raise the auto-detected FTP.
+// finished as prescribed earns x1.25 (a workout the rider built themselves earns the normal rate). Rides only ever raise the auto-detected FTP.
 import {COACH_HISTORY_KEY} from './coach-engine';
 
 type Sample={seconds:number;power:number;hasPower?:boolean};
@@ -27,13 +27,14 @@ export function coachCompleted(now=Date.now()):boolean{
   }catch{return false;}
 }
 
-export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:boolean;legacyFtp:number}):{card:HTMLElement;ftpUp:number;ftp:number|null}|null{
+export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:boolean;coachComplete?:boolean;legacyFtp:number}):{card:HTMLElement;ftpUp:number;ftp:number|null}|null{
   const RC=(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter;
   if(!RC||!o.samples.length)return null;
   if(o.legacyFtp>=80)RC.adoptLegacyFtp(o.legacyFtp);
   const hasPower=o.samples.some(s=>s.hasPower!==false&&s.power>0);
   const watts=wattsPerSecond(o.samples);
-  const coach=o.coachFinished&&coachCompleted();
+  // Coach 5 says so on its ride review; the older Coach wrote its history record instead.
+  const coach=o.coachFinished&&(o.coachComplete===true||coachCompleted());
   // Speed/cadence-only rides have no power: count them as easy endurance (IF 0.6 = 36 TSS an hour).
   const res=hasPower?RC.awardRide({game:GAME[o.mode]||o.mode,samples:watts,coach})
     :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,coach});

@@ -20,3 +20,10 @@ test('only rides with real trainer power and at least a minute are logged', () =
   assert.match(main, /if\(!rideStart\|\|avgPowerDuration<60\|\|activeRideMs<60000\)return;/);
   assert.match(main, /if\(!cscOnly&&realTelemetry\)\{avgPowerEnergy\+=/, 'avgPowerDuration only grows with real telemetry');
 });
+
+test('a Coach workout ridden to the end in Classic earns the x1.25 XP bonus; a self-built one earns normal XP', () => {
+  assert.match(main, /coachComplete:coachReview\?\.dataset\.complete==='1'&&coachReview\.dataset\.custom!=='1'/);
+  assert.ok(coach.includes('dataset.complete') && coach.includes('dataset.custom'), 'Coach marks its ride review');
+  const sc = readFileSync(new URL('../src/shared-character.ts', import.meta.url), 'utf8');
+  assert.match(sc, /const coach=o\.coachFinished&&\(o\.coachComplete===true\|\|coachCompleted\(\)\)/);
+});

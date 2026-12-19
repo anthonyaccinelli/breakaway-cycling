@@ -68,7 +68,7 @@ function J(e, t, n, a = {}) {
   if (a.opener) {
     const u = p - 9;
     s.push({ sec: Math.max(0, u) * 60, start: 0.65 });
-    for (let g = 0; g < 3; g++)
+    for (let v = 0; v < 3; v++)
       s.push({ sec: 60, start: 1.15 }), s.push({ sec: 120, start: 0.55 });
     d = "Easy spin with 3 × 1 min openers to wake the legs up before race day.";
   } else if (e === "recovery")
@@ -76,18 +76,18 @@ function J(e, t, n, a = {}) {
   else if (e === "endurance") {
     const u = 0.63 + n * 7e-3;
     if (n >= 4 && p >= 60) {
-      const g = Math.floor(p / 30);
-      for (let R = 0; R < g; R++)
+      const v = Math.floor(p / 30);
+      for (let x = 0; x < v; x++)
         s.push({ sec: 1560, start: u }), s.push({ sec: 240, start: 0.82 });
-      const w = p - g * 30;
+      const w = p - v * 30;
       w > 0 && s.push({ sec: w * 60, start: u }), d = `Steady aerobic riding at ${Math.round(u * 100)}% with short tempo surges every 30 minutes to build durability.`;
     } else
       s.push({ sec: p * 60, start: u }), d = `Steady aerobic riding at ${Math.round(u * 100)}% FTP. Smooth pedaling, fuel early.`;
   } else {
     const u = Un(e, n, r);
     u.work = e === "vo2" ? Math.round(u.work * 2) / 2 : e === "anaerobic" ? Math.round(u.work * 4) / 4 : Math.round(u.work), u.rest = e === "vo2" ? u.work : u.rest, u.work > p && (u.work = Math.floor(p));
-    const g = u.work + u.rest;
-    let w = Math.max(1, Math.floor((p + u.rest) / g));
+    const v = u.work + u.rest;
+    let w = Math.max(1, Math.floor((p + u.rest) / v));
     w = Math.max(1, Math.min(w, Math.floor(u.maxWork / u.work)));
     for (let z = 0; z < w; z++) {
       if (r === "overunder" && e === "threshold") {
@@ -98,10 +98,10 @@ function J(e, t, n, a = {}) {
         s.push({ sec: Math.round(u.work * 60), start: je(u.on) });
       z < w - 1 && s.push({ sec: Math.round(u.rest * 60), start: u.off });
     }
-    const R = s.slice(1).reduce((z, I) => z + I.sec, 0) / 60, T = p - R;
+    const x = s.slice(1).reduce((z, I) => z + I.sec, 0) / 60, T = p - x;
     T >= 1 && s.push({ sec: Math.round(T * 60), start: 0.65 });
-    const D = u.work < 1 ? `${Math.round(u.work * 60)} sec` : `${je(u.work, 1)} min`;
-    d = `${w} × ${D} ${u.label} at ${Math.round(u.on * 100)}% FTP` + (T >= 5 ? `, finishing with ${Math.round(T)} min endurance.` : ".");
+    const L = u.work < 1 ? `${Math.round(u.work * 60)} sec` : `${je(u.work, 1)} min`;
+    d = `${w} × ${L} ${u.label} at ${Math.round(u.on * 100)}% FTP` + (T >= 5 ? `, finishing with ${Math.round(T)} min endurance.` : ".");
   }
   s.push({ sec: i * 60, start: 0.65, end: 0.45 }), p = 0;
   const f = Ge(s), m = a.opener ? "Starting Line" : Vn(e, t, Math.floor(n), r === "standard" ? 0 : 3);
@@ -216,7 +216,7 @@ function na(e, t, n = 365) {
 function Qe(e, t, n) {
   const a = (/* @__PURE__ */ new Date(O(n, 1) + "T00:00:00")).getTime(), r = e.filter((T) => T.start < a);
   if (!r.length) return null;
-  const s = ta(r, t), { ctl: o, atl: i } = na(s, n), p = (T) => a - T * 864e5, d = r.filter((T) => T.start >= p(56)), f = r.filter((T) => T.start >= p(42)), m = Math.round(f.reduce((T, D) => T + D.duration, 0) / 3600 / 6 * 10) / 10, u = Math.round(f.reduce((T, D) => T + dt(D, t).tss, 0) / 6), g = Math.round(Math.max(0, ...d.map((T) => (T.movingSeconds ?? T.duration) / 60))), w = Math.max(0, ...r.filter((T) => T.start >= p(120)).map((T) => T.best20minWatts ?? 0)), R = d.filter((T) => !dt(T, t).estimated).length;
+  const s = ta(r, t), { ctl: o, atl: i } = na(s, n), p = (T) => a - T * 864e5, d = r.filter((T) => T.start >= p(56)), f = r.filter((T) => T.start >= p(42)), m = Math.round(f.reduce((T, L) => T + L.duration, 0) / 3600 / 6 * 10) / 10, u = Math.round(f.reduce((T, L) => T + dt(L, t).tss, 0) / 6), v = Math.round(Math.max(0, ...d.map((T) => (T.movingSeconds ?? T.duration) / 60))), w = Math.max(0, ...r.filter((T) => T.start >= p(120)).map((T) => T.best20minWatts ?? 0)), x = d.filter((T) => !dt(T, t).estimated).length;
   return {
     asOf: n,
     rides: r.length,
@@ -225,9 +225,9 @@ function Qe(e, t, n) {
     weeklyTss: u,
     ctl: o,
     atl: i,
-    longestMin: g,
+    longestMin: v,
     ftpEstimate: w > 100 ? Math.round(w * 0.95) : null,
-    powerShare: d.length ? Math.round(R / d.length * 100) / 100 : 0
+    powerShare: d.length ? Math.round(x / d.length * 100) / 100 : 0
   };
 }
 const aa = (e) => e ? Math.max(-1.5, Math.min(2, (e.ctl - 45) / 15)) : 0;
@@ -270,8 +270,8 @@ function da(e, t) {
     const i = U(s.start), p = Math.max(0, Math.round(te(a, i) / 7));
     for (const [f, m] of la(p, o > 0))
       for (let u = 1; u <= m; u++) {
-        const g = f !== "taper" && u % 4 === 0 && !(f === "specialty" && u === m);
-        n.push({ start: a, phase: f, phaseWeek: u, phaseWeeks: m, recovery: g, label: ua(f, u, m, g), eventId: s.id }), a = O(a, 7);
+        const v = f !== "taper" && u % 4 === 0 && !(f === "specialty" && u === m);
+        n.push({ start: a, phase: f, phaseWeek: u, phaseWeeks: m, recovery: v, label: ua(f, u, m, v), eventId: s.id }), a = O(a, 7);
       }
     for (let f = i; f <= U(s.end); f = O(f, 7))
       n.some((m) => m.start === f) || n.push({ start: f, phase: "event", phaseWeek: 1, phaseWeeks: 1, recovery: !1, label: `${s.name} week`, eventId: s.id });
@@ -317,53 +317,53 @@ function ha(e, t, n) {
   if (e.phase === "event") return ga(e, t, r, a, ke(t).find((b) => b.id === e.eventId) ?? ct(t, e.start));
   let s = [0, 1, 2, 3, 4, 5, 6].filter((b) => a[b] >= 30);
   if (s.length === 7) {
-    const b = s.reduce((L, F) => a[F] < a[L] ? F : L, 0);
-    s = s.filter((L) => L !== b);
+    const b = s.reduce((D, F) => a[F] < a[D] ? F : D, 0);
+    s = s.filter((D) => D !== b);
   }
   if (!s.length) return [];
-  const o = e.recovery ? 0.65 : e.phase === "taper" ? 0.6 : 1, i = Math.max(1, Math.min(9.5, pa(e) + (e.phase === "taper" ? 0 : aa(t.baseline)))), p = s.reduce((b, L) => b + a[L], 0), d = s.filter((b) => b >= 5), f = d.length ? d : s, m = s.length >= 3 && Math.max(...f.map((b) => a[b])) >= 90 ? f.reduce((b, L) => a[L] > a[b] ? L : b) : -1;
+  const o = e.recovery ? 0.65 : e.phase === "taper" ? 0.6 : 1, i = Math.max(1, Math.min(9.5, pa(e) + (e.phase === "taper" ? 0 : aa(t.baseline)))), p = s.reduce((b, D) => b + a[D], 0), d = s.filter((b) => b >= 5), f = d.length ? d : s, m = s.length >= 3 && Math.max(...f.map((b) => a[b])) >= 90 ? f.reduce((b, D) => a[D] > a[b] ? D : b) : -1;
   let u = e.recovery ? 0 : e.phase === "taper" ? 1 : 2;
   !e.recovery && (e.phase === "build" || e.phase === "specialty") && s.length >= 5 && p >= 420 && (u = 3), u = Math.min(u, s.filter((b) => b !== m).length);
-  const g = [], w = s.filter((b) => b !== m && a[b] >= 45).sort((b, L) => R(L) - R(b));
-  function R(b) {
+  const v = [], w = s.filter((b) => b !== m && a[b] >= 45).sort((b, D) => x(D) - x(b));
+  function x(b) {
     return a[b] - (m >= 0 && b === m + 1 ? 60 : 0) - (b === 0 ? 10 : 0);
   }
   for (const b of w) {
-    if (g.length >= u) break;
-    g.some((L) => Math.abs(L - b) === 1) || g.push(b);
+    if (v.length >= u) break;
+    v.some((D) => Math.abs(D - b) === 1) || v.push(b);
   }
-  g.sort((b, L) => b - L);
-  const T = fa(e), D = [], z = /* @__PURE__ */ new Map();
-  if (g.forEach((b, L) => {
+  v.sort((b, D) => b - D);
+  const T = fa(e), L = [], z = /* @__PURE__ */ new Map();
+  if (v.forEach((b, D) => {
     var ae;
-    const F = T[L % T.length], _ = e.phase === "taper" ? 0 : ((ae = t.progress) == null ? void 0 : ae[F.zone]) ?? 0, V = Pe(r[b], "key", F.zone, Math.min(a[b], F.cap) * o, Math.max(1, Math.min(10, i + _)), F.opts);
+    const F = T[D % T.length], _ = e.phase === "taper" ? 0 : ((ae = t.progress) == null ? void 0 : ae[F.zone]) ?? 0, V = Pe(r[b], "key", F.zone, Math.min(a[b], F.cap) * o, Math.max(1, Math.min(10, i + _)), F.opts);
     z.set(b, V);
   }), m >= 0) {
-    const b = "endurance", L = e.phase === "base" ? 3 : e.phase === "build" ? 5 : 6;
-    z.set(m, Pe(r[m], "long", b, Math.min(a[m], 300) * o, e.recovery ? 2 : Math.max(1, Math.min(10, L + (((W = t.progress) == null ? void 0 : W.endurance) ?? 0)))));
+    const b = "endurance", D = e.phase === "base" ? 3 : e.phase === "build" ? 5 : 6;
+    z.set(m, Pe(r[m], "long", b, Math.min(a[m], 300) * o, e.recovery ? 2 : Math.max(1, Math.min(10, D + (((W = t.progress) == null ? void 0 : W.endurance) ?? 0)))));
   }
   for (const b of s) {
     if (z.has(b)) continue;
-    const L = g.includes(b - 1), F = (e.recovery || L) && L ? "recovery" : "endurance";
+    const D = v.includes(b - 1), F = (e.recovery || D) && D ? "recovery" : "endurance";
     z.set(b, Pe(r[b], F === "recovery" ? "recovery" : "easy", F, Math.min(a[b], 75) * o, 2));
   }
   const I = ea(e.phase, e.recovery, n), j = [], $ = Wt(e.phase, e.phaseWeek % 2), E = (b) => {
-    const L = z.get(b), F = a[b] - $.minutes;
-    return g.includes(b) || b === m ? F >= 60 : F >= 0 || L !== void 0 && F >= -15;
-  }, N = [...g, ...s.filter((b) => !g.includes(b) && b !== m), m];
+    const D = z.get(b), F = a[b] - $.minutes;
+    return v.includes(b) || b === m ? F >= 60 : F >= 0 || D !== void 0 && F >= -15;
+  }, N = [...v, ...s.filter((b) => !v.includes(b) && b !== m), m];
   for (const b of N) {
     if (j.length >= I) break;
-    b < 0 || !E(b) || g.includes(b + 1) || j.some((L) => Math.abs(L - b) <= 1) || j.push(b);
+    b < 0 || !E(b) || v.includes(b + 1) || j.some((D) => Math.abs(D - b) <= 1) || j.push(b);
   }
-  return j.forEach((b, L) => {
-    const F = Wt(e.phase, L + e.phaseWeek % 2);
-    D.push({ id: St(r[b], "str"), date: r[b], plannedDate: r[b], kind: "strength", role: "easy", strength: F, status: "planned", locked: !1 });
+  return j.forEach((b, D) => {
+    const F = Wt(e.phase, D + e.phaseWeek % 2);
+    L.push({ id: St(r[b], "str"), date: r[b], plannedDate: r[b], kind: "strength", role: "easy", strength: F, status: "planned", locked: !1 });
     const _ = z.get(b);
     if (_ != null && _.workout) {
       const V = a[b] - F.minutes;
       V < 30 ? z.delete(b) : V < _.workout.minutes && (_.workout = J(_.workout.zone, V, _.workout.level, fn(_.workout.id)));
     }
-  }), [...z.values(), ...D].sort((b, L) => b.date.localeCompare(L.date));
+  }), [...z.values(), ...L].sort((b, D) => b.date.localeCompare(D.date));
 }
 function ga(e, t, n, a, r) {
   const s = [], { start: o, end: i } = r, p = (m) => a[m] >= 30, d = (m) => te(m, o), f = [1, 2].map((m) => n.findIndex((u) => d(u) === m)).find((m) => m >= 0 && p(m)) ?? -1;
@@ -373,8 +373,8 @@ function ga(e, t, n, a, r) {
       return;
     }
     if (m > i || !p(u)) return;
-    const g = Math.min(a[u], 60);
-    u === f ? s.push(Pe(m, "opener", "endurance", 40, 2, { opener: !0 })) : d(m) === 3 && f !== u + 1 ? s.push(Pe(m, "key", "vo2", Math.min(g, 50), 2)) : d(m) >= 4 && s.push(Pe(m, "easy", "endurance", Math.min(g, 45), 2));
+    const v = Math.min(a[u], 60);
+    u === f ? s.push(Pe(m, "opener", "endurance", 40, 2, { opener: !0 })) : d(m) === 3 && f !== u + 1 ? s.push(Pe(m, "key", "vo2", Math.min(v, 50), 2)) : d(m) >= 4 && s.push(Pe(m, "easy", "endurance", Math.min(v, 45), 2));
   }), s;
 }
 function mn(e, t) {
@@ -417,10 +417,10 @@ function ba(e, t, n) {
   for (const p of [["easy", "recovery", "long"], ["key"]]) {
     const d = i() - o;
     if (d <= 0) return;
-    const f = a.filter((g) => p.includes(g.role)), m = f.reduce((g, w) => g + w.workout.tss, 0);
+    const f = a.filter((v) => p.includes(v.role)), m = f.reduce((v, w) => v + w.workout.tss, 0);
     if (!m) continue;
     const u = Math.max(0.45, 1 - d / m);
-    for (const g of f) s(g, Math.max(g.role === "key" ? 45 : 30, Math.round(g.workout.minutes * u / 5) * 5));
+    for (const v of f) s(v, Math.max(v.role === "key" ? 45 : 30, Math.round(v.workout.minutes * u / 5) * 5));
   }
 }
 function hn(e, t) {
@@ -530,10 +530,10 @@ function Se(e, t, n) {
     for (let f = -1; f < 7; f++) {
       const m = O(r, f), u = O(m, 1);
       if (u < n || !ge(e, m) || !ge(e, u)) continue;
-      const g = [...De(e, u), ...De(e, m)].find((R) => Le(R) && zt(R, n));
-      if (!g) continue;
-      const w = $a(e, g, s, n);
-      a.push(w ?? Ot(e, g, "Changed to endurance so you don’t have two hard days in a row."));
+      const v = [...De(e, u), ...De(e, m)].find((x) => Le(x) && zt(x, n));
+      if (!v) continue;
+      const w = $a(e, v, s, n);
+      a.push(w ?? Ot(e, v, "Changed to endurance so you don’t have two hard days in a row."));
     }
     for (const f of o.filter((m) => m.kind === "strength" && m.status === "planned" && m.date >= n))
       if (ge(e, O(f.date, 1))) {
@@ -551,8 +551,8 @@ function $a(e, t, n, a) {
     if (p.some((u) => Le(u) || u.locked || u.status !== "planned" || u.kind !== "ride" || u.role === "long")) continue;
     const d = ue(e.settings, U(o))[be(o)];
     if (p.some((u) => {
-      var g;
-      return (((g = u.workout) == null ? void 0 : g.minutes) ?? 0) > d + 5;
+      var v;
+      return (((v = u.workout) == null ? void 0 : v.minutes) ?? 0) > d + 5;
     })) continue;
     t.date = i;
     const f = !ge(e, O(i, -1)) && !ge(e, O(i, 1));
@@ -577,8 +577,8 @@ function Sa(e, t, n) {
     } else if (ge(e, d) || De(e, d).some((u) => u.locked || u.status !== "planned") || r && (ge(e, O(d, -1)) || ge(e, O(d, 1)))) continue;
     const f = `${Z(a)} on ${G(a.date)} (missed)`, m = [];
     if (a.kind === "ride") for (const u of De(e, d)) {
-      const g = Z(u);
-      u.status = "skipped", m.push(ve(e, u, g, `Replaced by your rescheduled ${a.workout.name}.`));
+      const v = Z(u);
+      u.status = "skipped", m.push(ve(e, u, v, `Replaced by your rescheduled ${a.workout.name}.`));
     }
     return a.date = d, a.status = "planned", a.locked = !0, m.push(ve(e, a, f, `Rescheduled to ${G(d)}.`)), [...m, ...Se(e, [U(d)], n)];
   }
@@ -623,9 +623,9 @@ function Mt(e, t, n) {
   e.items.push(r);
   const s = [], o = e.items.find((d) => d.date === t.date && d.kind === "ride" && (d.status === "planned" || d.status === "missed")) ?? e.items.find((d) => d.date === t.date && d.kind === "ride" && d.status === "skipped" && e.changes.some((f) => f.itemId === d.id && /Your riding counts instead/.test(f.reason)));
   if (o != null && o.workout) {
-    const d = Z(o), f = e.items.filter((g) => g.date === t.date && g.kind === "outside").reduce((g, w) => {
-      var R;
-      return g + (((R = w.actual) == null ? void 0 : R.tss) ?? 0);
+    const d = Z(o), f = e.items.filter((v) => v.date === t.date && v.kind === "outside").reduce((v, w) => {
+      var x;
+      return v + (((x = w.actual) == null ? void 0 : x.tss) ?? 0);
     }, 0), m = f >= o.workout.tss * 0.7, u = !m && t.date >= n;
     u || (o.status = m ? "done" : "skipped"), m && (o.completedByRides = !0), s.push({
       itemId: o.id,
@@ -652,20 +652,20 @@ function vn(e, t, n) {
   const s = e.items.filter((m) => m.date >= a && m.date <= r), o = e.items.filter((m) => m.plannedDate >= a && m.plannedDate <= r && m.kind === "ride" && m.workout && m.plannedRole).reduce((m, u) => m + u.workout.tss, 0);
   if (o < 60) return [];
   const i = s.filter((m) => m.status === "done").reduce((m, u) => {
-    var g, w;
-    return m + (((g = u.actual) == null ? void 0 : g.tss) ?? ((w = u.workout) == null ? void 0 : w.tss) ?? 0);
+    var v, w;
+    return m + (((v = u.actual) == null ? void 0 : v.tss) ?? ((w = u.workout) == null ? void 0 : w.tss) ?? 0);
   }, 0), p = () => s.filter((m) => m.kind === "ride" && m.status === "planned" && m.date >= n).reduce((m, u) => {
-    var g;
-    return m + (((g = u.workout) == null ? void 0 : g.tss) ?? 0);
+    var v;
+    return m + (((v = u.workout) == null ? void 0 : v.tss) ?? 0);
   }, 0), d = [], f = s.filter((m) => m.kind === "ride" && m.status === "planned" && !m.locked && m.date > n && m.workout && ye(m.workout.zone)).sort((m, u) => m.date.localeCompare(u.date));
   for (const m of f) {
     if (i + p() - o * 1.2 <= 0) break;
-    const g = Z(m);
+    const v = Z(m);
     m.workout = J("endurance", Math.min(m.workout.minutes, 60), 2), m.role = "easy";
     const w = {
       itemId: m.id,
       date: m.date,
-      before: g,
+      before: v,
       after: Z(m),
       reason: `You’ve ridden more than planned this week (${Math.round(i)} TSS done), so Coach eased this to keep the week manageable.`,
       at: Date.now()
@@ -823,15 +823,15 @@ function Wa(e, t, n, a) {
       const j = mt(e, r.date, 2, a, `Your ${i.toLowerCase()} ride felt ${n.rating === 5 ? "all out" : "very hard"}, a sign of fatigue. Coach eased your next hard day.`);
       return { changes: j, levels: {}, reassessed: !1, message: j.length ? "That should have felt easy, so Coach eased your next hard day." : "Noted. If easy rides keep feeling hard, take an extra rest day." };
     }
-    const D = Xe((T - n.rating) * 0.35, -0.7, 0.7), z = Ut(e, o, Math.round(D * 100) / 100, a), I = D > 0.05 ? `Your ${i} workouts will get a little harder.` : D < -0.05 ? `Your ${i} workouts will ease back a little.` : `Right on target. Your ${i} workouts stay on track.`;
+    const L = Xe((T - n.rating) * 0.35, -0.7, 0.7), z = Ut(e, o, Math.round(L * 100) / 100, a), I = L > 0.05 ? `Your ${i} workouts will get a little harder.` : L < -0.05 ? `Your ${i} workouts will ease back a little.` : `Right on target. Your ${i} workouts stay on track.`;
     return { changes: [], levels: z, reassessed: !1, message: I };
   }
   const p = n.reason ?? "too-hard", f = Ut(e, o, p === "too-hard" ? -1 : p === "other" ? 0 : -0.3, a, 0.5), m = mt(e, r.date, 2, a, `After a missed ${i.toLowerCase()} workout, Coach gave you an easier day to recover.`, p === "too-hard" ? "endurance" : "recovery");
   let u = !1;
-  const g = Ba(e, a), w = e.settings.reassess && te(e.settings.reassess.since, a) < 14;
-  g.length >= Fa && !w && (m.push(...Ha(e, a)), u = !0);
-  const R = u ? `That's ${g.length} workouts you couldn't finish in the last four weeks, so Coach is reassessing: easier days first, lower levels, then a ramp test to check your FTP.` : p === "too-hard" ? `Coach lowered your ${i} level so the next one is achievable.` : p === "other" ? "Noted. Nothing changes for one-off problems." : "Rest up. Coach eased the next couple of days.";
-  return { changes: m, levels: f, reassessed: u, message: R };
+  const v = Ba(e, a), w = e.settings.reassess && te(e.settings.reassess.since, a) < 14;
+  v.length >= Fa && !w && (m.push(...Ha(e, a)), u = !0);
+  const x = u ? `That's ${v.length} workouts you couldn't finish in the last four weeks, so Coach is reassessing: easier days first, lower levels, then a ramp test to check your FTP.` : p === "too-hard" ? `Coach lowered your ${i} level so the next one is achievable.` : p === "other" ? "Noted. Nothing changes for one-off problems." : "Rest up. Coach eased the next couple of days.";
+  return { changes: m, levels: f, reassessed: u, message: x };
 }
 function Ha(e, t) {
   var o, i;
@@ -1115,13 +1115,13 @@ function es(e, t = "Activity.fit", n, a = null) {
   if (!Ct(o)) throw Error("Not a cycling activity.");
   const i = e.records || e.recordMesgs || [], p = Array.isArray(i) ? i : [];
   if (p.length > 16e4) throw Error("FIT activity has too many samples.");
-  const d = Ee(s, "start_time", "startTime") ?? Ee(e, "start_time", "startTime") ?? (p.length ? Ee(p[0], "timestamp") : null), f = Ee(s, "timestamp") ?? (p.length ? Ee(p[p.length - 1], "timestamp") : null), m = Xt(s.total_elapsed_time, s.totalElapsedTime, s.total_timer_time, s.totalTimerTime), u = m && m > 0 ? m : d !== null && f !== null ? (f - d) / 1e3 : 0, g = p.map((E) => ({ t: Ee(E, "timestamp") ?? NaN, power: Xt(E.power, E.watts) ?? NaN })).filter((E) => Ie(E.t));
-  let w = 0, R = 0, T = 0, D = 0, z = 0, I = 0;
+  const d = Ee(s, "start_time", "startTime") ?? Ee(e, "start_time", "startTime") ?? (p.length ? Ee(p[0], "timestamp") : null), f = Ee(s, "timestamp") ?? (p.length ? Ee(p[p.length - 1], "timestamp") : null), m = Xt(s.total_elapsed_time, s.totalElapsedTime, s.total_timer_time, s.totalTimerTime), u = m && m > 0 ? m : d !== null && f !== null ? (f - d) / 1e3 : 0, v = p.map((E) => ({ t: Ee(E, "timestamp") ?? NaN, power: Xt(E.power, E.watts) ?? NaN })).filter((E) => Ie(E.t));
+  let w = 0, x = 0, T = 0, L = 0, z = 0, I = 0;
   for (const E of p) {
     const N = K(E.power ?? E.watts, 2500);
-    N !== null && (w += N, R++);
+    N !== null && (w += N, x++);
     const W = ie(E.heart_rate ?? E.heartRate, 240);
-    W !== null && (T += W, D++);
+    W !== null && (T += W, L++);
     const b = ie(E.cadence, 250);
     b !== null && (z += b, I++);
   }
@@ -1135,10 +1135,10 @@ function es(e, t = "Activity.fit", n, a = null) {
     movingSeconds: ie(s.total_timer_time ?? s.totalTimerTime, 7 * 86400),
     distanceMeters: K(s.total_distance ?? s.totalDistance, 1e7),
     elevationMeters: K(s.total_ascent ?? s.totalAscent, 1e5),
-    avgPower: K(s.avg_power ?? s.avgPower, 2500) ?? (R ? w / R : null),
-    avgHeartRate: ie(s.avg_heart_rate ?? s.avgHeartRate, 240) ?? (D ? T / D : null),
+    avgPower: K(s.avg_power ?? s.avgPower, 2500) ?? (x ? w / x : null),
+    avgHeartRate: ie(s.avg_heart_rate ?? s.avgHeartRate, 240) ?? (L ? T / L : null),
     avgCadence: ie(s.avg_cadence ?? s.avgCadence, 250) ?? (I ? z / I : null),
-    best20minWatts: Sn(g)
+    best20minWatts: Sn(v)
   });
 }
 const _e = (e, t) => Array.from(e.getElementsByTagNameNS("*", t));
@@ -1195,12 +1195,12 @@ function as(e, t = "Activity.gpx", n, a = null) {
     E >= 0 && E < 5e3 && (p += E), j.ele !== null && $.ele !== null && $.ele > j.ele && $.ele - j.ele < 200 && (d += $.ele - j.ele);
   }
   const f = (i[i.length - 1].t - i[0].t) / 1e3;
-  let m = 0, u = 0, g = 0, w = 0, R = 0, T = 0;
+  let m = 0, u = 0, v = 0, w = 0, x = 0, T = 0;
   for (const I of i)
-    Ie(I.power) && (m += I.power, u++), I.hr !== null && (g += I.hr, w++), I.cad !== null && (R += I.cad, T++);
-  const D = me(r.documentElement, "name");
+    Ie(I.power) && (m += I.power, u++), I.hr !== null && (v += I.hr, w++), I.cad !== null && (x += I.cad, T++);
+  const L = me(r.documentElement, "name");
   return Ke(s ? "TCX" : "GPX", {
-    name: n || D || t,
+    name: n || L || t,
     start: i[0].t,
     duration: f,
     stravaId: a,
@@ -1208,8 +1208,8 @@ function as(e, t = "Activity.gpx", n, a = null) {
     elevationMeters: d || null,
     movingSeconds: null,
     avgPower: u ? m / u : null,
-    avgHeartRate: w ? g / w : null,
-    avgCadence: T ? R / T : null,
+    avgHeartRate: w ? v / w : null,
+    avgCadence: T ? x / T : null,
     best20minWatts: Sn(i.filter((I) => Ie(I.power)).map((I) => ({ t: I.t, power: I.power })))
   });
 }
@@ -1371,14 +1371,14 @@ function us(e) {
   let i = s;
   for (let p = 0; p < a; p++) {
     if (pe(t, i) !== 33639248) throw Error("Invalid ZIP directory entry.");
-    const d = de(t, i + 8), f = de(t, i + 10), m = pe(t, i + 16), u = pe(t, i + 20), g = pe(t, i + 24), w = de(t, i + 28), R = de(t, i + 30), T = de(t, i + 32), D = pe(t, i + 42), z = i + 46 + w + R + T;
+    const d = de(t, i + 8), f = de(t, i + 10), m = pe(t, i + 16), u = pe(t, i + 20), v = pe(t, i + 24), w = de(t, i + 28), x = de(t, i + 30), T = de(t, i + 32), L = pe(t, i + 42), z = i + 46 + w + x + T;
     if (z > e.length) throw Error("Truncated ZIP entry.");
     const I = wt.decode(e.subarray(i + 46, i + 46 + w));
-    if (i = z, D === 4294967295) continue;
-    if (pe(t, D) !== 67324752) throw Error("Invalid ZIP member offset.");
-    const j = D + 30 + de(t, D + 26) + de(t, D + 28);
+    if (i = z, L === 4294967295) continue;
+    if (pe(t, L) !== 67324752) throw Error("Invalid ZIP member offset.");
+    const j = L + 30 + de(t, L + 26) + de(t, L + 28);
     if (j + u > e.length) throw Error("Truncated ZIP member data.");
-    o.push({ name: I, compressed: u, expanded: g, method: f, crc: m, start: j, encrypted: !!(d & 1) });
+    o.push({ name: I, compressed: u, expanded: v, method: f, crc: m, start: j, encrypted: !!(d & 1) });
   }
   return o;
 }
@@ -1446,10 +1446,10 @@ async function gs(e, t = () => {
   for (const w of e)
     if (/\.zip$/i.test(w.name)) {
       if (r++, w.size > Mn) throw Error("This ZIP archive exceeds the 600 MB preview limit.");
-      const R = new Uint8Array(await w.arrayBuffer());
-      for (const T of us(R)) {
-        const D = We(T.name);
-        nn(D) && T.expanded <= Jt ? a.push({ name: T.name, bytes: () => en(R, T) }) : tn(D) && /(^|\/)activities\//i.test(D) && T.expanded <= Ae && n.push({ name: T.name, bytes: () => en(R, T) });
+      const x = new Uint8Array(await w.arrayBuffer());
+      for (const T of us(x)) {
+        const L = We(T.name);
+        nn(L) && T.expanded <= Jt ? a.push({ name: T.name, bytes: () => en(x, T) }) : tn(L) && /(^|\/)activities\//i.test(L) && T.expanded <= Ae && n.push({ name: T.name, bytes: () => en(x, T) });
       }
     } else nn(w.name) && w.size <= Jt ? a.push({ name: w.name, bytes: async () => new Uint8Array(await w.arrayBuffer()) }) : tn(w.name) && w.size <= Ae && n.push({ name: w.name, bytes: async () => new Uint8Array(await w.arrayBuffer()) });
   if (!n.length && !a.length) throw Error("No supported cycling recordings or activities.csv were found.");
@@ -1459,8 +1459,8 @@ async function gs(e, t = () => {
   for (const w of a)
     try {
       s.push(...rs(wt.decode(await w.bytes())));
-    } catch (R) {
-      o.push("activities.csv: " + String(R instanceof Error ? R.message : R));
+    } catch (x) {
+      o.push("activities.csv: " + String(x instanceof Error ? x.message : x));
     }
   const f = /* @__PURE__ */ new Map();
   for (const w of s) w.file && (f.set(We(w.file), w), f.set(We(w.file).split("/").pop() || "", w));
@@ -1468,23 +1468,23 @@ async function gs(e, t = () => {
   t({ done: d, total: u, current: "Reading activity files", accepted: 0, skipped: i });
   for (const w of n) {
     try {
-      const R = await hs(w.name, await w.bytes());
-      if (R.byteLength > Ae) throw Error("Activity exceeds 32 MB.");
-      const T = f.get(We(w.name)) || f.get(We(w.name).split("/").pop() || ""), D = w.name.replace(/^.*\//, "").replace(/\.(fit|gpx|tcx)(\.gz)?$/i, "");
+      const x = await hs(w.name, await w.bytes());
+      if (x.byteLength > Ae) throw Error("Activity exceeds 32 MB.");
+      const T = f.get(We(w.name)) || f.get(We(w.name).split("/").pop() || ""), L = w.name.replace(/^.*\//, "").replace(/\.(fit|gpx|tcx)(\.gz)?$/i, "");
       let z;
       if (/\.fit(\.gz)?$/i.test(w.name)) {
         const { decodeFIT: I } = await import(
           /* @vite-ignore */
           ls
         );
-        z = es(await I(R), D, T == null ? void 0 : T.ride.name, (T == null ? void 0 : T.ride.stravaId) ?? null);
+        z = es(await I(x), L, T == null ? void 0 : T.ride.name, (T == null ? void 0 : T.ride.stravaId) ?? null);
       } else {
         const I = w.name.replace(/^.*\//, "").replace(/\.gz$/i, "");
-        z = as(wt.decode(R), I, (T == null ? void 0 : T.ride.name) ?? D, (T == null ? void 0 : T.ride.stravaId) ?? null);
+        z = as(wt.decode(x), I, (T == null ? void 0 : T.ride.name) ?? L, (T == null ? void 0 : T.ride.stravaId) ?? null);
       }
       m.push(z), p++;
-    } catch (R) {
-      i++, o.length < 15 && o.push(w.name.slice(-80) + ": " + String(R instanceof Error ? R.message : R));
+    } catch (x) {
+      i++, o.length < 15 && o.push(w.name.slice(-80) + ": " + String(x instanceof Error ? x.message : x));
     }
     d++, (d % 5 === 0 || d === u) && (t({ done: d, total: u, current: w.name.slice(-70), accepted: p, skipped: i }), await ms());
   }
@@ -1505,8 +1505,8 @@ function $e(e, t = {}) {
   const n = t.height ?? 40, a = 300, r = 1.5, s = e.steps.reduce((d, f) => d + f.sec, 0) || 1;
   let o = 0, i = "";
   for (const d of e.steps) {
-    const f = d.sec / s * a, m = n - Math.min(d.start, r) / r * n, u = n - Math.min(d.end ?? d.start, r) / r * n, g = Math.max(d.start, d.end ?? d.start), w = t.ftp ? ` data-tip="${xn(d, t.ftp)}"` : "";
-    i += `<path class="z-${Cn(g)}"${w} d="M${o.toFixed(2)} ${n}L${o.toFixed(2)} ${m.toFixed(2)}L${(o + f).toFixed(2)} ${u.toFixed(2)}L${(o + f).toFixed(2)} ${n}Z"/>`, o += f;
+    const f = d.sec / s * a, m = n - Math.min(d.start, r) / r * n, u = n - Math.min(d.end ?? d.start, r) / r * n, v = Math.max(d.start, d.end ?? d.start), w = t.ftp ? ` data-tip="${xn(d, t.ftp)}"` : "";
+    i += `<path class="z-${Cn(v)}"${w} d="M${o.toFixed(2)} ${n}L${o.toFixed(2)} ${m.toFixed(2)}L${(o + f).toFixed(2)} ${u.toFixed(2)}L${(o + f).toFixed(2)} ${n}Z"/>`, o += f;
   }
   const p = t.ftpLine ? `<line class="ftp" x1="0" x2="${a}" y1="${n - n / r}" y2="${n - n / r}"/>` : "";
   return `<svg class="graph ${t.cls ?? ""}" viewBox="0 0 ${a} ${n}" preserveAspectRatio="none" role="img" aria-label="${e.name} interval profile">${i}${p}</svg>`;
@@ -1546,14 +1546,14 @@ function bs(e) {
   }, r = () => O(e.today(), 1);
   function s($ = null) {
     n = $, t = null;
-    const E = e.state(), N = E.settings.ftp, W = [...a()].sort((_, V) => V.updatedAt - _.updatedAt), b = $ ? vt(E, $) : void 0, L = $ ? `<p class="note">Pick a workout for ${se($)} ${G($)}${b ? `. It replaces ${ce(b.workout.name)}` : ""}.</p>` : '<p class="note">Build a workout yourself, or copy one from Garmin, a coach or a training plan. Put it on any day and ride it like a Coach workout: Classic holds the watts for you, or ride it in Pedalborne or Spindlkin to earn XP.</p>', F = W.length ? `<ul class="wb-lib">${W.map((_) => {
+    const E = e.state(), N = E.settings.ftp, W = [...a()].sort((_, V) => V.updatedAt - _.updatedAt), b = $ ? vt(E, $) : void 0, D = $ ? `<p class="note">Pick a workout for ${se($)} ${G($)}${b ? `. It replaces ${ce(b.workout.name)}` : ""}.</p>` : '<p class="note">Build a workout yourself, or copy one from Garmin, a coach or a training plan. Put it on any day and ride it like a Coach workout: Classic holds the watts for you, or ride it in Pedalborne or Spindlkin to earn XP.</p>', F = W.length ? `<ul class="wb-lib">${W.map((_) => {
       const V = Ve(_, N);
       return `<li><div class="wb-lib-main"><b>${ce(_.name)}</b><span class="meta">${re[V.zone]}, ${nt(V.minutes)}, ${V.tss} TSS</span>${$e(V, { height: 26, ftp: N })}</div>
         <div class="wb-lib-btns">${$ ? `<button type="button" class="primary" data-a="wb-pick" data-w="${_.id}">Put on ${se($)}</button>` : `<button type="button" class="primary" data-a="wb-place" data-w="${_.id}">Put on calendar</button>`}
           <button type="button" data-a="wb-edit" data-w="${_.id}">Edit</button>
           <button type="button" class="link" data-a="wb-del" data-w="${_.id}">Delete</button></div></li>`;
     }).join("")}</ul>` : '<p class="wb-empty">No workouts yet. Build your first one: it takes a minute.</p>';
-    e.openDialog(`<h2>My workouts</h2>${L}${F}<div class="btns"><button type="button" class="${W.length ? "" : "primary"}" data-a="wb-new">Build a workout</button></div>`);
+    e.openDialog(`<h2>My workouts</h2>${D}${F}<div class="btns"><button type="button" class="${W.length ? "" : "primary"}" data-a="wb-new">Build a workout</button></div>`);
   }
   function o($) {
     t = $;
@@ -1605,18 +1605,18 @@ function bs(e) {
     if (!$ || !t) return;
     const { cw: E, errors: N } = an(t);
     if (e.dialog.querySelectorAll("[data-err]").forEach((F) => {
-      const _ = F.dataset.err, V = g(_), ae = !V || V.dur.trim() || V.pow.trim();
+      const _ = F.dataset.err, V = v(_), ae = !V || V.dur.trim() || V.pow.trim();
       F.textContent = ae ? N[_] ?? "" : "";
     }), !Et(E.blocks).length) {
       $.innerHTML = '<p class="note">Your workout appears here as you type.</p>';
       return;
     }
-    const W = e.state().settings.ftp, b = Ve(E, W), L = b.steps.filter((F) => F.range);
+    const W = e.state().settings.ftp, b = Ve(E, W), D = b.steps.filter((F) => F.range);
     $.innerHTML = `${$e(b, { height: 70, ftpLine: !0, cls: "big", ftp: W })}
       <p class="wb-stats"><b>${nt(b.minutes)}</b><span>${b.tss} TSS</span><span>IF ${b.if.toFixed(2)}</span><span>${re[b.zone]}</span><span>at FTP ${W} W</span></p>
-      ${L.length ? `<p class="note">In Classic, ERG holds the middle of each range (${[...new Set(L.map((F) => Math.round(F.start * W)))].slice(0, 4).join(", ")} W). In Pedalborne and Spindlkin, ride anywhere in the range.</p>` : ""}`;
+      ${D.length ? `<p class="note">In Classic, ERG holds the middle of each range (${[...new Set(D.map((F) => Math.round(F.start * W)))].slice(0, 4).join(", ")} W). In Pedalborne and Spindlkin, ride anywhere in the range.</p>` : ""}`;
   }
-  function g($) {
+  function v($) {
     if (!t) return null;
     const [E, N] = $.split(".").map(Number), W = t.blocks[E];
     return W ? N === void 0 ? Ce(W) ? null : W : Ce(W) ? W.steps[N] ?? null : null : null;
@@ -1625,23 +1625,23 @@ function bs(e) {
     const W = E + N;
     W < 0 || W >= $.length || ([$[E], $[W]] = [$[W], $[E]]);
   }
-  function R() {
+  function x() {
     if (!t) return null;
     const $ = e.dialog.querySelector('[data-r="wb-err"]'), { cw: E, errors: N } = an(t), W = Object.values(N)[0], b = W ? `Fix the highlighted step: ${W}` : ja(E);
     if (b)
       return $ && ($.textContent = b), e.dialog.querySelectorAll("[data-err]").forEach((_) => {
         _.textContent = N[_.dataset.err] ?? "";
       }), null;
-    const L = a(), F = L.findIndex((_) => _.id === E.id);
-    return F >= 0 ? L[F] = E : L.push(E), t.id = E.id, E;
+    const D = a(), F = D.findIndex((_) => _.id === E.id);
+    return F >= 0 ? D[F] = E : D.push(E), t.id = E.id, E;
   }
   function T($, E, N) {
     const W = e.state(), b = Ua(W, $, E, e.today(), N);
     e.dialog.close();
-    const L = b.filter((F) => !F.reason.startsWith("You ")).length;
-    e.commit(b, `${$.name} is on ${se(E)} ${G(E)}.${L ? ` Coach adjusted ${L} other day${L === 1 ? "" : "s"} to keep the week balanced.` : ""}`);
+    const D = b.filter((F) => !F.reason.startsWith("You ")).length;
+    e.commit(b, `${$.name} is on ${se(E)} ${G(E)}.${D ? ` Coach adjusted ${D} other day${D === 1 ? "" : "s"} to keep the week balanced.` : ""}`);
   }
-  function D($) {
+  function L($) {
     const E = n ?? r();
     e.openDialog(`<h2>Put ${ce($.name)} on the calendar</h2>
       <form data-form="wb-place" data-w="${$.id}" class="wb">
@@ -1671,7 +1671,7 @@ function bs(e) {
       }
       case "wb-place": {
         const X = N();
-        return X && D(X), !0;
+        return X && L(X), !0;
       }
       case "wb-pick": {
         const X = N();
@@ -1679,7 +1679,7 @@ function bs(e) {
       }
     }
     if (!t) return !0;
-    const W = $.closest("[data-path]"), b = (W == null ? void 0 : W.dataset.path) ?? "", [L, F] = b.split(".").map(Number), _ = F !== void 0 && !Number.isNaN(F), V = !Number.isNaN(L) && t.blocks[L] && Ce(t.blocks[L]) ? t.blocks[L] : null;
+    const W = $.closest("[data-path]"), b = (W == null ? void 0 : W.dataset.path) ?? "", [D, F] = b.split(".").map(Number), _ = F !== void 0 && !Number.isNaN(F), V = !Number.isNaN(D) && t.blocks[D] && Ce(t.blocks[D]) ? t.blocks[D] : null;
     switch (E) {
       case "wb-add":
         t.blocks.push(at());
@@ -1691,19 +1691,19 @@ function bs(e) {
         V && V.steps.push(at());
         break;
       case "wb-rm":
-        _ && V ? (V.steps.splice(F, 1), V.steps.length || t.blocks.splice(L, 1)) : t.blocks.splice(L, 1);
+        _ && V ? (V.steps.splice(F, 1), V.steps.length || t.blocks.splice(D, 1)) : t.blocks.splice(D, 1);
         break;
       case "wb-up":
       case "wb-down": {
         const X = E === "wb-up" ? -1 : 1;
-        _ && V ? w(V.steps, F, X) : w(t.blocks, L, X);
+        _ && V ? w(V.steps, F, X) : w(t.blocks, D, X);
         break;
       }
       default:
         return !0;
     }
     if (m(), E === "wb-add" || E === "wb-addset" || E === "wb-addin") {
-      const X = e.dialog.querySelectorAll(E === "wb-addin" ? `[data-path^="${L}."] [data-f="dur"]` : '[data-r="wb-blocks"] > :last-child [data-f="dur"]');
+      const X = e.dialog.querySelectorAll(E === "wb-addin" ? `[data-path^="${D}."] [data-f="dur"]` : '[data-r="wb-blocks"] > :last-child [data-f="dur"]');
       (ae = X[X.length - 1]) == null || ae.focus();
     }
     return !0;
@@ -1725,7 +1725,7 @@ function bs(e) {
         const b = t.blocks[Number(W)];
         b && Ce(b) && (b.repeat = $.value);
       } else {
-        const b = g(W);
+        const b = v(W);
         if (!b) return !0;
         E === "dur" ? b.dur = $.value : E === "pow" ? b.pow = $.value : E === "ramp" && (b.ramp = $.checked);
       }
@@ -1736,21 +1736,21 @@ function bs(e) {
     if ($.dataset.form === "wb-place") {
       const b = a().find((_) => _.id === $.dataset.w);
       if (!b) return !0;
-      const L = new FormData($), F = String(L.get("date") ?? "");
-      return !xe(F) || F < e.today() ? (e.toast("Pick today or a later day."), !0) : (T(b, F, L.get("how") === "add" ? "add" : "replace"), !0);
+      const D = new FormData($), F = String(D.get("date") ?? "");
+      return !xe(F) || F < e.today() ? (e.toast("Pick today or a later day."), !0) : (T(b, F, D.get("how") === "add" ? "add" : "replace"), !0);
     }
     if ($.dataset.form !== "wb") return !1;
-    const N = R();
+    const N = x();
     if (!N) return !0;
     const W = Va(e.state(), N, e.today());
     if ((E == null ? void 0 : E.value) === "place") {
-      const b = new FormData($), L = String(b.get("date") ?? "");
-      if (!xe(L) || L < e.today()) {
+      const b = new FormData($), D = String(b.get("date") ?? "");
+      if (!xe(D) || D < e.today()) {
         e.persist();
         const F = e.dialog.querySelector('[data-r="wb-err"]');
         return F && (F.textContent = "Saved. Pick today or a later day to put it on the calendar."), !0;
       }
-      return T(N, L, b.get("how") === "add" ? "add" : "replace"), !0;
+      return T(N, D, b.get("how") === "add" ? "add" : "replace"), !0;
     }
     return e.persist(), W ? e.commit([], `${N.name} saved. Updated ${W} planned day${W === 1 ? "" : "s"} that use it.`) : e.toast(`${N.name} saved to My workouts.`), s(n), !0;
   }
@@ -1866,71 +1866,71 @@ const on = (e, t) => `
   button:hover{border-color:#fff}`, Pn = () => window.documentPictureInPicture, kt = () => !!Pn();
 function Ts(e, t, n = {}) {
   let a = null, r = !1;
-  const s = (u, g) => a == null ? void 0 : a.views.forEach((w) => w.querySelectorAll(`[data-k="${u}"]`).forEach(g));
+  const s = (u, v) => a == null ? void 0 : a.views.forEach((w) => w.querySelectorAll(`[data-k="${u}"]`).forEach(v));
   function o(u) {
-    let g = 0;
+    let v = 0;
     const w = [];
     for (const T of u.w.steps) {
-      if (g >= u.t) break;
-      w.push({ ...T, sec: Math.min(T.sec, u.t - g) }), g += T.sec;
+      if (v >= u.t) break;
+      w.push({ ...T, sec: Math.min(T.sec, u.t - v) }), v += T.sec;
     }
-    const R = Ge(w);
-    return u.t >= 300 ? { minutes: Math.round(u.t / 60), tss: R.tss, avgTarget: Math.round(R.if * u.ftp), startedAt: u.startedAt, itemId: u.itemId, best60: u.best60 > 0 ? Math.round(u.best60) : null } : null;
+    const x = Ge(w);
+    return u.t >= 300 ? { minutes: Math.round(u.t / 60), tss: x.tss, avgTarget: Math.round(x.if * u.ftp), startedAt: u.startedAt, itemId: u.itemId, best60: u.best60 > 0 ? Math.round(u.best60) : null, complete: u.t >= u.total * 0.95 } : null;
   }
   function i(u) {
-    var R;
-    const g = a;
-    if (!g) return null;
-    a = null, g.hud.remove(), (R = g.pip) == null || R.close();
-    const w = u ? o(g) : null;
-    return w ? g.onFinish(w) : u && t("Ride ended before 5 minutes, so it wasn’t saved."), w;
+    var x;
+    const v = a;
+    if (!v) return null;
+    a = null, v.hud.remove(), (x = v.pip) == null || x.close();
+    const w = u ? o(v) : null;
+    return w ? v.onFinish(w) : u && t("Ride ended before 5 minutes, so it wasn’t saved."), w;
   }
   function p() {
     var T;
     const u = a;
     if (!u) return;
-    const g = e.isRiding(), w = rn(u.w, u.ftp, u.t);
+    const v = e.isRiding(), w = rn(u.w, u.ftp, u.t);
     w.target !== u.lastTarget && w.target > 0 && (e.setTarget(w.target), u.lastTarget = w.target);
-    const R = u.live ?? ((T = e.getLivePower) == null ? void 0 : T.call(e)) ?? null;
-    for (; g && R !== null && u.sampledTo < Math.floor(u.t); )
-      u.sampledTo++, u.samples.push(R), u.sum60 += R, u.samples.length > 60 && (u.sum60 -= u.samples.shift()), u.samples.length === 60 && (u.best60 = Math.max(u.best60, u.sum60 / 60));
-    s("w", (D) => {
-      D.textContent = String(w.target);
-    }), s("left", (D) => {
-      D.textContent = `${st(u.total - u.t)} left`;
-    }), s("block", (D) => {
-      D.textContent = st(w.blockLeft);
-    }), s("next", (D) => {
-      D.textContent = w.next ? `Next: ${w.next}` : "Last block";
-    }), s("paused", (D) => {
-      D.hidden = g, D.textContent = u.t === 0 ? "Start pedaling to begin." : "Paused. Start pedaling to resume.";
-    }), s("livebox", (D) => {
-      D.hidden = R === null;
-    }), s("live", (D) => {
-      D.textContent = R === null ? "—" : String(Math.round(R));
-    }), s("cur", (D) => {
-      D.style.left = `${u.t / u.total * 100}%`;
-    }), u.views.forEach((D) => D.querySelectorAll(".graph path").forEach((z, I) => z.classList.toggle("done", I < w.index))), u.t >= u.total && i(!0);
+    const x = u.live ?? ((T = e.getLivePower) == null ? void 0 : T.call(e)) ?? null;
+    for (; v && x !== null && u.sampledTo < Math.floor(u.t); )
+      u.sampledTo++, u.samples.push(x), u.sum60 += x, u.samples.length > 60 && (u.sum60 -= u.samples.shift()), u.samples.length === 60 && (u.best60 = Math.max(u.best60, u.sum60 / 60));
+    s("w", (L) => {
+      L.textContent = String(w.target);
+    }), s("left", (L) => {
+      L.textContent = `${st(u.total - u.t)} left`;
+    }), s("block", (L) => {
+      L.textContent = st(w.blockLeft);
+    }), s("next", (L) => {
+      L.textContent = w.next ? `Next: ${w.next}` : "Last block";
+    }), s("paused", (L) => {
+      L.hidden = v, L.textContent = u.t === 0 ? "Start pedaling to begin." : "Paused. Start pedaling to resume.";
+    }), s("livebox", (L) => {
+      L.hidden = x === null;
+    }), s("live", (L) => {
+      L.textContent = x === null ? "—" : String(Math.round(x));
+    }), s("cur", (L) => {
+      L.style.left = `${u.t / u.total * 100}%`;
+    }), u.views.forEach((L) => L.querySelectorAll(".graph path").forEach((z, I) => z.classList.toggle("done", I < w.index))), u.t >= u.total && i(!0);
   }
   async function d() {
-    var w, R;
-    const u = a, g = Pn();
-    if (!(!u || !g || u.pip)) {
-      if (g.window) {
+    var w, x;
+    const u = a, v = Pn();
+    if (!(!u || !v || u.pip)) {
+      if (v.window) {
         t("Your Ride Breakaway overlay is already floating and shows the Coach target.");
         return;
       }
       try {
-        const T = await g.requestWindow({ width: 340, height: 240 });
+        const T = await v.requestWindow({ width: 340, height: 240 });
         if (a !== u) {
           T.close();
           return;
         }
         u.pip = T;
-        const D = T.document.createElement("style");
-        D.textContent = Ms, T.document.head.append(D), T.document.title = `${u.w.name}, Breakaway Coach`, T.document.body.innerHTML = on(u.w, u.ftp);
+        const L = T.document.createElement("style");
+        L.textContent = Ms, T.document.head.append(L), T.document.title = `${u.w.name}, Breakaway Coach`, T.document.body.innerHTML = on(u.w, u.ftp);
         const z = T.document.body.firstElementChild;
-        (w = z.querySelector('[data-k="float"]')) == null || w.remove(), (R = z.querySelector('[data-k="end"]')) == null || R.addEventListener("click", () => i(!0)), u.views.push(z), u.hud.classList.add("floated"), T.addEventListener("pagehide", () => {
+        (w = z.querySelector('[data-k="float"]')) == null || w.remove(), (x = z.querySelector('[data-k="end"]')) == null || x.addEventListener("click", () => i(!0)), u.views.push(z), u.hud.classList.add("floated"), T.addEventListener("pagehide", () => {
           const I = u.views.indexOf(z);
           I > 0 && u.views.splice(I, 1), u.pip = null, u.hud.classList.remove("floated");
         }), p();
@@ -1942,19 +1942,19 @@ function Ts(e, t, n = {}) {
   window.setInterval(() => {
     !a || r || (e.isRiding() && a.t++, p());
   }, 1e3);
-  function f(u, g, w, R, T = {}) {
+  function f(u, v, w, x, T = {}) {
     var $;
-    const D = u.workout;
-    if (g !== "classic") {
-      e.startWorkout ? e.startWorkout({ name: D.name, minutes: D.minutes, ftp: w, mode: g, steps: D.steps }) : e.launchMode(g), t(`${D.name} is paired with ${fe[g]}. Ride as long as the workout says; it counts toward today when you finish.`);
+    const L = u.workout;
+    if (v !== "classic") {
+      e.startWorkout ? e.startWorkout({ name: L.name, minutes: L.minutes, ftp: w, mode: v, steps: L.steps }) : e.launchMode(v), t(`${L.name} is paired with ${fe[v]}. Ride as long as the workout says; it counts toward today when you finish.`);
       return;
     }
     i(!1);
-    const z = D.steps.reduce((E, N) => E + N.sec, 0);
+    const z = L.steps.reduce((E, N) => E + N.sec, 0);
     e.launchMode("classic"), e.makeRoute(z, !0), e.setMode("target");
     const I = document.createElement("div");
-    I.className = "bc5-hud", I.innerHTML = on(D, w), document.body.append(I), a = {
-      w: D,
+    I.className = "bc5-hud", I.innerHTML = on(L, w), document.body.append(I), a = {
+      w: L,
       ftp: w,
       total: z,
       t: 0,
@@ -1964,7 +1964,7 @@ function Ts(e, t, n = {}) {
       hud: I,
       views: [I],
       pip: null,
-      onFinish: R,
+      onFinish: x,
       itemId: u.id,
       samples: [],
       sum60: 0,
@@ -1975,17 +1975,17 @@ function Ts(e, t, n = {}) {
     j && kt() && (j.hidden = !1, j.addEventListener("click", () => void d())), p(), T.float && kt() && d();
   }
   return { start: f, runtime: {
-    tick(u, g, w, R) {
-      r = !0, a && (a.t = Math.min(a.total, a.t + Math.max(0, u)), a.live = R ? g : null, p());
+    tick(u, v, w, x) {
+      r = !0, a && (a.t = Math.min(a.total, a.t + Math.max(0, u)), a.live = x ? v : null, p());
     },
     finish() {
-      var T;
-      const u = a == null ? void 0 : a.w.name, g = i(!0);
-      if (!g || !u) return null;
-      const w = document.createElement("section");
-      w.className = "bc5-review", w.innerHTML = `<h3>Breakaway Coach</h3><p>${u.replace(/[<>&]/g, "")} saved to today: ${g.minutes} min, ${g.tss} TSS.</p>`;
-      const R = (T = n.review) == null ? void 0 : T.call(n, g.itemId);
-      return R && w.append(R), w;
+      var L;
+      const u = a == null ? void 0 : a.w.name, v = !!(a != null && a.w.custom), w = i(!0);
+      if (!w || !u) return null;
+      const x = document.createElement("section");
+      x.className = "bc5-review", x.dataset.complete = w.complete ? "1" : "0", x.dataset.custom = v ? "1" : "0", x.innerHTML = `<h3>Breakaway Coach</h3><p>${u.replace(/[<>&]/g, "")} saved to today: ${w.minutes} min, ${w.tss} TSS.</p>`;
+      const T = (L = n.review) == null ? void 0 : L.call(n, w.itemId);
+      return T && x.append(T), x;
     },
     endCoaching() {
       i(!1);
@@ -2032,7 +2032,7 @@ function Cs(e, t) {
   const d = document.createElement("div");
   d.className = "bc5-toast", d.setAttribute("role", "status"), d.setAttribute("aria-live", "polite"), document.body.append(d);
   const f = (c) => e.querySelector(`[data-r="${c}"]`), m = f("dialog"), u = bs({ state: () => s, today: n, dialog: m, openDialog: (c) => we(c), commit: (c, l) => Q(c, l), persist: () => i(), toast: (c) => ee(c) });
-  function g() {
+  function v() {
     const c = n();
     if (e.classList.toggle("in-setup", r), f("setup").hidden = !r, r) {
       An(c), w(c);
@@ -2045,106 +2045,106 @@ function Cs(e, t) {
       f("goal").innerHTML = "<span>Let’s build your plan</span>";
       return;
     }
-    const l = ct(s.settings, c), h = ia(s.settings, c), k = R(c), S = (v) => {
-      const P = te(c, v);
-      return P > 1 ? `in ${P} days` : P === 1 ? "tomorrow" : "today";
+    const l = ct(s.settings, c), h = ia(s.settings, c), k = x(c), S = (g) => {
+      const A = te(c, g);
+      return A > 1 ? `in ${A} days` : A === 1 ? "tomorrow" : "today";
     }, M = l ? te(c, l.start) : 0;
     f("goal").innerHTML = l ? `<b>${Y(l.name)}</b><span>${M > 0 ? `${M} days to go` : l.end >= c ? "Race day" : "Event complete"}</span>
       ${h && h.id !== l.id ? `<span class="nextev">Next: <span class="pri p-${h.priority}">${h.priority}</span> ${Y(h.name)} ${S(h.start)}</span>` : ""}
       <span>${k ? Y(k.label) : ""}</span><span>FTP ${s.settings.ftp} W</span>` : `<span>FTP ${s.settings.ftp} W</span>`;
   }
-  const R = (c) => s.weeks.find((l) => l.start === U(c)), T = (c) => s.items.filter((l) => l.date === c), D = (c) => {
-    const l = s.items.filter((M) => M.date >= c && M.date <= O(c, 6) && M.status !== "skipped" && M.status !== "missed"), h = l.reduce((M, v) => {
-      var P, A;
-      return M + (v.kind === "outside" ? v.actual.minutes : (((P = v.workout) == null ? void 0 : P.minutes) ?? 0) + (((A = v.strength) == null ? void 0 : A.minutes) ?? 0));
-    }, 0), k = l.reduce((M, v) => {
-      var P;
-      return M + (v.kind === "outside" ? v.actual.tss : ((P = v.workout) == null ? void 0 : P.tss) ?? 0);
-    }, 0), S = l.filter((M) => M.status === "done").reduce((M, v) => {
-      var P, A;
-      return M + (((P = v.actual) == null ? void 0 : P.tss) ?? ((A = v.workout) == null ? void 0 : A.tss) ?? 0);
+  const x = (c) => s.weeks.find((l) => l.start === U(c)), T = (c) => s.items.filter((l) => l.date === c), L = (c) => {
+    const l = s.items.filter((M) => M.date >= c && M.date <= O(c, 6) && M.status !== "skipped" && M.status !== "missed"), h = l.reduce((M, g) => {
+      var A, R;
+      return M + (g.kind === "outside" ? g.actual.minutes : (((A = g.workout) == null ? void 0 : A.minutes) ?? 0) + (((R = g.strength) == null ? void 0 : R.minutes) ?? 0));
+    }, 0), k = l.reduce((M, g) => {
+      var A;
+      return M + (g.kind === "outside" ? g.actual.tss : ((A = g.workout) == null ? void 0 : A.tss) ?? 0);
+    }, 0), S = l.filter((M) => M.status === "done").reduce((M, g) => {
+      var A, R;
+      return M + (((A = g.actual) == null ? void 0 : A.tss) ?? ((R = g.workout) == null ? void 0 : R.tss) ?? 0);
     }, 0);
     return { min: h, tss: k, doneTss: S };
   };
   function z(c) {
-    const l = s.weeks, h = l.map((B) => D(B.start).tss), k = Math.max(1, ...h), S = U(c), M = l.map((B, C) => {
-      const x = B.phase === "event" ? 100 : Math.max(8, Math.round(h[C] / k * 100)), y = B.start === S ? " current" : "";
-      return `<button type="button" class="wk p-${B.phase}${B.recovery ? " rec" : ""}${y}" style="--h:${x}%" data-week="${B.start}"
+    const l = s.weeks, h = l.map((B) => L(B.start).tss), k = Math.max(1, ...h), S = U(c), M = l.map((B, C) => {
+      const P = B.phase === "event" ? 100 : Math.max(8, Math.round(h[C] / k * 100)), y = B.start === S ? " current" : "";
+      return `<button type="button" class="wk p-${B.phase}${B.recovery ? " rec" : ""}${y}" style="--h:${P}%" data-week="${B.start}"
         title="${Y(B.label)}, week of ${G(B.start)}: ${h[C]} TSS"><span class="sr">${Y(B.label)}</span></button>`;
-    }).join(""), v = [];
-    let P = 0;
-    for (; P < l.length; ) {
+    }).join(""), g = [];
+    let A = 0;
+    for (; A < l.length; ) {
       const B = (y) => y.label.startsWith("Recovery after");
-      let C = P;
-      for (; !B(l[P]) && C + 1 < l.length && l[C + 1].phase === l[P].phase && !B(l[C + 1]); ) C++;
-      const x = l[P].label.startsWith("Recovery after") ? "Recover" : ca(l[P].phase);
-      v.push(`<span class="ph p-${l[P].label.startsWith("Recovery after") ? "taper" : l[P].phase}" style="grid-column:${P + 1} / ${C + 2}" title="${Y(l[P].label)}">${x}</span>`), P = C + 1;
+      let C = A;
+      for (; !B(l[A]) && C + 1 < l.length && l[C + 1].phase === l[A].phase && !B(l[C + 1]); ) C++;
+      const P = l[A].label.startsWith("Recovery after") ? "Recover" : ca(l[A].phase);
+      g.push(`<span class="ph p-${l[A].label.startsWith("Recovery after") ? "taper" : l[A].phase}" style="grid-column:${A + 1} / ${C + 2}" title="${Y(l[A].label)}">${P}</span>`), A = C + 1;
     }
-    const A = ke(s.settings).map((B) => {
-      const C = l.findIndex((x) => x.start === U(B.start));
+    const R = ke(s.settings).map((B) => {
+      const C = l.findIndex((P) => P.start === U(B.start));
       return C < 0 ? "" : `<span class="evmark p-${B.priority}" style="grid-column:${C + 1}" title="${Y(B.name)} (${B.priority}), ${G(B.start)}">${B.priority}</span>`;
     }).join("");
-    f("season").innerHTML = `<div class="marks" style="--n:${l.length}">${A}</div><div class="profile" style="--n:${l.length}">${M}</div><div class="phases" style="--n:${l.length}">${v.join("")}</div>`;
+    f("season").innerHTML = `<div class="marks" style="--n:${l.length}">${R}</div><div class="profile" style="--n:${l.length}">${M}</div><div class="phases" style="--n:${l.length}">${g.join("")}</div>`;
   }
   function I(c, l) {
-    const h = c.date < l, k = c.status === "planned" && !h && c.kind !== "event" && c.kind !== "outside", S = c.status !== "planned" ? ` is-${c.status}` : "", M = o.has(c.id) ? " flash" : "", v = c.locked && c.kind !== "event" && c.kind !== "outside" && !he(c) ? '<span class="pin" title="You placed this. Coach won’t change it.">Yours</span>' : "", P = c.status === "done" ? '<span class="tick" aria-label="Done">✓</span>' : c.status === "missed" ? '<span class="miss">Missed</span>' : c.status === "skipped" ? '<span class="miss">Skipped</span>' : "", A = `data-item="${c.id}" ${k ? 'draggable="true"' : ""} tabindex="0"`;
-    if (c.kind === "event") return `<div class="card k-event pr-${c.priority ?? "A"}" ${A}><span class="pri p-${c.priority ?? "A"}" title="${$t[c.priority ?? "A"]}">${c.priority ?? "A"}</span><b>${Y(c.eventLabel)}</b></div>`;
+    const h = c.date < l, k = c.status === "planned" && !h && c.kind !== "event" && c.kind !== "outside", S = c.status !== "planned" ? ` is-${c.status}` : "", M = o.has(c.id) ? " flash" : "", g = c.locked && c.kind !== "event" && c.kind !== "outside" && !he(c) ? '<span class="pin" title="You placed this. Coach won’t change it.">Yours</span>' : "", A = c.status === "done" ? '<span class="tick" aria-label="Done">✓</span>' : c.status === "missed" ? '<span class="miss">Missed</span>' : c.status === "skipped" ? '<span class="miss">Skipped</span>' : "", R = `data-item="${c.id}" ${k ? 'draggable="true"' : ""} tabindex="0"`;
+    if (c.kind === "event") return `<div class="card k-event pr-${c.priority ?? "A"}" ${R}><span class="pri p-${c.priority ?? "A"}" title="${$t[c.priority ?? "A"]}">${c.priority ?? "A"}</span><b>${Y(c.eventLabel)}</b></div>`;
     if (c.kind === "outside") {
-      const x = c.actual;
-      return `<div class="card k-outside${M}" ${A}><b>${Y(x.name)}</b><span class="meta">${oe(x.minutes)}, ${x.tss} TSS</span><span class="src">${x.source === "manual" ? "Outside" : x.source === "strava" ? "Strava" : x.source === "wattbound" ? "Wattbound" : x.source === "survival" ? "Survival" : fe[x.source] ?? "Ride Breakaway"}</span></div>`;
+      const P = c.actual;
+      return `<div class="card k-outside${M}" ${R}><b>${Y(P.name)}</b><span class="meta">${oe(P.minutes)}, ${P.tss} TSS</span><span class="src">${P.source === "manual" ? "Outside" : P.source === "strava" ? "Strava" : P.source === "wattbound" ? "Wattbound" : P.source === "survival" ? "Survival" : fe[P.source] ?? "Ride Breakaway"}</span></div>`;
     }
     if (c.kind === "strength") {
-      const x = c.strength;
-      return `<div class="card k-strength${S}${M}" ${A}><b>Lift: ${Y((x.name.split("— ")[1] ?? x.name).toLowerCase())}</b><span class="meta">${x.minutes}m, ${x.exercises.length} exercises</span>${v}${P}</div>`;
+      const P = c.strength;
+      return `<div class="card k-strength${S}${M}" ${R}><b>Lift: ${Y((P.name.split("— ")[1] ?? P.name).toLowerCase())}</b><span class="meta">${P.minutes}m, ${P.exercises.length} exercises</span>${g}${A}</div>`;
     }
     const B = c.workout, C = Ye(c, s.settings);
-    return `<div class="card k-ride z-${B.zone}${S}${M}" ${A}>
+    return `<div class="card k-ride z-${B.zone}${S}${M}" ${R}>
       <b>${Y(B.name)}</b><span class="meta">${re[B.zone]}, ${oe(B.minutes)}, ${B.tss} TSS</span>
       ${$e(B, { height: 22, ftp: s.settings.ftp })}
-      <span class="foot"><span class="mode m-${C}">${fe[C]}</span>${v}${P}</span></div>`;
+      <span class="foot"><span class="mode m-${C}">${fe[C]}</span>${g}${A}</span></div>`;
   }
   function j(c) {
-    var C, x;
-    const l = f("cal"), h = l.scrollTop, k = !l.childElementCount, S = U(c), M = ((C = s.weeks[0]) == null ? void 0 : C.start) ?? S, v = [];
-    for (let y = O(S, -14); y < M; y = O(y, 7)) v.push({ start: y, phase: "base", phaseWeek: 0, phaseWeeks: 0, recovery: !1, label: "Before your plan" });
-    const P = [...v, ...s.weeks.filter((y) => y.start >= O(S, -14))], A = '<div class="row head"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div><div>Week</div></div>', B = P.map((y) => {
+    var C, P;
+    const l = f("cal"), h = l.scrollTop, k = !l.childElementCount, S = U(c), M = ((C = s.weeks[0]) == null ? void 0 : C.start) ?? S, g = [];
+    for (let y = O(S, -14); y < M; y = O(y, 7)) g.push({ start: y, phase: "base", phaseWeek: 0, phaseWeeks: 0, recovery: !1, label: "Before your plan" });
+    const A = [...g, ...s.weeks.filter((y) => y.start >= O(S, -14))], R = '<div class="row head"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div><div>Week</div></div>', B = A.map((y) => {
       const H = ue(s.settings, y.start), le = [0, 1, 2, 3, 4, 5, 6].map((ne) => {
         const Te = O(y.start, ne), Ft = Re(Te), Hn = Ft.getDate() === 1 || ne === 0 ? G(Te) : String(Ft.getDate());
         return `<div class="day ${[Te === c ? "today" : "", Te < c ? "past" : "", H[ne] === 0 ? "off" : ""].join(" ")}" data-date="${Te}"><span class="num">${Hn}</span>${T(Te).map((qn) => I(qn, c)).join("")}</div>`;
-      }).join(""), q = D(y.start);
+      }).join(""), q = L(y.start);
       return `<div class="row wk-${y.phaseWeek ? y.phase : "pre"}${y.start === S ? " cur" : ""}" data-week-row="${y.start}">${le}
         <div class="sum"><b>${Y(y.label)}</b><span>${oe(q.min)}</span><span>${q.tss} TSS</span>${q.doneTss ? `<span class="done">${q.doneTss} done</span>` : ""}
         ${y.phaseWeek && y.start >= S ? `<button type="button" class="link" data-a="week" data-week="${y.start}">Edit this week</button>` : ""}</div></div>`;
     }).join("");
-    l.innerHTML = A + B, k ? (x = l.querySelector(".row.cur")) == null || x.scrollIntoView({ block: "start" }) : l.scrollTop = h;
+    l.innerHTML = R + B, k ? (P = l.querySelector(".row.cur")) == null || P.scrollIntoView({ block: "start" }) : l.scrollTop = h;
   }
   function $(c) {
-    const l = T(c), h = l.find((y) => y.kind === "ride" && y.status === "planned") ?? l.find((y) => y.kind === "ride" && y.status === "done") ?? l.find((y) => y.kind === "ride"), k = l.find((y) => y.kind === "strength"), S = s.checkIns.find((y) => y.date === c), M = S ? _t(S, s.checkIns) : null, v = M && !(S != null && S.kept) ? jt(h, M) : null, P = s.items.filter((y) => y.status === "missed" && y.date >= O(c, -7) && y.kind !== "strength");
-    let A = `<section class="today"><h2>Today, ${se(c)} ${G(c)}</h2>`;
+    const l = T(c), h = l.find((y) => y.kind === "ride" && y.status === "planned") ?? l.find((y) => y.kind === "ride" && y.status === "done") ?? l.find((y) => y.kind === "ride"), k = l.find((y) => y.kind === "strength"), S = s.checkIns.find((y) => y.date === c), M = S ? _t(S, s.checkIns) : null, g = M && !(S != null && S.kept) ? jt(h, M) : null, A = s.items.filter((y) => y.status === "missed" && y.date >= O(c, -7) && y.kind !== "strength");
+    let R = `<section class="today"><h2>Today, ${se(c)} ${G(c)}</h2>`;
     if (h != null && h.workout) {
       const y = h.workout, H = Ye(h, s.settings);
-      A += `<div class="tw z-${y.zone}"><h3>${Y(y.name)}</h3><p class="meta">${re[y.zone]}, ${oe(y.minutes)}, ${y.tss} TSS, IF ${y.if.toFixed(2)}</p>
+      R += `<div class="tw z-${y.zone}"><h3>${Y(y.name)}</h3><p class="meta">${re[y.zone]}, ${oe(y.minutes)}, ${y.tss} TSS, IF ${y.if.toFixed(2)}</p>
         ${$e(y, { height: 70, ftpLine: !0, cls: "big", ftp: s.settings.ftp })}<p>${Y(y.summary)}</p>
         ${h.status === "planned" ? `<div class="go">${Pt(h)}
         <button type="button" class="primary" data-a="ride" data-item="${h.id}">Ride in ${fe[H]}</button>
         ${H === "classic" && kt() ? `<label class="chk"><input type="checkbox" data-a="float"${s.settings.floatRide !== !1 ? " checked" : ""}> Float the ride panel on top of other windows</label>` : ""}</div>` : `<p class="state">${h.status === "done" ? "Done. Nice work." : "Skipped"}</p>`}</div>`;
-    } else l.some((y) => y.kind === "event") ? A += '<p class="rest">Race day. Eat early, start easy, ride your own pace on the climbs.</p>' : l.some((y) => y.kind === "outside") || (A += '<p class="rest">Rest day. Recovery is where the fitness shows up.</p>');
-    k != null && k.strength && (A += `<button type="button" class="liftline" data-item="${k.id}">${Y(k.strength.name)}, ${k.strength.minutes} min${k.status === "done" ? " ✓" : ""}</button>`), A += "</section>";
+    } else l.some((y) => y.kind === "event") ? R += '<p class="rest">Race day. Eat early, start easy, ride your own pace on the climbs.</p>' : l.some((y) => y.kind === "outside") || (R += '<p class="rest">Rest day. Recovery is where the fitness shows up.</p>');
+    k != null && k.strength && (R += `<button type="button" class="liftline" data-item="${k.id}">${Y(k.strength.name)}, ${k.strength.minutes} min${k.status === "done" ? " ✓" : ""}</button>`), R += "</section>";
     const B = s.settings.reassess;
     if (B && !B.dismissed) {
       const y = s.items.find((H) => H.id === B.rampId);
-      A += `<section class="reassess"><h2>Coach is reassessing</h2><p>You couldn’t finish several workouts recently, so the plan didn’t fit. Coach eased the next few days and lowered your workout levels${y ? `, and scheduled a ramp test on ${se(y.date)} ${G(y.date)} to re-check your FTP` : ""}.</p>
+      R += `<section class="reassess"><h2>Coach is reassessing</h2><p>You couldn’t finish several workouts recently, so the plan didn’t fit. Coach eased the next few days and lowered your workout levels${y ? `, and scheduled a ramp test on ${se(y.date)} ${G(y.date)} to re-check your FTP` : ""}.</p>
         <button type="button" class="link" data-a="reassess-ok">Got it</button></section>`;
     }
     const C = za(s, c).slice(0, 2);
-    C.length && (A += `<section class="surveys"><h2>How did it feel?</h2>${C.map(Oe).join("")}</section>`), A += '<section class="checkin"><h2>Morning check-in</h2>', M && S ? (A += `<p class="ready r-${M.level}"><b>${M.level === "green" ? "Good to go" : M.level === "yellow" ? "Take it a bit easier" : "Back off today"}</b></p>
-        <ul class="why">${M.reasons.map((y) => `<li>${Y(y)}</li>`).join("")}</ul>`, v && h && (A += `<div class="sug"><p>${Y(v.why)}</p><p>Suggested: <b>${Y(v.workout.name)}</b>, ${re[v.workout.zone]} ${oe(v.workout.minutes)}</p>
-        <button type="button" class="primary" data-a="accept-sug" data-item="${h.id}">Use the easier ride</button> <button type="button" data-a="dismiss-sug">Keep the plan</button></div>`), A += '<button type="button" class="link" data-a="checkin-edit">Edit today’s numbers</button>') : A += Dt(), A += "</section>", P.length && (A += `<section class="missed"><h2>Missed this week</h2>${P.map((y) => {
+    C.length && (R += `<section class="surveys"><h2>How did it feel?</h2>${C.map(Oe).join("")}</section>`), R += '<section class="checkin"><h2>Morning check-in</h2>', M && S ? (R += `<p class="ready r-${M.level}"><b>${M.level === "green" ? "Good to go" : M.level === "yellow" ? "Take it a bit easier" : "Back off today"}</b></p>
+        <ul class="why">${M.reasons.map((y) => `<li>${Y(y)}</li>`).join("")}</ul>`, g && h && (R += `<div class="sug"><p>${Y(g.why)}</p><p>Suggested: <b>${Y(g.workout.name)}</b>, ${re[g.workout.zone]} ${oe(g.workout.minutes)}</p>
+        <button type="button" class="primary" data-a="accept-sug" data-item="${h.id}">Use the easier ride</button> <button type="button" data-a="dismiss-sug">Keep the plan</button></div>`), R += '<button type="button" class="link" data-a="checkin-edit">Edit today’s numbers</button>') : R += Dt(), R += "</section>", A.length && (R += `<section class="missed"><h2>Missed this week</h2>${A.map((y) => {
       var H;
       return `<div class="mrow"><span>${Y(((H = y.workout) == null ? void 0 : H.name) ?? "")} <small>${se(y.date)}</small></span><button type="button" data-a="resched" data-item="${y.id}">Reschedule</button></div>`;
     }).join("")}</section>`);
-    const x = s.changes.slice(0, 8);
-    A += `<section class="changes"><h2>Plan changes</h2>${x.length ? `<ol>${x.map((y) => `<li><span class="when">${G(y.date)}</span> ${Y(y.reason)}${y.before !== y.after ? `<span class="ba">${Y(y.before)} <span aria-hidden="true">to</span><span class="sr"> became </span> ${Y(y.after)}</span>` : ""}</li>`).join("")}</ol>` : '<p class="empty">Drag a workout to another day. Coach rebalances the week and explains every change here.</p>'}</section>`, f("side").innerHTML = A;
+    const P = s.changes.slice(0, 8);
+    R += `<section class="changes"><h2>Plan changes</h2>${P.length ? `<ol>${P.map((y) => `<li><span class="when">${G(y.date)}</span> ${Y(y.reason)}${y.before !== y.after ? `<span class="ba">${Y(y.before)} <span aria-hidden="true">to</span><span class="sr"> became </span> ${Y(y.after)}</span>` : ""}</li>`).join("")}</ol>` : '<p class="empty">Drag a workout to another day. Coach rebalances the week and explains every change here.</p>'}</section>`, f("side").innerHTML = R;
   }
   let E = !1, N = null;
   const W = "On strava.com: Settings, then My Account, then Download or Delete Your Account, then Request your archive. Strava emails you a link to a ZIP file; drop it here as is.";
@@ -2159,14 +2159,14 @@ function Cs(e, t) {
       ${c === "settings" ? V() : ""}
     </div>`;
   }
-  const L = t.bridge.stravaEndpoint;
+  const D = t.bridge.stravaEndpoint;
   let F = null, _ = !1;
   function V() {
     var l, h;
-    if (!L) return '<p class="note strava-row">Connect Strava works inside Ride Breakaway.</p>';
+    if (!D) return '<p class="note strava-row">Connect Strava works inside Ride Breakaway.</p>';
     if (!F) return '<p class="note strava-row">Checking Strava…</p>';
     if (!F.configured) return '<p class="note strava-row">Strava connection isn’t set up on this site yet.</p>';
-    if (!F.connected) return `<div class="strava-row"><a class="strava-btn" href="${$s(L)}">Connect Strava</a><span class="note">New rides then come in automatically whenever you open Coach.</span></div>`;
+    if (!F.connected) return `<div class="strava-row"><a class="strava-btn" href="${$s(D)}">Connect Strava</a><span class="note">New rides then come in automatically whenever you open Coach.</span></div>`;
     const c = (l = s.settings.strava) == null ? void 0 : l.lastSyncAt;
     return `<div class="strava-row"><span><b>Strava connected${(h = F.athlete) != null && h.firstname ? ` as ${Y(F.athlete.firstname)}` : ""}.</b> ${_ ? "Syncing…" : c ? `Last synced ${new Date(c).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "Not synced yet."}</span>
       <button type="button" class="link" data-a="strava-sync">Sync now</button><button type="button" class="link" data-a="strava-off">Disconnect</button></div>`;
@@ -2176,33 +2176,33 @@ function Cs(e, t) {
     c && (c.outerHTML = b("settings"));
   }
   async function X() {
-    L && (F = await sn(L), ae());
+    D && (F = await sn(D), ae());
   }
   async function Me(c = !1) {
-    if (!L || _ || r || (F || (F = await sn(L)), !F.connected)) return;
+    if (!D || _ || r || (F || (F = await sn(D)), !F.connected)) return;
     const l = s.settings.strava ?? {};
     if (!c && l.lastSyncAt && Date.now() - l.lastSyncAt < 30 * 6e4) return;
     _ = !0, ae();
     const h = n();
     try {
-      const k = l.lastActivity ? l.lastActivity - 3600 : Date.now() / 1e3 - 10368e3, { activities: S, more: M } = await ws(L, k), v = S.map((H) => {
+      const k = l.lastActivity ? l.lastActivity - 3600 : Date.now() / 1e3 - 10368e3, { activities: S, more: M } = await ws(D, k), g = S.map((H) => {
         try {
           return ys(H);
         } catch {
           return null;
         }
       }).filter(Boolean);
-      let P = [];
+      let A = [];
       try {
-        P = await et();
+        A = await et();
       } catch {
       }
-      const A = bt(P, v);
-      (A.added || A.updated) && await Qt(A.rides), s.settings.baseline = Qe(A.rides, s.settings.ftp, h) ?? s.settings.baseline;
-      const B = s.items.filter((H) => H.kind === "outside").length, C = La(s, S.map((H) => ({ id: H.id, name: H.name, start: Date.parse(H.start), moving: H.moving, avgWatts: H.avgWatts, weightedWatts: H.weightedWatts })), h), x = Math.max(l.lastActivity ?? 0, ...v.map((H) => Math.floor(H.start / 1e3)));
-      s.settings.strava = { lastActivity: x || l.lastActivity, lastSyncAt: M ? 0 : Date.now() }, _ = !1;
+      const R = bt(A, g);
+      (R.added || R.updated) && await Qt(R.rides), s.settings.baseline = Qe(R.rides, s.settings.ftp, h) ?? s.settings.baseline;
+      const B = s.items.filter((H) => H.kind === "outside").length, C = La(s, S.map((H) => ({ id: H.id, name: H.name, start: Date.parse(H.start), moving: H.moving, avgWatts: H.avgWatts, weightedWatts: H.weightedWatts })), h), P = Math.max(l.lastActivity ?? 0, ...g.map((H) => Math.floor(H.start / 1e3)));
+      s.settings.strava = { lastActivity: P || l.lastActivity, lastSyncAt: M ? 0 : Date.now() }, _ = !1;
       const y = s.items.filter((H) => H.kind === "outside").length - B;
-      A.added || y ? Q(C, `Strava: ${A.added} new ride${A.added === 1 ? "" : "s"}${y ? `, ${y} added to your calendar` : ""}.`) : (i(), c && ee("Strava is up to date."), g()), M && Me(!0);
+      R.added || y ? Q(C, `Strava: ${R.added} new ride${R.added === 1 ? "" : "s"}${y ? `, ${y} added to your calendar` : ""}.`) : (i(), c && ee("Strava is up to date."), v()), M && Me(!0);
     } catch (k) {
       _ = !1, k.status === 401 ? (F = { configured: !0, connected: !1 }, ee("Strava access ended. Connect again in Plan settings.")) : c && ee(k instanceof Error ? k.message : "Strava sync failed.");
     }
@@ -2220,26 +2220,26 @@ function Cs(e, t) {
   async function xt(c, l) {
     var S;
     const h = () => e.querySelector(`[data-r="hist-status-${l}"]`), k = (M) => {
-      const v = h();
-      v && (v.textContent = M);
+      const g = h();
+      g && (g.textContent = M);
     };
     if (c.length)
       try {
         k("Reading your files…");
         const M = await gs(c, (H) => k(`Reading rides: ${H.done} of ${H.total} files…`));
-        let v = [];
+        let g = [];
         try {
-          v = await et();
+          g = await et();
         } catch {
         }
-        const P = bt(v, M.rides);
-        await Qt(P.rides);
-        const A = n(), B = l === "setup" ? Number((S = e.querySelector('form[data-form="setup"] input[name="ftp"]')) == null ? void 0 : S.value) || 250 : s.settings.ftp, C = Qe(P.rides, B, A);
+        const A = bt(g, M.rides);
+        await Qt(A.rides);
+        const R = n(), B = l === "setup" ? Number((S = e.querySelector('form[data-form="setup"] input[name="ftp"]')) == null ? void 0 : S.value) || 250 : s.settings.ftp, C = Qe(A.rides, B, R);
         if (!C) {
           k("No cycling rides were found in those files.");
           return;
         }
-        const x = M.errors[0] ? `: ${M.errors[0].replace(/^.*?: /, "")}` : "", y = `${P.added ? `Added ${P.added} ride${P.added === 1 ? "" : "s"}` : "No new rides"}${M.skipped ? ` (${M.skipped} file${M.skipped === 1 ? "" : "s"} skipped${x})` : ""}. `;
+        const P = M.errors[0] ? `: ${M.errors[0].replace(/^.*?: /, "")}` : "", y = `${A.added ? `Added ${A.added} ride${A.added === 1 ? "" : "s"}` : "No new rides"}${M.skipped ? ` (${M.skipped} file${M.skipped === 1 ? "" : "s"} skipped${P})` : ""}. `;
         if (l === "setup") {
           N = C;
           const H = e.querySelector('[data-r="hist-setup"]');
@@ -2247,7 +2247,7 @@ function Cs(e, t) {
           const le = e.querySelector('form[data-form="setup"] input[name="ftp"]');
           le && !le.value && C.ftpEstimate && (le.value = String(C.ftpEstimate));
         } else
-          s.settings.baseline = C, s = He(s, A), m.open && It(), Q([], `${y}Your plan now builds from your recent training.`), k(y + Fe(C));
+          s.settings.baseline = C, s = He(s, R), m.open && It(), Q([], `${y}Your plan now builds from your recent training.`), k(y + Fe(C));
       } catch (M) {
         k(M instanceof Error ? M.message : "Those files couldn’t be read.");
       }
@@ -2302,23 +2302,23 @@ function Cs(e, t) {
     return `<div class="survey" data-survey="${c.id}">
       <p class="q">${c.completedByRides ? `How did your riding on <b>${se(c.date)} ${G(c.date)}</b> feel?` : `How did <b>${Y(l.name)}</b> feel?`}</p>
       ${k}
-      <div class="scale" role="group" aria-label="How hard it felt, 1 easiest to 5 hardest">${Rn.map(([v, P]) => `<button type="button" data-a="feel" data-item="${c.id}" data-rating="${v}"><b>${v}</b><span>${P}</span></button>`).join("")}</div>
+      <div class="scale" role="group" aria-label="How hard it felt, 1 easiest to 5 hardest">${Rn.map(([g, A]) => `<button type="button" data-a="feel" data-item="${c.id}" data-rating="${g}"><b>${g}</b><span>${A}</span></button>`).join("")}</div>
       ${h ? "" : `<button type="button" class="link failed" data-a="feel-failed" data-item="${c.id}">I couldn’t finish it</button>
-      <div class="why" hidden><p>What got in the way?</p>${Ln.map(([v, P]) => `<button type="button" data-a="feel" data-item="${c.id}" data-rating="failed" data-reason="${v}">${P}</button>`).join("")}</div>`}
+      <div class="why" hidden><p>What got in the way?</p>${Ln.map(([g, A]) => `<button type="button" data-a="feel" data-item="${c.id}" data-rating="failed" data-reason="${g}">${A}</button>`).join("")}</div>`}
     </div>`;
   }
   function At(c) {
-    var P, A, B, C, x;
+    var A, R, B, C, P;
     const l = c.dataset.a, h = c.dataset.item ?? "", k = n(), S = s.items.find((y) => y.id === h);
     if (!S || !l) return !1;
     if (l === "feel-failed") {
-      const y = (P = c.closest(".survey")) == null ? void 0 : P.querySelector(".why");
-      return y && (y.hidden = !1, (A = y.querySelector("button")) == null || A.focus()), !0;
+      const y = (A = c.closest(".survey")) == null ? void 0 : A.querySelector(".why");
+      return y && (y.hidden = !1, (R = y.querySelector("button")) == null || R.focus()), !0;
     }
     if (l === "ramp-use" || l === "ramp-manual") {
       let y = ((B = S.ramp) == null ? void 0 : B.ftp) ?? null;
       if (l === "ramp-manual") {
-        const H = Number((x = (C = c.closest(".survey")) == null ? void 0 : C.querySelector("[data-ramp-input]")) == null ? void 0 : x.value);
+        const H = Number((P = (C = c.closest(".survey")) == null ? void 0 : C.querySelector("[data-ramp-input]")) == null ? void 0 : P.value);
         if (!(H >= 100 && H <= 1500))
           return ee("Enter your best 1-minute power in watts."), !0;
         S.ramp = { best60: Math.round(H), ftp: Vt(H) }, y = S.ramp.ftp;
@@ -2326,8 +2326,8 @@ function Cs(e, t) {
       return !y || y < 80 || y > 550 ? (ee("That FTP looks off. Set it in Plan settings instead."), !0) : (s.settings.ftp = y, S.ramp = { ...S.ramp ?? { best60: null, ftp: y }, applied: !0 }, s.settings.reassess && (s.settings.reassess.dismissed = !0), Q([], `FTP set to ${y} W. Every workout target now uses it.`), Rt(), !0);
     }
     if (l !== "feel") return !1;
-    const M = c.dataset.rating === "failed" ? "failed" : Number(c.dataset.rating), v = Wa(s, h, { rating: M, reason: c.dataset.reason }, k);
-    return m.open && m.querySelector(`[data-survey="${h}"]`) && m.close(), Q(v.changes, v.message || "Thanks."), Rt(), !0;
+    const M = c.dataset.rating === "failed" ? "failed" : Number(c.dataset.rating), g = Wa(s, h, { rating: M, reason: c.dataset.reason }, k);
+    return m.open && m.querySelector(`[data-survey="${h}"]`) && m.close(), Q(g.changes, g.message || "Thanks."), Rt(), !0;
   }
   function Rt() {
     document.querySelectorAll(".bc5-review [data-survey]").forEach((c) => {
@@ -2385,19 +2385,19 @@ function Cs(e, t) {
         ${l.kind === "outside" ? `<div class="btns"><button type="button" data-a="delete" data-item="${l.id}">Remove this ride</button></div>` : ""}`);
       return;
     }
-    const v = l.workout, P = ue(s.settings, U(l.date))[be(l.date)], A = k ? Gn(v, P) : [];
+    const g = l.workout, A = ue(s.settings, U(l.date))[be(l.date)], R = k ? Gn(g, A) : [];
     let B = 0;
-    const C = v.steps.map((q) => {
+    const C = g.steps.map((q) => {
       const ne = `<tr><td>${Math.floor(B / 60)}:${String(B % 60).padStart(2, "0")}</td><td>${oe(Math.round(q.sec / 60)) || `${q.sec}s`}</td><td>${q.end !== void 0 ? `${Math.round(q.start * s.settings.ftp)}–${Math.round(q.end * s.settings.ftp)}` : q.range ? `${Math.round(q.range[0] * s.settings.ftp)}–${Math.round(q.range[1] * s.settings.ftp)} (aim ${Math.round(q.start * s.settings.ftp)})` : Math.round(q.start * s.settings.ftp)} W</td></tr>`;
       return B += q.sec, ne;
-    }).join(""), x = v.custom && ((H = s.settings.library) == null ? void 0 : H.some((q) => q.id === v.sourceId)), y = k && !v.custom && (((le = s.settings.library) == null ? void 0 : le.length) ?? 0) > 0 ? `<button type="button" data-a="wb-for-day" data-date="${l.date}">Use one of my workouts</button>` : "";
-    we(`<h2>${Y(v.name)}</h2><p class="meta">${se(l.date)} ${G(l.date)}. ${re[v.zone]}${v.custom ? "" : `, level ${v.level.toFixed(1)}`}, ${oe(v.minutes)}, ${v.tss} TSS, IF ${v.if.toFixed(2)}${v.custom ? ". Your workout; Coach won’t change it." : l.locked ? ". You placed this; Coach won’t change it." : ""}</p>
-      ${$e(v, { height: 90, ftpLine: !0, cls: "big", ftp: s.settings.ftp })}<p>${Y(v.summary)}</p>
+    }).join(""), P = g.custom && ((H = s.settings.library) == null ? void 0 : H.some((q) => q.id === g.sourceId)), y = k && !g.custom && (((le = s.settings.library) == null ? void 0 : le.length) ?? 0) > 0 ? `<button type="button" data-a="wb-for-day" data-date="${l.date}">Use one of my workouts</button>` : "";
+    we(`<h2>${Y(g.name)}</h2><p class="meta">${se(l.date)} ${G(l.date)}. ${re[g.zone]}${g.custom ? "" : `, level ${g.level.toFixed(1)}`}, ${oe(g.minutes)}, ${g.tss} TSS, IF ${g.if.toFixed(2)}${g.custom ? ". Your workout; Coach won’t change it." : l.locked ? ". You placed this; Coach won’t change it." : ""}</p>
+      ${$e(g, { height: 90, ftpLine: !0, cls: "big", ftp: s.settings.ftp })}<p>${Y(g.summary)}</p>
       <div class="row2">${S}${k ? `<div class="pick-wrap">${Pt(l)}</div>` : ""}</div>
       ${M}
-      ${y || x && k ? `<div class="btns">${y}${x && k ? `<button type="button" data-a="wb-edit" data-w="${Y(v.sourceId)}">Edit in My workouts</button>` : ""}</div>` : ""}
-      ${A.length ? `<h3>Swap for</h3><div class="alts">${A.map((q, ne) => `<button type="button" class="alt z-${q.zone}" data-a="swap" data-item="${l.id}" data-alt="${ne}"><em>${Ps(v, q)}</em><b>${Y(q.name)}</b><span>${re[q.zone]}, ${oe(q.minutes)}, ${q.tss} TSS</span>${$e(q, { height: 18, ftp: s.settings.ftp })}</button>`).join("")}</div>` : ""}
-      <details><summary>Every block</summary><table class="steps"><thead><tr><th>Starts</th><th>Length</th><th>Target</th></tr></thead><tbody>${C}</tbody></table></details>`), m.dataset.alts = JSON.stringify(A);
+      ${y || P && k ? `<div class="btns">${y}${P && k ? `<button type="button" data-a="wb-edit" data-w="${Y(g.sourceId)}">Edit in My workouts</button>` : ""}</div>` : ""}
+      ${R.length ? `<h3>Swap for</h3><div class="alts">${R.map((q, ne) => `<button type="button" class="alt z-${q.zone}" data-a="swap" data-item="${l.id}" data-alt="${ne}"><em>${Ps(g, q)}</em><b>${Y(q.name)}</b><span>${re[q.zone]}, ${oe(q.minutes)}, ${q.tss} TSS</span>${$e(q, { height: 18, ftp: s.settings.ftp })}</button>`).join("")}</div>` : ""}
+      <details><summary>Every block</summary><table class="steps"><thead><tr><th>Starts</th><th>Length</th><th>Target</th></tr></thead><tbody>${C}</tbody></table></details>`), m.dataset.alts = JSON.stringify(R);
   }
   function It() {
     const c = s.settings;
@@ -2421,11 +2421,11 @@ function Cs(e, t) {
   }
   function In() {
     const c = n(), h = ["endurance", "tempo", "sweetspot", "threshold", "vo2", "anaerobic"].map((k) => {
-      var v;
-      const S = s.items.find((P) => {
-        var A;
-        return P.kind === "ride" && ((A = P.workout) == null ? void 0 : A.zone) === k && P.status === "planned" && P.date >= c && !he(P);
-      }), M = ((v = s.settings.progress) == null ? void 0 : v[k]) ?? 0;
+      var g;
+      const S = s.items.find((A) => {
+        var R;
+        return A.kind === "ride" && ((R = A.workout) == null ? void 0 : R.zone) === k && A.status === "planned" && A.date >= c && !he(A);
+      }), M = ((g = s.settings.progress) == null ? void 0 : g[k]) ?? 0;
       return !S && !M ? "" : `<li><span>${re[k]}</span><b>${S ? S.workout.level.toFixed(1) : "—"}</b>${M ? `<small class="${M > 0 ? "up" : "down"}" title="Change from your feedback">${M > 0 ? "+" : ""}${M.toFixed(1)}</small>` : ""}</li>`;
     }).join("");
     return h ? `<div class="levels"><p class="note">Workout levels (1 to 10). Your answers to “How did that feel?” move them; the small number is the change so far.</p><ul>${h}</ul></div>` : "";
@@ -2448,7 +2448,7 @@ function Cs(e, t) {
         <button type="submit" class="primary">Save ride</button></form>`);
   }
   function Q(c, l) {
-    o = new Set(c.map((k) => k.itemId)), i(), g();
+    o = new Set(c.map((k) => k.itemId)), i(), v();
     const h = c.filter((k) => !k.reason.startsWith("You ")).length;
     ee(l ?? (c.length ? h ? `Plan updated. Coach made ${h} adjustment${h === 1 ? "" : "s"} to keep the week balanced.` : "Plan updated." : "No change.")), window.setTimeout(() => {
       o.clear(), e.querySelectorAll(".flash").forEach((k) => k.classList.remove("flash"));
@@ -2460,7 +2460,7 @@ function Cs(e, t) {
     l.textContent = c, l.classList.add("on"), clearTimeout(Nt), Nt = window.setTimeout(() => l.classList.remove("on"), 4200);
   }
   e.addEventListener("click", (c) => {
-    var M, v, P, A, B;
+    var M, g, A, R, B;
     const l = c.target.closest("[data-a],[data-item],[data-week]");
     if (!l) return;
     const h = l.dataset.a, k = l.dataset.item ?? "", S = n();
@@ -2486,11 +2486,11 @@ function Cs(e, t) {
               l.dataset.armed = "1", l.textContent = "Click again to replace your plan";
               return;
             }
-            E = !0, r = !0, m.close(), g();
+            E = !0, r = !0, m.close(), v();
             return;
           }
           case "use-ftp": {
-            const C = l.dataset.ftp ?? "", x = l.dataset.where === "setup" ? 'form[data-form="setup"]' : 'form[data-form="settings"]', y = e.querySelector(`${x} input[name="ftp"]`);
+            const C = l.dataset.ftp ?? "", P = l.dataset.where === "setup" ? 'form[data-form="setup"]' : 'form[data-form="settings"]', y = e.querySelector(`${P} input[name="ftp"]`);
             y && (y.value = C, y.focus()), ee(l.dataset.where === "setup" ? `FTP set to ${C} W.` : `FTP set to ${C} W. Save to rebuild your plan with it.`);
             return;
           }
@@ -2498,26 +2498,26 @@ function Cs(e, t) {
             Me(!0);
             return;
           case "strava-off": {
-            if (!L) return;
+            if (!D) return;
             if (l.dataset.armed !== "1") {
               l.dataset.armed = "1", l.textContent = "Click again to disconnect";
               return;
             }
-            ks(L).then(() => {
+            ks(D).then(() => {
               F = { configured: !0, connected: !1 }, s.settings.strava = {}, i(), ae(), ee("Strava disconnected. Rides already imported stay in your history.");
             });
             return;
           }
           case "add-event": {
             const C = e.querySelector('[data-r="evlist"]');
-            C && (C.insertAdjacentHTML("beforeend", dn()), (v = C.querySelector('[data-ev-row]:last-child [data-f="name"]')) == null || v.focus());
+            C && (C.insertAdjacentHTML("beforeend", dn()), (g = C.querySelector('[data-ev-row]:last-child [data-f="name"]')) == null || g.focus());
             return;
           }
           case "remove-event":
-            (P = l.closest("[data-ev-row]")) == null || P.remove();
+            (A = l.closest("[data-ev-row]")) == null || A.remove();
             return;
           case "reassess-ok":
-            s.settings.reassess && (s.settings.reassess.dismissed = !0), i(), g();
+            s.settings.reassess && (s.settings.reassess.dismissed = !0), i(), v();
             return;
           case "ramp": {
             const C = wn(s, O(S, 1), S);
@@ -2525,7 +2525,7 @@ function Cs(e, t) {
             return;
           }
           case "setup-cancel":
-            E = !1, r = !1, g();
+            E = !1, r = !1, v();
             return;
           case "log":
             r || Fn();
@@ -2537,10 +2537,10 @@ function Cs(e, t) {
             delete s.settings.weekOverrides[l.dataset.week], s = He(s, ln(S, l.dataset.week)), m.close(), Q([], "This week is back to your usual schedule.");
             return;
           case "ride": {
-            const C = s.items.find((x) => x.id === k);
+            const C = s.items.find((P) => P.id === k);
             if (!C) return;
-            (A = t.onRideStart) == null || A.call(t), p.start(C, Ye(C, s.settings), s.settings.ftp, (x) => {
-              C.status = "done", C.actual = { minutes: x.minutes, tss: x.tss, avgPower: x.avgTarget, source: "classic", name: C.workout.name, startedAt: x.startedAt }, he(C) && (C.ramp = { best60: x.best60, ftp: x.best60 ? Vt(x.best60) : null }), Q([], `${C.workout.name} saved: ${x.minutes} min, ${x.tss} TSS.`), Lt(C);
+            (R = t.onRideStart) == null || R.call(t), p.start(C, Ye(C, s.settings), s.settings.ftp, (P) => {
+              C.status = "done", C.actual = { minutes: P.minutes, tss: P.tss, avgPower: P.avgTarget, source: "classic", name: C.workout.name, startedAt: P.startedAt }, he(C) && (C.ramp = { best60: P.best60, ftp: P.best60 ? Vt(P.best60) : null }), Q([], `${C.workout.name} saved: ${P.minutes} min, ${P.tss} TSS.`), Lt(C);
             }, { float: s.settings.floatRide !== !1 });
             return;
           }
@@ -2549,8 +2549,8 @@ function Cs(e, t) {
           case "undo": {
             const C = ka(s, k, h === "done" ? "done" : h === "skip" ? "skipped" : s.items.find((y) => y.id === k).date < S ? "missed" : "planned", S);
             m.close(), Q(C, h === "done" ? "Marked done." : h === "skip" ? "Skipped. The rest of the week is unchanged unless it needed balancing." : "Set back.");
-            const x = s.items.find((y) => y.id === k);
-            h === "done" && (x != null && x.workout) && !x.feedback && Lt(x);
+            const P = s.items.find((y) => y.id === k);
+            h === "done" && (P != null && P.workout) && !P.feedback && Lt(P);
             return;
           }
           case "resched": {
@@ -2559,28 +2559,28 @@ function Cs(e, t) {
             return;
           }
           case "swap": {
-            const x = JSON.parse(m.dataset.alts || "[]")[Number(l.dataset.alt)];
-            if (!x) return;
-            const y = pt(s, k, x, S);
+            const P = JSON.parse(m.dataset.alts || "[]")[Number(l.dataset.alt)];
+            if (!P) return;
+            const y = pt(s, k, P, S);
             m.close(), Q(y);
             return;
           }
           case "accept-sug": {
-            const C = s.items.find((H) => H.id === k), x = s.checkIns.find((H) => H.date === S);
-            if (!C || !x) return;
-            const y = jt(C, _t(x, s.checkIns));
+            const C = s.items.find((H) => H.id === k), P = s.checkIns.find((H) => H.date === S);
+            if (!C || !P) return;
+            const y = jt(C, _t(P, s.checkIns));
             if (!y) return;
             Q(pt(s, k, y.workout, S, "Eased today based on your morning check-in."));
             return;
           }
           case "dismiss-sug": {
-            const C = s.checkIns.find((x) => x.date === S);
-            C && (C.kept = !0), i(), g();
+            const C = s.checkIns.find((P) => P.date === S);
+            C && (C.kept = !0), i(), v();
             return;
           }
           case "checkin-edit": {
             const C = e.querySelector(".checkin");
-            C && (C.innerHTML = `<h2>Morning check-in</h2>${Dt(S, s.checkIns.find((x) => x.date === S))}`);
+            C && (C.innerHTML = `<h2>Morning check-in</h2>${Dt(S, s.checkIns.find((P) => P.date === S))}`);
             return;
           }
           case "delete":
@@ -2589,8 +2589,8 @@ function Cs(e, t) {
           case "mode": {
             const C = s.items.find((y) => y.id === k);
             if (!C) return;
-            const x = l.dataset.mode;
-            C.mode = x === ut(C).mode ? void 0 : x, i(), g(), m.open && Je(C.id);
+            const P = l.dataset.mode;
+            C.mode = P === ut(C).mode ? void 0 : P, i(), v(), m.open && Je(C.id);
             return;
           }
           case "move-date":
@@ -2613,8 +2613,8 @@ function Cs(e, t) {
     var k, S;
     const l = c.target;
     if (l.dataset.a === "dayoff") {
-      const M = l.closest(".dayslot"), v = M == null ? void 0 : M.querySelector('input[type="number"]');
-      M && v && (l.checked ? (Number(v.value) > 0 && (v.dataset.prev = v.value), v.value = "0", v.disabled = !0) : (v.disabled = !1, v.value = v.dataset.prev && Number(v.dataset.prev) > 0 ? v.dataset.prev : "60", v.focus()), M.classList.toggle("is-off", l.checked)), Be();
+      const M = l.closest(".dayslot"), g = M == null ? void 0 : M.querySelector('input[type="number"]');
+      M && g && (l.checked ? (Number(g.value) > 0 && (g.dataset.prev = g.value), g.value = "0", g.disabled = !0) : (g.disabled = !1, g.value = g.dataset.prev && Number(g.dataset.prev) > 0 ? g.dataset.prev : "60", g.focus()), M.classList.toggle("is-off", l.checked)), Be();
       return;
     }
     if (l.matches('.dayslot input[type="number"]') && !(Number(l.value) > 0)) {
@@ -2642,66 +2642,66 @@ function Cs(e, t) {
   }), e.addEventListener("submit", async (c) => {
     const l = c.target;
     if (!l.dataset.form || (c.preventDefault(), u.submit(l, c.submitter))) return;
-    const h = new FormData(l), k = (v) => Number(h.get(v)), S = n(), M = (v) => h.get(v) === "" || h.get(v) === null ? void 0 : Number(h.get(v));
+    const h = new FormData(l), k = (g) => Number(h.get(g)), S = n(), M = (g) => h.get(g) === "" || h.get(g) === null ? void 0 : Number(h.get(g));
     if (l.dataset.form === "setup") {
-      const v = (q) => {
+      const g = (q) => {
         f("setup-err").textContent = q;
-      }, P = h.get("noevent") === "on";
-      let A = String(h.get("estart") ?? ""), B = String(h.get("eend") ?? "") || A;
-      const C = P ? "Fitness block" : String(h.get("ename") ?? "").trim();
-      if (P)
-        A = O(S, 112), B = A;
+      }, A = h.get("noevent") === "on";
+      let R = String(h.get("estart") ?? ""), B = String(h.get("eend") ?? "") || R;
+      const C = A ? "Fitness block" : String(h.get("ename") ?? "").trim();
+      if (A)
+        R = O(S, 112), B = R;
       else {
-        if (!C) return v("Give your event a name.");
-        if (!xe(A)) return v("Pick the first day of your event.");
-        if (A < O(S, 7)) return v("Pick an event at least a week away, or choose “No event yet”.");
-        if (B < A) return v("The last day can’t be before the first day.");
-        if (te(A, B) > 21) return v("Coach plans events up to three weeks long.");
+        if (!C) return g("Give your event a name.");
+        if (!xe(R)) return g("Pick the first day of your event.");
+        if (R < O(S, 7)) return g("Pick an event at least a week away, or choose “No event yet”.");
+        if (B < R) return g("The last day can’t be before the first day.");
+        if (te(R, B) > 21) return g("Coach plans events up to three weeks long.");
       }
-      const x = k("ftp");
-      if (!(x >= 80 && x <= 550)) return v("Enter an FTP between 80 and 550 watts.");
+      const P = k("ftp");
+      if (!(P >= 80 && P <= 550)) return g("Enter an FTP between 80 and 550 watts.");
       const y = ot(h), H = it(y);
-      if (H) return v(H);
-      const le = { ...qt(S), ftp: x, availability: y, events: [{ id: `ev-${Date.now().toString(36)}`, name: C, start: A, end: B, miles: 0, climbPerDayFt: 0, priority: "A" }], baseline: N, library: s.settings.library };
-      s = Gt(le, S), r = !1, E = !1, N = null, i(), f("cal").innerHTML = "", g(), ee(`Your plan is ready: ${s.weeks.length} weeks to ${C}.`);
+      if (H) return g(H);
+      const le = { ...qt(S), ftp: P, availability: y, events: [{ id: `ev-${Date.now().toString(36)}`, name: C, start: R, end: B, miles: 0, climbPerDayFt: 0, priority: "A" }], baseline: N, library: s.settings.library };
+      s = Gt(le, S), r = !1, E = !1, N = null, i(), f("cal").innerHTML = "", v(), ee(`Your plan is ready: ${s.weeks.length} weeks to ${C}.`);
       return;
     }
     if (l.dataset.form === "checkin") {
-      const v = { date: S, bodyBattery: k("bb"), sleepScore: k("sleep"), hrvStatus: h.get("hrv"), hrvMs: M("hrvms"), restingHr: M("rhr"), feel: k("feel") };
-      s.checkIns = [...s.checkIns.filter((P) => P.date !== S), v].slice(-120), i(), g();
+      const g = { date: S, bodyBattery: k("bb"), sleepScore: k("sleep"), hrvStatus: h.get("hrv"), hrvMs: M("hrvms"), restingHr: M("rhr"), feel: k("feel") };
+      s.checkIns = [...s.checkIns.filter((A) => A.date !== S), g].slice(-120), i(), v();
       return;
     }
     if (l.dataset.form === "settings") {
-      const v = s.settings, P = xs(l);
-      if (typeof P == "string") {
-        ee(P);
+      const g = s.settings, A = xs(l);
+      if (typeof A == "string") {
+        ee(A);
         return;
       }
-      const A = ot(h), B = it(A);
+      const R = ot(h), B = it(R);
       if (B) {
         ee(B);
         return;
       }
-      if (v.availability = A, v.ftp = Math.min(550, Math.max(80, k("ftp"))), v.events = P, v.baseline)
+      if (g.availability = R, g.ftp = Math.min(550, Math.max(80, k("ftp"))), g.events = A, g.baseline)
         try {
-          v.baseline = Qe(await et(), v.ftp, S) ?? v.baseline;
+          g.baseline = Qe(await et(), g.ftp, S) ?? g.baseline;
         } catch {
         }
       s = He(s, S), m.close(), Q([], "Plan rebuilt from today. Your moved and completed workouts were kept.");
       return;
     }
     if (l.dataset.form === "week") {
-      const v = l.dataset.week, P = ot(h), A = it(P);
-      if (A) {
-        ee(A);
+      const g = l.dataset.week, A = ot(h), R = it(A);
+      if (R) {
+        ee(R);
         return;
       }
-      s.settings.weekOverrides[v] = P, s = He(s, ln(S, v)), m.close(), Q([], `Week of ${G(v)} re-planned around your time.`);
+      s.settings.weekOverrides[g] = A, s = He(s, ln(S, g)), m.close(), Q([], `Week of ${G(g)} re-planned around your time.`);
       return;
     }
     if (l.dataset.form === "log") {
-      const v = Mt(s, { date: String(h.get("date")), minutes: k("min"), avgPower: M("pw"), rpe: k("rpe"), name: String(h.get("name") || "").trim() || void 0 }, S);
-      m.close(), Q(v, v.length > 1 ? void 0 : "Ride saved.");
+      const g = Mt(s, { date: String(h.get("date")), minutes: k("min"), avgPower: M("pw"), rpe: k("rpe"), name: String(h.get("name") || "").trim() || void 0 }, S);
+      m.close(), Q(g, g.length > 1 ? void 0 : "Ride saved.");
       return;
     }
   }), e.addEventListener("dragstart", (c) => {
@@ -2731,7 +2731,7 @@ function Cs(e, t) {
   async function Bn() {
     const c = n();
     if (r) {
-      g();
+      v();
       return;
     }
     Da(s, c);
@@ -2746,11 +2746,11 @@ function Cs(e, t) {
         h = Ra(localStorage.getItem(Aa));
       } catch {
       }
-      const k = s.items.filter((v) => v.kind === "outside").length, S = xa(s, [...l, ...h], c), M = s.items.filter((v) => v.kind === "outside").length - k;
+      const k = s.items.filter((g) => g.kind === "outside").length, S = xa(s, [...l, ...h], c), M = s.items.filter((g) => g.kind === "outside").length - k;
       (M || S.length) && (i(), ee(M ? `Added ${M} ride${M === 1 ? "" : "s"} to your calendar.` : "Updated your rides from Ride Breakaway."));
     } catch {
     }
-    i(), g(), Me();
+    i(), v(), Me();
   }
   function Wn(c) {
     ee({
@@ -2761,7 +2761,7 @@ function Cs(e, t) {
       failed: "Strava didn’t finish connecting. Try again in a minute."
     }[c] ?? "Strava sign-in finished."), c === "connected" && (F = null, s.settings.strava && (s.settings.strava.lastSyncAt = 0), Me(!0));
   }
-  return Ss(e), g(), { refresh: Bn, render: g, stravaReturn: Wn, runtime: p.runtime, get state() {
+  return Ss(e), v(), { refresh: Bn, render: v, stravaReturn: Wn, runtime: p.runtime, get state() {
     return s;
   } };
 }
