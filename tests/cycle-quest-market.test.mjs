@@ -11,18 +11,14 @@ test('the market module is served', () => {
   assert.equal(QUEST_ASSETS['market.js'], 'text/javascript; charset=utf-8');
 });
 
-test('five tiers, one per chapter, and four parts (frames and tires fit the party)', () => {
+test('five tiers, all for sale from the start, and six parts (frames and tires fit the party)', () => {
   assert.deepEqual(
-    market.TIERS.map(t => [t.name, t.chapter]),
-    [
-      ['BRONZE', 1],
-      ['SILVER', 2],
-      ['GOLD', 3],
-      ['MITHRAL', 4],
-      ['CARBON DRAGONBONE', 5]
-    ]
+    market.TIERS.map(t => t.name),
+    ['BRONZE', 'SILVER', 'GOLD', 'MITHRAL', 'CARBON DRAGONBONE']
   );
-  assert.deepEqual(market.PART_ORDER, ['frame', 'saddle', 'wheels', 'tires']);
+  assert.ok(market.TIERS.every(t => t.chapter === undefined), 'no chapter gating');
+  assert.deepEqual(market.PART_ORDER, ['frame', 'saddle', 'wheels', 'tires', 'helmet', 'handlebars']);
+  assert.deepEqual(market.WHO.you.parts, market.PART_ORDER);
   for (const part of market.PART_ORDER) {
     const values = market.PARTS[part].values;
     assert.equal(values.length, 5);
@@ -112,23 +108,13 @@ test('the menus are short lists that always end with BACK or CLOSE', () => {
   );
 });
 
-test('prices keep each tier out of reach until about its chapter (balance simulator)', () => {
-  const rows = simulate(RIDERS.typical, { gear: false });
-  // Coins in hand entering each chapter (no spending).
-  const entering = [0, ...rows.map(r => r.coins)];
-  for (let tier = 1; tier < market.TIERS.length; tier++) {
-    const chapter = market.TIERS[tier].chapter;
-    assert(
-      entering[chapter - 2] < market.PART_PRICES[tier],
-      market.TIERS[tier].name + ' not a chapter early'
-    );
-    assert(
-      entering[chapter - 1] >= market.PART_PRICES[tier] * 0.9,
-      market.TIERS[tier].name + ' by its chapter'
-    );
-  }
+test('every tier can be bought in Chapter 1 by a rider with the coins (no chapter gating)', () => {
+  const state = { coins: 1e6, chapter: 1, gear: {} };
+  const menu = market.marketMenu(state, ['bike', 'helmet']);
+  for (let t = 0; t < market.TIERS.length; t++) assert.equal(menu.rows[t].disabled, false, market.TIERS[t].name);
+  assert.ok(market.buyPart(state, 'you', 'handlebars', 4).ok, 'top tier straight away');
+  assert.equal(market.partBonus(state, 'you', 'handlebars'), 10);
 });
-
 test('the game wires the market, the bag, party HP and the Click hold', async () => {
   const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
   const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');

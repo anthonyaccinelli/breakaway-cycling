@@ -1287,6 +1287,11 @@ function loadHistory() {
 }
 // Mirror coins and the rider's bike gear (percent bonuses) onto the shared character.
 let sharedSyncKey = '';
+// Handlebars (market.js): the crit part of a hit (above FTP) grows by 5x the handlebars' percent.
+function handlebarCrit(crit) {
+  const hb = partBonus(s, 'you', 'handlebars') / 100;
+  return crit > 0 && hb > 0 ? (1 + crit * (1 + 5 * hb)) / (1 + crit) : 1;
+}
 function syncSharedCharacter() {
   const RC = globalThis.RideCharacter;
   if (!RC || !s) return;
@@ -1295,7 +1300,9 @@ function syncSharedCharacter() {
       frame: partBonus(s, 'you', 'frame'),
       saddle: partBonus(s, 'you', 'saddle'),
       wheels: partBonus(s, 'you', 'wheels'),
-      tires: partBonus(s, 'you', 'tires')
+      tires: partBonus(s, 'you', 'tires'),
+      helmet: partBonus(s, 'you', 'helmet'),
+      handlebars: partBonus(s, 'you', 'handlebars')
     };
     const k = (s.coins || 0) + '|' + JSON.stringify(gear);
     if (k === sharedSyncKey) return;
@@ -2715,7 +2722,7 @@ function step(dt) {
   if (power > 0 && live.cadence > 0) {
     award(dt * RIDING_XP_PER_SECOND);
     if (!s.battle && !s.reward) {
-      s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt);
+      s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt * (1 + partBonus(s, 'you', 'helmet') / 100));
       const hp = partyHP();
       for (const role of ['healer', 'knight'])
         if (hp[role] > 0)
@@ -2796,6 +2803,7 @@ function step(dt) {
     // Wheels (market.js) and a whetstone sharpen every hit.
     const baseDamage =
       riderDamagePerSecond(power, riderFTP(s), { crit: unlock.crit }) *
+      handlebarCrit(unlock.crit ? critBonus(effortShare(power, riderFTP(s))) : 0) *
       staminaDamageMultiplier(s.stamina) *
       (1 + partBonus(s, 'you', 'wheels') / 100) *
       (s.battle.whet ? 1 + WHETSTONE_BONUS : 1);
@@ -6867,7 +6875,7 @@ window.addEventListener('message', e => {
           else if (delta > 0) {
             const find = roadsideFind(s, delta / METERS_PER_MILE);
             if (find) {
-              s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * find.healPercent) / 100));
+              s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * find.healPercent * (1 + partBonus(s, 'you', 'helmet') / 100)) / 100));
               roadsideNotice = find.text;
               roadsideNoticeUntil = performance.now() + 8000;
               message = find.text;

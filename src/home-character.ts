@@ -42,11 +42,12 @@ function pedalborneSave():{gear?:{you?:Record<string,number>};coins?:number}|nul
 export function gearEffect(part:string,pct:number):string{
   if(!(pct>0))return 'Not fitted';
   return part==='frame'?'+'+pct+'% health':part==='saddle'?'−'+pct+'% stamina drain · '+(pct/2)+'% shield in Wattbound':
-    part==='wheels'?'+'+pct+'% attack':'−'+pct+'% damage taken';
+    part==='wheels'?'+'+pct+'% attack':part==='tires'?'−'+pct+'% damage taken':
+    part==='helmet'?'+'+pct+'% healing':'+'+pct+'% crit chance in Wattbound · '+(pct*5)+'% bigger crits in Pedalborne';
 }
-const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI'};
-const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires'};
-const PARTS=['frame','saddle','wheels','tires'];
+const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',helmet:'HE',handlebars:'CR'};
+const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars'};
+const PARTS=['frame','saddle','wheels','tires','helmet','handlebars'];
 
 export function mountHomeCharacter(home:HTMLElement){
   const side=home.querySelector<HTMLElement>('#rbChar')!;
@@ -59,7 +60,7 @@ export function mountHomeCharacter(home:HTMLElement){
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
     return PARTS.map(part=>{
       const own=Number.isInteger(g[part])?g[part]:-1,bought=Number.isInteger(hub[part])?hub[part]:-1,tier=Math.max(own,bought);
-      const pct=market&&s&&own>=bought?market.partBonus(s,'you',part):tier>=0?(market?market.PARTS[part].values[tier]:[5,10,16,23,30][tier]):0;
+      const pct=market&&s&&own>=bought?market.partBonus(s,'you',part):tier>=0&&market?.PARTS[part]?market.PARTS[part].values[tier]:0;
       return {part,tier,pct};});
   }
   const stat=(v:string,l:string)=>'<span class="rb-stat"><b>'+esc(v)+'</b><small>'+esc(l)+'</small></span>';
@@ -81,7 +82,8 @@ export function mountHomeCharacter(home:HTMLElement){
     for(const g of gear()){
       if(filter!=='all'&&filter!==g.part)continue;
       const P=market.PARTS[g.part];
-      for(let t=g.tier+1;t<market.TIERS.length&&t<=g.tier+2;t++){
+      if(!P)continue;
+      for(let t=g.tier+1;t<market.TIERS.length;t++){
         const price=market.partPrice('you',t),ok=coins>=price;
         out.push('<span class="rb-item"><small>'+esc(market.TIERS[t].name+' '+P.name)+'</small><span>'+esc(gearEffect(g.part,P.values[t]))+'</span><button type="button" data-rb="buy" data-part="'+g.part+'" data-tier="'+t+'"'+(ok?'':' disabled')+'>'+fmt(price)+' coins</button></span>');
       }

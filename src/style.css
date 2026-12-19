@@ -2575,3 +2575,11 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note[hidden]{d
 #rbCharacter .rb-petart.big{width:104px;height:104px}#rbCharacter .rb-petart.big img{width:96px;height:96px}
 #rbCharacter .rb-buddy{padding:10px 14px;gap:14px}#rbCharacter .rb-buddytext{gap:3px}#rbCharacter .rb-buddytext>b{font-size:21px}
 #rbCharacter .rb-clear{min-height:30px;padding:4px 10px!important}
+/* six gear parts + buddy: compact gear lists so home and the character screen still fit */
+body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-gearlist>span{padding:5px 0!important;font-size:13.5px!important}
+#rbCharacter .rb-gear{grid-template-columns:repeat(3,minmax(0,1fr))}
+#rbCharacter .rb-g{padding:9px 10px;gap:9px;align-items:flex-start}
+#rbCharacter .rb-g .rb-ic{width:30px;height:30px;font-size:11px;border-radius:8px}
+#rbCharacter .rb-g b{font-size:14px}#rbCharacter .rb-g small{font-size:12px;line-height:1.3}
+@media(min-width:900px){#rbCharacter .rb-shop{max-height:calc(100dvh - 190px)}}
+@media(max-height:740px){body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-gearlist>span{padding:2px 0!important;font-size:13px!important}}

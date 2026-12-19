@@ -15,11 +15,12 @@
 // knight: { frame, tires } } (tier index, -1 = stock) and s.items = { [id]: count }.
 
 export const TIERS = Object.freeze([
-  { id: 'bronze', name: 'BRONZE', chapter: 1 },
-  { id: 'silver', name: 'SILVER', chapter: 2 },
-  { id: 'gold', name: 'GOLD', chapter: 3 },
-  { id: 'mithral', name: 'MITHRAL', chapter: 4 },
-  { id: 'dragonbone', name: 'CARBON DRAGONBONE', chapter: 5 }
+  // Every tier is for sale from the start: no chapter gating (Dec 19 patch spec).
+  { id: 'bronze', name: 'BRONZE' },
+  { id: 'silver', name: 'SILVER' },
+  { id: 'gold', name: 'GOLD' },
+  { id: 'mithral', name: 'MITHRAL' },
+  { id: 'dragonbone', name: 'CARBON DRAGONBONE' }
 ]);
 
 // What each part does, per tier (percent). Frames and tires also fit the party.
@@ -55,9 +56,28 @@ export const PARTS = Object.freeze({
     sign: '−',
     values: [4, 8, 12, 17, 22],
     party: true
+  },
+  // Helmet: more healing (Pedalborne's regeneration and roadside finds; Wattbound heals).
+  helmet: {
+    name: 'HELMET',
+    plural: 'HELMETS',
+    does: 'healing',
+    sign: '+',
+    values: [4, 8, 12, 17, 22],
+    party: false
+  },
+  // Handlebars: critical hits. In Wattbound, +X% crit chance; in Pedalborne, crits above FTP
+  // hit 5X% harder (10% handlebars = +50% crit damage).
+  handlebars: {
+    name: 'HANDLEBARS',
+    plural: 'HANDLEBARS',
+    does: 'critical hits',
+    sign: '+',
+    values: [2, 4, 6, 8, 10],
+    party: false
   }
 });
-export const PART_ORDER = Object.freeze(['frame', 'saddle', 'wheels', 'tires']);
+export const PART_ORDER = Object.freeze(['frame', 'saddle', 'wheels', 'tires', 'helmet', 'handlebars']);
 export const WHO = Object.freeze({
   you: { name: 'YOU', parts: PART_ORDER },
   healer: { name: 'MAREN', parts: ['frame', 'tires'] },
@@ -67,7 +87,8 @@ export const WHO = Object.freeze({
 // Price of one part per tier for you; a companion's part costs PARTY_PRICE_SHARE of that.
 // Tuned with scripts/simulate-balance.mjs: a typical rider (who takes coins whenever HP is
 // above 60%) has about 5.5K coins entering Chapter 2, 16K entering 3, 31K entering 4 and 54K
-// entering 5, so one part of a tier is affordable around the start of that tier's chapter.
+// entering 5, so a part of a tier is affordable around that chapter; every tier is on sale from
+// the start for riders who save up (or earn coins in the other Ride Breakaway games).
 export const PART_PRICES = Object.freeze([500, 5000, 15000, 30000, 52000]);
 export const PARTY_PRICE_SHARE = 0.6;
 
@@ -218,8 +239,8 @@ export function partBonus(state, who, part) {
 export const MASTERWORK = Object.freeze({
   ranks: 12,
   // Percent per rank, and the extra at ranks 4, 8 and 12.
-  perRank: { frame: 2, saddle: 1, wheels: 2, tires: 1 },
-  milestone: { frame: 3, saddle: 2, wheels: 3, tires: 2 },
+  perRank: { frame: 2, saddle: 1, wheels: 2, tires: 1, helmet: 1, handlebars: 0.5 },
+  milestone: { frame: 3, saddle: 2, wheels: 3, tires: 2, helmet: 2, handlebars: 1 },
   // Shards for rank r: 4 + 2r (204 for all twelve); party parts cost 60%.
   cost: r => 4 + 2 * r
 });
