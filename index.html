@@ -2250,7 +2250,7 @@ function sendToCoach(win,dl,sim){coachNote='';
 function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden=false;const r=A.res,c=chSum();
   el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
    +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')
-   +'<b>+'+r.xp.toLocaleString()+' XP</b> · ride '+r.rideXp.toLocaleString()+(A.kill?' · kill '+A.kill.toLocaleString():'')+(r.breakthroughXp?' · FTP breakthrough '+r.breakthroughXp.toLocaleString():'')+(r.softCapped?' · daily soft cap reached':'')
+   +'<b>+'+r.xp.toLocaleString()+' XP</b>'+(r.coins?' · <b>+'+r.coins.toLocaleString()+' coins</b> for the shop':'')+' · ride '+r.rideXp.toLocaleString()+(A.kill?' · kill '+A.kill.toLocaleString():'')+(r.breakthroughXp?' · FTP breakthrough '+r.breakthroughXp.toLocaleString():'')+(r.softCapped?' · daily soft cap reached':'')
    +'<br>'+(r.levelsGained>0?'<b>LEVEL UP!</b> ':'')+esc(c.label)+(r.ftpUp?' · <b>FTP up '+r.ftpUp+' W to '+r.ftp+' W</b>':'')+(A.title?' · new title: <b>'+esc(A.title)+'</b>':'')+(A.sim?'<br><small>Test ride (demo panel): no real power, so FTP was not checked.</small>':'')
    +'</span><div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div>'}
 /* next dungeon: 2 minutes to recover and decide. Pedaling when it runs out starts the next one; stopped saves and quits. */

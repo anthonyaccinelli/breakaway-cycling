@@ -23,6 +23,14 @@
   var MAX_LEVEL = 100;
   var DAILY_TSS_FULL = 150;
   var COACH_BONUS = 1.25;
+  /* Coins. Pedalborne pays its own coins in-game (the full rate, plus drops). Every other game
+     pays coins from measured training stress: 15 per TSS, so an hour of endurance (~60 TSS)
+     is ~900 coins, about a third of a Pedalborne hour. A finished Coach workout pays x1.5.
+     Rides without power (time-based) and test rides pay no coins. The daily soft cap applies.
+     Coins earned outside Pedalborne wait in coinsBank until Pedalborne or the home shop
+     deposits them into the one wallet (Pedalborne's save). */
+  var COINS_PER_TSS = 15;
+  var COACH_COIN_BONUS = 1.5;
   var BREAKTHROUGH_XP_PER_PCT = 500;
   var POWER_STEP = 1.04;
 
@@ -44,7 +52,9 @@
       v: 1,
       name: '',
       xp: 0,
-      coins: 0,
+      coins: 0, // mirror of Pedalborne's wallet
+      coinsBank: 0, // earned outside Pedalborne, not yet deposited
+      hubGear: null, // parts bought at the home shop before a Pedalborne save existed: { part: tier }
       ftp: null, // { w, src: 'estimate'|'rides'|'test'|'legacy', at }
       weightKg: null,
       riderType: null,
@@ -79,6 +89,8 @@
     if (!c.day || c.day.date !== today()) c.day = { date: today(), tss: 0 };
     if (!c.dungeon || !Array.isArray(c.dungeon.cleared)) c.dungeon = { cleared: [], best: 0 };
     if (!Array.isArray(c.titles)) c.titles = [];
+    c.coinsBank = Math.max(0, Math.floor(Number(c.coinsBank) || 0));
+    if (!c.hubGear || typeof c.hubGear !== 'object') c.hubGear = null;
     return c;
   }
 
@@ -233,8 +245,13 @@
     // soft cap: TSS beyond 150 in a day counts half
     var full = Math.max(0, Math.min(tss, DAILY_TSS_FULL - c.day.tss));
     var half = Math.max(0, tss - full);
-    var rideXp = (full + half * 0.5) * 10;
+    var stress = full + half * 0.5;
+    var rideXp = stress * 10;
     if (opts.coach) rideXp *= COACH_BONUS;
+    var game = opts.game || '';
+    var measured = !!(samples && samples.length) && opts.tss == null;
+    var coins = game !== 'pedalborne' && measured ? Math.round(stress * COINS_PER_TSS * (opts.coach ? COACH_COIN_BONUS : 1)) : 0;
+    c.coinsBank += coins;
     c.day.tss += tss;
     // auto FTP: rides only ever raise it
     var ftpUp = 0,
@@ -263,6 +280,7 @@
       bonusXp: Math.round(bonusXp),
       breakthroughXp: breakthroughXp,
       xp: gained,
+      coins: coins,
       coach: !!opts.coach,
       softCapped: half > 0,
       ftp: ftpOf(c),
@@ -279,7 +297,7 @@
     if (!s) return;
     try {
       var a = JSON.parse(s.getItem(LOG_KEY) || '[]');
-      a.unshift({ at: Date.now(), game: r.game, tss: r.tss, xp: r.xp, coach: r.coach });
+      a.unshift({ at: Date.now(), game: r.game, tss: r.tss, xp: r.xp, coins: r.coins, coach: r.coach });
       s.setItem(LOG_KEY, JSON.stringify(a.slice(0, 200)));
     } catch (e) {}
   }
@@ -290,6 +308,43 @@
     if (coins != null) c.coins = Math.max(0, Math.round(Number(coins) || 0));
     if (gearPercents) c.gear = gearPercents;
     return save(c);
+  }
+
+  /* ---------- One wallet ----------
+     Pedalborne's save is the wallet and the gear of record. takeBank() hands over the coins
+     earned elsewhere (call it only while depositing them into Pedalborne's save); takeHubGear()
+     hands over parts bought at the home shop before Pedalborne existed. buyFromBank() is the
+     home shop's purchase when there is no Pedalborne save yet. */
+  function takeBank() {
+    var c = load(),
+      n = c.coinsBank;
+    if (!n) return 0;
+    c.coinsBank = 0;
+    c.coins += n;
+    save(c);
+    return n;
+  }
+  function takeHubGear() {
+    var c = load(),
+      g = c.hubGear;
+    if (!g) return null;
+    c.hubGear = null;
+    save(c);
+    return g;
+  }
+  function buyFromBank(part, tier, price, percent) {
+    var c = load();
+    price = Math.max(0, Math.round(Number(price) || 0));
+    var owned = c.hubGear && Number.isInteger(c.hubGear[part]) ? c.hubGear[part] : -1;
+    if (tier <= owned) return { ok: false, reason: 'Already owned.' };
+    if (c.coinsBank < price) return { ok: false, reason: 'Not enough coins.' };
+    c.coinsBank -= price;
+    c.hubGear = c.hubGear || {};
+    c.hubGear[part] = tier;
+    c.gear = c.gear || { frame: 0, saddle: 0, wheels: 0, tires: 0 };
+    c.gear[part] = Number(percent) || 0;
+    save(c);
+    return { ok: true, price: price };
   }
 
   /* ---------- Wattbound dungeon record ---------- */
@@ -321,7 +376,9 @@
       atk: P.atk,
       hp: P.hp,
       taken: P.taken,
-      coins: c.coins,
+      coins: c.coins + c.coinsBank,
+      coinsBank: c.coinsBank,
+      hubGear: c.hubGear,
       ftp: ftpOf(c),
       ftpSource: c.ftp ? c.ftp.src : null,
       weightKg: c.weightKg,
@@ -354,6 +411,11 @@
     setFtpFromTest: setFtpFromTest,
     awardRide: awardRide,
     syncPedalborne: syncPedalborne,
+    takeBank: takeBank,
+    takeHubGear: takeHubGear,
+    buyFromBank: buyFromBank,
+    COINS_PER_TSS: COINS_PER_TSS,
+    COACH_COIN_BONUS: COACH_COIN_BONUS,
     clearDungeon: clearDungeon,
     setName: function (n) {
       var c = load();
