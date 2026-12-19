@@ -53,7 +53,8 @@ export const QUEST_ASSETS = Object.freeze({
       'fx-sheets',
       'guide-text',
       'manual',
-      'road-view'
+      'road-view',
+      'ride-character'
     ].map(name => [name + '.js', 'text/javascript; charset=utf-8'])
   ),
   // Monster art (pixel PNGs, shown at 2×). See monsters.js → art.

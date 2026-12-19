@@ -1,5 +1,8 @@
 import { createQuestMusic } from '/api/cycle-quest?asset=music.js';
 import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
+// Shared Ride Breakaway character: Pedalborne is the only place coins are earned, and its shop gear
+// carries into Wattbound. Plain script: it defines globalThis.RideCharacter.
+import '/api/cycle-quest?asset=ride-character.js';
 import {
   MAX_XP,
   levelCost,
@@ -1282,6 +1285,26 @@ function loadHistory() {
     /* unreadable history: keep whatever the character carried */
   }
 }
+// Mirror coins and the rider's bike gear (percent bonuses) onto the shared character.
+let sharedSyncKey = '';
+function syncSharedCharacter() {
+  const RC = globalThis.RideCharacter;
+  if (!RC || !s) return;
+  try {
+    const gear = {
+      frame: partBonus(s, 'you', 'frame'),
+      saddle: partBonus(s, 'you', 'saddle'),
+      wheels: partBonus(s, 'you', 'wheels'),
+      tires: partBonus(s, 'you', 'tires')
+    };
+    const k = (s.coins || 0) + '|' + JSON.stringify(gear);
+    if (k === sharedSyncKey) return;
+    sharedSyncKey = k;
+    RC.syncPedalborne(s.coins || 0, gear);
+  } catch (e) {
+    console.warn('Shared character sync failed', e);
+  }
+}
 let lastSlotMirror = -Infinity;
 let migratedChapterLengths = false;
 function save({ force = false } = {}) {
@@ -1306,6 +1329,7 @@ function save({ force = false } = {}) {
       lastSlotMirror = performance.now();
     }
     saveHistory(force);
+    syncSharedCharacter();
     $('#save-state').textContent = 'Saved on this device' + (cloud?.statusSuffix() || '');
     cloud?.queue(force);
   } catch {

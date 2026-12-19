@@ -72,11 +72,11 @@
   "rewrites": [
     {
       "source": "/spindlkin/",
-      "destination": "https://pedalkin-preview.vercel.app/index.html"
+      "destination": "https://pedalkin-preview-git-integration-s-1e93c9-anthonyaccinelli-6378.vercel.app/index.html"
     },
     {
       "source": "/spindlkin/:path*",
-      "destination": "https://pedalkin-preview.vercel.app/:path*"
+      "destination": "https://pedalkin-preview-git-integration-s-1e93c9-anthonyaccinelli-6378.vercel.app/:path*"
     },
     {
       "source": "/pedalborn",
@@ -84,11 +84,11 @@
     },
     {
       "source": "/wattbound/",
-      "destination": "https://wattbound.vercel.app/index.html"
+      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/index.html"
     },
     {
       "source": "/wattbound/:path*",
-      "destination": "https://wattbound.vercel.app/:path*"
+      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/:path*"
     },
     {
       "source": "/pedalborne",

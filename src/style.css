@@ -2439,3 +2439,9 @@ body[data-ride-experience="survival"][data-breakaway-screen="route"] .route-stud
 @media(max-width:760px){
  .mode-landing-meta{width:100%;justify-content:space-between;gap:12px;flex-wrap:wrap}
 }
+
+/* Shared Ride Breakaway character card on the ride summary */
+.shared-character-card{margin:16px 0;padding:14px 16px;border-radius:12px;border:1.5px solid #ffd16666;background:#0f1a1d}
+.shared-character-card h3{margin:0 0 6px}
+.shared-character-xp{height:10px;border-radius:999px;background:#ffffff22;overflow:hidden;margin:8px 0}
+.shared-character-xp i{display:block;height:100%;background:#ffd166}

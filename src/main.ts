@@ -7,6 +7,9 @@ import {localHistoryDatabase} from './account-storage';
 import {coachRouteMiles} from './coach-route';
 import {questCoachWorkouts,saveCoachFTP} from './quest-coach-bridge';
 import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
+// Shared Ride Breakaway character (patch spec): every ride pays XP into one character.
+import './ride-character.js';
+import {awardSharedRide} from './shared-character';
 import './vendor/breakaway-coach/breakaway-coach.css';
 import './coach-banner.css';
 import './style.css';
@@ -581,6 +584,8 @@ function finishRide(){
  }
  const coachReview=typeof coachRuntime==='undefined'?null:coachRuntime?.finish();
  if(coachReview)$('rideSummary').append(coachReview);
+ try{const card=awardSharedRide({mode:rideExperience,samples:rideSamples,coachFinished:!!coachReview,legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(card)$('rideSummary').append(card);}
+ catch(error){console.warn('Shared character award failed',error);}
  const completedRideId=rideStart;
  void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
  status('Ride complete');

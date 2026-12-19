@@ -1,0 +1,48 @@
+// Pays each finished host ride (Classic, Survival, Pedalborne, the sensor ride) into the shared
+// Ride Breakaway character from ride-character.js. XP = training stress x 10; a Coach workout
+// finished as prescribed earns x1.25. Rides only ever raise the auto-detected FTP.
+import {COACH_HISTORY_KEY} from './coach-engine';
+
+type Sample={seconds:number;power:number;hasPower?:boolean};
+type RideCharacterApi={
+  summary():{label:string;pct:number;into:number;need:number;ftp:number|null};
+  adoptLegacyFtp(w:number):unknown;
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;coach?:boolean}):{xp:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
+};
+const GAME:Record<string,string>={classic:'classic',survival:'classic',cyclequest:'pedalborne',pedalkin:'spindlkin'};
+
+/** One watt value per second of riding (gaps filled with 0). */
+export function wattsPerSecond(samples:Sample[]):number[]{
+  const out:number[]=[];
+  for(const s of samples){if(!Number.isFinite(s.seconds)||s.seconds<0)continue;while(out.length<s.seconds)out.push(0);out[s.seconds]=Math.max(0,s.power||0);}
+  return out;
+}
+
+/** True when the newest Coach record was finished as prescribed and written in the last minute. */
+export function coachCompleted(now=Date.now()):boolean{
+  try{
+    const all=JSON.parse(localStorage.getItem(COACH_HISTORY_KEY)||'[]');
+    const last=Array.isArray(all)?all[all.length-1]:null;
+    return !!(last&&last.complete===true&&now-Date.parse(last.date)<60000);
+  }catch{return false;}
+}
+
+export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:boolean;legacyFtp:number}):HTMLElement|null{
+  const RC=(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter;
+  if(!RC||!o.samples.length)return null;
+  if(o.legacyFtp>=80)RC.adoptLegacyFtp(o.legacyFtp);
+  const hasPower=o.samples.some(s=>s.hasPower!==false&&s.power>0);
+  const watts=wattsPerSecond(o.samples);
+  const coach=o.coachFinished&&coachCompleted();
+  // Speed/cadence-only rides have no power: count them as easy endurance (IF 0.6 = 36 TSS an hour).
+  const res=hasPower?RC.awardRide({game:GAME[o.mode]||o.mode,samples:watts,coach})
+    :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,coach});
+  const c=RC.summary();
+  const card=document.createElement('section');card.className='shared-character-card';
+  card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+
+    (res.coach?' · Coach workout ×1.25':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
+    (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
+    (res.ftpUp?' · FTP up '+res.ftpUp+' W to '+res.ftp+' W':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
+    '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborne and Wattbound.</p>';
+  return card;
+}
