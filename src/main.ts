@@ -12,6 +12,7 @@ import './ride-character.js';
 import {awardSharedRide} from './shared-character';
 import {mountSharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
+import {stravaSummaryCard,uploadRide,uploadedActivity} from './strava-upload';
 import './vendor/breakaway-coach/breakaway-coach.css';
 import './coach-banner.css';
 import './style.css';
@@ -453,6 +454,7 @@ async function renderRideHistory(){
    details.append(title,stats);item.append(details);
    const actions=document.createElement('div');actions.className='ride-history-actions';
    const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download TCX';download.onclick=()=>downloadTcx(ride);actions.append(download);
+   {const sv=document.createElement('button');sv.type='button';sv.className='secondary';const on=uploadedActivity(ride.id);sv.textContent=on?'On Strava':'Upload to Strava';sv.disabled=!!on;const note=document.createElement('span');note.className='strava-history-note';sv.onclick=()=>{sv.disabled=true;void uploadRide({id:ride.id,name:ride.name||'Ride Breakaway ride',tcx:ride.tcx},note);};actions.append(sv,note);}
 
    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this locally saved ride? This cannot be undone.'))return;try{await deleteRide(ride.id);await renderRideHistory();}catch(e){alert('Could not delete ride: '+String(e));}};actions.append(remove);
    item.append(actions);list.append(item);
@@ -463,8 +465,11 @@ async function archiveFinishedRide(){
  if(!rideStart||!rideEnd||rideSamples.length<2)throw Error('Not enough recorded data to archive ride.');
  try{
   const gain=sessionGainFeet();
-  await saveRide({id:rideStart,start:rideStart,end:rideEnd,name:routeName,mode:rideExperience,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:avgPowerDuration>0?avgPowerEnergy/avgPowerDuration:null,tcx:buildRideTcx()});
+  const ride:SavedRide={id:rideStart,start:rideStart,end:rideEnd,name:routeName,mode:rideExperience,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:avgPowerDuration>0?avgPowerEnergy/avgPowerDuration:null,tcx:buildRideTcx()};
+  await saveRide(ride);
   await renderRideHistory();
+  // Strava: the ride is safely saved on this device first, then uploaded automatically if connected.
+  try{document.getElementById('rideSummary')?.append(stravaSummaryCard({id:ride.id,name:ride.name||'Ride Breakaway ride',tcx:ride.tcx}));}catch(error){console.warn('Strava card failed',error);}
  }catch(e){status('Could not save ride locally: '+String(e));throw e;}
 }
 

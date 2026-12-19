@@ -9,7 +9,7 @@ process.env.STRAVA_WEBHOOK_VERIFY_TOKEN = 'verify-me';
 const mod = await import('../api/strava.js');
 const handler = mod.default;
 
-function call({url, method = 'GET', cookie = '', origin}) {
+function call({url, method = 'GET', cookie = '', origin, body}) {
   const headers = {host: 'ride.example', cookie};
   if (origin) headers.origin = origin;
   const out = {status: 0, headers: {}, body: undefined};
@@ -20,7 +20,7 @@ function call({url, method = 'GET', cookie = '', origin}) {
     end() { return res; },
     send(b) { out.body = b; return res; },
   };
-  return Promise.resolve(handler({url, method, headers}, res)).then(() => out);
+  return Promise.resolve(handler({url, method, headers, body}, res)).then(() => out);
 }
 const cookiesOf = out => [].concat(out.headers['set-cookie'] || []);
 const valueOf = (out, name) => cookiesOf(out).map(c => c.split(';')[0]).find(c => c.startsWith(name + '='))?.slice(name.length + 1);
@@ -40,7 +40,7 @@ test('only same-site paths are allowed as the return destination', () => {
 
 test('status reports not connected without a session', async () => {
   const out = await call({url: '/api/strava?action=status'});
-  assert.deepEqual(out.body, {configured: true, connected: false, athlete: null});
+  assert.deepEqual(out.body, {configured: true, connected: false, canUpload: false, athlete: null});
 });
 
 test('connect: start redirects to Strava with state, callback exchanges the code and sets the session', async () => {
@@ -49,7 +49,7 @@ test('connect: start redirects to Strava with state, callback exchanges the code
   const auth = new URL(start.headers.location);
   assert.equal(auth.origin + auth.pathname, 'https://www.strava.com/oauth/authorize');
   assert.equal(auth.searchParams.get('client_id'), '12345');
-  assert.equal(auth.searchParams.get('scope'), 'read,activity:read_all');
+  assert.equal(auth.searchParams.get('scope'), 'read,activity:read_all,activity:write');
   assert.equal(auth.searchParams.get('redirect_uri'), 'https://ride.example/api/strava?action=callback');
   const state = auth.searchParams.get('state');
   const stateCookie = valueOf(start, 'breakaway_strava_state');
@@ -69,7 +69,7 @@ test('connect: start redirects to Strava with state, callback exchanges the code
     assert.equal(session.r, 'R1');
     assert.equal(session.n, 'Anthony');
     const status = await call({url: '/api/strava?action=status', cookie: `breakaway_strava=${valueOf(cb, 'breakaway_strava')}`});
-    assert.deepEqual(status.body, {configured: true, connected: true, athlete: {firstname: 'Anthony'}});
+    assert.deepEqual(status.body, {configured: true, connected: true, canUpload: false, athlete: {firstname: 'Anthony'}});
   } finally { globalThis.fetch = realFetch; }
 });
 
@@ -143,4 +143,41 @@ test('webhook: answers Strava’s subscription check only with the right verify 
   assert.equal(bad.status, 403);
   const evt = await call({url: '/api/strava?action=webhook', method: 'POST'});
   assert.equal(evt.status, 200);
+});
+
+const TCX = '<?xml version="1.0"?><TrainingCenterDatabase><Activities/></TrainingCenterDatabase>';
+test('upload: needs the write scope, a same-site request and a TCX ride file', async () => {
+  const readOnly = 'breakaway_strava=' + mod.seal({r: 'R', a: 'A', x: Date.now() / 1000 + 9999, n: 'A'}, SECRET);
+  assert.equal((await call({url: '/api/strava?action=upload', method: 'POST', cookie: readOnly, body: {tcx: TCX}})).body.reconnect, true);
+  const write = 'breakaway_strava=' + mod.seal({r: 'R', a: 'A', x: Date.now() / 1000 + 9999, n: 'A', w: true}, SECRET);
+  assert.equal((await call({url: '/api/strava?action=upload', method: 'POST', cookie: write, origin: 'https://evil.example', body: {tcx: TCX}})).status, 403);
+  assert.equal((await call({url: '/api/strava?action=upload', method: 'POST', cookie: write, body: {tcx: 'hello'}})).status, 400);
+  assert.equal((await call({url: '/api/strava?action=upload', method: 'GET', cookie: write})).status, 405);
+});
+
+test('upload: sends the TCX to Strava as a trainer ride and reports its status', async () => {
+  const write = 'breakaway_strava=' + mod.seal({r: 'R', a: 'A', x: Date.now() / 1000 + 9999, n: 'A', w: true}, SECRET);
+  const realFetch = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (u, init) => {
+    seen.push(String(u));
+    if (String(u).endsWith('/uploads')) {
+      assert.equal(init.headers.Authorization, 'Bearer A');
+      assert.equal(init.body.get('data_type'), 'tcx');
+      assert.equal(init.body.get('trainer'), '1');
+      assert.equal(init.body.get('external_id'), '2026-12-19T08:00:00.000Z');
+      assert.equal(await init.body.get('file').text(), TCX);
+      return new Response(JSON.stringify({id: 99, id_str: '99', status: 'Your activity is still being processed.'}), {status: 201});
+    }
+    return new Response(JSON.stringify({id: 99, status: 'Your activity is ready.', activity_id: 1234}));
+  };
+  try {
+    const up = await call({url: '/api/strava?action=upload', method: 'POST', cookie: write, origin: 'https://ride.example', body: {tcx: TCX, name: 'Wattbound', externalId: '2026-12-19T08:00:00.000Z'}});
+    assert.equal(up.status, 200);
+    assert.equal(up.body.id, '99');
+    const st = await call({url: '/api/strava?action=upload-status&id=99', cookie: write});
+    assert.deepEqual(st.body, {id: '99', status: 'Your activity is ready.', error: null, activityId: '1234'});
+    assert.equal((await call({url: '/api/strava?action=upload-status&id=abc', cookie: write})).status, 400);
+    assert.deepEqual(seen, ['https://www.strava.com/api/v3/uploads', 'https://www.strava.com/api/v3/uploads/99']);
+  } finally { globalThis.fetch = realFetch; }
 });

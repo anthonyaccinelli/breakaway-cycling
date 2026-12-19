@@ -8,6 +8,8 @@
  * GET  ?action=start&return=/path     -> redirect to Strava authorization
  * GET  ?action=callback               -> Strava redirects here; sets the session cookie
  * GET  ?action=activities&after=SECS  -> recent cycling activities (trimmed)
+ * POST ?action=upload                 -> {tcx, name, externalId, trainer}: upload a ride to Strava
+ * GET  ?action=upload-status&id=N     -> Strava's processing status for an upload
  * POST ?action=disconnect             -> revoke access and clear the cookie
  * GET/POST ?action=webhook            -> Strava webhook (subscription check + events)
  *
@@ -20,6 +22,8 @@ const SESSION = 'breakaway_strava';
 const STATE = 'breakaway_strava_state';
 const API = 'https://www.strava.com/api/v3';
 const CYCLING = new Set(['Ride', 'VirtualRide', 'GravelRide', 'MountainBikeRide', 'EBikeRide', 'EMountainBikeRide', 'Velomobile', 'Handcycle']);
+const SCOPE = 'read,activity:read_all,activity:write'; // reading history for Coach + automatic ride uploads
+const MAX_UPLOAD = 4 * 1024 * 1024; // Vercel's request body limit is 4.5 MB
 const MAX_PAGES = 10; // 1,000 activities per sync at most; Coach asks again for the rest.
 
 const env = () => ({id: process.env.STRAVA_CLIENT_ID, secret: process.env.STRAVA_CLIENT_SECRET, session: process.env.STRAVA_SESSION_SECRET, verify: process.env.STRAVA_WEBHOOK_VERIFY_TOKEN});
@@ -96,7 +100,7 @@ export default async function handler(req, res) {
 
   const session = unseal(readCookie(req, SESSION), e.session);
 
-  if (action === 'status') return res.status(200).json({configured: true, connected: !!session, athlete: session ? {firstname: session.n || ''} : null});
+  if (action === 'status') return res.status(200).json({configured: true, connected: !!session, canUpload: !!session?.w, athlete: session ? {firstname: session.n || ''} : null});
 
   if (action === 'start') {
     const state = randomBytes(18).toString('base64url');
@@ -104,7 +108,7 @@ export default async function handler(req, res) {
     res.setHeader('Set-Cookie', cookie(STATE, seal({s: state, r: back, t: Date.now()}, e.session), 600));
     const auth = new URL('https://www.strava.com/oauth/authorize');
     auth.search = new URLSearchParams({client_id: e.id, redirect_uri: `https://${req.headers.host}/api/strava?action=callback`,
-      response_type: 'code', approval_prompt: 'auto', scope: 'read,activity:read_all', state}).toString();
+      response_type: 'code', approval_prompt: 'auto', scope: SCOPE, state}).toString();
     res.setHeader('Location', auth.toString());
     return res.status(302).end();
   }
@@ -120,7 +124,7 @@ export default async function handler(req, res) {
     if (!/activity:read/.test(scope)) { res.setHeader('Set-Cookie', clear); return go('noactivities'); }
     try {
       const t = await token(e, {code: url.searchParams.get('code') || '', grant_type: 'authorization_code'});
-      const s = {r: t.refresh_token, a: t.access_token, x: t.expires_at, id: t.athlete?.id ?? null, n: t.athlete?.firstname ?? ''};
+      const s = {r: t.refresh_token, a: t.access_token, x: t.expires_at, id: t.athlete?.id ?? null, n: t.athlete?.firstname ?? '', w: /activity:write/.test(scope)};
       res.setHeader('Set-Cookie', [clear, cookie(SESSION, seal(s, e.session), 60 * 60 * 24 * 365)]);
       return go('connected');
     } catch { res.setHeader('Set-Cookie', clear); return go('failed'); }
@@ -128,16 +132,65 @@ export default async function handler(req, res) {
 
   if (!session) return res.status(401).json({error: 'Strava is not connected.'});
 
+  // Refresh when the access token is within 5 minutes of expiring; keep the newest refresh token.
+  async function fresh(s) {
+    if (s.a && s.x && s.x - 300 >= Date.now() / 1000) return s;
+    const t = await token(e, {refresh_token: s.r, grant_type: 'refresh_token'});
+    const n = {...s, r: t.refresh_token, a: t.access_token, x: t.expires_at};
+    res.setHeader('Set-Cookie', cookie(SESSION, seal(n, e.session), 60 * 60 * 24 * 365));
+    return n;
+  }
+  const gone = msg => { res.setHeader('Set-Cookie', cookie(SESSION, '', 0)); return res.status(401).json({error: msg}); };
+  const sameOrigin = () => { const o = req.headers.origin; try { return !o || new URL(o).host === req.headers.host; } catch { return false; } };
+
+  if (action === 'upload') {
+    if (req.method !== 'POST') return res.status(405).end();
+    if (!sameOrigin()) return res.status(403).json({error: 'Invalid origin'});
+    if (!session.w) return res.status(403).json({error: 'Reconnect Strava and allow uploads.', reconnect: true});
+    const b = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return null; } })() : req.body;
+    const tcx = b && typeof b.tcx === 'string' ? b.tcx : '';
+    if (!tcx.startsWith('<?xml') || !tcx.includes('<TrainingCenterDatabase')) return res.status(400).json({error: 'Not a ride file.'});
+    if (Buffer.byteLength(tcx) > MAX_UPLOAD) return res.status(413).json({error: 'Ride file is too large to upload.'});
+    try {
+      const s = await fresh(session);
+      const form = new FormData();
+      form.append('file', new Blob([tcx], {type: 'application/vnd.garmin.tcx+xml'}), 'ride.tcx');
+      form.append('data_type', 'tcx');
+      form.append('name', String(b.name || 'Ride Breakaway ride').slice(0, 120));
+      form.append('description', 'Ridden in Ride Breakaway');
+      form.append('trainer', b.trainer === false ? '0' : '1');
+      form.append('external_id', String(b.externalId || '').replace(/[^\w.:-]/g, '').slice(0, 80) || 'breakaway-' + Date.now());
+      const r = await fetch(`${API}/uploads`, {method: 'POST', headers: {Authorization: 'Bearer ' + s.a}, body: form});
+      if (r.status === 401) return gone('Strava access was removed. Connect again.');
+      if (r.status === 429) return res.status(429).json({error: 'Strava is busy. Try the upload again later.'});
+      const u = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(502).json({error: u?.error || 'Strava did not accept the ride.'});
+      return res.status(200).json({id: u.id_str || String(u.id), status: u.status || '', error: u.error || null, activityId: u.activity_id ? String(u.activity_id) : null});
+    } catch (err) {
+      if (err?.status === 400 || err?.status === 401) return gone('Strava access expired. Connect again.');
+      return res.status(502).json({error: 'Strava did not respond.'});
+    }
+  }
+
+  if (action === 'upload-status') {
+    if (req.method !== 'GET') return res.status(405).end();
+    const id = String(url.searchParams.get('id') || '');
+    if (!/^\d{1,20}$/.test(id)) return res.status(400).json({error: 'Bad upload id'});
+    try {
+      const s = await fresh(session);
+      const r = await fetch(`${API}/uploads/${id}`, {headers: {Authorization: 'Bearer ' + s.a}});
+      if (r.status === 401) return gone('Strava access was removed. Connect again.');
+      const u = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(502).json({error: 'Strava did not respond.'});
+      return res.status(200).json({id, status: u.status || '', error: u.error || null, activityId: u.activity_id ? String(u.activity_id) : null});
+    } catch { return res.status(502).json({error: 'Strava did not respond.'}); }
+  }
+
   if (action === 'activities') {
     if (req.method !== 'GET') return res.status(405).end();
     let s = session;
     try {
-      // Refresh when the access token is within 5 minutes of expiring; keep the newest refresh token.
-      if (!s.a || !s.x || s.x - 300 < Date.now() / 1000) {
-        const t = await token(e, {refresh_token: s.r, grant_type: 'refresh_token'});
-        s = {...s, r: t.refresh_token, a: t.access_token, x: t.expires_at};
-        res.setHeader('Set-Cookie', cookie(SESSION, seal(s, e.session), 60 * 60 * 24 * 365));
-      }
+      s = await fresh(s);
       const after = Math.max(0, Math.floor(Number(url.searchParams.get('after')) || 0));
       const out = [];
       let more = false;
