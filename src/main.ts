@@ -11,6 +11,7 @@ import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
 import './ride-character.js';
 import {awardSharedRide} from './shared-character';
 import {mountSharedFtp} from './shared-ftp';
+import {mountHomeCharacter} from './home-character';
 import './vendor/breakaway-coach/breakaway-coach.css';
 import './coach-banner.css';
 import './style.css';
@@ -3121,24 +3122,28 @@ let rideExperience:RideExperience='classic';
 const modeLanding=document.createElement('section');
 modeLanding.id='modeLanding';
 modeLanding.className='mode-landing';
+modeLanding.classList.add('rb-home');
+// Home C (approved): the shared character in a sidebar beside a game list that fits without scrolling.
 modeLanding.innerHTML = `
-  <div class="mode-landing-brand"><span>RIDE BREAKAWAY</span><div class="mode-landing-meta"><small>CREATE. CONNECT. RIDE.</small></div></div>
-  <div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1><p>Four ways to ride. One platform. Find your next adventure.</p></div>
+  <aside class="rb-side"><span class="rb-brand">RIDE BREAKAWAY</span><div id="rbChar" class="rb-char"></div></aside>
+  <div class="rb-main">
+  <div class="mode-landing-brand"><div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1></div><div class="mode-landing-meta"></div></div>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
-      <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span><span class="mode-nav-note">Finished Coach workouts earn ×1.25 XP</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborne — a retro cycling RPG">
-      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns coins · home of the shop</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Spindlkin — ride, explore and befriend creatures">
-      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span><span class="mode-nav-note">Rest-day ride · XP</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Wattbound — a boss raid powered by your watts">
-      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound</strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound</strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span><span class="mode-nav-note" id="rbDungeonNote">Dungeon ladder · 150 levels</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
   </nav>
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
+  </div>
 `;
 // Reuse the live badge already connected by startRiderPresence. Moving the
 // same node preserves updates without creating another presence connection.
@@ -3146,6 +3151,8 @@ const homePresenceBadge=document.getElementById('liveRiders');
 if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(homePresenceBadge);
 document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
+const homeCharacter=mountHomeCharacter(modeLanding);
+{const note=()=>{const best=(globalThis as unknown as {RideCharacter?:{summary():{dungeon:{best:number}}}}).RideCharacter?.summary().dungeon.best||0;const el=document.getElementById('rbDungeonNote');if(el&&best)el.textContent='Best dungeon: level '+best;};note();window.addEventListener('focus',note);}
 const modeHomeButton=document.createElement('button');
 modeHomeButton.type='button';modeHomeButton.id='modeHomeButton';modeHomeButton.textContent='← CHANGE MODE';
 document.body.append(modeHomeButton);
@@ -3218,6 +3225,7 @@ function chooseRideExperience(mode:RideExperience,recordHistory=true){
 }
 function openModeLanding(){
  if(surviveOn){status('End your current Survival session before changing modes.');return false;}
+ if(typeof homeCharacter!=='undefined')homeCharacter.render();
  if(typeof coachRuntime!=='undefined')coachRuntime?.endCoaching();
  delete document.body.dataset.deviceShortcut;
  if(typeof questIntroMusic!=='undefined')questIntroMusic.stop();
