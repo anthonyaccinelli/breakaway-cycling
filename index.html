@@ -714,7 +714,7 @@ function petUse(r,txt){r.petUsed=true;r.petN=(r.petN||0)+1;FX.ev('win',[r.cls,r.
 function petsReset(){if(G)for(const r of G.riders){r.petUsed=false;r.petT=0}}
 if(TEST_SIM)window.__petHit=()=>{const r=meR();r.down=false;r.hp=r.max;r.sad=0;const h=r.hp;hurt(r,300*pmOf());return h-r.hp};
 if(TEST_SIM)window.__petCheck=()=>{const r=meR();return{pet:r.pet&&r.pet.name,t:r.pet&&r.pet.t,uses:r.petN||0,hud:!!document.querySelector('#mcw .mypet img'),tags:document.querySelectorAll('.ti.pet').length}};
-/* Pedalborne saddle: a slight shield at the start of every fight, half the saddle's percent of max health (5% saddle = 2.5%, 30% = 15%) */
+/* Pedalborn saddle: a slight shield at the start of every fight, half the saddle's percent of max health (5% saddle = 2.5%, 30% = 15%) */
 const SADDLE_SHIELD=.5;
 const HOME_URL=/^\/wattbound/.test(location.pathname)?'/':'https://ridebreakaway.com/';
 /* job log: every job attempt, human or bot, to tune bot fail rates against real riders */
