@@ -78,43 +78,60 @@ test('Pedalborn sync stores coins and gear; dungeon clears record titles once', 
   assert.deepEqual(RC.summary().dungeon, { cleared: [3, 4], best: 4 });
 });
 
-test('coins: every game but Pedalborn pays 15 per measured TSS, Coach workouts x1.5, no coins without power', () => {
+test('coins: every game but Pedalborn pays 0.5 a second ridden, Coach workouts x1.5, no FTP or power needed', () => {
   mem.clear();
   RC.adoptLegacyFtp(200);
   const hour = w => Array.from({ length: 3600 }, () => w);
-  const a = RC.awardRide({ game: 'wattbound', samples: hour(150) }); // IF .75 -> 56.25 TSS
-  assert.equal(a.coins, Math.round(56.25 * 15));
-  const b = RC.awardRide({ game: 'classic', samples: hour(150), coach: true });
-  assert.equal(b.coins, Math.round(56.25 * 15 * 1.5));
+  const a = RC.awardRide({ game: 'wattbound', samples: hour(150) });
+  assert.equal(a.coins, 1800);
+  const b = RC.awardRide({ game: 'classic', samples: hour(150), coach: true }); // 2 h ridden today: still full rate
+  assert.equal(b.coins, 2700);
   assert.equal(RC.awardRide({ game: 'pedalborne', samples: hour(150) }).coins, 0); // Pedalborn pays in-game
-  assert.equal(RC.awardRide({ game: 'spindlkin', tss: 36 }).coins, 0); // time-based ride, no power
+  assert.equal(RC.awardRide({ game: 'wattbound', samples: null, tss: 40 }).coins, 0); // simulated test ride
   const s = RC.summary();
   assert.equal(s.coinsBank, a.coins + b.coins);
   assert.equal(s.coins, a.coins + b.coins);
 });
 
-test('coins past 150 TSS in a day count half, like XP', () => {
+test('a ride with no power meter pays coins for the time ridden', () => {
   mem.clear();
-  RC.adoptLegacyFtp(200);
-  const r1 = RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 7200 }, () => 200) }); // 200 TSS
-  assert.equal(r1.coins, Math.round((150 + 25) * 15));
+  const r = RC.awardRide({ game: 'spindlkin', tss: 40.4, seconds: 4040 }); // the Dec 20 Spindlkin ride
+  assert.equal(r.xp, 404);
+  assert.equal(r.coins, 2020);
+});
+
+test('a powered ride on a character with no FTP yet still earns full XP and coins, and sets the FTP', () => {
+  mem.clear();
+  assert.equal(RC.summary().ftp, null);
+  const r = RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 2700 }, () => 210) });
+  assert.ok(r.xp > 0, 'XP from the ride');
+  assert.equal(r.coins, 1350);
+  assert.equal(RC.summary().ftp, 200, 'FTP estimated from the ride');
+});
+
+test('coins after 2.5 hours of riding in a day pay half', () => {
+  mem.clear();
+  const r1 = RC.awardRide({ game: 'spindlkin', tss: 100, seconds: 3 * 3600 });
+  assert.equal(r1.coins, Math.round((2.5 * 3600 + 0.5 * 3600 * 0.5) * 0.5));
+  const r2 = RC.awardRide({ game: 'classic', tss: 30, seconds: 1800 });
+  assert.equal(r2.coins, Math.round(1800 * 0.5 * 0.5));
 });
 
 test('one wallet: the bank deposits into Pedalborn, home purchases before Pedalborn are handed over', () => {
   mem.clear();
   RC.adoptLegacyFtp(200);
-  RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 3600 }, () => 200) }); // 100 TSS -> 1500
+  RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 3600 }, () => 200) }); // an hour ridden -> 1800
   assert.equal(RC.buyFromBank('saddle', 0, 2000, 3).ok, false);
   const ok = RC.buyFromBank('saddle', 0, 500, 3);
   assert.ok(ok.ok);
-  assert.equal(RC.summary().coinsBank, 1000);
+  assert.equal(RC.summary().coinsBank, 1300);
   assert.equal(RC.summary().gear.saddle, 3);
   assert.equal(RC.buyFromBank('saddle', 0, 500, 3).ok, false);
   assert.deepEqual(RC.takeHubGear(), { saddle: 0 });
   assert.equal(RC.takeHubGear(), null);
   RC.syncPedalborne(400, null);
-  assert.equal(RC.summary().coins, 1400);
-  assert.equal(RC.takeBank(), 1000);
+  assert.equal(RC.summary().coins, 1700);
+  assert.equal(RC.takeBank(), 1300);
   assert.equal(RC.takeBank(), 0);
-  assert.equal(RC.summary().coins, 1400);
+  assert.equal(RC.summary().coins, 1700);
 });

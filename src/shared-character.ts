@@ -7,7 +7,7 @@ type Sample={seconds:number;power:number;hasPower?:boolean};
 type RideCharacterApi={
   summary():{label:string;pct:number;into:number;need:number;ftp:number|null};
   adoptLegacyFtp(w:number):unknown;
-  awardRide(o:{game:string;samples?:number[]|null;tss?:number;coach?:boolean}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;coach?:boolean}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
 };
 const GAME:Record<string,string>={classic:'classic',survival:'classic',cyclequest:'pedalborne',pedalkin:'spindlkin'};
 
@@ -35,9 +35,10 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:bo
   const watts=wattsPerSecond(o.samples);
   // Coach 5 says so on its ride review; the older Coach wrote its history record instead.
   const coach=o.coachFinished&&(o.coachComplete===true||coachCompleted());
-  // Speed/cadence-only rides have no power: count them as easy endurance (IF 0.6 = 36 TSS an hour).
+  // Speed/cadence-only rides have no power: count them as easy endurance (IF 0.6 = 36 TSS an hour);
+  // coins pay for the time ridden either way.
   const res=hasPower?RC.awardRide({game:GAME[o.mode]||o.mode,samples:watts,coach})
-    :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,coach});
+    :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,seconds:watts.length,coach});
   const c=RC.summary();
   const card=document.createElement('section');card.className='shared-character-card';
   card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
