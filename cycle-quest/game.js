@@ -3,6 +3,7 @@ import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
 // Shared Ride Breakaway character: Pedalborn is the only place coins are earned, and its shop gear
 // carries into Wattbound. Plain script: it defines globalThis.RideCharacter.
 import '/api/cycle-quest?asset=ride-character.js';
+import '/api/cycle-quest?asset=level-ring.js';
 import {
   MAX_XP,
   levelCost,
@@ -1338,14 +1339,61 @@ let s = fresh(),
   saveTick = 0,
   message = 'The road ahead is yours.',
   power = 0;
+// One level everywhere: Pedalborn's level IS the shared Ride Breakaway character's level, on its
+// curve, and s.xp mirrors the shared XP. Spindlkin, Wattbound, Classic and Coach rides level you
+// up here too. Pedalborn's own XP (fights, finds, riding) is converted at the current level
+// (sharedXp) so a level takes the same Pedalborn riding it always did; progression.js and the
+// balance sim keep Pedalborn's own units. Without the shared script it falls back to its own curve.
+// (Tests lift these helpers out alone, so each one reaches the shared script itself.)
+function RC() {
+  return globalThis.RideCharacter || null;
+}
 function level(xp = s.xp) {
-  return levelFromXP(xp);
+  const R = globalThis.RideCharacter;
+  return R ? R.levelInfo(xp).rawLevel : levelFromXP(xp);
 }
 function cost(L) {
-  return levelCost(L);
+  const R = globalThis.RideCharacter;
+  return R ? R.levelCost(L) : levelCost(L);
 }
 function threshold(L) {
-  return xpForLevel(L);
+  const R = globalThis.RideCharacter;
+  return R ? R.xpToReach(L) : xpForLevel(L);
+}
+// Pedalborn XP -> shared XP at this level's pace (shared cost / Pedalborn cost of the level).
+function sharedXp(x, L = level()) {
+  const R = globalThis.RideCharacter;
+  return R ? (Math.max(0, x) * R.levelCost(L)) / levelCost(L) : Math.max(0, x);
+}
+// Take XP earned in the other games (or moved from an older save) into this one, with level-ups.
+function adoptSharedXp() {
+  const R = RC();
+  if (!R || !s || invalidStoredSave || externalSaveChanged) return;
+  try {
+    // A save from before the shared level keeps its level: Pedalborn XP becomes the same level
+    // and progress on the shared curve, and the shared character takes the higher of the two.
+    if (!s.sharedLevel) {
+      const L = levelFromXP(s.xp),
+        into = Math.max(0, Math.min(1, (s.xp - xpForLevel(L)) / levelCost(L)));
+      R.raiseXpTo(R.xpToReach(L) + into * R.levelCost(L));
+      s.sharedLevel = 1;
+      s.xp = R.load().xp;
+      save({ force: true });
+      return;
+    }
+    const xp = Number(R.load().xp) || 0;
+    if (Math.abs(xp - s.xp) < 0.001) return;
+    const before = level();
+    s.xp = Math.min(MAX_XP, xp);
+    if (level() > before) {
+      s.hp = maxHP();
+      levelUps.enqueue(before, level());
+      message = 'LEVEL UP from your other rides! Level ' + level() + '.';
+    }
+    save();
+  } catch (e) {
+    console.warn('Shared level sync failed', e);
+  }
 }
 function maxHP(L = level()) {
   return Math.round(
@@ -1621,9 +1669,12 @@ function save({ force = false } = {}) {
     $('#save-state').textContent = 'Save unavailable — use Export save';
   }
 }
+// Award Pedalborn XP; returns what it is worth in shared XP (shown to the rider).
 function award(x) {
-  const before = level();
-  s.xp = Math.min(MAX_XP, s.xp + Math.max(0, x));
+  const before = level(),
+    gain = sharedXp(x, before),
+    R = globalThis.RideCharacter;
+  s.xp = Math.min(MAX_XP, R ? R.addXp(gain) : s.xp + gain);
   if (level() > before) {
     s.hp = maxHP();
     healParty(1, { revive: true });
@@ -1638,6 +1689,7 @@ function award(x) {
   }
   if (s.xp === MAX_XP)
     message = 'Character XP limit reached (10,000,000). Export your save to keep a backup.';
+  return gain;
 }
 function bossStats() {
   if (!s.boss) s.boss = makeBattle('boss', { chapter: s.chapter, ftp: riderFTP(s) });
@@ -2019,10 +2071,11 @@ function finish(win) {
       if (b.kind === 'enemy' && !Array.isArray(b.enemies)) s.session.monsters++;
       else if (b.kind !== 'enemy') s.session.bosses++;
     }
-    award(rewards.xp);
+    const fightXp = rewards.xp;
+    rewards.xp = Math.round(award(fightXp)); // shown in shared XP
     // The reward is a choice (choose()): heal the party, or take the win's coins.
     const healed = 0;
-    rewards.coins = Math.round(coinsForWin(rewards.xp) * coinBoost(b));
+    rewards.coins = Math.round(coinsForWin(fightXp) * coinBoost(b));
     // Fallen companions dust themselves off at 10% HP once the fight is won.
     const hp = partyHP(),
       joined = currentParty();
@@ -3162,8 +3215,7 @@ function secretsTick(dt) {
     rideSeconds: secretTrack.ridden
   });
   for (const rumor of found) {
-    const xp = Math.round(cost(level()) * SECRET_XP_SHARE);
-    award(xp);
+    const xp = Math.round(award(levelCost(level()) * SECRET_XP_SHARE));
     notice('SECRET FOUND: ' + rumor.secret.toUpperCase() + '! +' + fmt(xp) + ' XP', 10000);
     hud.pop?.({ amount: 0, kind: 'knock', tag: 'SECRET FOUND!' });
     save();
@@ -7303,6 +7355,25 @@ try {
 load();
 if (migratedChapterLengths) save({ force: true });
 depositSharedCoins();
+adoptSharedXp();
+// The level ring: the shared level, XP ring and coins, top-left of the ride screen.
+if (globalThis.LevelRing)
+  globalThis.LevelRing.mount(document.body, {
+    theme: 'pedalborn',
+    fixed: true,
+    left: 24,
+    top: 24,
+    shown: () =>
+      view === 'ride' &&
+      root.querySelector('.cq-game')?.dataset.cqPage === 'ride' &&
+      !menu &&
+      !introView &&
+      !s.battle &&
+      !s.reward &&
+      !document.fullscreenElement?.matches?.('.cq-overlay'),
+    coins: () => s.coins || 0,
+    xp: () => s.xp
+  });
 // Saves from before the story system start at the next scene, not the chapter's first one.
 if (!s.story) {
   storyFor(s);
@@ -7319,7 +7390,7 @@ const title = mountTitleScreen({
     const was = c.chapter || 1,
       ch = c.fiveChapters ? was : OLD_CHAPTER_MAP[Math.min(11, Math.max(1, was))] || 1;
     return {
-      level: level(c.xp || 0),
+      level: RC() ? level() : level(c.xp || 0), // one shared level for every slot
       chapter: ch,
       chapterTitle: chapterInfo(Math.min(ch, CHAPTER_COUNT))?.title || '',
       miles: c.fiveChapters || ch === was ? Number(c.miles) || 0 : 0,
@@ -7464,7 +7535,9 @@ function claimWorkout(workout, chapterCredit) {
     throw Error('This character changed in another tab. Reload before claiming a workout.');
   const before = level(),
     { state: next, result } = creditWorkout(s, workout, chapterCredit, Date.now(), chapterLength()),
-    after = level(next.xp);
+    gain = sharedXp(Math.max(0, next.xp - s.xp), before);
+  next.xp = s.xp + gain;
+  const after = level(next.xp);
   if (after > before) next.hp = maxHP(after);
   if (next.xp > MAX_XP)
     throw Error('This reward exceeds the current character XP limit. Export your save first.');
@@ -7482,11 +7555,12 @@ function claimWorkout(workout, chapterCredit) {
   }
   s = next;
   persistedSave = text;
+  RC()?.addXp(gain);
   if (after > before) levelUps.enqueue(before, after);
   view = 'ride';
   message =
     'Workout recorded! +' +
-    fmt(result.xp) +
+    fmt(Math.round(gain)) +
     ' XP' +
     (result.miles ? ' · +' + result.miles.toFixed(2) + ' chapter miles' : '') +
     '.' +
@@ -7535,6 +7609,8 @@ window.addEventListener('message', e => {
     if (m.active) {
       if (localStorage.getItem(key) !== persistedSave && adoptStoredSave()) render();
       depositSharedCoins();
+      adoptSharedXp();
+      render();
     }
     if (m.active) parentSend({ type: 'quest-page', page: questBaseline?.getPage?.() || 'route' });
     return;

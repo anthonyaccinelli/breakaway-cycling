@@ -98,6 +98,7 @@ function fixture(state = {}) {
       'aliveParty',
       'healParty',
       'award',
+      'sharedXp',
       'restoreRewardState',
       'liveSpire',
       'coinBoost',
@@ -348,4 +349,35 @@ test('falling in Adventure wakes you at the last inn, rested, with the miles to 
   vm.runInContext('finish(false)', boss);
   assert.equal(boss.s.miles, 39);
   assert.equal(boss.s.bossLosses, 1);
+});
+
+test('with the shared character loaded, Pedalborn levels the shared character at its own pace', async () => {
+  const store = new Map();
+  const ls = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k)
+  };
+  const box = { localStorage: ls, window: {}, Date, Math, JSON, console };
+  box.globalThis = box;
+  vm.createContext(box);
+  vm.runInContext(await readFile(new URL('../cycle-quest/ride-character.js', import.meta.url), 'utf8'), box);
+  const RC = box.RideCharacter || box.window.RideCharacter;
+  assert(RC, 'shared character script loads');
+  const c = fixture({ xp: 0, hp: 40 });
+  c.globalThis = { RideCharacter: RC };
+  vm.runInContext('globalThis = this.globalThis', c);
+  // Level 1 costs 5,000 Pedalborn XP or 630 shared XP: a full Pedalborn level is a full shared level.
+  vm.runInContext('award(5000)', c);
+  assert.equal(Math.round(c.s.xp), 630);
+  assert.equal(Math.round(RC.load().xp), 630, 'the XP lands on the shared character');
+  assert.equal(c.level(), 2);
+  assert.equal(c.level(), RC.levelInfo(RC.load().xp).rawLevel, 'one level in both');
+  // A fight shows shared XP, but its coins still come from Pedalborn XP.
+  c.s.battle = { kind: 'enemy', enemies: [{}], reward: 1500 };
+  vm.runInContext('finish(true)', c);
+  const { xp, coins } = c.s.pendingReward;
+  assert.equal(xp, Math.round((1500 * RC.levelCost(2)) / c.levelCost(2)));
+  assert.equal(coins, market.coinsForWin(1500));
+  assert.equal(Math.round(RC.load().xp), Math.round(c.s.xp));
 });

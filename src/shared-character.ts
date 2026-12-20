@@ -41,7 +41,9 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:bo
     :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,seconds:watts.length,coach});
   const c=RC.summary();
   const card=document.createElement('section');card.className='shared-character-card';
-  card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
+  // Pedalborn pays XP as you play, so its ride card leads with the level instead of +0 XP.
+  const xpPart=res.xp>0||GAME[o.mode]!=='pedalborne'?'<strong>+'+res.xp.toLocaleString()+' XP</strong>':'XP earned in Pedalborn';
+  card.innerHTML='<h3>Ride Breakaway character</h3><p>'+xpPart+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
     (res.coach?' · Coach workout bonus':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
     (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
     (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Coach, Classic, Pedalborn and Wattbound all use it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+

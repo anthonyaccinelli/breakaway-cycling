@@ -252,9 +252,10 @@
     var full = Math.max(0, Math.min(tss, DAILY_TSS_FULL - c.day.tss));
     var half = Math.max(0, tss - full);
     var stress = full + half * 0.5;
-    var rideXp = stress * 10;
-    if (opts.coach) rideXp *= COACH_BONUS;
     var game = opts.game || '';
+    // Pedalborn pays its XP in-game, as it happens (addXp), so its finished ride adds none here.
+    var rideXp = game === 'pedalborne' ? 0 : stress * 10;
+    if (opts.coach) rideXp *= COACH_BONUS;
     // Riding seconds: the game says how long the rider moved, else the seconds with power.
     // A simulated ride passes neither, so it pays no coins.
     var ridden = game === 'pedalborne' ? 0 : Math.max(0, Math.round(opts.seconds != null ? Number(opts.seconds) || 0 : pedaled));
@@ -311,6 +312,26 @@
       a.unshift({ at: Date.now(), game: r.game, tss: r.tss, xp: r.xp, coins: r.coins, coach: r.coach });
       s.setItem(LOG_KEY, JSON.stringify(a.slice(0, 200)));
     } catch (e) {}
+  }
+
+  /* ---------- XP paid during play ---------- */
+  /* Pedalborn levels the shared character directly: every fight, find and second of riding adds
+     XP here, so its level is this level. Returns the new total. No ride log entry (too frequent). */
+  function addXp(amount) {
+    var c = load();
+    c.xp = Math.max(0, (Number(c.xp) || 0) + Math.max(0, Number(amount) || 0));
+    save(c);
+    return c.xp;
+  }
+  /* Raise XP to at least `xp` (moving an older Pedalborn save onto the shared level). Never lowers it. */
+  function raiseXpTo(xp) {
+    var c = load();
+    xp = Math.max(0, Number(xp) || 0);
+    if (xp > (Number(c.xp) || 0)) {
+      c.xp = xp;
+      save(c);
+    }
+    return c.xp;
   }
 
   /* ---------- Pedalborn bridge ---------- */
@@ -421,6 +442,8 @@
     adoptLegacyFtp: adoptLegacyFtp,
     setFtpFromTest: setFtpFromTest,
     awardRide: awardRide,
+    addXp: addXp,
+    raiseXpTo: raiseXpTo,
     syncPedalborne: syncPedalborne,
     takeBank: takeBank,
     takeHubGear: takeHubGear,

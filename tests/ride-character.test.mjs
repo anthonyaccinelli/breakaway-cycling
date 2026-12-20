@@ -135,3 +135,14 @@ test('one wallet: the bank deposits into Pedalborn, home purchases before Pedalb
   assert.equal(RC.takeBank(), 0);
   assert.equal(RC.summary().coins, 1700);
 });
+
+test('addXp and raiseXpTo move the shared level; a Pedalborn ride adds no second XP', () => {
+  RC.reset?.();
+  localStorage.clear?.();
+  const start = Number(RC.load().xp) || 0;
+  assert.equal(Math.round(RC.addXp(630)), Math.round(start + 630));
+  assert.equal(Math.round(RC.raiseXpTo(10)), Math.round(start + 630), 'raiseXpTo never lowers');
+  assert.equal(Math.round(RC.raiseXpTo(start + 5000)), Math.round(start + 5000));
+  const res = RC.awardRide({ game: 'pedalborne', samples: Array(1800).fill(200), ftp: 250 });
+  assert.equal(res.xp, 0);
+});
