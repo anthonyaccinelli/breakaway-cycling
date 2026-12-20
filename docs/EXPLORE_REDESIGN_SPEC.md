@@ -26,7 +26,11 @@ Mockup (private): https://claude.ai/artifact/XiiACjzkQRhE5jRH585eDz. Supersedes 
 
 ## Dec 17 playtest: readout size and band options (owner to choose)
 - **Readouts ~10% smaller** (owner request): tile titles 42→38 u, values 66→59 u, units scale with the value; grade 68→61 u, ascent 60→54 u. Any value that still would not fit its tile (e.g. GEAR "17 / 24", a 10-hour clock) shrinks to fit instead of spilling.
-- **Owner decision (Dec 17): `profile-prompts`, with the grade box and Buddy box swapped. This is now the default band.**
+- **Owner decision (Dec 20): `route`. This is now the default band.** No prompt and no grade | ascent box; the route profile fills the lower row from the left edge. Side view shows the gradient at the top left of the profile; first person shows it on the bike computer. Ascent stays a selectable readout. The Dec 17 band is kept at `?exploreBand=profile-prompts`.
+- Side-view road lowered the same day: 18 rows of ground under it (was 44), backdrop moved with it.
+- Climb limit the same day: the road's rise across the window is eased into the room available, so its highest point never passes the top edge (a steep climb ends at the top right corner). `?roadFit=off` compares.
+- The route and devices page has a HOME button (top right) back to the Ride Breakaway home screen; it refuses while a ride is unsaved.
+- **Owner decision (Dec 17): `profile-prompts`, with the grade box and Buddy box swapped (default until Dec 20).**
   - Readout row (unchanged); right column: **Buddy box** (name, rarity border, XP) over the **menu** (JOURNAL / BUDDY / STATS / SAVE & CLOSE, 2×2) where the route map was.
   - Lower row: the **prompt**, then the **grade | ascent box**, then the **route profile** as a wide strip (title and miles in a panel at its left; climb zoom and tint as before).
   - Readout row ~15% shorter (194 → 165 u); the lower row gets the room (108 → 137 u), so the route strip is taller and the prompt is back to 60 u (shrinks to fit).

@@ -37,8 +37,8 @@ test('No 5-mile profile: the road sits low with ground under it, staying inside 
   await expect.poll(async()=>Number(await data(page,'roadBottom')),{timeout:8000,message:'road settles low at '+meters+' m'}).toBeGreaterThan(400);
   for(let i=0;i<5;i++){
    const bottom=Number(await data(page,'roadBottom'));
-   // 44 world rows (132 screen px at 3x) of ground always stay under the road.
-   expect(bottom,'road bottom at '+meters+' m').toBeLessThanOrEqual(720-132+3);
+   // 18 world rows (54 screen px at 3x) of ground always stay under the road (owner, Dec 20).
+   expect(bottom,'road bottom at '+meters+' m').toBeLessThanOrEqual(720-54+3);
    if(Number(await data(page,'propCount'))>0)sawProps=true;
    await page.waitForTimeout(90);
   }
@@ -373,7 +373,7 @@ test('Classic band (?exploreBand=classic): Menu lives in a PAUSED box: Esc opens
 test('Prompts are one or two big words with no status box, and count down to the next encounter in riding time',async({page})=>{
  // Block the game's own HUD from page start (a late blocker loses to the app's listener).
  await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
- await page.goto('/?pedalkinPreview=explore');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=profile-prompts');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await expect(page.locator('.pk-fw-status')).toHaveCount(0);
  await page.evaluate(route=>{
@@ -503,10 +503,10 @@ for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,h
 
 // Dec 17: the owner chose the route profile beside the prompt in the middle
 // box, with the menu where the map was and the Buddy box and grade box swapped.
-// It is the default; ?exploreBand=profile drops the prompt, and
+// Kept behind ?exploreBand=profile-prompts since Dec 20; ?exploreBand=profile drops the prompt, and
 // ?exploreBand=classic shows the Nov 25 band.
-for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=profile']]){
- test('Explore band '+(query?'option '+option:'default ('+option+')')+': Buddy and menu in the right column; prompt, grade box and route profile in the lower row',async({page})=>{
+for(const [option,query] of [['profile-prompts','&exploreBand=profile-prompts'],['profile','&exploreBand=profile']]){
+ test('Explore band option '+option+': Buddy and menu in the right column; prompt, grade box and route profile in the lower row',async({page})=>{
   await blockGameHud(page);
   await page.goto('/?pedalkinPreview=explore'+query);
   await expect(fw(page)).toBeVisible({timeout:20000});
@@ -571,4 +571,78 @@ test('Dec 20: the road switches to first person and back, and the choice survive
  await expect(page.locator('.pk-fw-fpv')).toBeVisible();
  await page.locator('[data-fw-view]').click();
  await expect(page.locator('.pk-fw-road')).toBeVisible();await expect(page.locator('.pk-fw-fpv')).toBeHidden();
+});
+
+test('Dec 20 default band: no prompt or grade box, the route profile fills the lower row, and the side view shows the gradient on it',async({page})=>{
+ await blockGameHud(page);
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect(fw(page)).toHaveAttribute('data-explore-band','route');
+ await driveMidRide(page);
+ await expect(page.locator('.pk-fw-msg')).toBeHidden();
+ await expect(page.locator('.pk-fw-grade')).toBeHidden();
+ const map=page.locator('.pk-fw-msgbar .pk-fw-mini');
+ await expect(map).toBeVisible();
+ const box=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),m=r('.pk-fw-mini'),bar=r('.pk-fw-msgbar'),tile=r('.pk-fw-tile'),c=document.querySelector('.pk-fw-mini');
+  return {left:Math.abs(m.left-bar.left),right:Math.abs(m.right-bar.right),tile:Math.abs(m.left-tile.left),stretch:Math.abs(c.width/c.height-m.width/m.height)};});
+ expect(box.left).toBeLessThan(2);expect(box.right).toBeLessThan(2);expect(box.tile).toBeLessThan(10);
+ expect(box.stretch,'map canvas is drawn at the box shape, not stretched').toBeLessThan(.1);
+ await expect(map).toHaveAttribute('data-grade',/^[+-]\d+\.\d%$/);
+ // First person already shows it on the bike computer.
+ await page.locator('[data-fw-view]').click();
+ await expect(map).toHaveAttribute('data-grade','');
+ await page.locator('[data-fw-view]').click();
+ await expect(map).toHaveAttribute('data-grade',/%$/);
+});
+
+test('Dec 20: however steep, the side-view road never passes the top of the screen, and steeper still looks steeper',async({page})=>{
+ test.setTimeout(90000);
+ await blockGameHud(page);
+ await page.goto('/?pedalkinPreview=explore&roadView=side');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await page.evaluate(()=>{
+  window.__grade=0;
+  setInterval(()=>{const samples=Array.from({length:401},(_,i)=>3000+i*50*window.__grade/100);
+   window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,scene:'explore',biome:'forest',message:'',status:'',statusState:'real',
+    metric:'power',buddy:null,friendship:'',xpRatio:0,encounterInSeconds:200,virtualShifting:false,gear:null,
+    frame:{samples,totalMeters:20000,distanceMeters:5000,elapsedSeconds:60,gradePercent:window.__grade,biomeId:'forest',speedMph:10,running:true}}}));},60);
+  window.__top=Infinity;
+  setInterval(()=>{const v=document.getElementById('pk-fullwidth').dataset.roadTop;if(v!==undefined&&v!=='')window.__top=Math.min(window.__top,Number(v));},20);
+ });
+ const tops=[];
+ for(const grade of [2,5,9,14,25]){
+  await page.evaluate(g=>{window.__grade=g;},grade);
+  await page.waitForTimeout(4000);
+  tops.push(Number(await data(page,'roadTop')));
+ }
+ for(let i=1;i<tops.length;i++)expect(tops[i],'steeper climb reaches higher: '+tops).toBeLessThan(tops[i-1]);
+ await page.evaluate(()=>{window.__grade=-25;});
+ await page.waitForTimeout(3000);
+ expect(await page.evaluate(()=>window.__top),'highest road row at any moment').toBeGreaterThanOrEqual(0);
+});
+
+test('Dec 20: the route and devices page has a way back to the Ride Breakaway home screen',async({page})=>{
+ await page.goto('/');
+ const home=page.locator('#spindlkin-home');
+ await expect(home).toBeVisible({timeout:20000});
+ await expect(home).toHaveAttribute('href','https://ridebreakaway.com/');
+ // Not over the ride.
+ await page.evaluate(()=>document.getElementById('goToRide').click());
+ await expect(home).toBeHidden();
+});
+
+test('Dec 20: HOME refuses to leave a ride that is not saved yet',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(async()=>{
+  const {saveLiveCheckpoint}=await import('/src/pedalkin-live-checkpoint.ts');
+  const t=Date.now()-60000,points=Array.from({length:30},(_,i)=>({t:t+i*1000,distance:i*5,cadence:80,power:150}));
+  await saveLiveCheckpoint({version:1,savedAt:Date.now(),elapsed:30,distance:145,
+   route:{terrain:'rolling',seed:1,totalMeters:10000,samples:Array.from({length:101},()=>100)},endless:false,points});
+ });
+ await page.reload();
+ await page.getByRole('button',{name:'RESUME',exact:true}).click({timeout:20000});
+ const before=page.url();
+ await page.locator('#spindlkin-home').click();
+ await expect(page.locator('#standalone-banner')).toContainText('Save your ride before going home');
+ expect(page.url()).toBe(before);
 });

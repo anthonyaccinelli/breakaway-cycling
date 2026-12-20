@@ -59,8 +59,10 @@ const U=1920;            // design width; 1 u = screen width / 1920
 // No 5-mile profile (removed Nov 24): the road sits low in the 720 window with
 // grade-coloured ground under it, and the scenery shifts down with it so more
 // mountains and sky show.
-const ROAD_GROUND_ROWS=44;  // world rows (3 px each) of ground under the road's lowest point
-const ROAD_LAYER_TOP=70;    // backdrop manifest row at the top of the window (zoomed in 50% on Nov 24)
+// Lower still on Dec 20 (44 -> 18 rows) so more landscape and sky show; the
+// backdrop moves down by the same amount (70 -> 44) and stays behind the road.
+const ROAD_GROUND_ROWS=18;  // world rows (3 px each) of ground under the road's lowest point
+const ROAD_LAYER_TOP=44;    // backdrop manifest row at the top of the window (zoomed in 50% on Nov 24)
 // First-person road (Dec 20): scenery pixels per real metre its hills and bends are tuned for.
 const FPV_SPEED_SCALE=2;
 const ROAD_VIEW_KEY='spindlkin-road-view-v1';
@@ -218,10 +220,12 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
 
  // ---- explore band layout options (Dec 17; ?exploreBand=) ----
  const bandParam=new URLSearchParams(location.search).get('exploreBand');
- // Owner chose "profile-prompts" with the grade box and Buddy box swapped
- // (Dec 17); it is now the default. ?exploreBand=classic shows the Nov 25 band,
- // ?exploreBand=profile the profile-only option.
- const bandOption=bandParam==='classic'?null:bandParam==='profile'?'profile':'profile-prompts';
+ // Dec 20: the owner took out the prompt and the grade | ascent box, so the
+ // route profile fills the whole lower row ("route", the default). In the side
+ // view the profile shows the gradient itself; in first person it is on the
+ // bike computer. ?exploreBand=profile-prompts shows the Dec 17 band,
+ // ?exploreBand=profile that band without its prompt, ?exploreBand=classic Nov 25.
+ const bandOption=bandParam==='classic'?null:bandParam==='profile'||bandParam==='profile-prompts'?bandParam:'route';
  if(bandOption){
   root.dataset.exploreBand=bandOption;
   // Buddy (name, rarity, XP) heads the right column; the grade box moves into
@@ -376,13 +380,20 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   let panel=0;
   if(wide){mg.font=FONT(30);const longest=Math.max(mg.measureText('0.0 / 00.0 MI').width,mg.measureText(miniCanvas.dataset.title||'').width);
    mg.font=FONT(36);panel=Math.min(300,Math.ceil(Math.max(longest,mg.measureText('ROUTE').width)+32));}
-  const x0=panel+16,y0=wide?16:70,w=iw-x0-16,h=ih-y0-(wide?26:22);
+  // Side view: the gradient at the top left of the profile, in a column of its
+  // own so neither the route line nor the rider marker can run through it.
+  const gradeText=bandOption==='route'&&roadView==='side'?(finite(f.gradePercent)?((f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%'):'—%'):'';
+  let gradeW=0;
+  if(gradeText){mg.font=FONT(54);gradeW=Math.ceil(mg.measureText('+00.0%').width)+16;}
+  const x0=panel+gradeW+16,y0=wide?16:70,w=iw-x0-16,h=ih-y0-(wide?26:22);
   const ok=Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&f.totalMeters>0;
   mg.clearRect(0,0,iw,ih);
   mg.fillStyle='rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
   mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);
   mg.textBaseline='top';
   if(!ok){if(wide)mg.fillRect(0,0,panel,ih);else mg.fillRect(0,0,iw,58);mg.fillStyle=INK;mg.font=FONT(36);mg.fillText('ROUTE',16,wide?14:12);miniCanvas.dataset.zoom='route';return;}
+  if(gradeText){mg.fillStyle=CREAM;mg.font=FONT(54);mg.fillText(gradeText,panel+18,14);}
+  miniCanvas.dataset.grade=gradeText;
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
   const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
   if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
@@ -611,11 +622,11 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
      road.setSeed(seed);
      road.render({route:routeOf(f),riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,
       speedMps:v,buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
-      groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP});
+      groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP,fitTop:new URLSearchParams(location.search).get('roadFit')!=='off'});
      roadDt=0;
      // Measured invariants (read by the browser tests): the road and the
      // ground objects never overlap what the profile draws.
-     root.dataset.roadBottom=String(road.lastRoadBottom);
+     root.dataset.roadBottom=String(road.lastRoadBottom);root.dataset.roadTop=String(road.lastRoadTop);
      root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
      root.dataset.propCount=String(road.lastPropCount);
      root.dataset.buddyFlipped=String(road.lastBuddyFlipped);

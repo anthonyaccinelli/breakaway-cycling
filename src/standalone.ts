@@ -90,12 +90,22 @@ app.innerHTML=[
  '</section>',
  '<section id="screenRide"></section>',
  '<button type="button" id="pedalkin-history" hidden>RIDE HISTORY</button>',
+ '<a id="spindlkin-home" aria-label="Ride Breakaway home" hidden>⌂ HOME</a>',
  '<div id="standalone-banner" aria-live="polite"></div>'
 ].join('');
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const banner=get('standalone-banner');
 const historyButton=get<HTMLButtonElement>('pedalkin-history');
 historyButton.onclick=()=>{void openHistoricalRideList();};
+// Back to the Ride Breakaway home screen (Dec 20), where the shared character
+// lives and where a finished ride is picked up for Coach. Same address rule as
+// the welcome screen: the site it is served from, or the live site on its own.
+const homeLink=get<HTMLAnchorElement>('spindlkin-home');
+homeLink.href=/^\/spindlkin/i.test(location.pathname)?'/':'https://ridebreakaway.com/';
+homeLink.onclick=event=>{
+ if(!riding&&!finishing&&!recorder.length)return;
+ event.preventDefault();status('Save your ride before going home: open the ride and press SAVE & CLOSE.');
+};
 let profile:Profile=generateProfile(15,'rolling',117349);
 profile.biomeTimeline=generateBiomeTimeline(profile.samples,profile.totalMeters,profile.seed,'single','forest');
 let previousBiome='forest';
@@ -195,7 +205,7 @@ function nav(page:'route'|'setup'|'ride'){
  autoStartArmed=page==='ride'&&!riding&&elapsed===0&&recorder.length===0;
  autoStartEvidenceSince=null;
  if(autoStartArmed)status('Adventure ready. Start pedaling to begin your ride.');
- historyButton.hidden=page!=='route';
+ historyButton.hidden=homeLink.hidden=page!=='route';
  document.body.dataset.breakawayScreen=page;
  if(isEndless)renderProfile();
  get('screenRoute').hidden=page!=='route';

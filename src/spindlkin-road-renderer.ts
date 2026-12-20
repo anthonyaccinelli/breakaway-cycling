@@ -93,7 +93,13 @@ export type RoadFrame={
   * (smaller = scenery sits lower, more sky and mountains). */
  groundRows?:number;
  layerTop?:number;
+ /** Keep the whole road in view: however steep, its highest point in the
+  * window stops at the top edge (a climb ends at the top right corner). */
+ fitTop?:boolean;
 };
+
+/** Rows of grass drawn above the road surface. */
+const VERGE_ROWS=6;
 
 export class SpindlkinRoadRenderer{
  readonly canvas:HTMLCanvasElement;
@@ -106,6 +112,7 @@ export class SpindlkinRoadRenderer{
  private alt=new Uint32Array(W*H);
  private ry=new Int16Array(W);
  private rT=new Int16Array(W);
+ private el=new Float32Array(W);
  private riderCanvas=canvas(34,32);
  private manifest:Manifest|null=null;
  private art:Partial<Record<BiomeId,BiomeArt>>={};
@@ -120,6 +127,8 @@ export class SpindlkinRoadRenderer{
  private seed=1;
  /** Lowest screen row the road surface occupied on the last frame. */
  lastRoadBottom=0;
+ /** Highest screen row of the road surface on the last frame (negative = off the top). */
+ lastRoadTop=0;
  /** Smallest screen-pixel gap between the road's underside and the profile
   * (negative would mean overlap). Infinity when no profile is drawn. */
  lastProfileGap=Infinity;
@@ -263,13 +272,20 @@ export class SpindlkinRoadRenderer{
    return;
   }
   const route=f.route,total=Math.max(1,route.totalMeters),riderM=Math.max(0,Math.min(total,f.riderMeters));
-  const buf=this.buf,ry=this.ry,rT=this.rT,VEX=f.verticalExaggeration;
+  const buf=this.buf,ry=this.ry,rT=this.rT,el=this.el,VEX=f.verticalExaggeration;
+  let lo=Infinity,hi=-Infinity;
   this.layerTop=Number.isFinite(f.layerTop)?f.layerTop!:LAYER_TOP;
   const camPx=Math.floor(riderM/MPP)-RX,camM=camPx*MPP;
   const target=elevationAt(route,riderM);
   this.camElev=this.camElev===null||Math.abs(this.camElev-target)>80?target:this.camElev+(target-this.camElev)*Math.min(1,f.dt*3);
   const camElev=this.camElev;
-  for(let x=0;x<W;x++){const m=(camPx+x)*MPP;rT[x]=15;ry[x]=Math.round(BASE_ROW-(elevationAt(route,Math.max(0,m))-camElev)*VEX);}
+  for(let x=0;x<W;x++){const m=(camPx+x)*MPP;rT[x]=15;el[x]=(elevationAt(route,Math.max(0,m))-camElev)*VEX;lo=Math.min(lo,el[x]);hi=Math.max(hi,el[x]);}
+  // Ease the rise into the room there is instead of cutting it off: gentle
+  // roads keep their shape, steeper still looks steeper, and nothing passes
+  // the top edge. Rows: the lowest road row (as rested below) to VERGE_ROWS.
+  const room=H-(f.groundRows||0)-15-2-VERGE_ROWS,rise=hi-lo;
+  const fit=f.fitTop&&rise>1?room*Math.tanh(rise/room)/rise:1;
+  for(let x=0;x<W;x++)ry[x]=Math.round(BASE_ROW-el[x]*fit);
   // Rest the road's underside just above whatever the profile draws in each
   // column: rise quickly if it would overlap, settle back down slowly.
   {
@@ -282,16 +298,18 @@ export class SpindlkinRoadRenderer{
    }
    if(!Number.isFinite(this.lift))this.lift=off;
    this.lift+=(off-this.lift)*Math.min(1,f.dt*(off<this.lift?8:1.5));
-   const sh=Math.floor(Math.min(this.lift,off));
+   let sh=Math.floor(Math.min(this.lift,off));
+   // While the road is still settling it may ride high; never above the top.
+   if(f.fitTop){let top=Infinity;for(let x=0;x<W;x++)top=Math.min(top,ry[x]);sh=Math.max(sh,Math.min(Math.floor(off),VERGE_ROWS-top));}
    if(sh)for(let x=0;x<W;x++)ry[x]+=sh;
   }
-  let bottom=0,gap=Infinity;
+  let bottom=0,gap=Infinity,highest=Infinity;
   for(let x=0;x<W;x++){
-   bottom=Math.max(bottom,ry[x]+rT[x]);
+   bottom=Math.max(bottom,ry[x]+rT[x]);highest=Math.min(highest,ry[x]);
    const P=f.profileTop,pt=P?Math.min(P[2*x]??32767,P[2*x+1]??32767):32767;
    if(pt<32767)gap=Math.min(gap,f.profileTopOffset+pt-(ry[x]+rT[x])*S);
   }
-  this.lastRoadBottom=bottom*S;this.lastProfileGap=gap;
+  this.lastRoadBottom=bottom*S;this.lastRoadTop=highest*S;this.lastProfileGap=gap;
   const es=Math.max(-120,Math.min(120,-(camElev-elevationAt(route,0))*VEX*.25));
   // Backdrop: dither two biomes together across a boundary.
   const center=camM+W*MPP*.5,here=biomeAt(route,center);
