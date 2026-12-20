@@ -23,13 +23,14 @@
   var MAX_LEVEL = 100;
   var DAILY_TSS_FULL = 150;
   var COACH_BONUS = 1.25;
-  /* Coins. Pedalborn pays its own coins in-game (the full rate, plus drops). Every other game
-     pays coins from measured training stress: 15 per TSS, so an hour of endurance (~60 TSS)
-     is ~900 coins, about a third of a Pedalborn hour. A finished Coach workout pays x1.5.
-     Rides without power (time-based) and test rides pay no coins. The daily soft cap applies.
-     Coins earned outside Pedalborn wait in coinsBank until Pedalborn or the home shop
-     deposits them into the one wallet (Pedalborn's save). */
-  var COINS_PER_TSS = 15;
+  /* Coins. Pedalborn pays its own coins in-game (monsters, loot, workouts). Every other game pays
+     a flat rate for each second you are actually riding: no FTP or power meter needed. 0.5 a
+     second is 1,800 an hour, about a third of an average Pedalborn hour; a finished Coach
+     workout pays x1.5. After 2.5 hours of riding in a day the rate halves (the daily soft cap).
+     Simulated test rides pay no coins. Coins earned outside Pedalborn wait in coinsBank until
+     Pedalborn or the home shop deposits them into the one wallet (Pedalborn's save). */
+  var COINS_PER_SECOND = 0.5;
+  var DAILY_COIN_SECONDS_FULL = 2.5 * 3600;
   var COACH_COIN_BONUS = 1.5;
   var BREAKTHROUGH_XP_PER_PCT = 500;
   var POWER_STEP = 1.04;
@@ -234,14 +235,19 @@
   }
 
   /* ---------- awarding a ride ---------- */
-  /* opts: { game, samples (1 Hz watts), seconds, tss, coach (bool), bonusXp } */
+  /* opts: { game, samples (1 Hz watts), seconds (time ridden, for coins), tss, coach (bool), bonusXp } */
   function awardRide(opts) {
     opts = opts || {};
     var c = load();
     var before = levelInfo(c.xp);
     var ftp = ftpOf(c);
     var samples = opts.samples || null;
-    var tss = opts.tss != null ? Number(opts.tss) || 0 : ftp ? tssFor(samples, ftp) : 0;
+    var pedaled = 0; // seconds with power
+    if (samples) for (var k = 0; k < samples.length; k++) if (samples[k] > 0) pedaled++;
+    // No FTP yet but the ride has real power: judge the ride against an FTP estimated from it,
+    // so it still earns full XP (and that estimate becomes the rider's FTP below).
+    var rideFtp = ftp || (opts.tss == null && pedaled >= 300 ? estimateFtp(samples) : 0);
+    var tss = opts.tss != null ? Number(opts.tss) || 0 : rideFtp ? tssFor(samples, rideFtp) : 0;
     // soft cap: TSS beyond 150 in a day counts half
     var full = Math.max(0, Math.min(tss, DAILY_TSS_FULL - c.day.tss));
     var half = Math.max(0, tss - full);
@@ -249,8 +255,13 @@
     var rideXp = stress * 10;
     if (opts.coach) rideXp *= COACH_BONUS;
     var game = opts.game || '';
-    var measured = !!(samples && samples.length) && opts.tss == null;
-    var coins = game !== 'pedalborne' && measured ? Math.round(stress * COINS_PER_TSS * (opts.coach ? COACH_COIN_BONUS : 1)) : 0;
+    // Riding seconds: the game says how long the rider moved, else the seconds with power.
+    // A simulated ride passes neither, so it pays no coins.
+    var ridden = game === 'pedalborne' ? 0 : Math.max(0, Math.round(opts.seconds != null ? Number(opts.seconds) || 0 : pedaled));
+    var coinSecDone = Number(c.day.coinSec) || 0;
+    var fullSec = Math.max(0, Math.min(ridden, DAILY_COIN_SECONDS_FULL - coinSecDone));
+    var coins = Math.round((fullSec + (ridden - fullSec) * 0.5) * COINS_PER_SECOND * (opts.coach ? COACH_COIN_BONUS : 1));
+    c.day.coinSec = coinSecDone + ridden;
     c.coinsBank += coins;
     c.day.tss += tss;
     // auto FTP: rides only ever raise it
@@ -414,7 +425,7 @@
     takeBank: takeBank,
     takeHubGear: takeHubGear,
     buyFromBank: buyFromBank,
-    COINS_PER_TSS: COINS_PER_TSS,
+    COINS_PER_SECOND: COINS_PER_SECOND,
     COACH_COIN_BONUS: COACH_COIN_BONUS,
     clearDungeon: clearDungeon,
     setName: function (n) {

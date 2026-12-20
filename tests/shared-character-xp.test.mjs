@@ -12,7 +12,7 @@ test('Spindlkin trackpoints become one watt value per second',async()=>{
  assert.deepEqual(m.rideWattsPerSecond([{t:1000,power:100},{t:2000,power:120},{t:4000,power:90}]),[100,120,0,90]);
  assert.deepEqual(m.rideWattsPerSecond([]),[]);
 });
-test('a finished Spindlkin ride with power pays XP and shop coins (15 per TSS) into the shared character',async()=>{
+test('a finished Spindlkin ride with power pays XP and shop coins (0.5 a second) into the shared character',async()=>{
  mem.clear();
  const m=await load();
  globalThis.RideCharacter.setFtpFromTest(250);
@@ -24,17 +24,27 @@ test('a finished Spindlkin ride with power pays XP and shop coins (15 per TSS) i
  const c=JSON.parse(mem.get('ride-breakaway.character.v1'));
  assert.equal(c.coins,0); // Pedalborn's wallet is untouched
  assert.equal(c.coinsBank,r.coins); // the coins wait for the shop
- assert.ok(r.coins>=530&&r.coins<=550,'coins '+r.coins);
+ assert.equal(r.coins,1800,'an hour ridden pays 1,800 coins');
  assert.equal(c.ftp.w,250);
 });
-test('a ride without power still earns easy-endurance XP',async()=>{
+test('a ride without power still earns easy-endurance XP and coins for the time ridden',async()=>{
  mem.clear();
  const m=await load();
  const pts=[];for(let i=0;i<1800;i++)pts.push({t:i*1000});
  const r=m.awardSpindlkinRide(pts);
  assert.equal(m.sharedFtp(),null);
  assert.equal(r.xp,180);
- assert.equal(r.coins,0); // no power, no coins
+ assert.equal(r.coins,900);
+});
+test('regression (Dec 20): a powered ride before any FTP is set pays coins and full XP, and sets the FTP',async()=>{
+ mem.clear();
+ const m=await load();
+ assert.equal(m.sharedFtp(),null);
+ const pts=[];for(let i=0;i<4040;i++)pts.push({t:i*1000,power:200});
+ const r=m.awardSpindlkinRide(pts);
+ assert.equal(r.coins,2020,'67 minutes ridden');
+ assert.ok(r.xp>404,'judged on power, not the time-only estimate: '+r.xp);
+ assert.equal(m.sharedFtp(),190,'FTP estimated from the ride');
 });
 
 test('a finished ride becomes the record Coach stores, with its TCX',async()=>{

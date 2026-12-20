@@ -1,14 +1,14 @@
 // Shared Ride Breakaway character (patch spec). Spindlkin is the rest-day game: every finished
-// ride pays XP (training stress x 10) into the one character that Classic, Pedalborn and
-// Wattbound also use. Spindlkin earns no coins and ignores gear. Rides only ever raise the
-// auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
+// ride pays XP (training stress x 10) and coins (a flat 0.5 a second ridden) into the one
+// character that Classic, Pedalborn and Wattbound also use. Spindlkin ignores gear. Rides only
+// ever raise the auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
 import './ride-character.js';
 
 type Point={t:number;power?:number};
 type Award={xp:number;coins?:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
 type RideCharacterApi={
   summary():{label:string;ftp:number|null};
-  awardRide(o:{game:string;samples?:number[]|null;tss?:number}):Award;
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number}):Award;
 };
 
 /** One watt value per second since the first trackpoint; seconds with no point count as 0 W. */
@@ -34,10 +34,11 @@ export function awardSpindlkinRide(points:Point[]):(Award&{label:string})|null{
   const RC=character();
   if(!RC||!points.length)return null;
   const watts=rideWattsPerSecond(points);
-  // With no shared FTP yet, power can't be turned into training stress: count time instead.
-  const hasPower=!!RC.summary().ftp&&points.some(p=>(Number(p.power)||0)>0);
+  // A ride with power is judged on its power, even before the rider has an FTP: the shared
+  // character estimates one from the ride. Coins pay for the time ridden either way.
+  const hasPower=points.some(p=>(Number(p.power)||0)>0);
   // Speed/cadence-only rides: count as easy endurance (IF 0.6 = 36 TSS an hour).
-  const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36});
+  const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36,seconds:watts.length});
   return {...res,label:RC.summary().label};
 }
 
