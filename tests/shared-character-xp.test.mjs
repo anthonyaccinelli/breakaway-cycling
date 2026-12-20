@@ -22,7 +22,7 @@ test('a finished Spindlkin ride with power pays XP and shop coins (15 per TSS) i
  // one hour at 60% FTP = 36 TSS = 360 XP
  assert.ok(r.xp>=355&&r.xp<=365,'xp '+r.xp);
  const c=JSON.parse(mem.get('ride-breakaway.character.v1'));
- assert.equal(c.coins,0); // Pedalborne's wallet is untouched
+ assert.equal(c.coins,0); // Pedalborn's wallet is untouched
  assert.equal(c.coinsBank,r.coins); // the coins wait for the shop
  assert.ok(r.coins>=530&&r.coins<=550,'coins '+r.coins);
  assert.equal(c.ftp.w,250);

@@ -1,5 +1,5 @@
 // Shared Ride Breakaway character (patch spec). Spindlkin is the rest-day game: every finished
-// ride pays XP (training stress x 10) into the one character that Classic, Pedalborne and
+// ride pays XP (training stress x 10) into the one character that Classic, Pedalborn and
 // Wattbound also use. Spindlkin earns no coins and ignores gear. Rides only ever raise the
 // auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
 import './ride-character.js';
