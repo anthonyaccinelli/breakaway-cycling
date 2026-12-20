@@ -23,6 +23,9 @@ import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
 import {SpindlkinRoadRenderer} from './spindlkin-road-renderer';
+import {FirstPersonRoad} from './spindlkin-road-fpv';
+import type {RoadFpv} from './spindlkin-road-fpv';
+import {RIDER_ART} from './spindlkin-rider-art';
 import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
 import {createBuddySprite} from './spindlkin-buddy-sprite';
@@ -58,6 +61,9 @@ const U=1920;            // design width; 1 u = screen width / 1920
 // mountains and sky show.
 const ROAD_GROUND_ROWS=44;  // world rows (3 px each) of ground under the road's lowest point
 const ROAD_LAYER_TOP=70;    // backdrop manifest row at the top of the window (zoomed in 50% on Nov 24)
+// First-person road (Dec 20): scenery pixels per real metre its hills and bends are tuned for.
+const FPV_SPEED_SCALE=2;
+const ROAD_VIEW_KEY='spindlkin-road-view-v1';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
 const INK='#102f36',CREAM='#fcf0d6';
@@ -97,12 +103,14 @@ export function mountSpindlkinFullwidth(options:{
  <div class="pk-fw-screen" data-pk-fw-screen>
   <canvas class="pk-fw-road" width="640" height="240" aria-label="Pixel road following your route" role="img"></canvas>
   <canvas class="pk-fw-sprites" width="1920" height="720" aria-hidden="true"></canvas>
+  <canvas class="pk-fw-fpv" width="480" height="180" aria-label="Pixel road seen over your handlebars" role="img" hidden></canvas>
   <div class="pk-fw-scene" aria-hidden="true">
    <img class="pk-fw-scene-bg" alt="">
    <div class="pk-fw-scene-shadow"></div>
    <img class="pk-fw-creature" alt="">
   </div>
   <div class="pk-fw-logo">SPINDLKIN</div>
+  <button type="button" class="pk-fw-view" data-fw-view></button>
   <div class="pk-fw-pause" hidden role="dialog" aria-label="Paused">
    <div class="pk-fw-pause-title">PAUSED</div>
    <div class="pk-fw-menu" role="group" aria-label="Menu">
@@ -174,6 +182,29 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  const overlays=q<HTMLElement>('[data-pk-fw-overlays]');
  const road=new SpindlkinRoadRenderer(roadCanvas,q<HTMLCanvasElement>('.pk-fw-sprites'));
  void road.load();
+ let roadDue=0;
+ // ---- road view: from the side, or through the rider's own eyes (Dec 20) ----
+ // Kept on this device under its own key, never in a save slot: it only
+ // changes the picture. ?roadView=first|side previews either one.
+ const fpvCanvas=q<HTMLCanvasElement>('.pk-fw-fpv'),spriteCanvas=q<HTMLCanvasElement>('.pk-fw-sprites'),viewButton=q<HTMLButtonElement>('[data-fw-view]');
+ const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ let roadView:'side'|'first'='side',fpv:RoadFpv|null=null;
+ function setRoadView(next:string|null,remember:boolean){
+  roadView=next==='first'?'first':'side';
+  const first=roadView==='first';
+  // Built the first time it is needed, so side-view riders pay nothing for it.
+  if(first&&!fpv){
+   fpv=new FirstPersonRoad(fpvCanvas,(path:string)=>new URL('pedalkin/biomes/side/'+path,document.baseURI).pathname) as unknown as RoadFpv;
+   fpv.setRider(RIDER_ART);
+  }
+  fpvCanvas.hidden=!first;roadCanvas.hidden=spriteCanvas.hidden=first;
+  root.dataset.roadView=roadView;
+  viewButton.textContent=first?'SIDE VIEW':'1ST PERSON';
+  viewButton.setAttribute('aria-label',first?'Show the ride from the side':'Show the ride in first person');
+  roadDue=0;
+  if(remember)try{window.localStorage.setItem(ROAD_VIEW_KEY,roadView);}catch{}
+ }
+ viewButton.addEventListener('click',()=>{setRoadView(roadView==='first'?'side':'first',true);viewButton.blur();});
  // The original menu/Buddy hit targets keep their listeners; they now sit
  // exactly over the new menu labels and the Buddy block.
  for(const [key,el] of Object.entries(options.hitspots)){
@@ -221,7 +252,7 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  let shownRider=0,lastT=performance.now(),raf=0,vex=5;
  // Frame caps keep the main thread light on small machines: road 30 fps,
  // profile 15 fps, mini-map 4 fps (the rider moves a few pixels a second).
- let roadDue=0,miniDue=0,roadDt=0,miniDt=0;
+ let miniDue=0,roadDt=0,miniDt=0;
  let typedMessage='',typed=0;
  // Buddy riding along: level colours, mirrored per creatures/follow-flip.json.
  const buddySprite=createBuddySprite();
@@ -239,6 +270,8 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  }
  const routeOf=(f:FullwidthFrame):RouteShape=>({samples:f.samples,totalMeters:f.totalMeters,biomeTimeline:f.biomeTimeline,biomeId:f.biomeId});
  const visible=()=>active()&&!root.hidden;
+
+ setRoadView(new URLSearchParams(location.search).get('roadView')||(()=>{try{return window.localStorage.getItem(ROAD_VIEW_KEY);}catch{return null;}})(),false);
 
  // ---- explore: readouts (swappable, saved ride to ride; Nov 25) ----
  let readouts:ReadoutKey[]=(()=>{try{return loadReadouts(window.localStorage);}catch{return loadReadouts(null);}})();
@@ -565,23 +598,34 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
    if((current==='explore'||transitioning)&&now>=roadDue){
     // Stopped: only the clouds drift, so 10 fps is plenty.
     roadDue=now+1000/(v>.2||transitioning?30:10);
-    road.setSeed(finite(f.routeSeed)?f.routeSeed:Math.round((f.totalMeters||0)+(f.samples?.[0]||0)));
-    road.render({route:routeOf(f),riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,
-     speedMps:v,buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
-     groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP});
-    roadDt=0;
-    // Measured invariants (read by the browser tests): the road and the
-    // ground objects never overlap what the profile draws.
-    root.dataset.roadBottom=String(road.lastRoadBottom);
-    root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
-    root.dataset.propCount=String(road.lastPropCount);
-    root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
+    const seed=finite(f.routeSeed)?f.routeSeed:Math.round((f.totalMeters||0)+(f.samples?.[0]||0));
+    let bd:{from:string;to:string;t:number};
+    if(roadView==='first'&&fpv){
+     fpv.setSeed(seed);
+     fpv.still=!!reducedMotion?.matches;
+     root.dataset.roadFpv=fpv.render({route:routeOf(f),riderMeters:shownRider,dt:Math.min(.25,roadDt),
+      cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE})?'live':'loading';
+     roadDt=0;
+     bd=root.dataset.roadFpv==='live'?fpv.lastBackdrop:{from:h.biome,to:h.biome,t:0};
+    }else{
+     road.setSeed(seed);
+     road.render({route:routeOf(f),riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,
+      speedMps:v,buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
+      groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP});
+     roadDt=0;
+     // Measured invariants (read by the browser tests): the road and the
+     // ground objects never overlap what the profile draws.
+     root.dataset.roadBottom=String(road.lastRoadBottom);
+     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
+     root.dataset.propCount=String(road.lastPropCount);
+     root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
+     root.dataset.riderPitch=road.lastRiderPitch.toFixed(1);root.dataset.buddyPitch=road.lastBuddyPitch.toFixed(1);
+     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
+     bd=road.lastBackdrop;
+    }
     // The frame around the road takes the same biome mix as the road's pixel
     // dissolve, so it fades in step instead of jumping at the boundary.
-    const bd=road.lastBackdrop;
-    setFrameTint(mixHex(BIOME_BACKGROUNDS[bd.from]||INK,BIOME_BACKGROUNDS[bd.to]||INK,bd.t));
-    root.dataset.riderPitch=road.lastRiderPitch.toFixed(1);root.dataset.buddyPitch=road.lastBuddyPitch.toFixed(1);
-    root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
+    setFrameTint(mixHex(BIOME_BACKGROUNDS[bd.from as BiomeId]||INK,BIOME_BACKGROUNDS[bd.to as BiomeId]||INK,bd.t));
    }
    miniDt+=dt;
    if(now>=miniDue){miniDue=now+250;drawMini(f,miniDt);miniDt=0;}

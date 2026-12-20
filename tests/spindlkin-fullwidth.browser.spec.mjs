@@ -546,3 +546,29 @@ for(const [option,query] of [['profile-prompts',''],['profile','&exploreBand=pro
   await expect(map).toHaveAttribute('data-zoom',/climb/);
  });
 }
+
+test('Dec 20: the road switches to first person and back, and the choice survives a reload',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ await setDistance(page,8400);
+ const button=page.locator('[data-fw-view]'),fpv=page.locator('.pk-fw-fpv'),side=page.locator('.pk-fw-road');
+ // The side view stays the default.
+ await expect(side).toBeVisible();await expect(fpv).toBeHidden();
+ const saves=()=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k!=='spindlkin-road-view-v1').sort()));
+ const before=await saves();
+ // A real click: nothing invisible may sit over the button.
+ await button.click();
+ await expect(fpv).toBeVisible();await expect(side).toBeHidden();await expect(page.locator('.pk-fw-sprites')).toBeHidden();
+ await expect.poll(()=>data(page,'roadFpv'),{timeout:15000}).toBe('live');
+ // Every road pixel is painted: no holes showing the page behind it.
+ await expect.poll(()=>fpv.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let holes=0;for(let i=3;i<d.length;i+=4)if(d[i]<255)holes++;return holes;})).toBe(0);
+ expect(await fpv.evaluate(c=>[c.width,c.height])).toEqual([480,180]);
+ expect(await saves(),'player saves are untouched').toBe(before);
+ await page.reload();
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect(page.locator('.pk-fw-fpv')).toBeVisible();
+ await page.locator('[data-fw-view]').click();
+ await expect(page.locator('.pk-fw-road')).toBeVisible();await expect(page.locator('.pk-fw-fpv')).toBeHidden();
+});
