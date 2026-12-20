@@ -3549,7 +3549,9 @@ coachRuntime=mountCoach({
   // Coach pairs workouts with a mode. Game modes open as usual; their rides are
   // credited back to Coach from saved ride history.
   if(mode==='cyclequest'){void enterCycleQuest();return;}
-  if(mode==='pedalkin'){chooseRideExperience('pedalkin');return;}
+  // Spindlkin ships on its own at /spindlkin/ (same origin, so its rides reach Coach); the built-in
+  // handheld engine is only a rollback path and Coach must not open it.
+  if(mode==='pedalkin'){window.location.assign('/spindlkin/');return;}
   if(rideExperience!=='classic')chooseRideExperience('classic');
   showBreakawayScreen('setup');
  },

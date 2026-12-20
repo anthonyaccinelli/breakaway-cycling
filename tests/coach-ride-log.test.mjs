@@ -27,3 +27,8 @@ test('a Coach workout ridden to the end in Classic earns the x1.25 XP bonus; a s
   const sc = readFileSync(new URL('../src/shared-character.ts', import.meta.url), 'utf8');
   assert.match(sc, /const coach=o\.coachFinished&&\(o\.coachComplete===true\|\|coachCompleted\(\)\)/);
 });
+
+test('Coach\'s "Ride in Spindlkin" opens the standalone Spindlkin, not the old built-in handheld', () => {
+  assert.match(main, /if\(mode==='pedalkin'\)\{window\.location\.assign\('\/spindlkin\/'\);return;\}/);
+  assert.doesNotMatch(main, /if\(mode==='pedalkin'\)\{chooseRideExperience\('pedalkin'\)/);
+});
