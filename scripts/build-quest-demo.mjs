@@ -18,7 +18,7 @@ for (const name of Object.keys(QUEST_ASSETS)) {
     './$1'
   );
   if (name === 'index.html')
-    source = source.replace('Pedalborne | Ride Breakaway', 'Pedalborne — Autoplay Preview');
+    source = source.replace('Pedalborn | Ride Breakaway', 'Pedalborn — Autoplay Preview');
   if (name === 'game.js') {
     for (const [before, after] of [
       ["key = 'cycle-quest-character-v1'", "key = 'cycle-quest-autoplay-preview-v1'"],
