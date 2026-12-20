@@ -45,3 +45,39 @@ test('login-free history reuses the existing local rider namespace or legacy gue
  const guest=fixture();assert.equal(guest.api.localHistoryDatabase('rides'),'rides');
  const previous=fixture({'breakaway.account.owner.v1':'alice'});assert.equal(previous.api.localHistoryDatabase('rides'),'rides-alice');
 });
+
+test('the shared character syncs with the account, and XP earned in Spindlkin while away is kept',async()=>{
+ const cloudChar={xp:1000,rides:4,coins:50,updatedAt:100};
+ const localChar={xp:1404,rides:5,coins:80,updatedAt:200}; // Spindlkin added 404 XP after the last sync
+ const f=fixture({'breakaway.account.owner.v1':'alice','ride-breakaway.character.v1':JSON.stringify(localChar),
+   'ride-breakaway.character-log.v1':JSON.stringify([{at:200,game:'spindlkin',xp:404},{at:100,game:'classic',xp:300}])},
+  [{setting_key:'ride-breakaway.character.v1',setting_value:JSON.stringify(cloudChar)},
+   {setting_key:'ride-breakaway.character-log.v1',setting_value:JSON.stringify([{at:100,game:'classic',xp:300}])}]);
+ await f.api.prepareAccountSettings(f.client,'alice');
+ const kept=JSON.parse(f.localStorage.getItem('ride-breakaway.character.v1'));
+ assert.equal(kept.xp,1404);assert.equal(kept.coins,80);
+ assert.equal(JSON.parse(f.localStorage.getItem('ride-breakaway.character-log.v1')).length,2);
+ const up=Object.fromEntries(f.writes.map(w=>[w.setting_key,JSON.parse(w.setting_value)]));
+ assert.equal(up['ride-breakaway.character.v1'].xp,1404,'the merged character is saved to the account');
+ assert.equal(up['ride-breakaway.character-log.v1'].length,2);
+});
+test('a newer character from another device wins, but XP never goes down',async()=>{
+ const f=fixture({'breakaway.account.owner.v1':'alice','ride-breakaway.character.v1':JSON.stringify({xp:900,rides:3,coins:10,updatedAt:50})},
+  [{setting_key:'ride-breakaway.character.v1',setting_value:JSON.stringify({xp:1200,rides:4,coins:5,updatedAt:300})}]);
+ await f.api.prepareAccountSettings(f.client,'alice');
+ const c=JSON.parse(f.localStorage.getItem('ride-breakaway.character.v1'));
+ assert.equal(c.xp,1200);assert.equal(c.coins,5);assert.equal(f.writes.length,0,'nothing new to upload');
+});
+test('the ride log merges by ride, keeping the longest version of each',async()=>{
+ const now=Date.now();
+ const f=fixture({'breakaway.account.owner.v1':'alice','breakaway.ride-log.v1':JSON.stringify([{id:'wattbound:1',start:now-3600e3,elapsed:2700},{id:'breakaway:2',start:now-7200e3,elapsed:600}])},
+  [{setting_key:'breakaway.ride-log.v1',setting_value:JSON.stringify([{id:'breakaway:2',start:now-7200e3,elapsed:1800}])}]);
+ await f.api.prepareAccountSettings(f.client,'alice');
+ const log=JSON.parse(f.localStorage.getItem('breakaway.ride-log.v1'));
+ assert.deepEqual(log.map(e=>[e.id,e.elapsed]),[['breakaway:2',1800],['wattbound:1',2700]]);
+});
+test('a first sign-in on a new browser adopts its guest character when the account has none',async()=>{
+ const f=fixture({'ride-breakaway.character.v1':JSON.stringify({xp:404,updatedAt:1})});
+ await f.api.prepareAccountSettings(f.client,'alice');
+ assert.equal(f.writes.find(w=>w.setting_key==='ride-breakaway.character.v1')?.user_id,'alice');
+});

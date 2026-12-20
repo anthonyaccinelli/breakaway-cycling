@@ -32,7 +32,53 @@ function trackedKey(key:string):boolean{
  if(key===OWNER_KEY||IGNORE.has(key))return false;
  if(key.startsWith('breakaway-ride-recovery'))return false; // Large, device-bound crash checkpoint.
  if(key.startsWith('sb-'))return false; // Never copy authentication tokens into settings.
- return key.startsWith('breakaway')||key.startsWith('cycle-quest-');
+ // ride-breakaway.*: the shared character (XP, level, coins) and its XP log, used by every game.
+ return key.startsWith('breakaway')||key.startsWith('cycle-quest-')||key.startsWith('ride-breakaway.');
+}
+/*
+ * Keys that games outside this page also write. Spindlkin (/spindlkin/) and Wattbound (/wattbound/)
+ * award XP and log rides while Ride Breakaway is closed, so at sign-in neither copy may simply win:
+ * they are merged, and the result is saved to the account.
+ */
+const parse=(v:string):unknown=>{try{return JSON.parse(v);}catch{return undefined;}};
+type Character={xp?:number;rides?:number;updatedAt?:number};
+type LogEntry={at?:number;game?:string};
+type RideEntry={id?:string;start?:number;elapsed?:number};
+const MERGE:Record<string,(local:string,cloud:string)=>string>={
+ // The newer save wins; XP and the ride count only ever go up, so neither copy's gains are lost.
+ 'ride-breakaway.character.v1':(local,cloud)=>{
+  const a=parse(local) as Character|undefined,b=parse(cloud) as Character|undefined;
+  if(!a||typeof a!=='object')return cloud;
+  if(!b||typeof b!=='object')return local;
+  const newer=(Number(a.updatedAt)||0)>=(Number(b.updatedAt)||0)?a:b;
+  const merged={...newer,xp:Math.max(Number(a.xp)||0,Number(b.xp)||0),rides:Math.max(Number(a.rides)||0,Number(b.rides)||0)};
+  return JSON.stringify(merged);
+ },
+ 'ride-breakaway.character-log.v1':(local,cloud)=>{
+  const a=parse(local),b=parse(cloud);
+  if(!Array.isArray(a))return cloud;
+  if(!Array.isArray(b))return local;
+  const seen=new Map<string,LogEntry>();
+  for(const e of [...b,...a] as LogEntry[])if(e&&typeof e==='object')seen.set((e.at??'')+'|'+(e.game??''),e);
+  return JSON.stringify([...seen.values()].sort((x,y)=>(Number(y.at)||0)-(Number(x.at)||0)).slice(0,200));
+ },
+ 'breakaway.ride-log.v1':(local,cloud)=>{
+  const a=parse(local),b=parse(cloud);
+  if(!Array.isArray(a))return cloud;
+  if(!Array.isArray(b))return local;
+  const byId=new Map<string,RideEntry>();
+  for(const e of [...b,...a] as RideEntry[]){
+   if(!e||typeof e!=='object'||!e.id)continue;
+   const had=byId.get(e.id);
+   if(!had||(Number(e.elapsed)||0)>=(Number(had.elapsed)||0))byId.set(e.id,e);
+  }
+  const cutoff=Date.now()-60*86400000;
+  return JSON.stringify([...byId.values()].filter(e=>(Number(e.start)||0)>=cutoff).sort((x,y)=>(Number(x.start)||0)-(Number(y.start)||0)).slice(-500));
+ }
+};
+export function mergeSetting(key:string,local:string,cloud:string):string{
+ const merge=MERGE[key];
+ return merge?merge(local,cloud):cloud;
 }
 function snapshot():Map<string,string>{
  const result=new Map<string,string>();
@@ -78,7 +124,14 @@ export async function prepareAccountSettings(client:SupabaseClient,userId:string
  // previous account owner may fill missing keys once, never overwrite cloud.
  const carry=new Map<string,string>();
  if(adoptLegacy||sameAccount){
-  for(const [key,value] of original)if(!cloud.has(key))carry.set(key,value);
+  for(const [key,value] of original){
+   if(!cloud.has(key))carry.set(key,value);
+   // Written by Spindlkin or Wattbound since the last sync: merge rather than let the cloud copy win.
+   else if(key in MERGE){
+    const merged=mergeSetting(key,value,cloud.get(key)!);
+    if(merged!==cloud.get(key)){cloud.set(key,merged);carry.set(key,merged);}
+   }
+  }
  }
  clearTracked();
  for(const [key,value] of cloud)try{localStorage.setItem(key,value);}catch{}
