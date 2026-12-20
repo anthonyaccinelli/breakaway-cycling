@@ -13,6 +13,8 @@
  * The original Illustrator artboards stay loaded (unchanged) underneath.
  * `?layout=artboard` shows them instead, for comparison. */
 import './spindlkin-fullwidth.css';
+import './ride-character.js';
+import './level-ring.js';
 import {nextStep} from './spindlkin-frame';
 import type {CancelStep} from './spindlkin-frame';
 import {BIOME_BACKGROUNDS,ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
@@ -176,6 +178,12 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  host.append(root);
  const q=<T extends Element>(s:string)=>root.querySelector<T>(s)!;
  const screen=q<HTMLElement>('[data-pk-fw-screen]');
+ // Ride Breakaway level ring (shared character level, XP ring, coins), top-left while exploring.
+ const levelRing=(globalThis as unknown as {LevelRing?:{mount:(h:HTMLElement,o:object)=>unknown}}).LevelRing;
+ levelRing?.mount(screen,{
+  theme:'spindlkin',left:24,top:24,
+  shown:()=>!root.hidden&&root.dataset.scene==='explore'&&q<HTMLElement>('.pk-fw-pause').hidden&&q<HTMLElement>('.pk-fw-tamed').hidden
+ });
  const roadCanvas=q<HTMLCanvasElement>('.pk-fw-road');
  const miniCanvas=q<HTMLCanvasElement>('.pk-fw-mini'),mg=miniCanvas.getContext('2d')!;
  const scene=q<HTMLElement>('.pk-fw-scene'),sceneBg=q<HTMLImageElement>('.pk-fw-scene-bg');
