@@ -1,5 +1,5 @@
-/* PEDALBORNE — shared Ride Breakaway workflow, unique arcade-RPG identity.
-   Applies only inside the password-protected Pedalborne iframe.
+/* PEDALBORN — shared Ride Breakaway workflow, unique arcade-RPG identity.
+   Applies only inside the password-protected Pedalborn iframe.
    Uses original indigo/cobalt/gold, VT323 font, monster art, HP/XP and bosses.
 */
 /* Scope the body reset: this sheet is now shared by the RPG iframe and the native Devices screen. */
@@ -781,7 +781,7 @@ body:has(#cq-preview) {
 #cq-preview .cq-unified-brand .cq-wordmark {
   display: block;
   width: 100%;
-  max-width: 350px;
+  max-width: 318px; /* PEDALBORN at the same letter size the old 350px PEDALBORN had */
   height: auto;
   object-fit: contain;
   filter: url(#cq-wordmark-gold);
@@ -792,7 +792,7 @@ body:has(#cq-preview) {
 }
 @media (max-width: 640px) {
   #cq-preview .cq-unified-brand .cq-wordmark {
-    max-width: 260px;
+    max-width: 236px;
   }
 }
 

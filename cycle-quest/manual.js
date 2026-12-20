@@ -88,14 +88,14 @@ export function mountManual(root) {
   const el = document.createElement('div');
   el.className = 'cq-manual';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Pedalborne manual');
+  el.setAttribute('aria-label', 'Pedalborn manual');
   el.hidden = true;
   root.append(el);
   let page = 0;
 
   function render() {
     el.innerHTML =
-      '<header class="cq-man-head"><h1>PEDALBORNE<span>MANUAL</span></h1>' +
+      '<header class="cq-man-head"><h1>PEDALBORN<span>MANUAL</span></h1>' +
       '<button type="button" class="cq-man-back" data-man-close>◂ BACK</button></header>' +
       '<div class="cq-man-body"><nav class="cq-man-panel cq-man-toc"><h3>CONTENTS</h3><ol>' +
       MANUAL.map(

@@ -2,7 +2,7 @@
 //
 // A small always-on-top "handheld" for riding while watching something else: a screen on
 // top (the live road while exploring, the battlefield in a fight), a strip under it (the
-// next 5 miles' elevation, the enemies' health, or the choices to make), the PEDALBORNE
+// next 5 miles' elevation, the enemies' health, or the choices to make), the PEDALBORN
 // wordmark with a minimize button, and four readouts. Minimized, the screen goes and the
 // strip, an XP bar and the readouts stay: for grinding levels. A fight pops it open until
 // the victory screen closes.
@@ -111,7 +111,7 @@ const tile = (key, label, extra = '') =>
   `</div>`;
 
 export const HANDHELD_MARKUP =
-  `<div class="pb-hh-stage"><div class="pb-hh" data-scene="road" role="region" aria-label="Pedalborne overlay">` +
+  `<div class="pb-hh-stage"><div class="pb-hh" data-scene="road" role="region" aria-label="Pedalborn overlay">` +
   `<div class="pb-hh-bezel"><div class="pb-hh-screen">` +
   `<canvas class="pb-hh-road" aria-hidden="true"></canvas><canvas class="pb-hh-sprites" aria-hidden="true"></canvas>` +
   `<div class="pb-hh-field"></div>` +
@@ -125,7 +125,7 @@ export const HANDHELD_MARKUP =
   `<div class="pb-hh-bar"><i data-hh-bar="foes"></i></div></div>` +
   `<div class="pb-hh-choices" data-hh-part="choices" hidden></div>` +
   `</div></div>` +
-  `<div class="pb-hh-brand"><span>PEDALBORNE</span>` +
+  `<div class="pb-hh-brand"><span>PEDALBORN</span>` +
   `<button type="button" class="pb-hh-toggle" data-hh-toggle></button></div>` +
   `<div class="pb-hh-xp"><div><span data-hh="xp-level"></span><span data-hh="xp-left"></span></div>` +
   `<div class="pb-hh-bar"><i data-hh-bar="xp"></i></div></div>` +

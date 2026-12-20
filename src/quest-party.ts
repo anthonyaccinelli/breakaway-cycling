@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// Pedalborne parties (Dec 12): the app carries the game's party messages over Supabase
+// Pedalborn parties (Dec 12): the app carries the game's party messages over Supabase
 // Realtime (presence for who's in, broadcast for the rest). Without Supabase settings (local
 // builds) the same party works between tabs on one computer over BroadcastChannel.
 import type {SupabaseClient} from '@supabase/supabase-js';

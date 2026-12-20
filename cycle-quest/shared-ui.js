@@ -1,4 +1,4 @@
-/* Shared Pedalborne workflow; gameplay, routes and live BLE stay original. */
+/* Shared Pedalborn workflow; gameplay, routes and live BLE stay original. */
 import { mountQuestDevices } from '/api/cycle-quest?asset=devices-ui.js';
 import { intervalChart, workoutAt, workoutSeconds, clockText } from '/api/cycle-quest?asset=quest-workout.js';
 export function mountQuestBaseline({
@@ -20,9 +20,9 @@ export function mountQuestBaseline({
   let page = 'route';
   const top = document.createElement('section');
   top.className = 'cq-unified-head';
-  top.setAttribute('aria-label', 'Pedalborne navigation');
+  top.setAttribute('aria-label', 'Pedalborn navigation');
   top.innerHTML =
-    '<div class="cq-unified-brand"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="cq-wordmark-gold" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  5 0 0 0 -1"/></filter></defs></svg><img class="cq-wordmark" src="/branding/pedalborne-wordmark.png" alt="Pedalborne" width="632" height="102"></div><nav class="cq-unified-nav" aria-label="Ride workflow"><button type="button" data-cq-page="route">01 SETUP</button><button type="button" data-cq-page="ride">02 RIDE</button><button type="button" data-cq-page="overlay">OVERLAY</button></nav><button type="button" class="cq-change-mode">CHANGE MODE</button>';
+    '<div class="cq-unified-brand"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="cq-wordmark-gold" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  5 0 0 0 -1"/></filter></defs></svg><img class="cq-wordmark" src="/branding/pedalborn-wordmark.png" alt="Pedalborn" width="574" height="102"></div><nav class="cq-unified-nav" aria-label="Ride workflow"><button type="button" data-cq-page="route">01 SETUP</button><button type="button" data-cq-page="ride">02 RIDE</button><button type="button" data-cq-page="overlay">OVERLAY</button></nav><button type="button" class="cq-change-mode">CHANGE MODE</button>';
   game.prepend(top);
   // iPad and iPhone can't float an always-on-top window, so the OVERLAY page has nothing to
   // offer there: hide its tab. (The game is in the app's iframe; check both windows.)

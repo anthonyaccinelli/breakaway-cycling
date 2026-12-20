@@ -1,11 +1,11 @@
 // Ride Breakaway home (Home C) and character screen (Character 2), approved designs.
 // The sidebar shows the shared character: level, XP, FTP, coins, best dungeon, rides and the
-// rider's Pedalborne bike gear. "Open character & shop" opens stats on the left and the
-// Pedalborne shop on the right. Buying uses Pedalborne's own buyPart() on Pedalborne's saved
+// rider's Pedalborn bike gear. "Open character & shop" opens stats on the left and the
+// Pedalborn shop on the right. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
 // character, so coins and gear stay in one place, and the shared character is synced after.
-// Every game pays coins now: coins earned outside Pedalborne wait on the shared character
-// (coinsBank) and go into Pedalborne's wallet at the next purchase or the next time Pedalborne
-// opens. Before a Pedalborne save exists, the shop buys from that bank and Pedalborne fits the
+// Every game pays coins now: coins earned outside Pedalborn wait on the shared character
+// (coinsBank) and go into Pedalborn's wallet at the next purchase or the next time Pedalborn
+// opens. Before a Pedalborn save exists, the shop buys from that bank and Pedalborn fits the
 // parts when it first opens.
 
 type Summary={label:string;level:number;paragon:number;into:number;need:number;pct:number;xp:number;atk:number;hp:number;
@@ -43,7 +43,7 @@ export function gearEffect(part:string,pct:number):string{
   if(!(pct>0))return 'Not fitted';
   return part==='frame'?'+'+pct+'% health':part==='saddle'?'−'+pct+'% stamina drain · '+(pct/2)+'% shield in Wattbound':
     part==='wheels'?'+'+pct+'% attack':part==='tires'?'−'+pct+'% damage taken':
-    part==='helmet'?'+'+pct+'% healing':'+'+pct+'% crit chance in Wattbound · '+(pct*5)+'% bigger crits in Pedalborne';
+    part==='helmet'?'+'+pct+'% healing':'+'+pct+'% crit chance in Wattbound · '+(pct*5)+'% bigger crits in Pedalborn';
 }
 const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',helmet:'HE',handlebars:'CR'};
 const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars'};
@@ -100,7 +100,7 @@ export function mountHomeCharacter(home:HTMLElement){
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
       '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():
-        '<span class="rb-shophead"><small>Every ride earns coins · Pedalborne pays the most · gear counts in Pedalborne and Wattbound</small></span>'+
+        '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and Wattbound</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
         '<span class="rb-items">'+shopCards()+'</span>')+'</section></div>';
   }
@@ -146,11 +146,11 @@ export function mountHomeCharacter(home:HTMLElement){
   function buy(part:string,tier:number){
     const R=rc(),s=pedalborneSave();if(!R||!market)return;
     if(!s){
-      // No Pedalborne character yet: buy from the coins earned in the other games.
+      // No Pedalborn character yet: buy from the coins earned in the other games.
       const out=R.buyFromBank(part,tier,market.partPrice('you',tier),market.PARTS[part].values[tier]);
       notice=out.ok?'Bought! '+cap(market.TIERS[tier].name)+' '+NAME[part].toLowerCase()+' fitted.':out.reason||'Could not buy that.';render();return;
     }
-    // Move the coins (and any parts) waiting on the shared character into Pedalborne's wallet first.
+    // Move the coins (and any parts) waiting on the shared character into Pedalborn's wallet first.
     market.marketFor(s);
     const you=(s.gear as {you:Record<string,number>}).you,hub=R.takeHubGear();
     if(hub)for(const [p,t] of Object.entries(hub))if(Number.isInteger(t)&&p in you&&t>you[p])you[p]=t;

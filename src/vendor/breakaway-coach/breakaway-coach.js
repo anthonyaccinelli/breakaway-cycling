@@ -449,7 +449,7 @@ const Ma = { id: "ev-otgg-2027", name: "Oregon Trail Gravel Grinder", start: "20
   // A neutral starting goal; first-time setup asks for the real one.
   events: [{ id: "ev-goal", name: "My goal event", start: O(e, 112), end: O(e, 112), miles: 0, climbPerDayFt: 0, priority: "A" }],
   planStart: e
-}), fe = { classic: "Classic", cyclequest: "Pedalborne", pedalkin: "Spindlkin" };
+}), fe = { classic: "Classic", cyclequest: "Pedalborn", pedalkin: "Spindlkin" };
 function ht(e) {
   const t = e.workout;
   if (!t) return { mode: "classic", why: "Structured ride." };
@@ -458,14 +458,14 @@ function ht(e) {
   if (e.role === "opener") return { mode: "cyclequest", why: "Race-week openers: an easy spin with three 1-minute efforts to wake up your legs." };
   switch (t.zone) {
     case "vo2":
-      return { mode: "cyclequest", why: `VO2 intervals suit Pedalborne’s battles. Aim for ${n}.` };
+      return { mode: "cyclequest", why: `VO2 intervals suit Pedalborn’s battles. Aim for ${n}.` };
     case "anaerobic":
-      return { mode: "cyclequest", why: `Short, very hard efforts suit Pedalborne’s battles. Aim for ${n}.` };
+      return { mode: "cyclequest", why: `Short, very hard efforts suit Pedalborn’s battles. Aim for ${n}.` };
     case "threshold":
-      return { mode: "cyclequest", why: `Threshold intervals in Pedalborne. Aim for ${n}.` };
+      return { mode: "cyclequest", why: `Threshold intervals in Pedalborn. Aim for ${n}.` };
     case "sweetspot":
     case "tempo":
-      return { mode: "cyclequest", why: `Interval day in Pedalborne. Aim for ${n}.` };
+      return { mode: "cyclequest", why: `Interval day in Pedalborn. Aim for ${n}.` };
     case "recovery":
       return { mode: "pedalkin", why: "Easy spin. Keep it light and let Spindlkin keep you company." };
   }
@@ -674,7 +674,7 @@ function kn(e, t, n) {
   }
   return d;
 }
-const Aa = ["classic", "survival", "cyclequest", "pedalkin", "wattbound"], Ra = { classic: "Classic ride", survival: "Survival ride", cyclequest: "Pedalborne ride", pedalkin: "Spindlkin ride", wattbound: "Wattbound raid" };
+const Aa = ["classic", "survival", "cyclequest", "pedalkin", "wattbound"], Ra = { classic: "Classic ride", survival: "Survival ride", cyclequest: "Pedalborn ride", pedalkin: "Spindlkin ride", wattbound: "Wattbound raid" };
 function La(e, t, n) {
   const a = [], r = O(n, -21), s = [...t].filter(Boolean).sort((o, i) => o.start - i.start || i.elapsed - o.elapsed);
   for (const o of s) {
@@ -1546,7 +1546,7 @@ function $s(e) {
   }, r = () => O(e.today(), 1);
   function s(k = null) {
     n = k, t = null;
-    const C = e.state(), B = C.settings.ftp, F = [...a()].sort((q, U) => U.updatedAt - q.updatedAt), w = k ? kt(C, k) : void 0, I = k ? `<p class="note">Pick a workout for ${ae(k)} ${G(k)}${w ? `. It replaces ${de(w.workout.name)}` : ""}.</p>` : '<p class="note">Build a workout yourself, or copy one from Garmin, a coach or a training plan. Put it on any day and ride it like a Coach workout: Classic holds the watts for you, or ride it in Pedalborne or Spindlkin to earn XP.</p>', H = F.length ? `<ul class="wb-lib">${F.map((q) => {
+    const C = e.state(), B = C.settings.ftp, F = [...a()].sort((q, U) => U.updatedAt - q.updatedAt), w = k ? kt(C, k) : void 0, I = k ? `<p class="note">Pick a workout for ${ae(k)} ${G(k)}${w ? `. It replaces ${de(w.workout.name)}` : ""}.</p>` : '<p class="note">Build a workout yourself, or copy one from Garmin, a coach or a training plan. Put it on any day and ride it like a Coach workout: Classic holds the watts for you, or ride it in Pedalborn or Spindlkin to earn XP.</p>', H = F.length ? `<ul class="wb-lib">${F.map((q) => {
       const U = Ve(q, B);
       return `<li><div class="wb-lib-main"><b>${de(q.name)}</b><span class="meta">${se[U.zone]}, ${ot(U.minutes)}, ${U.tss} TSS</span>${Se(U, { height: 26, ftp: B })}</div>
         <div class="wb-lib-btns">${k ? `<button type="button" class="primary" data-a="wb-pick" data-w="${q.id}">Put on ${ae(k)}</button>` : `<button type="button" class="primary" data-a="wb-place" data-w="${q.id}">Put on calendar</button>`}
@@ -1614,7 +1614,7 @@ function $s(e) {
     const F = e.state().settings.ftp, w = Ve(C, F), I = w.steps.filter((H) => H.range);
     k.innerHTML = `${Se(w, { height: 70, ftpLine: !0, cls: "big", ftp: F })}
       <p class="wb-stats"><b>${ot(w.minutes)}</b><span>${w.tss} TSS</span><span>IF ${w.if.toFixed(2)}</span><span>${se[w.zone]}</span><span>at FTP ${F} W</span></p>
-      ${I.length ? `<p class="note">In Classic, ERG holds the middle of each range (${[...new Set(I.map((H) => Math.round(H.start * F)))].slice(0, 4).join(", ")} W). In Pedalborne and Spindlkin, ride anywhere in the range.</p>` : ""}`;
+      ${I.length ? `<p class="note">In Classic, ERG holds the middle of each range (${[...new Set(I.map((H) => Math.round(H.start * F)))].slice(0, 4).join(", ")} W). In Pedalborn and Spindlkin, ride anywhere in the range.</p>` : ""}`;
   }
   function v(k) {
     if (!t) return null;
@@ -2445,7 +2445,7 @@ function Rs(e, t) {
   }
   function qn() {
     const c = n();
-    we(`<h2>Log a ride</h2><p class="note">Outside rides count toward your plan. Rides in Classic, Pedalborne, Spindlkin and Wattbound are added automatically.</p>
+    we(`<h2>Log a ride</h2><p class="note">Outside rides count toward your plan. Rides in Classic, Pedalborn, Spindlkin and Wattbound are added automatically.</p>
       <form data-form="log" class="settings">
         <label>Date <input type="date" name="date" value="${c}" max="${c}" required></label>
         <label>Name <input name="name" placeholder="Saturday group ride" maxlength="60"></label>

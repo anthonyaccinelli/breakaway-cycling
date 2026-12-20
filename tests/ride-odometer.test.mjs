@@ -116,7 +116,7 @@ test('outside battles the odometer follows the route exactly', () => {
   assert.equal(Math.round(c.rideOdometer), 80);
   assert.equal(Math.round(vm.runInContext('sessionDistanceMeters()', c)), 80);
 });
-test('during a Pedalborne battle the rider stops on the route at a locked grade; the odometer counts', () => {
+test('during a Pedalborn battle the rider stops on the route at a locked grade; the odometer counts', () => {
   const { c, roads } = harness();
   ride(c, 5);
   vm.runInContext('setCycleQuestHold(true)', c);

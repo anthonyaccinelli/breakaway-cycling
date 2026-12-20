@@ -67,7 +67,7 @@ test('starting estimate from weight and rider type', () => {
   assert.equal(RC.summary().ftp, 255);
 });
 
-test('Pedalborne sync stores coins and gear; dungeon clears record titles once', () => {
+test('Pedalborn sync stores coins and gear; dungeon clears record titles once', () => {
   mem.clear();
   RC.syncPedalborne(1234, { frame: 10, saddle: 5, wheels: 16, tires: 8 });
   const s = RC.summary();
@@ -78,7 +78,7 @@ test('Pedalborne sync stores coins and gear; dungeon clears record titles once',
   assert.deepEqual(RC.summary().dungeon, { cleared: [3, 4], best: 4 });
 });
 
-test('coins: every game but Pedalborne pays 15 per measured TSS, Coach workouts x1.5, no coins without power', () => {
+test('coins: every game but Pedalborn pays 15 per measured TSS, Coach workouts x1.5, no coins without power', () => {
   mem.clear();
   RC.adoptLegacyFtp(200);
   const hour = w => Array.from({ length: 3600 }, () => w);
@@ -86,7 +86,7 @@ test('coins: every game but Pedalborne pays 15 per measured TSS, Coach workouts 
   assert.equal(a.coins, Math.round(56.25 * 15));
   const b = RC.awardRide({ game: 'classic', samples: hour(150), coach: true });
   assert.equal(b.coins, Math.round(56.25 * 15 * 1.5));
-  assert.equal(RC.awardRide({ game: 'pedalborne', samples: hour(150) }).coins, 0); // Pedalborne pays in-game
+  assert.equal(RC.awardRide({ game: 'pedalborne', samples: hour(150) }).coins, 0); // Pedalborn pays in-game
   assert.equal(RC.awardRide({ game: 'spindlkin', tss: 36 }).coins, 0); // time-based ride, no power
   const s = RC.summary();
   assert.equal(s.coinsBank, a.coins + b.coins);
@@ -100,7 +100,7 @@ test('coins past 150 TSS in a day count half, like XP', () => {
   assert.equal(r1.coins, Math.round((150 + 25) * 15));
 });
 
-test('one wallet: the bank deposits into Pedalborne, home purchases before Pedalborne are handed over', () => {
+test('one wallet: the bank deposits into Pedalborn, home purchases before Pedalborn are handed over', () => {
   mem.clear();
   RC.adoptLegacyFtp(200);
   RC.awardRide({ game: 'wattbound', samples: Array.from({ length: 3600 }, () => 200) }); // 100 TSS -> 1500

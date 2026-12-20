@@ -13,7 +13,7 @@ test('every ride is written to the shared ride log Coach reads', () => {
 test('the log is written while riding and at every save point, so unfinished rides count', () => {
   assert.match(main, /coachRuntime\?\.tick\(dt,power,cadence,realTelemetry\);\n  if\(typeof logRideProgress==='function'&&Date\.now\(\)-rideLogWrittenAt>60000\)logRideProgress\(\);/, 'once a minute from the ride tick');
   assert.match(main, /function saveRideRecovery\(\)\{if\(typeof logRideProgress==='function'\)logRideProgress\(\);/, 'pagehide, hidden tab, finish and disconnect');
-  assert.match(main, /function openModeLanding\(\)\{\n if\(surviveOn\)[^\n]*\n(?: [^\n]*\n)? if\(typeof logRideProgress==='function'\)logRideProgress\(\);/, 'leaving a mode, e.g. Pedalborne HOME');
+  assert.match(main, /function openModeLanding\(\)\{\n if\(surviveOn\)[^\n]*\n(?: [^\n]*\n)? if\(typeof logRideProgress==='function'\)logRideProgress\(\);/, 'leaving a mode, e.g. Pedalborn HOME');
 });
 
 test('only rides with real trainer power and at least a minute are logged', () => {

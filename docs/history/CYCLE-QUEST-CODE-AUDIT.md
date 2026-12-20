@@ -1,14 +1,14 @@
-# Pedalborne code audit
+# Pedalborn code audit
 
 This branch combines the pending fullscreen and earned-reward changes with the
 cleanup below. It is a preview; main is unchanged.
 
 ## Scope
 
-Reviewed the authored Pedalborne gameplay, combat, progression, rewards, save
+Reviewed the authored Pedalborn gameplay, combat, progression, rewards, save
 handling, routes/GPX parsing, elevation profiles, character/devices UI, workout
 imports, overlay, summary capture, protected asset endpoint and preview builder.
-Also reviewed the Pedalborne message bridge and trainer hold logic in main.ts.
+Also reviewed the Pedalborn message bridge and trainer hold logic in main.ts.
 Generated FIT/capture libraries and the monster data catalogue were not rewritten.
 
 ## Bugs corrected

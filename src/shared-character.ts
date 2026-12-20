@@ -1,4 +1,4 @@
-// Pays each finished host ride (Classic, Survival, Pedalborne, the sensor ride) into the shared
+// Pays each finished host ride (Classic, Survival, Pedalborn, the sensor ride) into the shared
 // Ride Breakaway character from ride-character.js. XP = training stress x 10; a Coach workout
 // finished as prescribed earns x1.25 (a workout the rider built themselves earns the normal rate). Rides only ever raise the auto-detected FTP.
 import {COACH_HISTORY_KEY} from './coach-engine';
@@ -43,7 +43,7 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];coachFinished:bo
   card.innerHTML='<h3>Ride Breakaway character</h3><p><strong>+'+res.xp.toLocaleString()+' XP</strong>'+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
     (res.coach?' · Coach workout bonus':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
     (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
-    (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Coach, Classic, Pedalborne and Wattbound all use it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
-    '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborne and Wattbound.</p>';
+    (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Coach, Classic, Pedalborn and Wattbound all use it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
+    '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborn and Wattbound.</p>';
   return {card,ftpUp:res.ftpUp,ftp:res.ftp};
 }

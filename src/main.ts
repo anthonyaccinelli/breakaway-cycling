@@ -64,7 +64,7 @@ const CSC_MEASUREMENT='00002a5b-0000-1000-8000-00805f9b34fb';
 const CONTROL='00002ad9-0000-1000-8000-00805f9b34fb';
 const STATUS='00002ada-0000-1000-8000-00805f9b34fb';
 const BIKE='00002ad2-0000-1000-8000-00805f9b34fb';
-// Pedalborne: true while a battle, reward, level-up or boss warmup is on screen. The rider
+// Pedalborn: true while a battle, reward, level-up or boss warmup is on screen. The rider
 // stops on the route (distance holds; the odometer still counts every pedal stroke) and the
 // grade locks where the fight began. A summit boss is ridden flat. At the end of a finite
 // route the rider also parks for the chapter boss (questStoryChapter).
@@ -340,7 +340,7 @@ async function generateClassicRoute():Promise<boolean>{
 const POWER_WINDOW_MS=3000, BEER_KCAL=150, GROSS_EFFICIENCY=0.24;
 let powerHistory:{time:number;watts:number}[]=[];
 let energyKcal=0, activeRideMs=0, lastActiveTick=0, rideSessionStartDistance=0;
-// Real distance pedaled this ride. Equals route progress, except during Pedalborne
+// Real distance pedaled this ride. Equals route progress, except during Pedalborn
 // battles, which hold their starting grade while the route position waits.
 // Ride files, summaries and uploads use this, so they never lose battle miles.
 let rideOdometer=0;
@@ -468,7 +468,7 @@ async function renderRideHistory(){
 }
 /* Shared ride log for Breakaway Coach. Every ride with real trainer power is written here once a
  * minute while riding (and when leaving a mode, hiding the tab, closing the page or finishing), so
- * Coach counts unfinished rides too (e.g. leaving Pedalborne with HOME). Other games on this site,
+ * Coach counts unfinished rides too (e.g. leaving Pedalborn with HOME). Other games on this site,
  * such as Wattbound at /wattbound/, write to the same log. Entries older than 60 days are dropped. */
 const RIDE_LOG_KEY='breakaway.ride-log.v1';let rideLogWrittenAt=0;
 function logRideProgress(){
@@ -1227,7 +1227,7 @@ function advanceRide(now:number){
     const limit=procedural?routeLimit:points.at(-1)!.distance;
     speed=now-cscLastSpeedAt<4500?cscSpeedMps:0;
     cadence=now-cscLastCadenceAt<4500?cadence:0;
-    // Pedalborne at the end of the route: real distance still counts.
+    // Pedalborn at the end of the route: real distance still counts.
     if(questParked()){rideOdometer+=speed*step;continue;}
     const before=distance;
     distance=Math.min(limit,distance+speed*step);
@@ -1235,7 +1235,7 @@ function advanceRide(now:number){
     if(distance>=limit)break;
     continue;
    }
-   // Pedalborne fight (or the chapter boss at the route end): the rider stops on the route.
+   // Pedalborn fight (or the chapter boss at the route end): the rider stops on the route.
    // Speed follows the rider's watts at the locked grade and the odometer counts it.
    if(questParked()){
     const flatStart=speed;
@@ -1258,7 +1258,7 @@ function advanceRide(now:number){
   if(!endless&&distance>=(procedural?routeLimit:points.at(-1)!.distance)){
    const summit=rideExperience==='cyclequest'?questHighestSummit():null;
    const waitForSummit=summit&&!questFinalSummitResolved&&summit.end>=(procedural?routeLimit:points.at(-1)!.distance)-100;
-   // A Pedalborne fight still going at the finish ends before the ride does.
+   // A Pedalborn fight still going at the finish ends before the ride does.
    if(!waitForSummit&&!(rideExperience==='cyclequest'&&(questStoryChapter>0||cycleQuestHold))){finishRide();status('Route complete');}
   }
   if(!cscOnly&&trainerMode==='sim')void updateSimResistance(now);
@@ -1488,7 +1488,7 @@ function saveRideSettings(){
  try{
   const values:Record<string,string>={};
   for(const id of savedSettingIds)values[id]=(document.getElementById(id) as HTMLInputElement|HTMLSelectElement).value;
-  // While Pedalborne holds the trainer in SIM, keep the rider's own choice for other modes.
+  // While Pedalborn holds the trainer in SIM, keep the rider's own choice for other modes.
   if(questSavedTrainerMode)values.trainerMode=questSavedTrainerMode;
   localStorage.setItem(RIDE_SETTINGS_KEY,JSON.stringify(values));
  }catch{}
@@ -1498,7 +1498,7 @@ for(const id of savedSettingIds){
  el?.addEventListener('change',saveRideSettings);
 }
 
-// Pedalborne rides in SIM: the rider controls their own power and the trainer follows the
+// Pedalborn rides in SIM: the rider controls their own power and the trainer follows the
 // route grade. The one exception is a STRUCTURED workout in Workout mode, where the game asks
 // for ERG at each interval's target ('workout-target'). The rider's own choice comes back on leaving.
 let questSavedTrainerMode:'sim'|'erg'|'target'|null=null;
@@ -1534,7 +1534,7 @@ function syncQuestTrainerMode(){
 }
 $('trainerMode').addEventListener('change',async()=>{
  if(document.body.dataset.rideExperience==='cyclequest'&&($('trainerMode') as HTMLSelectElement).value!=='sim'){
-  ($('trainerMode') as HTMLSelectElement).value='sim';status('Pedalborne always rides in SIM: you control your own power.');return;
+  ($('trainerMode') as HTMLSelectElement).value='sim';status('Pedalborn always rides in SIM: you control your own power.');return;
  }
  trainerMode=($('trainerMode') as HTMLSelectElement).value as 'sim'|'erg'|'target';
  ($('fixedErgSettings') as HTMLElement).hidden=trainerMode!=='target';
@@ -1858,9 +1858,9 @@ $('nativeProfile').addEventListener('click',async()=>{
  }
  if(!('documentPictureInPicture' in window)){status('Always-on-top requires a recent desktop Chrome or Edge. Use Pop out window as a fallback.');return;}
  try{
-  // Classic and Survival use Pedalborne's compact floating dimensions:
+  // Classic and Survival use Pedalborn's compact floating dimensions:
   // 170px high, 80% of available screen width, clamped to 600–1600px.
-  // Keep Pedalborne and other modes' existing window behavior unchanged.
+  // Keep Pedalborn and other modes' existing window behavior unchanged.
   const questSizedOverlay=['classic','survival','pedalkin'].includes(document.body.dataset.rideExperience||'');
   const questWidth=Math.max(600,Math.min(1600,Math.round(window.screen.availWidth*.8)));
   const pip=await (window as any).documentPictureInPicture.requestWindow(questSizedOverlay
@@ -3084,9 +3084,9 @@ function showBreakawayScreen(screen:BreakawayScreen){
  const questSetup=document.body.dataset.rideExperience==='cyclequest'&&document.body.dataset.deviceShortcut!=='true';
  const homeSetup=document.body.dataset.deviceShortcut==='true';
  const questReturnButton=document.getElementById('questReturn') as HTMLButtonElement|null;if(questReturnButton&&screen==='setup')questReturnButton.hidden=!questSetup;
- const routeStep=document.getElementById('stepRoute')!;routeStep.textContent=homeSetup?'← Choose mode':questSetup?'← Pedalborne':'1 · Create Route';routeStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborne':'Go to Create Route');
- const editRoute=document.getElementById('backToRoute')!;editRoute.textContent=homeSetup?'← Choose mode':questSetup?'← Pedalborne':'← Edit route';
- const rideStep=document.getElementById('stepRide')!;rideStep.textContent=homeSetup?'Choose mode →':questSetup?'3 · Pedalborne':'3 · Enjoy the Ride';rideStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborne':'Go to Enjoy the Ride');
+ const routeStep=document.getElementById('stepRoute')!;routeStep.textContent=homeSetup?'← Choose mode':questSetup?'← Pedalborn':'1 · Create Route';routeStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborn':'Go to Create Route');
+ const editRoute=document.getElementById('backToRoute')!;editRoute.textContent=homeSetup?'← Choose mode':questSetup?'← Pedalborn':'← Edit route';
+ const rideStep=document.getElementById('stepRide')!;rideStep.textContent=homeSetup?'Choose mode →':questSetup?'3 · Pedalborn':'3 · Enjoy the Ride';rideStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborn':'Go to Enjoy the Ride');
  const questHost=document.getElementById('cycleQuestHost');if(questHost)questHost.hidden=true;
  breakawayScreen=screen;
  // One shared navigation component, mounted inside the active screen's header.
@@ -3160,8 +3160,8 @@ modeLanding.innerHTML = `
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
       <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span><span class="mode-nav-note">Coach workouts earn ×1.25 XP and ×1.5 coins</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
-    <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborne — a retro cycling RPG">
-      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns the most coins</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborn — a retro cycling RPG">
+      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborn</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns the most coins</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Spindlkin — ride, explore and befriend creatures">
       <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin</strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span><span class="mode-nav-note">Rest-day ride · catch your Wattbound buddy</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
@@ -3304,7 +3304,7 @@ modeLanding.querySelector('#chooseCycleQuest')!.addEventListener('click',enterCy
 // Preview starts with mode selection, not the existing route editor.
 openModeLanding();
 history.replaceState({...(history.state||{}),breakawayPage:'home'},'');
-// ridebreakaway.com/pedalborne (or /pedalborn) opens Pedalborne directly (same beta gate as the homepage link).
+// ridebreakaway.com/pedalborne (or /pedalborn) opens Pedalborn directly (same beta gate as the homepage link).
 if(/^\/pedalborne?\/?$/i.test(location.pathname))void enterCycleQuest();
 window.addEventListener('popstate',event=>{
  const state=event.state;
@@ -3327,10 +3327,10 @@ window.addEventListener('pagehide',saveRideRecovery);
 offerRideRecovery();
 
 
-// Pedalborne keeps the existing Bluetooth/physics engine as the sole trainer owner.
+// Pedalborn keeps the existing Bluetooth/physics engine as the sole trainer owner.
 const cycleQuestHost=document.createElement('section');
 cycleQuestHost.id='cycleQuestHost';cycleQuestHost.hidden=true;
-cycleQuestHost.innerHTML='<div class="quest-host-bar"><button id="questHome" type="button">← HOME</button><span>PEDALBORNE · PRIVATE BETA</span><div class="quest-host-actions"><button id="questFullscreen" type="button" aria-pressed="false">FULL SCREEN</button><button id="questDevices" type="button">TRAINER / DEVICES</button></div></div><iframe id="cycleQuestFrame" title="Pedalborne cycling RPG" allow="picture-in-picture"></iframe>';
+cycleQuestHost.innerHTML='<div class="quest-host-bar"><button id="questHome" type="button">← HOME</button><span>PEDALBORN · PRIVATE BETA</span><div class="quest-host-actions"><button id="questFullscreen" type="button" aria-pressed="false">FULL SCREEN</button><button id="questDevices" type="button">TRAINER / DEVICES</button></div></div><iframe id="cycleQuestFrame" title="Pedalborn cycling RPG" allow="picture-in-picture"></iframe>';
 document.body.append(cycleQuestHost);
 bindFullscreenButton(cycleQuestHost.querySelector<HTMLButtonElement>('#questFullscreen')!,document,message=>{status(message);questSend({type:'notice',message});});
 const questFrame=cycleQuestHost.querySelector<HTMLIFrameElement>('iframe')!;
@@ -3343,12 +3343,12 @@ questFrame.addEventListener('load',()=>{
 });
 let questAuthenticated=false,questReward=false,questButtonLatch=false;
 function questSend(data:Record<string,unknown>){questFrame.contentWindow?.postMessage({source:'breakaway',...data},location.origin);}
-// Pedalborne parties: the game's party messages ride Supabase Realtime (quest-party.ts).
+// Pedalborn parties: the game's party messages ride Supabase Realtime (quest-party.ts).
 const questParty=createQuestParty(createClient,msg=>questSend(msg));
 // The party band (game.js): a rider who falls behind rides a little faster on the route, up
 // to +30%. Route distance only: the odometer and the ride's stats keep the real distance.
 let questBandBoost=1;
-/* Pedalborne Devices now renders in the authenticated GAME iframe, exactly
+/* Pedalborn Devices now renders in the authenticated GAME iframe, exactly
  * like Route and Ride. Bridge to the existing top-level FTMS handlers by
  * invoking them SYNCHRONOUSLY from the iframe's trusted click handler.
  * Do not proxy Bluetooth actions over postMessage (loses user activation).
@@ -3367,7 +3367,7 @@ function questDeviceAuthorized(){return questAuthenticated&&rideExperience==='cy
    hr:hrReadyForRide()?'Connected':read('hrStatus')||'Not connected',
    click:clickReadyForRide()?'Connected':read('clickStatus')||'Not connected',
    bluetooth:read('autoBleStatus'),
-   message:trainerReadyForRide()?'Smart trainer ready. Your Pedalborne adventure awaits.':read('status')||'Connect your smart trainer to ride.',
+   message:trainerReadyForRide()?'Smart trainer ready. Your Pedalborn adventure awaits.':read('status')||'Connect your smart trainer to ride.',
    ready:trainerReadyForRide(),
    weight:value('weight'),ftp:value('ftp'),bikeWeight:value('bikeWeight'),
    drivetrainMode:value('drivetrainMode'),autoBluetooth:(document.getElementById('autoBluetooth') as HTMLInputElement|null)?.checked||false,
@@ -3376,7 +3376,7 @@ function questDeviceAuthorized(){return questAuthenticated&&rideExperience==='cy
  activate:(id:string,value?:string|boolean)=>{
   if(!questDeviceAuthorized())return false;
   if(questDeviceIds.has(id)){
-   // Zwift Click can only pair in Virtual shifting mode. On Pedalborne,
+   // Zwift Click can only pair in Virtual shifting mode. On Pedalborn,
    // switch modes in THIS SAME user-activation stack before opening the native
    // Web Bluetooth chooser. Do not await or postMessage before requestDevice.
    if(id==='connectClick'&&drivetrainMode!=='virtual'){
@@ -3422,12 +3422,12 @@ async function enterCycleQuest(){
  questGate.showModal();questPassword.focus();
 }
 function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';syncQuestTrainerMode();survivalStudio.hidden=true;cycleQuestHold=false;questHoldFlat=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
-const questGate=document.createElement('dialog');questGate.className='quest-access-dialog';questGate.id='questAccessGate';questGate.innerHTML='<form id="questAccessForm"><span>PRIVATE BETA</span><h2>PEDALBORNE</h2><p>Enter the beta password to begin.</p><label for="questPassword">Password</label><input id="questPassword" type="password" autocomplete="off" required maxlength="200"><p id="questAccessError" role="alert"></p><div><button type="submit">UNLOCK PEDALBORNE</button><button type="button" id="questAccessCancel">CANCEL</button></div></form>';document.body.append(questGate);
+const questGate=document.createElement('dialog');questGate.className='quest-access-dialog';questGate.id='questAccessGate';questGate.innerHTML='<form id="questAccessForm"><span>PRIVATE BETA</span><h2>PEDALBORN</h2><p>Enter the beta password to begin.</p><label for="questPassword">Password</label><input id="questPassword" type="password" autocomplete="off" required maxlength="200"><p id="questAccessError" role="alert"></p><div><button type="submit">UNLOCK PEDALBORN</button><button type="button" id="questAccessCancel">CANCEL</button></div></form>';document.body.append(questGate);
 const questPassword=questGate.querySelector<HTMLInputElement>('#questPassword')!;
 questGate.querySelector('#questAccessCancel')!.addEventListener('click',()=>{questIntroMusic.stop();questGate.close();});
 questGate.addEventListener('cancel',()=>questIntroMusic.stop());
 questGate.querySelector('form')!.addEventListener('submit',async event=>{event.preventDefault();const button=questGate.querySelector<HTMLButtonElement>('button[type=submit]')!;button.disabled=true;const error=questGate.querySelector('#questAccessError')!;error.textContent='';try{const result=await fetch('/api/cycle-quest',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:questPassword.value})});questPassword.value='';if(!result.ok){error.textContent=result.status===401?'Incorrect password. Try again.':'Beta access is temporarily unavailable.';return;}questGate.close();launchCycleQuest();}catch{error.textContent='Could not connect. Please try again.';}finally{button.disabled=false;}});
-const questReturn=document.createElement('button');questReturn.id='questReturn';questReturn.type='button';questReturn.textContent='← RETURN TO PEDALBORNE';questReturn.hidden=true;screenSetup.querySelector('.setup-next')?.prepend(questReturn);questReturn.addEventListener('click',()=>{showCycleQuest();questSend({type:'navigate',page:'ride'});});
+const questReturn=document.createElement('button');questReturn.id='questReturn';questReturn.type='button';questReturn.textContent='← RETURN TO PEDALBORN';questReturn.hidden=true;screenSetup.querySelector('.setup-next')?.prepend(questReturn);questReturn.addEventListener('click',()=>{showCycleQuest();questSend({type:'navigate',page:'ride'});});
 cycleQuestHost.querySelector('#questHome')!.addEventListener('click',()=>{if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');});
 cycleQuestHost.querySelector('#questDevices')!.addEventListener('click',()=>{questSend({type:'navigate',page:'devices'});});
 (window as any).openCycleQuestOverlay=async({width,height,left,top}:{width:number;height:number;left?:number;top?:number})=>{
@@ -3467,13 +3467,13 @@ window.addEventListener('message',event=>{
  else if(data.type==='music-setting'){questIntroMusic.setEnabled(data.enabled===true);}
  else if(data.type==='home'){if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');}
  else if(data.type==='connect'){questSend({type:'navigate',page:'devices'});}
- else if(data.type==='start'){if(!connected||!controlGranted||!realTelemetry){questSend({type:'navigate',page:'devices'});status('Connect your smart trainer to start Pedalborne.');}else if(rideEnd)status('Finish the ride summary before starting another ride.');else if(!running)beginRide();}
+ else if(data.type==='start'){if(!connected||!controlGranted||!realTelemetry){questSend({type:'navigate',page:'devices'});status('Connect your smart trainer to start Pedalborn.');}else if(rideEnd)status('Finish the ride summary before starting another ride.');else if(!running)beginRide();}
  else if(data.type==='arm'){if(connected&&controlGranted&&realTelemetry&&!running&&!rideEnd&&!rideAwaitingPedaling){rideAwaitingPedaling=true;pedalSince=0;}}
- else if(data.type==='toggle'){if(!connected||!controlGranted||!realTelemetry){questSend({type:'navigate',page:'devices'});status('Connect your smart trainer to start Pedalborne.');}else if(running)pauseRide();else if(rideEnd){status('Finish the ride summary before starting another ride.');}else {rideAwaitingPedaling=true;pedalSince=0;questSend({type:'notice',message:'Ready — start pedaling to begin.'});}}
+ else if(data.type==='toggle'){if(!connected||!controlGranted||!realTelemetry){questSend({type:'navigate',page:'devices'});status('Connect your smart trainer to start Pedalborn.');}else if(running)pauseRide();else if(rideEnd){status('Finish the ride summary before starting another ride.');}else {rideAwaitingPedaling=true;pedalSince=0;questSend({type:'notice',message:'Ready — start pedaling to begin.'});}}
  else if(data.type==='pause'){if(running)pauseRide();if(data.autoResume===false)rideAwaitingPedaling=false;}
  else if(data.type==='finish'){
   // Save & Quit. A ride already ended reopens its summary (TCX download, Strava/Garmin) rather than doing nothing.
-  console.info('[Pedalborne] Save & Quit',{rideStart,rideEnd,running});
+  console.info('[Pedalborn] Save & Quit',{rideStart,rideEnd,running});
   if(rideStart&&!rideEnd){if(running)pauseRide();finishRide();questSend({type:'ride-finished'});}
   else if(rideStart&&rideEnd){showRideSummary();questSend({type:'ride-finished'});}
   else questSend({type:'notice',message:'No ride in progress, so there is nothing to save.'});
@@ -3503,13 +3503,13 @@ window.addEventListener('message',event=>{
  else if(data.type==='route-seek'){const d=Number(data.miles)*METERS_PER_MILE;if(Number.isFinite(d)&&points.length&&!endless){distance=Math.max(0,Math.min(points.at(-1)!.distance,d));speed=0;svg();update();}}
  else if(data.type==='quest-summary'&&rideEnd){
   const root=$('rideSummary');if(root.querySelector('#quest-summary-section'))return;
-  const section=document.createElement('section');section.id='quest-summary-section';const heading=document.createElement('h2');heading.textContent='Pedalborne';section.append(heading);
+  const section=document.createElement('section');section.id='quest-summary-section';const heading=document.createElement('h2');heading.textContent='Pedalborn';section.append(heading);
   for(const value of (Array.isArray(data.lines)?data.lines:[]).slice(0,12)){if(typeof value!=='string')continue;const line=document.createElement('p');line.textContent=value.slice(0,100);section.append(line);}
-  if(typeof data.image==='string'&&data.image.startsWith('data:image/png;base64,')&&data.image.length<2000000){const image=document.createElement('img');image.src=data.image;image.alt='Pedalborne shareable ride summary';image.style.cssText='display:block;width:min(100%,600px);margin:16px 0';section.append(image);const link=document.createElement('a');link.href=data.image;link.download='cycle-quest-ride-summary.png';link.textContent='Download Pedalborne image';section.append(link);}
+  if(typeof data.image==='string'&&data.image.startsWith('data:image/png;base64,')&&data.image.length<2000000){const image=document.createElement('img');image.src=data.image;image.alt='Pedalborn shareable ride summary';image.style.cssText='display:block;width:min(100%,600px);margin:16px 0';section.append(image);const link=document.createElement('a');link.href=data.image;link.download='cycle-quest-ride-summary.png';link.textContent='Download Pedalborn image';section.append(link);}
   root.append(section);
  }
 });
-// A Pedalborne menu opened by holding Click + undoes the shift that press made.
+// A Pedalborn menu opened by holding Click + undoes the shift that press made.
 let questPlusShifted=false;
 function routeQuestClick(plus:boolean,minus:boolean){
  if(rideExperience!=='cyclequest')return false;

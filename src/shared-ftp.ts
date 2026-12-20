@@ -1,8 +1,8 @@
 // One FTP for the whole app (patch spec): the shared Ride Breakaway character's FTP.
 //  - Coach is where FTP is set: a Coach FTP test or an edit in Coach's My Setup sets the shared FTP,
-//    up or down. Pedalborne's own FTP changes already go through Coach, so they land here too.
+//    up or down. Pedalborn's own FTP changes already go through Coach, so they land here too.
 //  - Real rides only ever raise it (ride-character.js auto-detects from power).
-//  - Classic's FTP box and Coach (and through Coach, Pedalborne) always show the shared FTP.
+//  - Classic's FTP box and Coach (and through Coach, Pedalborn) always show the shared FTP.
 //  - When a ride raises it, the rider is told: ERG workouts will feel harder.
 import {coachFTPFromStorage,saveCoachFTP} from './quest-coach-bridge';
 
@@ -46,7 +46,7 @@ export function mountSharedFtp(doc:Document,classicInput:HTMLInputElement,status
     afterRide(up:number,w:number|null){
       if(!(up>0)||!w)return;
       push();
-      status('FTP up '+up+' W to '+w+' W. Coach, Classic, Pedalborne and Wattbound use it now, so your workouts will feel harder.');
+      status('FTP up '+up+' W to '+w+' W. Coach, Classic, Pedalborn and Wattbound use it now, so your workouts will feel harder.');
     }
   };
 }

@@ -40,7 +40,7 @@ test('main, overlay and route planner use true grade with one bounded fill per r
  for(const [w,h] of [[1000,300],[600,110],[600,150]]){const svg=elevationSVG(route,sample,w,h,.5);for(const color of GRADE_COLORS)assert(svg.includes('fill="'+color+'"'));assert.equal((svg.match(/<polygon/g)||[]).length,5);assert(!/NaN|Infinity/.test(svg));}
  const flat=elevationSVG(generateRoute(1,'flat',0,1),sample,600,110,1);assert(!/NaN|Infinity/.test(flat));
 });
-test('new monster modules remain behind the beta password gate',{skip:OPEN_BETA&&'preview build: Pedalborne is open without the beta password'},async()=>{
+test('new monster modules remain behind the beta password gate',{skip:OPEN_BETA&&'preview build: Pedalborn is open without the beta password'},async()=>{
  const {default:handler}=await import('../api/cycle-quest.js');
  const oldPassword=process.env.CYCLE_QUEST_PASSWORD,oldSecret=process.env.CYCLE_QUEST_SESSION_SECRET;
  process.env.CYCLE_QUEST_PASSWORD='test-fixture';process.env.CYCLE_QUEST_SESSION_SECRET='test-signing-key';

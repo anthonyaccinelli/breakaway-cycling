@@ -1,6 +1,6 @@
 /* Ride Breakaway shared character (patch spec, preview build).
  *
- * One character for every Ride Breakaway game: Classic, Spindlkin, Pedalborne and Wattbound.
+ * One character for every Ride Breakaway game: Classic, Spindlkin, Pedalborn and Wattbound.
  * Stored in the browser under ridebreakaway.com, which every game is served from, so all
  * games see the same character. A real server ledger replaces this later.
  *
@@ -8,8 +8,8 @@
  *               After ~150 TSS in a day, further XP counts at 50%.
  *   Levels    = 1-100, cost 600 + 30 x current level. Past 100: unlimited paragon levels.
  *   Power     = attack and HP multiplier 1.04^(effective level - 1). Paragon adds a small,
- *               diminishing number of effective levels. Pedalborne gear adds on top.
- *   Coins     = earned only in Pedalborne (mirrored here so other games can show them).
+ *               diminishing number of effective levels. Pedalborn gear adds on top.
+ *   Coins     = earned only in Pedalborn (mirrored here so other games can show them).
  *   FTP       = auto-detected: starts from weight x rider type, rises from ride data.
  *               It is never lowered by hand; only a Coach FTP test can set it lower.
  *
@@ -23,12 +23,12 @@
   var MAX_LEVEL = 100;
   var DAILY_TSS_FULL = 150;
   var COACH_BONUS = 1.25;
-  /* Coins. Pedalborne pays its own coins in-game (the full rate, plus drops). Every other game
+  /* Coins. Pedalborn pays its own coins in-game (the full rate, plus drops). Every other game
      pays coins from measured training stress: 15 per TSS, so an hour of endurance (~60 TSS)
-     is ~900 coins, about a third of a Pedalborne hour. A finished Coach workout pays x1.5.
+     is ~900 coins, about a third of a Pedalborn hour. A finished Coach workout pays x1.5.
      Rides without power (time-based) and test rides pay no coins. The daily soft cap applies.
-     Coins earned outside Pedalborne wait in coinsBank until Pedalborne or the home shop
-     deposits them into the one wallet (Pedalborne's save). */
+     Coins earned outside Pedalborn wait in coinsBank until Pedalborn or the home shop
+     deposits them into the one wallet (Pedalborn's save). */
   var COINS_PER_TSS = 15;
   var COACH_COIN_BONUS = 1.5;
   var BREAKTHROUGH_XP_PER_PCT = 500;
@@ -52,13 +52,13 @@
       v: 1,
       name: '',
       xp: 0,
-      coins: 0, // mirror of Pedalborne's wallet
-      coinsBank: 0, // earned outside Pedalborne, not yet deposited
-      hubGear: null, // parts bought at the home shop before a Pedalborne save existed: { part: tier }
+      coins: 0, // mirror of Pedalborn's wallet
+      coinsBank: 0, // earned outside Pedalborn, not yet deposited
+      hubGear: null, // parts bought at the home shop before a Pedalborn save existed: { part: tier }
       ftp: null, // { w, src: 'estimate'|'rides'|'test'|'legacy', at }
       weightKg: null,
       riderType: null,
-      gear: null, // Pedalborne rider gear: { frame, saddle, wheels, tires } as percent bonuses
+      gear: null, // Pedalborn rider gear: { frame, saddle, wheels, tires } as percent bonuses
       day: { date: today(), tss: 0 },
       titles: [],
       dungeon: { cleared: [], best: 0 },
@@ -302,7 +302,7 @@
     } catch (e) {}
   }
 
-  /* ---------- Pedalborne bridge ---------- */
+  /* ---------- Pedalborn bridge ---------- */
   function syncPedalborne(coins, gearPercents) {
     var c = load();
     if (coins != null) c.coins = Math.max(0, Math.round(Number(coins) || 0));
@@ -311,10 +311,10 @@
   }
 
   /* ---------- One wallet ----------
-     Pedalborne's save is the wallet and the gear of record. takeBank() hands over the coins
-     earned elsewhere (call it only while depositing them into Pedalborne's save); takeHubGear()
-     hands over parts bought at the home shop before Pedalborne existed. buyFromBank() is the
-     home shop's purchase when there is no Pedalborne save yet. */
+     Pedalborn's save is the wallet and the gear of record. takeBank() hands over the coins
+     earned elsewhere (call it only while depositing them into Pedalborn's save); takeHubGear()
+     hands over parts bought at the home shop before Pedalborn existed. buyFromBank() is the
+     home shop's purchase when there is no Pedalborn save yet. */
   function takeBank() {
     var c = load(),
       n = c.coinsBank;

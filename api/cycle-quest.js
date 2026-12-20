@@ -5,7 +5,7 @@ import path from 'node:path';
 import { handleCloud } from './_quest-cloud.js';
 import { handleBoard } from './_quest-board.js';
 const COOKIE = 'breakaway_quest_beta';
-// PREVIEW ONLY (patch spec): Pedalborne is open without the beta password so it can be
+// PREVIEW ONLY (patch spec): Pedalborn is open without the beta password so it can be
 // played in the preview with the other games. Set back to false before release.
 export const OPEN_BETA = true;
 const safeEqual = (a, b) =>
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   const password = process.env.CYCLE_QUEST_PASSWORD,
     secret = process.env.CYCLE_QUEST_SESSION_SECRET;
   if (!OPEN_BETA && (!password || !secret))
-    return res.status(503).json({ error: 'Pedalborne beta access is not configured.' });
+    return res.status(503).json({ error: 'Pedalborn beta access is not configured.' });
   const url = new URL(req.url, 'https://' + req.headers.host),
     asset = url.searchParams.get('asset') || 'index.html';
   if (req.method === 'POST') {
@@ -53,14 +53,14 @@ export default async function handler(req, res) {
     // The Spire leaderboard: posting a floor needs the beta session and the rider's save code.
     if (url.searchParams.get('board') === 'submit') {
       if (!OPEN_BETA && !validSession(readCookie(req), secret))
-        return res.status(401).json({ error: 'Pedalborne requires the beta password.' });
+        return res.status(401).json({ error: 'Pedalborn requires the beta password.' });
       const [status, payload] = await handleBoard('submit', { body });
       return res.status(status).json(payload);
     }
     const cloudAction = url.searchParams.get('cloud');
     if (cloudAction) {
       if (!OPEN_BETA && !validSession(readCookie(req), secret))
-        return res.status(401).json({ error: 'Pedalborne requires the beta password.' });
+        return res.status(401).json({ error: 'Pedalborn requires the beta password.' });
       const [status, payload] = await handleCloud(cloudAction, body);
       return res.status(status).json(payload);
     }
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'GET') return res.status(405).end();
   if (!OPEN_BETA && !validSession(readCookie(req), secret))
-    return res.status(401).json({ error: 'Pedalborne requires the beta password.' });
+    return res.status(401).json({ error: 'Pedalborn requires the beta password.' });
   if (asset === 'status') return res.status(200).json({ ok: true });
   if (url.searchParams.get('board') === 'top') {
     const [status, payload] = await handleBoard('top');
@@ -97,6 +97,6 @@ export default async function handler(req, res) {
     res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
     return res.status(200).send(content);
   } catch {
-    return res.status(500).json({ error: 'Pedalborne could not be loaded.' });
+    return res.status(500).json({ error: 'Pedalborn could not be loaded.' });
   }
 }
