@@ -1855,7 +1855,7 @@ $('nativeProfile').addEventListener('click',async()=>{
   const questWidth=Math.max(600,Math.min(1600,Math.round(window.screen.availWidth*.8)));
   const classicLayout=document.body.dataset.rideExperience==='classic'?savedOverlayLayout():'full';
   const pip=await (window as any).documentPictureInPicture.requestWindow(questSizedOverlay
-   ?{...(classicLayout==='full'?{width:questWidth,height:170}:overlaySize(classicLayout,window.screen.availWidth)),preferInitialWindowPlacement:true}
+   ?(classicLayout==='full'?{width:questWidth,height:170,preferInitialWindowPlacement:true}:{...overlaySize(classicLayout,window.screen.availWidth),preferInitialWindowPlacement:true})
    :{width:Math.max(760,Math.min(1800,window.screen.availWidth-24)),height:245});
   const savedOverlayOpacity=Math.max(20,Math.min(100,Number(localStorage.getItem('breakaway-overlay-opacity')||'100')||100));
   pip.document.head.innerHTML=`<title>Breakaway Cycling Overlay</title><style>
