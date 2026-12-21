@@ -25,18 +25,18 @@ test('a game ride becomes a valid TCX ride with power, cadence and heart rate',(
  assert.throws(()=>box.tcxFromSamples([]));
 });
 
-test('Coach keeps each waiting ride, then empties it from the outbox and uploads it',async()=>{
+test('each waiting ride is kept, then empties it from the outbox and uploads it',async()=>{
  const {drainRideInbox,inboxMessage}=await load();
  globalThis.localStorage={getItem:()=>null,setItem(){}};
  const a=outboxApi().rideFromSamples(samples(600),{mode:'wattbound',name:'W'});
  const b={...outboxApi().rideFromSamples(samples(300).map(s=>({...s,t:s.t+5000})),{mode:'spindlkin',name:'S'})};
  const box=memBox([a,b,{id:'junk',mode:'wattbound',tcx:'<html/>'}]);
- const saved=[],coach=[],uploaded=[];
- const r=await drainRideInbox({outbox:box,save:async x=>{saved.push(x.id);},addToCoachHistory:async x=>{coach.push(x.id);},
+ const saved=[],uploaded=[];
+ const r=await drainRideInbox({outbox:box,save:async x=>{saved.push(x.id);},
   status:async()=>({configured:true,connected:true,canUpload:true}),upload:async x=>{uploaded.push(x.id);return '123';}});
- assert.deepEqual(saved,[a.id,b.id]);assert.deepEqual(coach,[a.id,b.id]);assert.deepEqual(uploaded,[a.id,b.id]);
+ assert.deepEqual(saved,[a.id,b.id]);assert.deepEqual(uploaded,[a.id,b.id]);
  assert.equal(box.size(),0);
- assert.equal(inboxMessage(r),'2 rides from Wattbound and Spindlkin added to Coach and uploaded to Strava.');
+ assert.equal(inboxMessage(r),'2 rides from Wattbound and Spindlkin added to your ride history and uploaded to Strava.');
 });
 
 test('a ride that cannot be saved stays in the outbox; nothing uploads when Strava is off',async()=>{
@@ -48,10 +48,10 @@ test('a ride that cannot be saved stays in the outbox; nothing uploads when Stra
   status:async()=>({configured:true,connected:false}),upload:async()=>{uploads++;return '1';}});
  assert.equal(r.failed,1);assert.equal(r.added.length,1);assert.equal(uploads,0);
  assert.deepEqual((await box.list()).map(x=>x.id),[a.id]);
- assert.equal(inboxMessage(r),'1 ride from Wattbound added to Coach.');
+ assert.equal(inboxMessage(r),'1 ride from Wattbound added to your ride history.');
 });
 
-test('automatic uploads switched off: rides join Coach but stay off Strava',async()=>{
+test('automatic uploads switched off: rides are kept but stay off Strava',async()=>{
  const {drainRideInbox}=await load();
  globalThis.localStorage={getItem:k=>k==='breakaway-strava-autoupload'?'0':null,setItem(){}};
  const box=memBox([outboxApi().rideFromSamples(samples(120),{mode:'spindlkin'})]);let uploads=0;

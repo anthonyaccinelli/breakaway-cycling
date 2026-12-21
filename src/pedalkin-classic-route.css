@@ -48,8 +48,8 @@
     background:var(--pk-pine)!important;
     color:var(--pk-white)!important;
   }
-  /* Occupies the exact same top 150-unit slot as Classic's Coach banner.
-     Unlike the Classic Coach banner, this is not a misleading clickable button. */
+  /* Occupies the exact same top 150-unit slot as Classic's Workout Builder entry.
+     Unlike that entry, this is not a misleading clickable button. */
   body.pk-classic-reference #screenRoute .pk-classic-banner:not([hidden]) {
     display:flex!important;
     grid-row:1!important;
@@ -89,7 +89,7 @@
     font-weight:750!important;
     color:var(--pk-peach)!important;
   }
-  body.pk-classic-reference #screenRoute .coach-classic-banner[hidden],
+  body.pk-classic-reference #screenRoute #openWorkoutBuilder[hidden],
   body.pk-classic-reference #screenRoute .pk-classic-banner[hidden] {
     display:none!important;
   }

@@ -69,7 +69,7 @@ function harness() {
     lastGearUpdate: 0,
     lastChartUpdate: 0,
     GROSS_EFFICIENCY: 0.24,
-    coachRuntime: undefined,
+    workoutRuntime: undefined,
     rideExperience: 'cyclequest',
     questBandBoost: 1,
     questStoryChapter: 1,

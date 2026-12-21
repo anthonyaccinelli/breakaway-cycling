@@ -107,7 +107,7 @@ export async function bootAccount():Promise<void>{
  '<p>One account for every ride. Pick up your training wherever you left off.</p>',
  '<div class="account-feature-row"><span>01 <b>CLASSIC</b></span><span>02 <b>SURVIVAL</b></span><span>03 <b>PEDALBORN</b></span></div>',
  '</div>',
- '<div class="account-story-bottom"><span>YOUR SETTINGS</span><span>YOUR PROGRESS</span><span>BREAKAWAY COACH</span></div>',
+ '<div class="account-story-bottom"><span>YOUR SETTINGS</span><span>YOUR PROGRESS</span><span>YOUR WORKOUTS</span></div>',
  '</section>',
  '<section class="account-access" aria-label="Sign in to Ride Breakaway">',
  '<div class="account-access-top"><span>MEMBER ACCESS</span><span class="account-signal"><i aria-hidden="true"></i> CLOUD SYNC</span></div>',
@@ -123,7 +123,7 @@ export async function bootAccount():Promise<void>{
  '<button id="accountSubmit" class="account-submit" type="submit">SIGN IN <span aria-hidden="true">→</span></button>',
  '</form>',
  '<div class="account-secondary"><button type="button" id="accountSwitch">Create an account</button><button type="button" id="accountForgot">Forgot password?</button></div>',
- '<div class="account-footnote">Your FTP, trainer preferences and Breakaway Coach history stay with your account.</div>',
+ '<div class="account-footnote">Your FTP, trainer preferences and workouts stay with your account.</div>',
  '</div>',
  '<div class="account-access-foot"><span>POWERED BY YOUR PEDAL STROKES.</span><span>RIDE BREAKAWAY</span></div>',
  '</section>',
@@ -162,7 +162,7 @@ export async function bootAccount():Promise<void>{
   confirm.required=next==='signup';
   const content={
    login:['WELCOME BACK','Ready to ride?','Sign in to open your modes, settings, and training plans.','SIGN IN →','Create an account','Forgot password?'],
-   signup:['JOIN THE RIDE','Create your account.','One login for Classic, Survival, Pedalborn, and Breakaway Coach.','CREATE ACCOUNT →','Already have an account? Sign in',''],
+   signup:['JOIN THE RIDE','Create your account.','One login for Classic, Survival and Pedalborn.','CREATE ACCOUNT →','Already have an account? Sign in',''],
    forgot:['ACCOUNT RECOVERY','Reset your password.','Enter your email and we’ll send you a recovery link.','SEND RESET LINK →','Back to sign in',''],
    reset:['SECURE YOUR ACCOUNT','Choose a new password.','Your recovery link is verified. Set a new password to continue.','UPDATE PASSWORD →','Back to sign in','']
   }[next];
@@ -190,7 +190,7 @@ export async function bootAccount():Promise<void>{
    activeUser=user;
    activated=true;
    // If this browser previously held guest ride history, copy it to this
-   // user's isolated local databases before the ride and Coach screens mount.
+   // user's isolated local databases before the ride screens mount.
    if(adoptLegacy){
     try{await migrateLegacyHistory(user.id);}catch(error){console.warn('[Account] Local ride history migration skipped',error);}
    }
@@ -294,6 +294,7 @@ async function migrateLegacyHistory(userId:string):Promise<void>{
  if(!('indexedDB' in window))return;
  const names=[
   ['breakaway-local-rides-v1','rides','id'],
+  // Breakaway Coach is retired; its history is still carried over so it is not lost.
   ['breakaway-coach-training-history-v1','rides','key']
  ] as const;
  for(const [name,store,keyPath] of names){

@@ -232,28 +232,22 @@ So far: Wolf (145×86).
 
 ## Workout mode
 
-The third tab on 01 SETUP (ADVENTURE / FREEROAM / WORKOUT). Coach's structured workouts ridden
+The third tab on 01 SETUP (ADVENTURE / FREEROAM / WORKOUT). Structured workouts ridden
 in the Pedalborn world: no monsters, no summit or chapter bosses, no finds, no story and no
 chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywhere else.
 
-* **Picker.** WORKOUT opens a list: Coach's pick for today on top, then the library (Recovery
-  Spin, Aerobic Builder, Tempo, Sweet Spot, VO2; not Coach's test ride). The app builds the
-  library from the Coach profile (`breakaway.coach.profile.v1`) with `src/coach-engine.ts`, and
-  reads today's pick from the Coach panel itself (`src/quest-coach-bridge.ts`), so it always
-  matches Coach, including adaptive-week changes and shortened sessions. On a rest day the card
-  says so and any workout can still be ridden. Message: `coach-workouts` (on `ready` and on the
-  game's `coach-request`).
+* **Picker.** WORKOUT opens a list: the rider's own workouts from Classic's Workout Builder
+  first, then the ready-made ones (Recovery Spin, Aerobic Builder, Tempo, Sweet Spot, VO2). The
+  app builds it with `questWorkouts()` in `src/workouts.ts`. Message: `workouts` (on `ready` and
+  on the game's `workouts-request`). The ramp test is ridden in Classic only.
 * **Control.** STRUCTURED (ERG): the game sends `workout-target` with the interval's target
   watts and the app switches the trainer to a fixed ERG target. GUIDED (SIM): the trainer
-  follows the (flat) road and the rider matches the target. Targets use Coach's math (middle of
+  follows the (flat) road and the rider matches the target. Targets match Classic's (middle of
   the range, 5% grace either side for "in range").
-* **FTP: one everywhere.** Battles, workouts and Coach share one FTP. When Coach has an FTP the
-  rider set (`breakaway.coach.ftp-known.v1`), it arrives with `coach-workouts` (on `ready`, when
-  the game is shown again, and on each workout-list open) and becomes the game's (`s.rider.ftp`).
-  Every FTP change made in the game (FTP & WEIGHT, the post-ride FTP offer, the workout list's FTP
-  field) is sent as `coach-ftp`, and the app saves it through Coach's own My Setup form
-  (`saveCoachFTP`). If Coach refuses (outside 75–550 W, or its setup form won't save), the game
-  keeps its own value and says why, until Coach's FTP next changes.
+* **FTP: one for every game.** The shared character's FTP (`src/shared-ftp.ts`) arrives with
+  `workouts` (on `ready`, when the game is shown again, and on each workout-list open) and becomes
+  the game's (`s.rider.ftp`). FTP changes made in the game (FTP & WEIGHT, the post-ride offer, the
+  workout list) go back as `rider-ftp`. Outside 60–700 W the game keeps its own value.
 * **Nudge.** In STRUCTURED, Click + / − (or the + and − keys) make every target 5% harder or
   easier (50–150%, saved as `adjust`); the app does not shift gears for those presses. In GUIDED
   the buttons shift gears as usual. When the workout
@@ -533,16 +527,17 @@ Renown never adds damage, to keep that true.
 
 ### Ramp test and the Spire leaderboard
 
-- **Ramp FTP Test** (Coach's workout list, `rampTest()` in `src/coach-engine.ts`): 5 min easy,
+- **Ramp FTP Test** (Classic's Workout Builder, `rampTest()` in `src/workouts.ts`): 5 min easy,
   then 1-minute steps from 50% FTP up 6% a minute (25 steps) until the rider can't hold it;
   FTP = 75% of the best minute. It counts once the rider is past the warm-up and 5 steps.
-  Results go to `breakaway.coach.ftp-tests.v1` and Coach offers the new FTP. Coach's history
-  page also keeps 95% of the best 20 minutes in `breakaway.coach.ftp-estimate.v1`.
+  Results go to `breakaway.coach.ftp-tests.v1` (the old key, so earlier tests still count) and
+  the ride summary offers the new FTP. A 20-minute estimate saved earlier in
+  `breakaway.coach.ftp-estimate.v1` still counts; nothing writes new ones.
 - **Leaderboard** (Character → Leaderboard, `api/_quest-board.js`, table from
   `database/cycle-quest-leaderboard.sql`). Ride Breakaway has no sign-in, so riders are known
   by their cloud-save code (hashed, like cloud saves) and a name they pick. On a cleared floor
   the game posts the floor, the run's average watts and length, its Pedalborn FTP, and the
-  Coach tests and estimate from this browser. The server keeps the run off the board unless:
+  ramp tests and estimate from this browser. The server keeps the run off the board unless:
   a ramp test from the last 8 weeks exists; the run's FTP is at least 95% of the board FTP
   (the higher of the test and the 20-minute estimate); the run averaged no more than 115% of
   that FTP; and the floor is at most 3 above the rider's posted best. GET

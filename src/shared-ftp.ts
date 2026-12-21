@@ -1,52 +1,46 @@
 // One FTP for the whole app (patch spec): the shared Ride Breakaway character's FTP.
-//  - Coach is where FTP is set: a Coach FTP test or an edit in Coach's My Setup sets the shared FTP,
-//    up or down. Pedalborn's own FTP changes already go through Coach, so they land here too.
-//  - Real rides only ever raise it (ride-character.js auto-detects from power).
-//  - Classic's FTP box and Coach (and through Coach, Pedalborn) always show the shared FTP.
+//  - The rider sets it, up or down, in Classic (its FTP box or the Workout Builder, including the
+//    ramp test) or in Pedalborn. Real rides only ever raise it (ride-character.js detects it).
+//  - Classic's FTP box always shows it; Pedalborn receives it with its workout list.
 //  - When a ride raises it, the rider is told: ERG workouts will feel harder.
-import {coachFTPFromStorage,saveCoachFTP} from './quest-coach-bridge';
-
 type RC={summary():{ftp:number|null;ftpSource:string|null};setFtpFromTest(w:number):unknown;adoptLegacyFtp(w:number):unknown};
 const rc=()=>(globalThis as unknown as {RideCharacter?:RC}).RideCharacter||null;
 
 export function sharedFtp():number|null{return rc()?.summary().ftp??null;}
 
-/** Decide what the shared FTP should be after Coach's FTP changed. Pure, for tests. */
-export function ftpAfterCoachChange(shared:number|null,coach:{watts:number;known:boolean},lastCoach:number|null):number|null{
-  if(!coach.known||!(coach.watts>=75))return null;
-  if(lastCoach===null)return shared===null?coach.watts:null; // first look: only fill an empty character
-  return coach.watts!==lastCoach&&coach.watts!==shared?coach.watts:null;
+/** An FTP the rider set in Breakaway Coach before it was retired, for a character that has none yet. */
+export function retiredCoachFtp(storage:Pick<Storage,'getItem'>):number|null{
+  try{
+    if(JSON.parse(storage.getItem('breakaway.coach.ftp-known.v1')||'false')!==true)return null;
+    const watts=Math.round(Number(JSON.parse(storage.getItem('breakaway.coach.profile.v1')||'null')?.ftp));
+    return watts>=75&&watts<=550?watts:null;
+  }catch{return null;}
 }
 
 export function mountSharedFtp(doc:Document,classicInput:HTMLInputElement,status:(m:string)=>void){
   const R=rc();if(!R)return {afterRide(_up:number,_w:number|null){}};
-  let lastCoach:number|null=null,pushing=false;
-  const coachNow=()=>coachFTPFromStorage(localStorage);
-  // Seed an empty character: Coach's FTP first, else Classic's box.
-  {const c=coachNow();if(!sharedFtp()){if(c.known)R.setFtpFromTest(c.watts);else R.adoptLegacyFtp(Number(classicInput.value)||0);}}
+  let pushing=false;
+  if(!sharedFtp()){const old=retiredCoachFtp(localStorage);if(old)R.setFtpFromTest(old);else R.adoptLegacyFtp(Number(classicInput.value)||0);}
   const hint=doc.createElement('small');hint.className='shared-ftp-note';
-  hint.textContent='Shared FTP for every game. Set it with a Coach FTP test or in Coach → My Setup; rides raise it automatically.';
-  classicInput.readOnly=true;classicInput.title=hint.textContent;classicInput.after(hint);
+  hint.textContent='One FTP for every game. Change it here or in the Workout Builder; rides raise it automatically.';
+  classicInput.title=hint.textContent;classicInput.after(hint);
+  /** Show the shared FTP in Classic's box (another game or a ride may have changed it). */
   function push(){
-    const w=sharedFtp();if(!w)return;
-    if(classicInput.value!==String(w)){classicInput.value=String(w);try{localStorage.setItem('breakaway-rider-ftp',String(w));}catch{}classicInput.dispatchEvent(new Event('change'));}
-    const c=coachNow();
-    if((!c.known||c.watts!==w)&&w>=75&&w<=550&&!pushing){pushing=true;try{const r=saveCoachFTP(doc,w);if(r.ok)lastCoach=w;}finally{pushing=false;}}
+    const w=sharedFtp();if(!w||doc.activeElement===classicInput||classicInput.value===String(w))return;
+    pushing=true;try{classicInput.value=String(w);classicInput.dispatchEvent(new Event('change',{bubbles:true}));}finally{pushing=false;}
   }
-  function watchCoach(){
+  classicInput.addEventListener('change',()=>{
     if(pushing)return;
-    const c=coachNow(),next=ftpAfterCoachChange(sharedFtp(),c,lastCoach);
-    if(c.known)lastCoach=c.watts;
-    if(next!==null){R!.setFtpFromTest(next);status('FTP set to '+next+' W from Coach. Every game uses it now.');}
-    push();
-  }
-  // Coach mounts after this; give it a moment, then keep everything in step.
-  setTimeout(watchCoach,1500);window.setInterval(watchCoach,3000);
+    const w=Math.round(Number(classicInput.value));
+    if(w>=60&&w<=700){if(w!==sharedFtp())R.setFtpFromTest(w);}
+    else{const kept=sharedFtp();if(kept){classicInput.value=String(kept);status('FTP must be 60–700 W. Kept '+kept+' W.');}}
+  });
+  push();window.setInterval(push,3000);
   return {
     afterRide(up:number,w:number|null){
       if(!(up>0)||!w)return;
       push();
-      status('FTP up '+up+' W to '+w+' W. Coach, Classic, Pedalborn and Wattbound use it now, so your workouts will feel harder.');
+      status('FTP up '+up+' W to '+w+' W. Every game uses it now, so your workouts will feel harder.');
     }
   };
 }

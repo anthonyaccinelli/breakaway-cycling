@@ -46,7 +46,7 @@ body[data-breakaway-screen="home"] #modeLanding .beta-report-open:hover{
   border-color:#B3352E!important;
 }
 /* Mode list: four separate panels, each in its own game's colours
-   (Coach paper, Pedalborn menu navy, Spindlkin teal, Wattbound dungeon leather). */
+   (Classic paper, Pedalborn menu navy, Spindlkin teal, Wattbound dungeon leather). */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-links{
   gap:12px!important;
   height:auto!important;

@@ -55,9 +55,9 @@ test('Difficulty remains hidden in Pedalkin but the original generator select is
  assert.match(classic,/gainLabel\.textContent=isPedalkin\?'Total Elevation'/);
 });
 
-test('Only Pedalkin gets the new banner; Coach stays in Classic',()=>{
+test('Only Pedalkin gets the new banner; the Workout Builder stays in Classic',()=>{
  assert.match(classic,/class="pk-classic-banner" hidden/);
- assert.match(classic,/coachBanner\.hidden=survival\|\|isPedalkin/);
+ assert.match(classic,/workoutEntry\.hidden=survival\|\|isPedalkin/);
  assert.match(classic,/pedalkinBanner\.hidden=!isPedalkin/);
  assert.match(classic,/document\.body\.classList\.remove\('cr-reference-mounted','sr-reference-mounted','pk-classic-reference'\)/);
  assert.match(pedalkinCss,/\.pk-classic-banner:not\(\[hidden\]\)/);

@@ -1,4 +1,4 @@
-// Automatic Strava uploads (same connection Coach uses to read ride history).
+// Automatic Strava uploads.
 // After a ride is saved on this device, it is sent to Strava as a TCX trainer ride through
 // /api/strava, which keeps the tokens in an encrypted HttpOnly cookie. Each ride is uploaded
 // once (remembered by its id); riders can turn automatic uploads off or upload by hand.
@@ -58,8 +58,8 @@ export function stravaSummaryCard(ride:Ride|null):HTMLElement{
   box.onchange=()=>{setAutoUpload(box.checked);};
   void stravaStatus().then(s=>{
     if(!s.configured){st.textContent='Strava isn’t set up on this site yet.';box.closest('label')!.hidden=true;return;}
-    if(!s.connected){st.innerHTML='<a class="strava-connect" href="'+connectUrl()+'">Connect Strava</a> to upload rides automatically and let Coach plan from your ride history.';return;}
-    if(!s.canUpload){st.innerHTML='Strava is connected for Coach, but uploads need permission. <a href="'+connectUrl()+'">Reconnect Strava</a>';return;}
+    if(!s.connected){st.innerHTML='<a class="strava-connect" href="'+connectUrl()+'">Connect Strava</a> to upload rides automatically.';return;}
+    if(!s.canUpload){st.innerHTML='Strava is connected, but uploads need permission. <a href="'+connectUrl()+'">Reconnect Strava</a>';return;}
     if(!ride){st.textContent='Strava connected'+(s.athlete?.firstname?' as '+s.athlete.firstname:'')+'.';return;}
     if(box.checked)void uploadRide(ride,st);
     else{st.textContent='Automatic uploads are off.';manual();}

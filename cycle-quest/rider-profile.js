@@ -93,7 +93,7 @@ export function mountRiderProfile({ root, getRider, onSave }) {
   dialog.innerHTML =
     '<form method="dialog">' +
     '<h2 id="cq-rider-title">RIDER PROFILE</h2>' +
-    '<p>Your watts are your damage. Enemies are sized to your FTP, so every rider&rsquo;s fights take the same effort. This FTP is shared with Breakaway Coach.</p>' +
+    '<p>Your watts are your damage. Enemies are sized to your FTP, so every rider&rsquo;s fights take the same effort. Every Ride Breakaway game uses this FTP.</p>' +
     '<label>FTP (watts)<input name="ftp" type="number" min="' +
     MIN_FTP +
     '" max="' +
@@ -139,7 +139,7 @@ export function mountRiderProfile({ root, getRider, onSave }) {
     dialog.close();
   });
   return {
-    // The first-run prompt is not needed once Coach supplies an FTP, unless the rider has started typing.
+    // The first-run prompt is not needed once the app supplies an FTP, unless the rider has started typing.
     closeIfEmpty() {
       if (dialog.open && field('ftp').value === '') dialog.close();
     },

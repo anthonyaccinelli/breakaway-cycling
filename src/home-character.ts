@@ -65,7 +65,7 @@ export function mountHomeCharacter(home:HTMLElement){
   }
   const stat=(v:string,l:string)=>'<span class="rb-stat"><b>'+esc(v)+'</b><small>'+esc(l)+'</small></span>';
   const badge=(c:Summary,size:string)=>'<span class="rb-badge '+size+'"><b>'+(c.paragon?'P'+c.paragon:c.level)+'</b><small>'+(c.paragon?'PARAGON':'LEVEL')+'</small></span>';
-  const ftpLabel=(c:Summary)=>c.ftpSource==='rides'?'FTP · from rides':c.ftpSource==='test'?'FTP · set in Coach':c.ftp?'FTP · estimate':'FTP · not set';
+  const ftpLabel=(c:Summary)=>c.ftpSource==='rides'?'FTP · from rides':c.ftpSource==='test'?'FTP · set by you':c.ftp?'FTP · estimate':'FTP · not set';
   function sideHtml(){
     const R=rc();if(!R)return '';
     const c=R.summary(),rides=R.load().rides||0,title=c.titles[c.titles.length-1]||'New rider';

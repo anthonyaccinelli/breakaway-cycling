@@ -244,7 +244,6 @@ import { chapterInns, innName, innPassed, nextInn, wakeMile } from '/api/cycle-q
 import {
   advanceWorkout,
   cleanLibrary,
-  cleanToday,
   clockText,
   intervalChart,
   cleanFTP,
@@ -753,8 +752,9 @@ characterMenu().append(renownButton);
 renownButton.onclick = () => openMenu('renown');
 // ---- The Spire leaderboard (api/_quest-board.js) ------------------------------------------
 // Riders join with a name and their cloud-save code. The board takes runs judged against a
-// Coach ramp test from the last 8 weeks (read from this browser), or the rider's 20-minute
+// ramp test from the last 8 weeks (read from this browser), or the rider's 20-minute
 // estimate if higher.
+// The keys keep their old names so tests already taken still count.
 const FTP_TESTS_KEY = 'breakaway.coach.ftp-tests.v1',
   FTP_ESTIMATE_KEY = 'breakaway.coach.ftp-estimate.v1',
   TEST_DAYS = 56;
@@ -765,14 +765,14 @@ function readJSON(key, fallback) {
     return fallback;
   }
 }
-function coachTests() {
+function rampTests() {
   const tests = readJSON(FTP_TESTS_KEY, []);
   return Array.isArray(tests) ? tests : [];
 }
 // The latest ramp test still counting, and the FTP the board will use.
 function boardStanding() {
   const now = Date.now(),
-    test = coachTests()
+    test = rampTests()
       .filter(
         t =>
           t?.protocol === 'ramp' && Number.isInteger(t.ftp) && now - Date.parse(t.date) <= TEST_DAYS * 864e5
@@ -802,7 +802,7 @@ async function postFloor(out, run) {
         watts: Math.round(run.watts || 0),
         seconds: Math.round(run.seconds || 0),
         ftp: riderFTP(s),
-        tests: coachTests().slice(-24),
+        tests: rampTests().slice(-24),
         estimate: readJSON(FTP_ESTIMATE_KEY, null)
       })
     });
@@ -844,7 +844,7 @@ function boardStatusHTML() {
             ' W, counts until ' +
             day(stand.until) +
             (stand.ftp > stand.test.ftp ? ' (board uses your 20-min estimate, ' + stand.ftp + ' W)' : '')
-        : 'Take the Ramp FTP Test in Coach (pick it in the workout list). It counts for 8 weeks.'
+        : 'Take the Ramp FTP Test in Classic (open the Workout Builder). It counts for 8 weeks.'
     ) +
     line(
       !!code,
@@ -3309,7 +3309,13 @@ function step(dt) {
   if (power > 0 && live.cadence > 0) {
     award(dt * RIDING_XP_PER_SECOND);
     if (!s.battle && !s.reward) {
-      s.hp = Math.min(maxHP(), s.hp + regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) * dt * (1 + partBonus(s, 'you', 'helmet') / 100));
+      s.hp = Math.min(
+        maxHP(),
+        s.hp +
+          regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) *
+            dt *
+            (1 + partBonus(s, 'you', 'helmet') / 100)
+      );
       const hp = partyHP();
       for (const role of ['healer', 'knight'])
         if (hp[role] > 0)
@@ -6789,22 +6795,19 @@ function useRoute(route) {
 }
 
 // ---- Workout mode (quest-workout.js) -----------------------------------------------------
-// Coach's workouts in the Pedalborn world: an endless flat road, no monsters, no chapter
-// progress. Pedaling earns XP as always. The app sends Coach's library and today's pick
-// ('coach-workouts'); the trainer holds each target in STRUCTURED (ERG) or follows the
+// Structured workouts in the Pedalborn world: an endless flat road, no monsters, no chapter
+// progress. Pedaling earns XP as always. The app sends the rider's own workouts from Classic's
+// Workout Builder and the ready-made ones ('workouts'); the trainer holds each target in STRUCTURED (ERG) or follows the
 // road in GUIDED (SIM) while the rider matches the target.
-let coachLibrary = [],
-  coachToday = null,
-  coachLoaded = false,
-  coachFTP = null, // Coach's FTP, when the rider has set one in Coach
-  coachFTPHeld = null; // a Coach FTP not to adopt: the game's own change could not reach Coach
-// One FTP everywhere: battles, workouts and Coach. Coach's FTP (once the rider has set one)
-// comes in with 'coach-workouts' and becomes Pedalborn's; every FTP change made in Cycle
-// Quest (FTP & WEIGHT, the post-ride offer, the workout list) is saved to Coach too.
+let workoutLibrary = [],
+  libraryLoaded = false,
+  sharedFTPHeld = null; // a shared FTP not to adopt: the game's own change was out of its range
+// One FTP for every game: the shared one arrives with 'workouts', and FTP changes made here
+// (FTP & WEIGHT, the post-ride offer, the workout list) are sent back to the app.
 function workoutFTP() {
   return riderFTP(s);
 }
-function adoptCoachFTP(watts) {
+function adoptSharedFTP(watts) {
   const ftp = cleanFTP(watts);
   if (!ftp || externalSaveChanged || ftp === s.rider?.ftp) return;
   const before = riderFTP(s),
@@ -6812,15 +6815,18 @@ function adoptCoachFTP(watts) {
   s.rider = { ...(s.rider || {}), ftp, source: s.rider?.source || 'manual' };
   if (first) riderProfile.closeIfEmpty();
   if (s.workoutRun) s.workoutRun.ftp = ftp;
-  if (before !== ftp) notice('FTP ' + ftp + ' W from Coach.', 5000);
+  if (before !== ftp) notice('FTP is now ' + ftp + ' W in every game.', 5000);
   save();
 }
+let sharedFTP = null;
 function shareFTP(watts) {
-  if (watts >= 75 && watts <= 550) parentSend({ type: 'coach-ftp', ftp: Math.round(watts) });
-  else {
-    // Coach takes 75–550 W. Keep the game's value rather than letting Coach's overwrite it.
-    coachFTPHeld = coachFTP;
-    notice('FTP saved in Pedalborn. Coach only takes 75\u2013550 W, so Coach keeps its own.', 8000);
+  if (watts >= 60 && watts <= 700) {
+    sharedFTPHeld = null;
+    parentSend({ type: 'rider-ftp', ftp: Math.round(watts) });
+  } else {
+    // Keep the game's value rather than letting the shared one overwrite it.
+    sharedFTPHeld = sharedFTP;
+    notice('FTP saved in Pedalborn only. Other games take 60\u2013700 W.', 8000);
   }
 }
 const workoutAdjust = () => s.workoutRun?.adjust ?? 1;
@@ -6857,11 +6863,11 @@ function workoutTargetText(segment, control = s.workoutRun?.control) {
   const [lo, hi] = targetRange(ftp, segment, k);
   return lo + '–' + hi + ' W';
 }
-function chooseWorkout(workout, from = 'library', control = s.workoutRun?.control || 'structured') {
+function chooseWorkout(workout, control = s.workoutRun?.control || 'structured') {
   if (!canPlan()) return false;
   let run;
   try {
-    run = startWorkout(workout, { control, from, ftp: workoutFTP() });
+    run = startWorkout(workout, { control, ftp: workoutFTP() });
   } catch (e) {
     message = e.message;
     render();
@@ -7045,7 +7051,7 @@ function workoutHud(model, text) {
       : ' \xB7 LAST INTERVAL') +
     '</p></div>';
 }
-// The picker: Coach's pick for today on top, then the library.
+// The picker: the rider's own workouts first, then the ready-made ones.
 const workoutDialog = document.createElement('dialog');
 workoutDialog.className = 'cq-route-dialog cq-workout-dialog';
 workoutDialog.setAttribute('aria-labelledby', 'cq-workout-title');
@@ -7055,14 +7061,14 @@ workoutDialog.innerHTML =
   '<div class="cq-workout-control" role="group" aria-label="Trainer control">' +
   '<button type="button" data-workout-control="structured">STRUCTURED \xB7 ERG</button>' +
   '<button type="button" data-workout-control="guided">GUIDED \xB7 SIM</button></div>' +
-  '<div class="cq-workout-ftp"><label>FTP <input type="number" min="75" max="550" step="1" data-coach-ftp> W</label>' +
-  '<button type="button" data-coach-ftp-save>SAVE FTP</button><span class="cq-workout-note" data-coach-ftp-note></span></div>' +
-  '<div class="cq-workout-today"></div><div class="cq-workout-list"></div>' +
+  '<div class="cq-workout-ftp"><label>FTP <input type="number" min="75" max="550" step="1" data-workout-ftp> W</label>' +
+  '<button type="button" data-workout-ftp-save>SAVE FTP</button><span class="cq-workout-note" data-workout-ftp-note></span></div>' +
+  '<div class="cq-workout-list"></div>' +
   '<div class="cq-dialogactions"><button value="cancel">Close</button></div></form>';
 root.append(workoutDialog);
 let pickerControl = 'structured',
   ftpNote = '';
-function workoutItem(w, pick, extra = '') {
+function workoutItem(w, pick) {
   return (
     '<button type="button" class="cq-workout-item" data-workout-pick="' +
     safeText(pick) +
@@ -7074,7 +7080,7 @@ function workoutItem(w, pick, extra = '') {
     Math.round(workoutSeconds(w) / 60) +
     ' MIN</small></span>' +
     intervalChart(w) +
-    (extra || (w.description ? '<span class="cq-workout-desc">' + safeText(w.description) + '</span>' : '')) +
+    (w.description ? '<span class="cq-workout-desc">' + safeText(w.description) + '</span>' : '') +
     '</button>'
   );
 }
@@ -7086,67 +7092,46 @@ function renderWorkoutPicker() {
     b.classList.toggle('cq-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  // FTP: Coach's, editable here (saved to Coach's My Setup) or in Coach itself.
-  const ftpInput = workoutDialog.querySelector('[data-coach-ftp]');
+  const ftpInput = workoutDialog.querySelector('[data-workout-ftp]');
   if (document.activeElement !== ftpInput) ftpInput.value = String(riderFTP(s));
-  workoutDialog.querySelector('[data-coach-ftp-note]').textContent =
-    ftpNote ||
-    'One FTP for battles, workouts and Coach. Change it here, in FTP & WEIGHT, or in Coach \u203A My Setup.';
-  const today = workoutDialog.querySelector('.cq-workout-today'),
-    list = workoutDialog.querySelector('.cq-workout-list');
-  const t = coachToday;
-  today.innerHTML = !coachLoaded
-    ? '<p class="cq-workout-note">Loading Coach’s workouts…</p>'
-    : t?.workout
-      ? '<h3>TODAY FROM COACH' +
-        (t.label ? ' \xB7 ' + safeText(t.label) : '') +
-        '</h3>' +
-        workoutItem(
-          t.workout,
-          'today',
-          t.reason ? '<span class="cq-workout-desc">' + safeText(t.reason) + '</span>' : ''
-        )
-      : t
-        ? '<h3>TODAY FROM COACH \xB7 ' +
-          safeText(t.label || (t.status === 'completed' ? 'RIDE DONE' : 'REST DAY')) +
-          '</h3><p class="cq-workout-note">' +
-          safeText(t.reason || 'Coach recommends rest today. You can still ride any workout below.') +
-          '</p>'
-        : '';
-  list.innerHTML = coachLibrary.length
-    ? '<h3>LIBRARY</h3>' + coachLibrary.map(w => workoutItem(w, w.id)).join('')
-    : coachLoaded
-      ? '<p class="cq-workout-note">No workouts found. Open Pedalborn from Ride Breakaway to load Coach’s library.</p>'
-      : '';
+  workoutDialog.querySelector('[data-workout-ftp-note]').textContent =
+    ftpNote || 'One FTP for every game. Change it here, in FTP & WEIGHT or in Classic.';
+  workoutDialog.querySelector('.cq-workout-list').innerHTML = !libraryLoaded
+    ? '<p class="cq-workout-note">Loading workouts…</p>'
+    : workoutLibrary.length
+      ? workoutLibrary.map(w => workoutItem(w, w.id)).join('') +
+        '<p class="cq-workout-note">Build your own in Classic with the Workout Builder. Saved workouts show up here.</p>'
+      : '<p class="cq-workout-note">No workouts found. Open Pedalborn from Ride Breakaway to load them.</p>';
 }
 function openWorkoutPicker() {
   if (!canPlan()) return;
   ftpNote = '';
-  parentSend({ type: 'coach-request' });
+  parentSend({ type: 'workouts-request' });
   if (!workoutDialog.open) workoutDialog.showModal();
   renderWorkoutPicker();
 }
-workoutDialog.querySelector('[data-coach-ftp]').addEventListener('keydown', e => {
+workoutDialog.querySelector('[data-workout-ftp]').addEventListener('keydown', e => {
   // Enter saves the FTP instead of closing the dialog.
   if (e.key !== 'Enter') return;
   e.preventDefault();
-  workoutDialog.querySelector('[data-coach-ftp-save]').click();
+  workoutDialog.querySelector('[data-workout-ftp-save]').click();
 });
 workoutDialog.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.hasAttribute('data-coach-ftp-save')) {
-    const watts = Math.round(Number(workoutDialog.querySelector('[data-coach-ftp]').value));
+  if (b.hasAttribute('data-workout-ftp-save')) {
+    const watts = Math.round(Number(workoutDialog.querySelector('[data-workout-ftp]').value));
     if (!(watts >= 75 && watts <= 550)) {
       ftpNote = 'Enter an FTP between 75 and 550 W.';
+    } else if (externalSaveChanged) {
+      ftpNote = 'Reload Pedalborne to change your FTP.';
     } else {
-      ftpNote = 'Saving\u2026';
-      if (!externalSaveChanged) {
-        s.rider = { ...(s.rider || {}), ftp: watts, source: 'manual' };
-        save();
-        render();
-      }
+      s.rider = { ...(s.rider || {}), ftp: watts, source: 'manual' };
+      if (s.workoutRun) s.workoutRun.ftp = watts;
+      ftpNote = 'Saved: FTP is now ' + watts + ' W.';
+      save();
       shareFTP(watts);
+      render();
     }
     renderWorkoutPicker();
     return;
@@ -7159,9 +7144,9 @@ workoutDialog.addEventListener('click', e => {
   }
   const pick = b.dataset.workoutPick;
   if (!pick) return;
-  const w = pick === 'today' ? coachToday?.workout : coachLibrary.find(x => x.id === pick);
+  const w = workoutLibrary.find(x => x.id === pick);
   if (!w) return;
-  chooseWorkout(w, pick === 'today' ? 'coach' : 'library', s.workoutRun?.control || pickerControl);
+  chooseWorkout(w, s.workoutRun?.control || pickerControl);
 });
 $('#surprise-route').onclick = () => {
   if (!canPlan()) return;
@@ -7232,7 +7217,7 @@ root.addEventListener('click', e => {
         render();
       }
     } else if (b.dataset.mode === 'workout') {
-      // Back to the workout already loaded, or pick one (Coach's pick first).
+      // Back to the workout already loaded, or pick one.
       if (s.mode !== 'workout' && s.workoutRun && !s.workoutRun.done && isWorkoutRoute()) {
         s.mode = 'workout';
         save();
@@ -7604,8 +7589,8 @@ window.addEventListener('message', e => {
   }
   if (m.type === 'quest-audio-visibility') {
     music.suspend(!m.active);
-    // Coming back to the game (maybe from Coach): pick up Coach's FTP and today's pick.
-    if (m.active) parentSend({ type: 'coach-request' });
+    // Coming back to the game: pick up the shared FTP and workouts saved in Classic meanwhile.
+    if (m.active) parentSend({ type: 'workouts-request' });
     if (m.active) {
       if (localStorage.getItem(key) !== persistedSave && adoptStoredSave()) render();
       depositSharedCoins();
@@ -7623,21 +7608,11 @@ window.addEventListener('message', e => {
     render();
     return;
   }
-  if (m.type === 'coach-workouts') {
-    coachLibrary = cleanLibrary(m.library);
-    coachToday = cleanToday(m.today);
-    coachLoaded = true;
-    coachFTP = m.ftp?.known ? cleanFTP(m.ftp.watts) : null;
-    if (typeof m.ftpMessage === 'string') {
-      ftpNote = m.ftpMessage.slice(0, 160);
-      // Coach could not take the game's FTP: keep the game's until Coach's FTP next changes.
-      if (m.ftpOK) coachFTPHeld = null;
-      else {
-        coachFTPHeld = coachFTP;
-        notice(ftpNote, 8000);
-      }
-    }
-    if (coachFTP && coachFTP !== coachFTPHeld) adoptCoachFTP(coachFTP);
+  if (m.type === 'workouts') {
+    workoutLibrary = cleanLibrary(m.library);
+    libraryLoaded = true;
+    sharedFTP = cleanFTP(m.ftp);
+    if (sharedFTP && sharedFTP !== sharedFTPHeld) adoptSharedFTP(sharedFTP);
     render();
     renderWorkoutPicker();
     return;
@@ -7825,7 +7800,11 @@ window.addEventListener('message', e => {
           else if (delta > 0) {
             const find = roadsideFind(s, delta / METERS_PER_MILE);
             if (find) {
-              s.hp = Math.min(maxHP(), s.hp + Math.round((maxHP() * find.healPercent * (1 + partBonus(s, 'you', 'helmet') / 100)) / 100));
+              s.hp = Math.min(
+                maxHP(),
+                s.hp +
+                  Math.round((maxHP() * find.healPercent * (1 + partBonus(s, 'you', 'helmet') / 100)) / 100)
+              );
               roadsideNotice = find.text;
               roadsideNoticeUntil = performance.now() + 8000;
               message = find.text;

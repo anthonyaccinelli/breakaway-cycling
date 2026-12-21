@@ -5,12 +5,29 @@ async function load(){
  const r=await build({entryPoints:[new URL('../src/shared-ftp.ts',import.meta.url).pathname],bundle:true,platform:'node',format:'esm',write:false});
  return import('data:text/javascript;base64,'+Buffer.from(r.outputFiles[0].contents).toString('base64'));
 }
-test('Coach sets the shared FTP, up or down, only when Coach changes it',async()=>{
- const {ftpAfterCoachChange:f}=await load();
- assert.equal(f(null,{watts:260,known:true},null),260);     // empty character takes Coach's FTP
- assert.equal(f(280,{watts:260,known:true},null),null);     // first look never overrides an existing FTP
- assert.equal(f(280,{watts:280,known:true},280),null);      // unchanged
- assert.equal(f(280,{watts:250,known:true},280),250);       // Coach test or My Setup lowers it
- assert.equal(f(280,{watts:300,known:true},280),300);       // or raises it
- assert.equal(f(280,{watts:200,known:false},280),null);     // Coach's unset default is ignored
+const store=values=>({getItem:k=>values[k]??null});
+test('a character with no FTP starts from the one set in the retired Coach, and only a real one',async()=>{
+ const {retiredCoachFtp:f}=await load();
+ const profile=ftp=>JSON.stringify({ftp});
+ assert.equal(f(store({'breakaway.coach.ftp-known.v1':'true','breakaway.coach.profile.v1':profile(280)})),280);
+ assert.equal(f(store({'breakaway.coach.profile.v1':profile(200)})),null); // Coach's unset default
+ assert.equal(f(store({'breakaway.coach.ftp-known.v1':'true','breakaway.coach.profile.v1':'{oops'})),null);
+ assert.equal(f(store({})),null);
+});
+function page(value,character){
+ const input=new EventTarget();Object.assign(input,{value:String(value),after(){}});
+ globalThis.localStorage=store({});globalThis.window={setInterval(fn){page.poll=fn;}};
+ globalThis.RideCharacter={summary:()=>({ftp:character.ftp}),setFtpFromTest(w){character.ftp=w;},adoptLegacyFtp(w){character.ftp??=w;}};
+ return {input,doc:{activeElement:null,createElement:()=>({})}};
+}
+test('Classic sets the shared FTP up or down, and shows changes made elsewhere',async()=>{
+ const {mountSharedFtp}=await load(),character={ftp:280},messages=[];
+ const {input,doc}=page(250,character);
+ mountSharedFtp(doc,input,m=>messages.push(m));
+ assert.equal(input.value,'280','the shared FTP wins over an old Classic value');
+ const type=v=>{input.value=String(v);input.dispatchEvent(new Event('change'));};
+ type(265);assert.equal(character.ftp,265);
+ type(300);assert.equal(character.ftp,300);
+ type(20);assert.equal(character.ftp,300);assert.equal(input.value,'300');assert.match(messages.at(-1),/60–700/);
+ character.ftp=305;page.poll();assert.equal(input.value,'305');
 });
