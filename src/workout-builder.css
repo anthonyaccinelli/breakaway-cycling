@@ -16,6 +16,5 @@ body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute #op
 
 /* Ride-screen workout bar: the host decides when it shows; its look is in workout-builder-ui.css. */
 #workoutHud{display:none}
-/* Leave room under the ride controls so the bar never covers them. */
-body[data-ride-experience=classic][data-breakaway-screen=ride]:has(#workoutHud:not([hidden])){padding-bottom:104px!important;height:auto!important;overflow-y:auto!important}
-body[data-ride-experience=classic][data-breakaway-screen=ride] #workoutHud:not([hidden]){display:block;position:fixed;z-index:60;left:50%;bottom:12px;transform:translateX(-50%);width:min(1080px,calc(100vw - 24px))}
+/* Classic's cockpit places the bar at the top of the ride screen, in the page flow. */
+body[data-ride-experience=classic][data-breakaway-screen=ride] #workoutHud:not([hidden]){display:block;flex:0 0 auto}

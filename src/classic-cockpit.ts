@@ -45,6 +45,7 @@ export function mountClassicCockpit():void {
   dashboard!.append(hidden);
   rideView!.insertBefore(status,dashboard!);
   rideView!.append(footer);
+  placeWorkoutBar();
   for(const button of buttons)footer.append(button);
  }
  function unmount(){
@@ -52,9 +53,12 @@ export function mountClassicCockpit():void {
   document.body.classList.remove('cc-cockpit-mounted');header.remove();status.remove();footer.remove();
   if(survivalPanel){if(previousSurvivalDisplay)survivalPanel.style.setProperty('display',previousSurvivalDisplay,previousSurvivalPriority);else survivalPanel.style.removeProperty('display');}
   for(const button of buttons)actions!.append(button);
+  const bar=get('workoutHud');if(bar&&bar.parentElement===rideView)document.body.append(bar);
   for(const cell of originalMetrics)metrics!.append(cell);
   gear.remove();grade.remove();hidden.remove();
  }
+ /** The workout bar leads the ride screen, above the elevation profile. */
+ function placeWorkoutBar(){const bar=get('workoutHud');if(bar&&rideView!.firstElementChild!==bar)rideView!.prepend(bar);}
  function readouts(){
   const text=(id:string)=>(get(id)?.textContent||'—').trim();
   const set=(id:string,value:string)=>{const node=get(id);if(node&&node.textContent!==value)node.textContent=value;};
@@ -77,7 +81,7 @@ export function mountClassicCockpit():void {
   header.querySelectorAll<HTMLButtonElement>('[data-cc-step]').forEach(button=>{
    const selected=button.dataset.ccStep===screen;button.classList.toggle('sc-active',selected);button.setAttribute('aria-current',selected?'page':'false');
   });
-  readouts();
+  placeWorkoutBar();readouts();
  }
  header.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-cc-step]');

@@ -43,6 +43,7 @@ import {createQuestParty} from './quest-party';
 import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
+import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Riding opens immediately; settings and progress remain saved on this device.
 void (async function startBreakawayApplication(){
@@ -1833,7 +1834,12 @@ const stopDragging=()=>{drag=null;};
 handle.addEventListener('pointerup',stopDragging);
 handle.addEventListener('pointercancel',stopDragging);
 // The native companion starts hidden. A user click reveals it above other apps.
-$('entertainmentView').addEventListener('click',()=>{($('nativeProfile') as HTMLButtonElement).click();});
+// Classic picks one of four overlay layouts first; other modes open their overlay directly.
+const overlayPicker=mountOverlayPicker($('entertainmentView'),()=>($('nativeProfile') as HTMLButtonElement).click());
+$('entertainmentView').addEventListener('click',event=>{
+ if(document.body.dataset.rideExperience==='classic'){event.stopPropagation();overlayPicker.toggle();return;}
+ ($('nativeProfile') as HTMLButtonElement).click();
+});
 $('nativeProfile').addEventListener('click',async()=>{
  if(window.breakawayDesktop){
   try{await window.breakawayDesktop.openOverlay();lastOverlayPush=0;publishDesktopOverlay();status('Native always-on-top overlay opened. Adjust true window opacity in its header.');}
@@ -1847,8 +1853,9 @@ $('nativeProfile').addEventListener('click',async()=>{
   // Keep Pedalborn and other modes' existing window behavior unchanged.
   const questSizedOverlay=['classic','survival','pedalkin'].includes(document.body.dataset.rideExperience||'');
   const questWidth=Math.max(600,Math.min(1600,Math.round(window.screen.availWidth*.8)));
+  const classicLayout=document.body.dataset.rideExperience==='classic'?savedOverlayLayout():'full';
   const pip=await (window as any).documentPictureInPicture.requestWindow(questSizedOverlay
-   ?{width:questWidth,height:170,preferInitialWindowPlacement:true}
+   ?{...(classicLayout==='full'?{width:questWidth,height:170}:overlaySize(classicLayout,window.screen.availWidth)),preferInitialWindowPlacement:true}
    :{width:Math.max(760,Math.min(1800,window.screen.availWidth-24)),height:245});
   const savedOverlayOpacity=Math.max(20,Math.min(100,Number(localStorage.getItem('breakaway-overlay-opacity')||'100')||100));
   pip.document.head.innerHTML=`<title>Breakaway Cycling Overlay</title><style>
@@ -1959,11 +1966,13 @@ $('nativeProfile').addEventListener('click',async()=>{
    pip.document.body.classList.toggle('expanded',mode==='expanded');
    modeButton.textContent=mode==='expanded'?'Compact':'Expand';
    if(!questSizedOverlay){try{localStorage.setItem('breakaway-overlay-mode',mode);}catch{}}
-   try{pip.resizeTo(pip.outerWidth,mode==='expanded'?315:questSizedOverlay?170:245);}catch{}
+   if(!overlayUsesAltLayout(pip.document))try{pip.resizeTo(pip.outerWidth,mode==='expanded'?315:questSizedOverlay?170:245);}catch{}
    pip.requestAnimationFrame(()=>{fitClassicOverlayNumbers(pip.document);fitSurvivalOverlayNumbers(pip.document);});
   };
   modeButton.addEventListener('click',()=>setMode(pip.document.body.classList.contains('expanded')?'compact':'expanded'));
   settingsButton.addEventListener('click',()=>settingsPanel.classList.toggle('open'));
+  installOverlayLayouts(pip,()=>{lastOverlayPush=0;publishDesktopOverlay();});
+  applyOverlayLayout(pip,classicLayout,false);
   setMode(savedMode);
   const opacityInput=pip.document.getElementById('overlayOpacity') as HTMLInputElement;
   const opacityValue=pip.document.getElementById('overlayOpacityValue') as HTMLOutputElement;
@@ -2299,6 +2308,9 @@ function publishDesktopOverlay(){
   const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.rideExperience==='pedalkin'?'♠ PINE FOREST ♠':snapshot.workout
     ?(snapshot.workout.done?'WORKOUT COMPLETE':'WORKOUT · '+snapshot.workout.name+' · '+snapshot.workout.remaining+(snapshot.workout.target===null?' · FREE RIDE':' · TARGET '+snapshot.workout.target+'W'))
     :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
+  renderOverlayLayouts(doc,{power:threeSecondWatts(),workout:snapshot.workout??null,cadence:snapshot.cadence===null?'–':String(snapshot.cadence),
+   heartRate:snapshot.heartRate,speed:snapshot.speed,grade:p.grade,gradeColor:gradeColor(p.grade),remaining:endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(1),
+   chart:overlayProfiles?.detailChart||''});
   const metrics=doc.getElementById('overlayMetrics');if(metrics){
    const oldTiles=new Map(Array.from(metrics.querySelectorAll<HTMLElement>('.tile')).map(el=>[el.dataset.metricKey,el]));
    const values:Record<string,string>={distance:snapshot.distance,totalGain:snapshot.totalGain,remaining:snapshot.remaining,grade:snapshot.grade,elapsedTime:snapshot.elapsedTime,speed:snapshot.speed,power:snapshot.power??'—',beersEarned:snapshot.beersEarned,caloriesBurned:snapshot.caloriesBurned,cadence:snapshot.cadence===null?'—':String(snapshot.cadence),heartRate:snapshot.heartRate,gear:drivetrainMode==='virtual'?String(snapshot.gear):'—'};
@@ -3544,6 +3556,7 @@ workoutRuntime=mountWorkoutBuilder({
   ($('generateRoute') as HTMLButtonElement).click();
  },
  getTrainer:()=>({mode:trainerMode,watts:targetErgWatts}),
+ getPower:()=>threeSecondWatts(),
  setMode:(mode)=>{
   const select=$('trainerMode') as HTMLSelectElement;
   if(select.value===mode)return;

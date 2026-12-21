@@ -78,13 +78,17 @@
 @media(max-width:820px){.wb-body{display:block;overflow:auto}.wb-list{border-right:0;border-bottom:1px solid var(--wb-line);max-height:220px}.wb-head{flex-wrap:wrap;gap:10px}.wb-head p{display:none}}
 
 /* Ride screen bar */
-.wb-hud{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:12px 16px;border-radius:12px;background:#0f2629;color:#fff;border:1px solid #31585e;box-shadow:0 12px 34px #0a183659}
-.wb-hud span{display:block;font-size:13px;color:#c5d4d6}
-.wb-hud strong{display:block;font:800 26px/1.1 "Host Grotesk",system-ui,sans-serif;white-space:nowrap}
-.wb-hud-now{min-width:130px}.wb-hud-target{min-width:96px}
-.wb-hud-chart{flex:1 1 180px;height:44px}
-.wb-hud-tools{display:flex;gap:6px}
-.wb-hud button{min-height:44px;border-color:#31585e;background:#132e32;color:#fff}
+.wb-hud{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;padding:16px 22px;border-radius:12px;background:#0f2629;color:#f1f5f9;border:1px solid #1e3a3e}
+.wb-hud span{display:block;font-size:14px;line-height:1.35;color:#a9bec1;white-space:nowrap}
+.wb-hud strong{display:block;font:700 clamp(38px,4.2vw,60px)/1 "Host Grotesk",system-ui,sans-serif;letter-spacing:-.03em;white-space:nowrap;margin-bottom:6px}
+.wb-hud strong b{font:inherit}.wb-hud strong small{margin-left:4px;font:500 .36em/1 "Instrument Sans",system-ui,sans-serif;color:#a9bec1;letter-spacing:0}
+.wb-hud[data-near=on] [data-h=power]{color:#00e5a3}.wb-hud[data-near=off] [data-h=power]{color:#ffb800}
+.wb-hud-power{min-width:150px}.wb-hud-now{min-width:140px}
+.wb-hud-plan{flex:1 1 280px;min-width:0}
+.wb-hud-chart{height:clamp(40px,5vw,62px)}
+.wb-hud-next{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;margin-top:8px}.wb-hud-next span{color:#c5d4d6}
+.wb-hud-tools{display:flex;flex-wrap:wrap;gap:8px}
+.wb-hud button{min-height:44px;border-color:#23464b;background:#132e32;color:#f1f5f9}
 .wb-hud button:hover{background:#1d4147}
 .wb-hud-over .wb-hud-tools{display:none}
 .wb-review{margin:16px 0;padding:16px;border:1px solid var(--wb-line);border-radius:12px;background:var(--wb-panel)}

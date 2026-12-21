@@ -500,9 +500,11 @@
   border:1px solid var(--dp-color-rule)!important;border-radius:7px!important;
   font:650 clamp(12px,.84vw,15px)/1.2 var(--dp-body)!important;
  }
- body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls #start,
+ body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls #start{
+  background:var(--dp-color-action)!important;color:var(--dp-color-on-accent)!important;border-color:var(--dp-color-action)!important;
+ }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls #rideFinishNow{
-  background:var(--dp-color-accent)!important;color:var(--dp-color-on-accent)!important;border-color:var(--dp-color-accent)!important;
+  background:var(--dp-color-ground-muted)!important;color:var(--dp-color-ink)!important;border-color:#31585e!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls button:hover:not(:disabled),
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup button:hover:not(:disabled){
@@ -627,6 +629,24 @@
  body[data-ride-experience="classic"] :is(.advanced-chart-card,.advanced-zone-panel){background:#132e32!important;border-color:#23464b!important}
  body[data-ride-experience="classic"] .advanced-zone-track{background:#23464b!important}
  body[data-ride-experience="classic"] .advanced-zone-fill{background:#00e5a3!important}
+
+ /* Overlay layout picker under the ride screen's Overlay button. */
+ body[data-ride-experience="classic"] .overlay-picker{position:fixed;z-index:200;width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:16px;background:#132e32;border:1px solid #3a6268;border-radius:12px;box-shadow:0 18px 50px #00000088;color:#f1f5f9;text-align:left}
+ body[data-ride-experience="classic"] .overlay-picker[hidden]{display:none!important}
+ body[data-ride-experience="classic"] .overlay-picker h3{margin:0 0 12px!important;font:700 16px/1.3 "Host Grotesk",system-ui,sans-serif!important;color:#f1f5f9!important;letter-spacing:0!important;text-transform:none!important}
+ body[data-ride-experience="classic"] .overlay-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body[data-ride-experience="classic"] .overlay-picker-grid button{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-height:0!important;height:auto!important;padding:8px 8px 10px!important;background:#0f2629!important;border:2px solid transparent!important;border-radius:8px!important;color:#f1f5f9!important;font:500 13px/1.2 "Instrument Sans",system-ui,sans-serif!important;text-transform:none!important;cursor:pointer}
+ body[data-ride-experience="classic"] .overlay-picker-grid button[aria-pressed="true"]{border-color:#00e5a3!important}
+ body[data-ride-experience="classic"] .overlay-picker-grid button:hover{background:#1d4147!important}
+ body[data-ride-experience="classic"] .op-thumb{position:relative;display:block;height:52px;background:#23464b;border-radius:4px}
+ body[data-ride-experience="classic"] .op-thumb>span{position:absolute;background:#a9bec1;border-radius:2px}
+ body[data-ride-experience="classic"] [aria-pressed="true"] .op-thumb>span{background:#00e5a3}
+ body[data-ride-experience="classic"] .op-banner>span{left:10%;right:10%;bottom:5px;height:8px}
+ body[data-ride-experience="classic"] .op-card>span{right:6px;bottom:6px;width:28px;height:16px}
+ body[data-ride-experience="classic"] .op-minimal>span{right:6px;top:6px;width:22px;height:7px}
+ body[data-ride-experience="classic"] .op-full>span{left:8%;right:8%;bottom:5px;height:16px}
+ body[data-ride-experience="classic"] .overlay-picker-open{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:48px!important;margin-top:14px!important;background:#00e5a3!important;border:0!important;border-radius:8px!important;color:#0a1c1e!important;font:700 15px/1 "Instrument Sans",system-ui,sans-serif!important;text-transform:none!important;cursor:pointer}
+ body[data-ride-experience="classic"] .overlay-picker p{margin:10px 0 0!important;font-size:13px!important;line-height:1.4!important;color:#a9bec1!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog{background:#0f2629!important;color:#c5d4d6!important;border:1px solid #23464b!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog h2{color:#f1f5f9!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog p{color:#c5d4d6!important}

@@ -18,8 +18,11 @@ export type WorkoutBridge={
  getFtp():number;
  setFtp(watts:number):void;
  openDevices():void;
+ /** Smoothed live power in watts, or null with no power meter. */
+ getPower?():number|null;
 };
-export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number|null;done:boolean};
+export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number|null;done:boolean;
+ /** Share of the current interval already ridden, 0–1. */progress:number;next:string;left:string};
 
 const RESTORE_KEY='breakaway.workouts.trainer-restore.v1';
 const escape=(value:string)=>value.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -248,9 +251,9 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  // ---- Riding
  const hud=document.createElement('section');
  hud.className='wb-hud';hud.setAttribute('aria-label','Workout');
- hud.innerHTML='<div class="wb-hud-now"><span data-h="name"></span><strong data-h="left"></strong></div>'+
-  '<div class="wb-hud-target"><span>Target</span><strong data-h="target"></strong></div><div class="wb-hud-chart" data-h="chart"></div>'+
-  '<div class="wb-hud-next"><span data-h="next"></span><span data-h="total"></span></div>'+
+ hud.innerHTML='<div class="wb-hud-power"><strong><b data-h="power">–</b><small>W</small></strong><span data-h="target"></span></div>'+
+  '<div class="wb-hud-now"><strong data-h="left"></strong><span data-h="name"></span></div>'+
+  '<div class="wb-hud-plan"><div class="wb-hud-chart" data-h="chart"></div><div class="wb-hud-next"><span data-h="next"></span><span data-h="total"></span></div></div>'+
   '<div class="wb-hud-tools"><button type="button" data-act="down" aria-label="Make targets 5% easier">−5%</button><button type="button" data-act="up" aria-label="Make targets 5% harder">+5%</button>'+
   '<button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
  const hudHost=isolate('workoutHud',hud).host;hudHost.hidden=true;document.body.append(hudHost);
@@ -262,9 +265,13 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   hud.classList.toggle('wb-hud-over',over);
   show('name',over?s.workout.name:now.segment.name);
   show('left',over?(s.done?'Workout complete':'Workout ended'):clock(now.remaining));
-  show('target',over?'–':now.target===null?'Free':now.target+' W'+(s.adjust===1?'':' ('+(s.adjust>1?'+':'−')+Math.round(Math.abs(s.adjust-1)*100)+'%)'));
+  show('target',over?'Workout over':now.target===null?'Free interval':'Target '+now.target+' W'+(s.adjust===1?'':' ('+(s.adjust>1?'+':'−')+Math.round(Math.abs(s.adjust-1)*100)+'%)'));
+  const watts=bridge.getPower?.()??null;
+  show('power',watts===null?'–':String(Math.round(watts)));
+  // Mint within 5% of the target, amber when off it; plain white with no target.
+  hud.dataset.near=over||now.target===null||watts===null?'none':Math.abs(watts-now.target)<=now.target*.05?'on':'off';
   show('next',over?(test?'Your new FTP: '+test.ftp+' W':'Keep riding, or finish your ride.'):now.next?'Next: '+now.next.name+', '+targetText(s.ftp,now.next,s.adjust):'Last interval');
-  show('total',over?'':clock(s.total-s.elapsed)+' left');
+  show('total',over?'':clock(s.total-s.elapsed)+' left in workout');
   const key=s.workout.id+Math.floor(s.elapsed/s.total*400);
   if(key!==drawn){drawn=key;hud.querySelector('[data-h="chart"]')!.innerHTML=chart(s.workout.segments,s.elapsed/s.total);}
  }
@@ -336,7 +343,10 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   snapshot():WorkoutSnapshot|null{
    if(!session||session.ended)return null;
    const now=session.at();
-   return {name:session.done?session.workout.name:now.segment.name,control:session.control,remaining:clock(session.done?0:now.remaining),target:now.target,done:session.done};
+   const length=now.segment.minutes*60;
+   return {name:session.done?session.workout.name:now.segment.name,control:session.control,remaining:clock(session.done?0:now.remaining),target:now.target,done:session.done,
+    progress:session.done?1:Math.min(1,Math.max(0,1-now.remaining/length)),next:now.next?'Next: '+now.next.name+', '+targetText(session.ftp,now.next,session.adjust):'Last interval',
+    left:clock(session.total-session.elapsed)};
   }
  };
 }
