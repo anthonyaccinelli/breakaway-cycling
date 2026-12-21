@@ -95,7 +95,7 @@ export function readWorkout(input:string):ReadWorkout{
   if(rest.power.free)block.restFree=true;
   if(/\bafter (?:each|every)\b/.test(t))delete block.between;
  };
- for(const clause of clauses(tokenize(input.slice(0,600),unread))){
+ for(const clause of clauses(tokenize(input.slice(0,1500),unread))){
   const count=all(clause,'n')[0]||all(clause,'r')[0],warm=WARM.test(clause)&&!COOL.test(clause),cool=COOL.test(clause);
   if(!clause.includes('«')&&!warm&&!cool){
    const words=clause.replace(FILLER,' ').replace(/[^a-z0-9]+/g,' ').trim();

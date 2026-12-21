@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/build-quest-workouts.mjs && node scripts/build-quest-demo.mjs && node --test tests/*.test.mjs",
-    "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/build-quest-workouts.mjs && node scripts/build-quest-demo.mjs && tsc && vite build",
+    "dev": "node scripts/copy-ocr.mjs && vite --host 0.0.0.0",
+    "build": "node scripts/copy-ocr.mjs && node scripts/build-quest-workouts.mjs && node scripts/build-quest-demo.mjs && tsc && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "format:quest": "prettier --write 'cycle-quest/*.{js,css}' api/cycle-quest.js",
     "lint:quest": "prettier --check 'cycle-quest/*.{js,css}' api/cycle-quest.js",
@@ -14,8 +14,10 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "fit-file-parser": "6.2.3",
-    "html2canvas": "1.4.1"
+    "html2canvas": "1.4.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@garmin/fitsdk": "21.218.0",

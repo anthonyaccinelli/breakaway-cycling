@@ -58,7 +58,8 @@
 .wb-describe textarea{flex:1;min-width:0;box-sizing:border-box;padding:9px 11px;border:1px solid #9fb2d8;border-radius:8px;background:#fff;color:var(--wb-ink);font:500 15px/1.4 "Instrument Sans",system-ui,sans-serif;resize:vertical}
 .wb-describe textarea::placeholder{color:#626b7a}
 .wb-describe textarea:focus-visible{outline:3px solid var(--wb-blue);outline-offset:1px}
-.wb-dialog .wb-describe button[type=submit]{align-self:stretch;height:auto;padding:0 20px;border-color:var(--wb-blue);background:var(--wb-blue);color:#fff}
+.wb-describe-buttons{display:flex;flex-direction:column;gap:6px}
+.wb-dialog .wb-describe button[type=submit]{border-color:var(--wb-blue);background:var(--wb-blue);color:#fff}
 .wb-dialog .wb-describe button[type=submit]:hover{background:#063bb0}
 .wb-read{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px;line-height:1.4;font-weight:600}
 .wb-read[data-kind=ask]{color:#9a3208}

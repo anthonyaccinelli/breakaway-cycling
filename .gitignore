@@ -19,3 +19,5 @@ public/cq-autoplay/SUMMARY-CAPTURE-LICENSE.txt
 public/cq-autoplay/*
 !public/cq-autoplay/autoplay.js
 !public/cq-autoplay/index.html
+# Copied by scripts/copy-ocr.mjs
+public/ocr/

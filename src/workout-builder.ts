@@ -1,6 +1,7 @@
 import './workout-builder.css';
 import UI_CSS from './workout-builder-ui.css?inline';
 import {readWorkout} from './workout-text';
+import {readScreenshot} from './workout-screenshot';
 import {
  LIMITS,READY_MADE,RAMP_ID,WorkoutSession,clock,deleteWorkout,newWorkout,isReadyMade,rampTest,recordFtpTest,savedWorkouts,saveWorkout,
  targetText,targetWatts,toRide,workoutProblem,workoutSeconds
@@ -49,8 +50,9 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  dialog.innerHTML='<div class="wb-shell"><header class="wb-head"><div><h2 id="wbTitle">Workout Builder</h2><p>Type a workout, build one block by block, or start from a ready-made one.</p></div>'+
   '<label class="wb-ftp">Your FTP <input type="number" inputmode="numeric" min="50" max="1000" step="1" data-ftp> W</label>'+
   '<button type="button" class="wb-close" data-close>Close</button></header>'+
-  '<div class="wb-body"><nav class="wb-list" aria-label="Workouts"></nav><div class="wb-main"><form class="wb-describe"><label for="wbDescribe">Describe your workout</label><div class="wb-describe-row">'+
-  '<textarea id="wbDescribe" rows="2" maxlength="600" placeholder="10 min warm up at 130w, then 3x 8 min at 250w with 5 min free rest, 10 min free cooldown"></textarea><button type="submit">Build it</button></div>'+
+  '<div class="wb-body"><nav class="wb-list" aria-label="Workouts"></nav><div class="wb-main"><form class="wb-describe"><label for="wbDescribe">Describe your workout, or paste a screenshot of one</label><div class="wb-describe-row">'+
+  '<textarea id="wbDescribe" rows="2" maxlength="1500" placeholder="10 min warm up at 130w, then 3x 8 min at 250w with 5 min free rest, 10 min free cooldown"></textarea><div class="wb-describe-buttons"><button type="submit">Build it</button><button type="button" data-shot>Add screenshot</button></div></div>'+
+  '<input type="file" accept="image/*" data-shotfile hidden>'+
   '<div class="wb-read" role="status" hidden></div></form><section class="wb-editor" aria-label="Selected workout"></section></div></div>'+
   '<footer class="wb-foot"><div class="wb-control" role="group" aria-label="Trainer control">'+
   '<button type="button" data-control="structured">Trainer holds the target</button><button type="button" data-control="guided">I’ll match the target</button></div>'+
@@ -153,7 +155,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    if(value>=50&&value<=1000){bridge.setFtp(Math.round(value));renderPreview();}
    return;
   }
-  if(input.id==='wbDescribe')return;
+  if(input.id==='wbDescribe'||input===shotFile)return;
   message='';
   if('name' in input.dataset)draft.name=input.value;
   else if(input.dataset.block!==undefined){
@@ -172,20 +174,41 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  });
  // Typed workouts
  let undo:{draft:Workout;selected:string;ramp:boolean}|null=null;
- function buildFromText(){
+ function buildFromText(from:string[]=[],check=false){
   if(!describe.value.trim())return;
   const read=readWorkout(describe.value),skipped=read.unread.length?'I skipped “'+read.unread.join('”, “')+'”. ':'';
   readNote.hidden=false;
   if(!read.blocks.length){readNote.dataset.kind='ask';readNote.textContent='I couldn’t find any intervals in that. Try something like “10 min warm up, then 3 x 8 min at 250w with 4 min rest”.';return;}
   undo={draft,selected,ramp};
   draft={id:'',name:read.name,category:'Custom',description:'',blocks:read.blocks};selected='';ramp=false;message='';
-  readNote.dataset.kind=read.questions.length||skipped?'ask':'ok';
-  readNote.innerHTML='<span>'+escape((read.questions.length?read.questions.join(' ')+' Fill in the highlighted '+(read.questions.length>1?'boxes':'box')+' below. ':'')+skipped)+
-   (read.questions.length||skipped?'':'Built. Check it below, then save or start it.')+'</span><button type="button" data-undo>Undo</button>';
+  readNote.dataset.kind=read.questions.length||skipped||check?'ask':'ok';
+  readNote.innerHTML='<span>'+escape((from.length?from.join(' ')+' ':'')+(read.questions.length?read.questions.join(' ')+' Fill in the highlighted '+(read.questions.length>1?'boxes':'box')+' below. ':'')+skipped)+
+   (read.questions.length||skipped||check?'':'Built. Check it below, then save or start it.')+'</span><button type="button" data-undo>Undo</button>';
   render();
   const blank=editor.querySelector<HTMLInputElement>('.wb-fields input:invalid:not([data-derived])');
   if(blank){blank.scrollIntoView({block:'nearest'});blank.focus();}
  }
+ // Screenshots: pasted anywhere in the builder, dropped on it, or chosen from a file.
+ let reading=false;
+ async function buildFromScreenshot(file:File|null|undefined){
+  if(!file||reading)return;
+  reading=true;readNote.hidden=false;readNote.dataset.kind='ok';readNote.textContent='Reading your screenshot… The first one takes a few seconds.';
+  try{
+   const shot=await readScreenshot(file);
+   if(!dialog.open)return;
+   if(!shot.text)throw Error('I couldn’t find a workout in that screenshot. Crop it to the list of steps, or type the workout above.');
+   describe.value=shot.text;
+   const doubt=shot.notes.some(n=>/check/i.test(n));
+   buildFromText(['Read from your screenshot.',...shot.notes,...(shot.kind==='garmin'?[]:['Check the numbers below.'])],shot.kind!=='garmin'||doubt);
+  }catch(error){readNote.dataset.kind='ask';readNote.textContent=error instanceof Error?error.message:'I couldn’t read that screenshot. Try again, or type the workout.';}
+  finally{reading=false;}
+ }
+ const imageIn=(data:DataTransfer|null)=>Array.from(data?.files||[]).find(f=>f.type.startsWith('image/'));
+ document.addEventListener('paste',event=>{const file=dialog.open?imageIn(event.clipboardData):null;if(file){event.preventDefault();void buildFromScreenshot(file);}});
+ dialog.addEventListener('dragover',event=>{if(Array.from(event.dataTransfer?.types||[]).includes('Files'))event.preventDefault();});
+ dialog.addEventListener('drop',event=>{if(!event.dataTransfer?.files.length)return;event.preventDefault();void buildFromScreenshot(imageIn(event.dataTransfer)||event.dataTransfer.files[0]);});
+ const shotFile=part<HTMLInputElement>('[data-shotfile]');
+ shotFile.addEventListener('change',()=>{const file=shotFile.files?.[0];shotFile.value='';void buildFromScreenshot(file);});
  part<HTMLFormElement>('.wb-describe').addEventListener('submit',event=>{event.preventDefault();buildFromText();});
  describe.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();buildFromText();}});
  ftpInput.addEventListener('blur',()=>{ftpInput.value=String(bridge.getFtp());});
@@ -193,6 +216,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   const b=(event.target as HTMLElement).closest('button');if(!b)return;
   const d=b.dataset;
   if('undo' in d&&undo){({draft,selected,ramp}=undo);undo=null;message='';readNote.hidden=true;render();describe.focus();}
+  else if('shot' in d)shotFile.click();
   else if('close' in d)dialog.close();
   else if('new' in d){draft=newWorkout();selected='';ramp=false;readNote.hidden=true;message='';render();editor.querySelector<HTMLInputElement>('[data-name]')?.select();}
   else if(d.pick)pick(d.pick);
