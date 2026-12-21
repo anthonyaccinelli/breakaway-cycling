@@ -4,14 +4,15 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import ts from 'typescript';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const js=ts.transpileModule(read('src/workouts.ts'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
-const w=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const compile=path=>ts.transpileModule(read(path),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const load=path=>import('data:text/javascript;base64,'+Buffer.from(compile(path)).toString('base64'));
+const w=await load('src/workouts.ts'),{readWorkout}=await load('src/workout-text.ts');
 const store=(data={})=>({data,getItem:k=>data[k]??null,setItem(k,v){data[k]=v;}});
 const plan=(segments,id='x')=>({id,name:'Test',description:'',category:'Custom',segments});
 const seg=(name,minutes,pct)=>({name,minutes,low:(pct-3)/100,high:(pct+3)/100});
 
 test('blocks expand into intervals: each repeat is work then recovery',()=>{
- const parts=w.toSegments([{kind:'steady',name:'Warm up',minutes:10,pct:55},{kind:'repeat',name:'Work',count:2,minutes:4,pct:100,restMinutes:3,restPct:50}]);
+ const parts=w.toSegments([{kind:'steady',name:'Warm up',minutes:10,pct:55},{kind:'repeat',name:'Work',count:2,minutes:4,pct:100,restMinutes:3,restPct:50}],280);
  assert.deepEqual(parts.map(p=>[p.name,p.minutes]),[['Warm up',10],['Work 1 of 2',4],['Recovery',3],['Work 2 of 2',4],['Recovery',3]]);
  assert.equal(w.targetWatts(280,parts[1]),280);
 });
@@ -23,8 +24,8 @@ test('problems are caught before saving or riding',()=>{
  const base=w.newWorkout(),steady={kind:'steady',name:'A',minutes:10,pct:60};
  assert.match(w.workoutProblem({...base,name:'  '}),/name/);
  assert.match(w.workoutProblem({...base,blocks:[]}),/at least one/);
- for(const bad of [{minutes:NaN},{minutes:0},{pct:500},{pct:NaN}])assert.match(w.workoutProblem({...base,blocks:[{...steady,...bad}]}),/Check your numbers/);
- assert.match(w.workoutProblem({...base,blocks:[{kind:'repeat',name:'x',count:2.5,minutes:1,pct:100,restMinutes:1,restPct:50}]}),/Check your numbers/);
+ for(const bad of [{minutes:NaN},{minutes:0},{pct:500},{pct:NaN}])assert.match(w.workoutProblem({...base,blocks:[{...steady,...bad}]}),/highlighted boxes/);
+ assert.match(w.workoutProblem({...base,blocks:[{kind:'repeat',name:'x',count:2.5,minutes:1,pct:100,restMinutes:1,restPct:50}]}),/highlighted boxes/);
  assert.match(w.workoutProblem({...base,blocks:Array(3).fill({kind:'repeat',name:'x',count:20,minutes:1,pct:100,restMinutes:1,restPct:50})}),/most a workout can have/);
  assert.match(w.workoutProblem({...base,blocks:[{...steady,minutes:200},{...steady,minutes:200}]}),/under 5 hours/);
 });
@@ -39,6 +40,58 @@ test('workouts save, update in place, delete, and survive damaged storage',()=>{
  assert.throws(()=>w.saveWorkout(s,{...a,name:''}),/name/);
  assert.deepEqual(w.savedWorkouts(store({[w.SAVED_WORKOUTS_KEY]:'{oops'})),[]);
  assert.deepEqual(w.savedWorkouts(store({[w.SAVED_WORKOUTS_KEY]:JSON.stringify([null,{id:'z'},{...a,blocks:[{kind:'steady',minutes:'9'}]}])})),[]);
+});
+test('typed watts stay exact at any FTP, percent follows it, and free has no target',()=>{
+ const blocks=[{kind:'steady',name:'A',minutes:5,pct:50,watts:145},{kind:'steady',name:'B',minutes:5,pct:50},{kind:'steady',name:'C',minutes:5,pct:50,free:true}];
+ for(const ftp of [90,200,280,333,700]){
+  const parts=w.toSegments(blocks,ftp);
+  assert.equal(w.targetWatts(ftp,parts[0]),145,'at FTP '+ftp);assert.equal(w.targetWatts(ftp,parts[1]),Math.round(ftp/2));assert.equal(parts[2].free,true);
+ }
+ assert.equal(w.workoutProblem({...w.newWorkout(),blocks}),'');
+ for(const watts of [NaN,5,5000])assert.match(w.workoutProblem({...w.newWorkout(),blocks:[{...blocks[0],watts}]}),/highlighted boxes/);
+ const s=store(),saved=w.saveWorkout(s,{...w.newWorkout(),blocks},()=>'a');
+ assert.deepEqual(w.savedWorkouts(s)[0].blocks,saved.blocks);assert.equal(saved.blocks[0].watts,145);assert.equal(saved.blocks[2].free,true);
+});
+test('rest between intervals only: none after the last one',()=>{
+ const b={kind:'repeat',name:'Work',count:3,minutes:8,pct:90,restMinutes:5,restPct:50,restFree:true};
+ assert.equal(w.toSegments([b],200).length,6);
+ const parts=w.toSegments([{...b,between:true}],200);
+ assert.equal(parts.length,5);assert.equal(parts.at(-1).name,'Work 3 of 3');assert.equal(parts[1].free,true);
+});
+test('a free interval has no target and does not count against time on target',()=>{
+ const s=new w.WorkoutSession(plan([{...seg('Free',1,50),free:true},seg('B',1,100)]),'structured',200);
+ assert.equal(s.at().target,null);
+ for(let i=0;i<60;i++)s.tick(1,20,true);
+ assert.equal(s.at().target,200);
+ for(let i=0;i<60;i++)s.tick(1,200,true);
+ assert.equal(s.review().inRangePercent,100);
+});
+const say=t=>{const r=readWorkout(t),p=(pct,watts,free)=>free?'free':watts?watts+'W':pct+'%';
+ return r.blocks.map(b=>(b.count?b.count+'x ':'')+b.minutes+' '+p(b.pct,b.watts,b.free)+(b.count?' / '+b.restMinutes+' '+p(b.restPct,b.restWatts,b.restFree):'')).join(' | ');};
+test('typed workouts: many ways of saying it',()=>{
+ const cases={
+  '145w for 68 minutes':'68 145W',
+  '10 min warm up, 3x8min @ 250w, 4 min rest, 10 min cool down':'10 55% | 3x 8 250W / 4 50% | 10 45%',
+  'warm up 10 minutes at 55%, then 5 x 3 min at 110% / 3 min easy, cool down 5 min':'10 55% | 5x 3 110% / 3 50% | 5 45%',
+  'Ten minute warm-up at 130 watts, then four sets of 8 minutes at 95% FTP with 4 minutes rest at 120w, and finish with a 10 minute cooldown at 100w':'10 130W | 4x 8 95% / 4 120W | 10 100W',
+  '4 x (5 min at 250w, 3 min at 120w)':'4x 5 250W / 3 120W','10x30s on 30s off at 350w':'10x 0.5 350W / 0.5 50%',
+  '1h30 at 160w':'90 160W','1 hour and 15 minutes in zone 2':'75 65%','1:30 at 300w x 6, 1:30 rest':'6x 1.5 300W / 1.5 50%',
+  '130w for 10 min and 200w for 20 min':'10 130W | 20 200W','20 minutes at 88-94%':'20 91%','2x20 at ftp with 10 min rest':'2x 20 100% / 10 50%',
+  '8 min at 250w x3 with 4 min free rest':'3x 8 250W / 4 free','20 min warm up. 3 x 12 min at 240 watts with 6 minutes of free riding between.':'20 55% | 3x 12 240W / 6 free'
+ };
+ for(const [t,want] of Object.entries(cases)){assert.equal(say(t),want,t);const r=readWorkout(t);assert.deepEqual([r.questions,r.unread],[[],[]],t);}
+});
+test('typed workouts: missing details are asked for, never guessed, and leftovers are reported',()=>{
+ const t='10 minute warmup at 130w then 3x 250w with 5 minute free rest in between each set finishing with a 10 minute free cooldown',r=readWorkout(t);
+ assert.equal(say(t),'10 130W | 3x NaN 250W / 5 free | 10 free');
+ assert.deepEqual(r.questions,['How long is each 250 W interval?']);
+ assert.equal(r.blocks[1].between,true);
+ assert.match(w.workoutProblem({...w.newWorkout(),name:r.name,blocks:r.blocks}),/highlighted/,'cannot start until it is filled in');
+ r.blocks[1].minutes=8;assert.equal(w.workoutProblem({...w.newWorkout(),name:r.name,blocks:r.blocks}),'');
+ assert.match(readWorkout('3x8 min at 250w').questions[0],/rest/);
+ assert.deepEqual(readWorkout('an hour at 65% at 90 rpm').unread,['at 90 rpm']);
+ assert.deepEqual(readWorkout('hello there').blocks,[]);
+ assert.deepEqual(readWorkout('').blocks,[]);
 });
 test('the clock changes interval on time, nudges, skips and finishes',()=>{
  const s=new w.WorkoutSession(plan([seg('A',1,50),seg('B',2,100)]),'structured',200);

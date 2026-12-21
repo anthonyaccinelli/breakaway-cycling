@@ -242,7 +242,7 @@ chapter miles. Pedaling earns XP (1.5 a second) and level-ups exactly as anywher
   on the game's `workouts-request`). The ramp test is ridden in Classic only.
 * **Control.** STRUCTURED (ERG): the game sends `workout-target` with the interval's target
   watts and the app switches the trainer to a fixed ERG target. GUIDED (SIM): the trainer
-  follows the (flat) road and the rider matches the target. Targets match Classic's (middle of
+  follows the (flat) road and the rider matches the target. A free interval has no target (the trainer goes back to SIM). Targets match Classic's (middle of
   the range, 5% grace either side for "in range").
 * **FTP: one for every game.** The shared character's FTP (`src/shared-ftp.ts`) arrives with
   `workouts` (on `ready`, when the game is shown again, and on each workout-list open) and becomes

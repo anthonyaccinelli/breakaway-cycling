@@ -135,12 +135,31 @@ test('every workout the app sends passes the game check, the rider\'s own first'
   const data = {};
   const store = { getItem: k => data[k] ?? null, setItem: (k, v) => (data[k] = v) };
   app.saveWorkout(store, { ...app.newWorkout(), name: 'Tuesday hills' }, () => 'custom-1');
-  const library = app.questWorkouts(store);
+  const library = app.questWorkouts(store, 280);
   assert.equal(library[0].name, 'Tuesday hills');
   assert.equal(library.length, app.READY_MADE.length + 1);
   assert(!library.some(w => w.id === app.RAMP_ID), 'the ramp test is ridden in Classic');
   assert.deepEqual(wk.cleanLibrary(library).map(w => w.id), library.map(w => w.id));
   assert.equal(app.LIMITS.segments, wk.MAX_SEGMENTS);
+});
+
+test('free intervals and fixed watts from the builder ride in Pedalborn', () => {
+  const data = {};
+  const store = { getItem: k => data[k] ?? null, setItem: (k, v) => (data[k] = v) };
+  const blocks = [
+    { kind: 'steady', name: 'Easy', minutes: 5, pct: 50, watts: 60 },
+    { kind: 'steady', name: 'Free', minutes: 5, pct: 50, free: true }
+  ];
+  app.saveWorkout(store, { ...app.newWorkout(), blocks }, () => 'custom-1');
+  const run = wk.startWorkout(app.questWorkouts(store, 400)[0], { ftp: 400 });
+  assert.equal(wk.targetWatts(400, run.segments[0]), 60);
+  assert.equal(run.segments[1].free, true);
+  wk.advanceWorkout(run, 300, 60, 400);
+  wk.advanceWorkout(run, 200, 10, 400);
+  assert.equal(run.inRange, run.measured, 'free time never counts as off target');
+  assert(wk.validWorkoutRun(run));
+  const game = readFileSync(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
+  assert.match(game, /segment && !segment\.free && run\.control === 'structured'/, 'ERG lets go in a free interval');
 });
 
 test('Click + / − nudge every target 5% in a structured workout, between 50% and 150%', () => {

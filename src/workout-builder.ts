@@ -1,8 +1,9 @@
 import './workout-builder.css';
 import UI_CSS from './workout-builder-ui.css?inline';
+import {readWorkout} from './workout-text';
 import {
  LIMITS,READY_MADE,RAMP_ID,WorkoutSession,clock,deleteWorkout,newWorkout,isReadyMade,rampTest,recordFtpTest,savedWorkouts,saveWorkout,
- targetWatts,toRide,workoutProblem,workoutSeconds
+ targetText,targetWatts,toRide,workoutProblem,workoutSeconds
 } from './workouts';
 import type {Block,Control,RepeatBlock,Segment,Workout} from './workouts';
 
@@ -17,11 +18,11 @@ export type WorkoutBridge={
  setFtp(watts:number):void;
  openDevices():void;
 };
-export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number;done:boolean};
+export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number|null;done:boolean};
 
 const RESTORE_KEY='breakaway.workouts.trainer-restore.v1';
 const escape=(value:string)=>value.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const zone=(s:Segment)=>{const mid=(s.low+s.high)/2;return mid<.6?'easy':mid<.76?'endurance':mid<.95?'tempo':mid<1.06?'threshold':'hard';};
+const zone=(s:Segment)=>{if(s.free)return 'free';const mid=(s.low+s.high)/2;return mid<.6?'easy':mid<.76?'endurance':mid<.95?'tempo':mid<1.06?'threshold':'hard';};
 function chart(segments:Segment[],progress:number|null=null):string{
  const total=segments.reduce((sum,s)=>sum+s.minutes,0)||1,top=Math.max(1.2,...segments.map(s=>s.high));
  return '<div class="wb-chart" aria-hidden="true">'+segments.map(s=>
@@ -45,10 +46,12 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  // ---- Builder dialog
  const dialog=document.createElement('dialog');
  dialog.className='wb-dialog';dialog.setAttribute('aria-labelledby','wbTitle');
- dialog.innerHTML='<div class="wb-shell"><header class="wb-head"><div><h2 id="wbTitle">Workout Builder</h2><p>Build your own intervals, or start from a ready-made workout.</p></div>'+
+ dialog.innerHTML='<div class="wb-shell"><header class="wb-head"><div><h2 id="wbTitle">Workout Builder</h2><p>Type a workout, build one block by block, or start from a ready-made one.</p></div>'+
   '<label class="wb-ftp">Your FTP <input type="number" inputmode="numeric" min="50" max="1000" step="1" data-ftp> W</label>'+
   '<button type="button" class="wb-close" data-close>Close</button></header>'+
-  '<div class="wb-body"><nav class="wb-list" aria-label="Workouts"></nav><section class="wb-editor" aria-label="Selected workout"></section></div>'+
+  '<div class="wb-body"><nav class="wb-list" aria-label="Workouts"></nav><div class="wb-main"><form class="wb-describe"><label for="wbDescribe">Describe your workout</label><div class="wb-describe-row">'+
+  '<textarea id="wbDescribe" rows="2" maxlength="600" placeholder="10 min warm up at 130w, then 3x 8 min at 250w with 5 min free rest, 10 min free cooldown"></textarea><button type="submit">Build it</button></div>'+
+  '<div class="wb-read" role="status" hidden></div></form><section class="wb-editor" aria-label="Selected workout"></section></div></div>'+
   '<footer class="wb-foot"><div class="wb-control" role="group" aria-label="Trainer control">'+
   '<button type="button" data-control="structured">Trainer holds the target</button><button type="button" data-control="guided">I’ll match the target</button></div>'+
   '<p class="wb-message" role="status"></p><button type="button" class="wb-start" data-start>Start workout →</button></footer></div>';
@@ -57,8 +60,8 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  for(const type of ['keydown','keyup','keypress'])builder.host.addEventListener(type,event=>event.stopPropagation());
  document.body.append(builder.host);
  const part=<T extends HTMLElement>(selector:string)=>dialog.querySelector<T>(selector)!;
- const list=part('.wb-list'),editor=part('.wb-editor'),note=part('.wb-message'),ftpInput=part<HTMLInputElement>('[data-ftp]');
- const segments=()=>ramp?rampTest().segments:workoutProblem(draft)?[]:toRide(draft).segments;
+ const list=part('.wb-list'),editor=part('.wb-editor'),note=part('.wb-message'),describe=part<HTMLTextAreaElement>('#wbDescribe'),readNote=part('.wb-read'),ftpInput=part<HTMLInputElement>('[data-ftp]');
+ const segments=()=>ramp?rampTest().segments:workoutProblem(draft)?[]:toRide(draft,bridge.getFtp()).segments;
 
  function item(id:string,name:string,category:string,parts:Segment[]){
   return '<button type="button" class="wb-item" data-pick="'+escape(id)+'" aria-pressed="'+(selected===id)+'"><strong>'+escape(name)+'</strong><span>'+
@@ -67,24 +70,44 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  function renderList(){
   const mine=savedWorkouts(localStorage),test=rampTest();
   list.innerHTML='<button type="button" class="wb-new" data-new>+ New workout</button><h3>Your workouts</h3>'+
-   (mine.map(w=>item(w.id,w.name,w.category,toRide(w).segments)).join('')||'<p class="wb-empty">Workouts you save appear here.</p>')+
-   '<h3>Ready-made</h3>'+READY_MADE.map(w=>item(w.id,w.name,w.category,toRide(w).segments)).join('')+
+   (mine.map(w=>item(w.id,w.name,w.category,toRide(w,bridge.getFtp()).segments)).join('')||'<p class="wb-empty">Workouts you save appear here.</p>')+
+   '<h3>Ready-made</h3>'+READY_MADE.map(w=>item(w.id,w.name,w.category,toRide(w,bridge.getFtp()).segments)).join('')+
    item(test.id,test.name,test.category,test.segments);
  }
- const field=(label:string,key:string,value:number|string,index:number,attrs:string)=>
-  '<label>'+label+'<input data-block="'+index+'" data-key="'+key+'" value="'+escape(String(Number.isNaN(value)?'':value))+'" '+attrs+'></label>';
+ const shown=(value:number|undefined)=>value===undefined||Number.isNaN(value)?'':String(value);
+ const field=(label:string,key:string,value:string,index:number,attrs:string)=>
+  '<label class="wb-f-'+key+'">'+label+'<input required data-block="'+index+'" data-key="'+key+'" value="'+escape(value)+'" '+attrs+'></label>';
  const mins='type="number" inputmode="decimal" min="'+LIMITS.minMinutes+'" max="'+LIMITS.maxMinutes+'" step="any"';
- const pct='type="number" inputmode="numeric" min="'+LIMITS.minPct+'" max="'+LIMITS.maxPct+'" step="1"';
+ const pct='type="number" inputmode="numeric" min="'+LIMITS.minPct+'" max="'+LIMITS.maxPct+'" step="any"';
+ const watt='type="number" inputmode="numeric" min="'+LIMITS.minWatts+'" max="'+LIMITS.maxWatts+'" step="1"';
+ /** % of FTP and watts sit side by side: type in either and the other follows. */
+ function powerFields(b:Block,i:number,rest:boolean){
+  const free=rest?(b as RepeatBlock).restFree:b.free,off=free?' disabled':'',key=rest?'rest':'';
+  return field('% FTP',rest?'restPct':'pct','',i,pct+off)+field('Watts',rest?'restWatts':'watts','',i,watt+off)+
+   '<label class="wb-check wb-f-free"><input type="checkbox" data-block="'+i+'" data-flag="'+(key?'restFree':'free')+'"'+(free?' checked':'')+'>Free</label>';
+ }
  function blockRow(b:Block,i:number){
-  const label=escape(b.name||'block');
+  const label=escape(b.name||'block'),repeats=b.kind==='repeat';
   return '<li class="wb-block"><div class="wb-fields">'+field('Name','name',b.name,i,'type="text" maxlength="40"')+
-   (b.kind==='repeat'?field('Repeats','count',b.count,i,'type="number" inputmode="numeric" min="1" max="'+LIMITS.maxCount+'" step="1"'):'')+
-   field(b.kind==='repeat'?'Work min':'Minutes','minutes',b.minutes,i,mins)+field('% FTP','pct',b.pct,i,pct)+
-   (b.kind==='repeat'?field('Rest min','restMinutes',b.restMinutes,i,mins)+field('Rest %','restPct',b.restPct,i,pct):'')+
-   '<output data-watts="'+i+'"></output></div><div class="wb-rowtools">'+
+   (repeats?field('Repeats','count',shown(b.count),i,'type="number" inputmode="numeric" min="1" max="'+LIMITS.maxCount+'" step="1"'):'')+
+   field('Minutes','minutes',shown(b.minutes),i,mins)+powerFields(b,i,false)+
+   (repeats?'<div class="wb-resthead"><strong>Rest</strong><label class="wb-check"><input type="checkbox" data-block="'+i+'" data-flag="after"'+(b.between?'':' checked')+'>Also after the last one</label></div>'+
+    field('Minutes','restMinutes',shown(b.restMinutes),i,mins)+powerFields(b,i,true):'')+
+   '</div><div class="wb-rowtools">'+
    '<button type="button" data-move="-1" data-index="'+i+'" aria-label="Move '+label+' up"'+(i?'':' disabled')+'>↑</button>'+
    '<button type="button" data-move="1" data-index="'+i+'" aria-label="Move '+label+' down"'+(i<draft.blocks.length-1?'':' disabled')+'>↓</button>'+
    '<button type="button" data-remove="'+i+'" aria-label="Remove '+label+'">Remove</button></div></li>';
+ }
+ /** Keep each % / watts pair in step. The one the rider set is exact; the other is worked out from FTP. */
+ function syncPower(ftp:number){
+  editor.querySelectorAll<HTMLInputElement>('[data-key=pct],[data-key=watts],[data-key=restPct],[data-key=restWatts]').forEach(input=>{
+   const b=draft.blocks[Number(input.dataset.block)] as RepeatBlock,rest=input.dataset.key!.startsWith('rest'),isWatts=/watts/i.test(input.dataset.key!);
+   const watts=rest?b.restWatts:b.watts,share=rest?b.restPct:b.pct,free=rest?b.restFree:b.free,derived=!free&&isWatts===(watts===undefined);
+   input.toggleAttribute('data-derived',derived);input.required=!derived;
+   if(builder.root.activeElement===input)return;
+   const value=free?NaN:isWatts?watts??ftp*share/100:watts===undefined?share:watts/ftp*100;
+   input.value=Number.isFinite(value)?String(derived?Math.round(value):value):'';
+  });
  }
  function renderEditor(){
   if(ramp){
@@ -96,6 +119,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    editor.innerHTML='<label class="wb-namefield">Workout name<input type="text" maxlength="60" data-name value="'+escape(draft.name)+'"></label>'+
     '<div data-preview></div>'+(draft.description?'<p>'+escape(draft.description)+'</p>':'')+
     '<ol class="wb-blocks">'+draft.blocks.map(blockRow).join('')+'</ol>'+
+    '<p class="wb-hint">Type % FTP to follow your fitness, or watts for a number that stays put. Free means no target: ride how you like.</p>'+
     '<div class="wb-tools"><button type="button" data-add="steady">+ Steady block</button><button type="button" data-add="repeat">+ Intervals</button><span></span>'+
     (own&&draft.id?'<button type="button" class="wb-delete" data-delete>Delete</button>':'')+
     '<button type="button" data-save>'+(own&&draft.id?'Save changes':'Save to your workouts')+'</button></div>';
@@ -105,13 +129,9 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  function renderPreview(){
   const ftp=bridge.getFtp(),parts=segments(),problem=ramp?'':workoutProblem(draft);
   const preview=editor.querySelector<HTMLElement>('[data-preview]');
-  if(preview&&parts.length)preview.innerHTML=chart(parts)+'<p class="wb-stats"><b>'+clock(parts.reduce((sum,s)=>sum+s.minutes*60,0))+'</b> total, <b>'+
-   parts.length+'</b> intervals, up to <b>'+Math.max(...parts.map(s=>targetWatts(ftp,s)))+' W</b></p>';
-  editor.querySelectorAll<HTMLElement>('[data-watts]').forEach(output=>{
-   const b=draft.blocks[Number(output.dataset.watts)];
-   const watts=(value:number)=>Number.isFinite(value)?Math.round(ftp*value/100)+' W':'–';
-   output.textContent=b.kind==='repeat'?watts(b.pct)+' / '+watts(b.restPct):watts(b.pct);
-  });
+  if(preview)preview.innerHTML=!parts.length?'':chart(parts)+'<p class="wb-stats"><b>'+clock(parts.reduce((sum,s)=>sum+s.minutes*60,0))+'</b> total, <b>'+
+   parts.length+'</b> interval'+(parts.length===1?'':'s')+(parts.some(s=>!s.free)?', up to <b>'+Math.max(...parts.filter(s=>!s.free).map(s=>targetWatts(ftp,s)))+' W</b>':'')+'</p>';
+  if(!ramp)syncPower(ftp);
   if(builder.root.activeElement!==ftpInput)ftpInput.value=String(ftp);
   dialog.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.control===control)));
   const riding=bridge.isRiding();
@@ -121,7 +141,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  }
  function render(){renderList();renderEditor();}
  function pick(id:string){
-  message='';selected=id;ramp=id===RAMP_ID;
+  message='';selected=id;ramp=id===RAMP_ID;readNote.hidden=true;
   const found=[...savedWorkouts(localStorage),...READY_MADE].find(w=>w.id===id);
   if(found)draft=structuredClone(found) as Workout;
   render();
@@ -133,20 +153,48 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    if(value>=50&&value<=1000){bridge.setFtp(Math.round(value));renderPreview();}
    return;
   }
+  if(input.id==='wbDescribe')return;
   message='';
   if('name' in input.dataset)draft.name=input.value;
   else if(input.dataset.block!==undefined){
-   const block=draft.blocks[Number(input.dataset.block)] as unknown as Record<string,unknown>,key=input.dataset.key!;
-   block[key]=key==='name'?input.value:input.value.trim()===''?NaN:Number(input.value);
+   const at=input.dataset.block,block=draft.blocks[Number(at)] as unknown as Record<string,unknown>,key=input.dataset.key,flag=input.dataset.flag;
+   if(flag){
+    const name=flag==='after'?'between':flag,on=flag==='after'?!input.checked:input.checked;
+    if(on)block[name]=true;else delete block[name];
+    renderEditor();editor.querySelector<HTMLInputElement>('[data-block="'+at+'"][data-flag="'+flag+'"]')?.focus();
+    return;
+   }
+   block[key!]=key==='name'?input.value:input.value.trim()===''?NaN:Number(input.value);
+   if(key==='pct')delete block.watts;
+   if(key==='restPct')delete block.restWatts;
   }
   renderPreview();
  });
+ // Typed workouts
+ let undo:{draft:Workout;selected:string;ramp:boolean}|null=null;
+ function buildFromText(){
+  if(!describe.value.trim())return;
+  const read=readWorkout(describe.value),skipped=read.unread.length?'I skipped “'+read.unread.join('”, “')+'”. ':'';
+  readNote.hidden=false;
+  if(!read.blocks.length){readNote.dataset.kind='ask';readNote.textContent='I couldn’t find any intervals in that. Try something like “10 min warm up, then 3 x 8 min at 250w with 4 min rest”.';return;}
+  undo={draft,selected,ramp};
+  draft={id:'',name:read.name,category:'Custom',description:'',blocks:read.blocks};selected='';ramp=false;message='';
+  readNote.dataset.kind=read.questions.length||skipped?'ask':'ok';
+  readNote.innerHTML='<span>'+escape((read.questions.length?read.questions.join(' ')+' Fill in the highlighted '+(read.questions.length>1?'boxes':'box')+' below. ':'')+skipped)+
+   (read.questions.length||skipped?'':'Built. Check it below, then save or start it.')+'</span><button type="button" data-undo>Undo</button>';
+  render();
+  const blank=editor.querySelector<HTMLInputElement>('.wb-fields input:invalid:not([data-derived])');
+  if(blank){blank.scrollIntoView({block:'nearest'});blank.focus();}
+ }
+ part<HTMLFormElement>('.wb-describe').addEventListener('submit',event=>{event.preventDefault();buildFromText();});
+ describe.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();buildFromText();}});
  ftpInput.addEventListener('blur',()=>{ftpInput.value=String(bridge.getFtp());});
  dialog.addEventListener('click',event=>{
   const b=(event.target as HTMLElement).closest('button');if(!b)return;
   const d=b.dataset;
-  if('close' in d)dialog.close();
-  else if('new' in d){draft=newWorkout();selected='';ramp=false;message='';render();editor.querySelector<HTMLInputElement>('[data-name]')?.select();}
+  if('undo' in d&&undo){({draft,selected,ramp}=undo);undo=null;message='';readNote.hidden=true;render();describe.focus();}
+  else if('close' in d)dialog.close();
+  else if('new' in d){draft=newWorkout();selected='';ramp=false;readNote.hidden=true;message='';render();editor.querySelector<HTMLInputElement>('[data-name]')?.select();}
   else if(d.pick)pick(d.pick);
   else if(d.control){control=d.control as Control;renderPreview();}
   else if(d.add){
@@ -190,13 +238,18 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   hud.classList.toggle('wb-hud-over',over);
   show('name',over?s.workout.name:now.segment.name);
   show('left',over?(s.done?'Workout complete':'Workout ended'):clock(now.remaining));
-  show('target',over?'–':now.target+' W'+(s.adjust===1?'':' ('+(s.adjust>1?'+':'−')+Math.round(Math.abs(s.adjust-1)*100)+'%)'));
-  show('next',over?(test?'Your new FTP: '+test.ftp+' W':'Keep riding, or finish your ride.'):now.next?'Next: '+now.next.name+', '+targetWatts(s.ftp,now.next,s.adjust)+' W':'Last interval');
+  show('target',over?'–':now.target===null?'Free':now.target+' W'+(s.adjust===1?'':' ('+(s.adjust>1?'+':'−')+Math.round(Math.abs(s.adjust-1)*100)+'%)'));
+  show('next',over?(test?'Your new FTP: '+test.ftp+' W':'Keep riding, or finish your ride.'):now.next?'Next: '+now.next.name+', '+targetText(s.ftp,now.next,s.adjust):'Last interval');
   show('total',over?'':clock(s.total-s.elapsed)+' left');
   const key=s.workout.id+Math.floor(s.elapsed/s.total*400);
   if(key!==drawn){drawn=key;hud.querySelector('[data-h="chart"]')!.innerHTML=chart(s.workout.segments,s.elapsed/s.total);}
  }
- function sendTarget(){if(session&&!session.ended&&!session.done&&session.control==='structured')bridge.setTarget(session.at().target);}
+ /** Trainer holds the interval's watts, or lets go (normal road feel) in a free interval. */
+ function sendTarget(){
+  if(!session||session.ended||session.done||session.control!=='structured')return;
+  const target=session.at().target;
+  if(target===null)bridge.setMode('sim');else{bridge.setTarget(target);bridge.setMode('target');}
+ }
  /** Stop holding watts the moment the workout is over, so the rider is never stuck in ERG. */
  function release(){if(session?.control==='structured')bridge.setMode('sim');}
  function restoreTrainer(){
@@ -213,11 +266,11 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  function start(){
   if(bridge.isRiding()||(!ramp&&workoutProblem(draft)))return;
   clear();
-  const workout=ramp?rampTest():toRide(draft);
+  const workout=ramp?rampTest():toRide(draft,bridge.getFtp());
   session=new WorkoutSession(workout,control,bridge.getFtp());drawn='';readyMade=!ramp&&isReadyMade(draft);
   try{localStorage.setItem(RESTORE_KEY,JSON.stringify(bridge.getTrainer()));}catch{/* Restoring the old mode is a convenience. */}
   bridge.makeRoute(workoutSeconds(workout),control==='structured');
-  sendTarget();bridge.setMode(control==='structured'?'target':'sim');
+  if(control==='structured')sendTarget();else bridge.setMode('sim');
   dialog.close();renderHud();bridge.openDevices();
  }
  function clear(){if(session){session=null;renderHud();}restoreTrainer();}
@@ -231,7 +284,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  restoreTrainer(); // The page was closed during a workout: give the rider their own trainer mode back.
 
  return {
-  open(){message='';render();if(!dialog.open)dialog.showModal();},
+  open(){message='';readNote.hidden=true;render();if(!dialog.open)dialog.showModal();},
   get active(){return !!session;},
   tick(dt:number,watts:number,hasPower:boolean){
    if(!session||session.ended||session.done)return;
@@ -245,7 +298,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    const s=session,r=s.review(),card=document.createElement('section');
    card.className='wb-review';
    card.innerHTML='<h3>'+escape(s.workout.name)+(r.complete?' complete':'')+'</h3><p>'+'Rode '+clock(s.elapsed)+' of '+clock(s.total)+
-    (r.averageWatts===null?'':', '+r.averageWatts+' W average, '+r.inRangePercent+'% of the time on target')+'.</p>'+
+    (r.averageWatts===null?'':', '+r.averageWatts+' W average'+(r.inRangePercent===null?'':', '+r.inRangePercent+'% of the time on target'))+'.</p>'+
     (r.test?'<p>Your best minute was '+r.test.bestMinute+' W, so your FTP is <strong>'+r.test.ftp+' W</strong>.</p><button type="button">Use '+r.test.ftp+' W as my FTP</button>'
      :s.isRamp?'<p>The test ended too early for a result. It needs at least five steps after the warm-up.</p>':'');
    const test=r.test;

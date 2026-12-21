@@ -2,9 +2,13 @@
  *  Pure logic (no DOM, trainer or network). The builder screen is src/workout-builder.ts;
  *  Pedalborn's Workout mode rides the same list (questWorkouts below).
  */
-export type Segment={name:string;minutes:number;low:number;high:number}; // low/high: share of FTP
-export type SteadyBlock={kind:'steady';name:string;minutes:number;pct:number};
-export type RepeatBlock={kind:'repeat';name:string;count:number;minutes:number;pct:number;restMinutes:number;restPct:number};
+export type Segment={name:string;minutes:number;low:number;high:number;free?:boolean}; // low/high: share of FTP. free: no target, ride at any power
+/** Power is % of FTP, unless the rider typed watts (a fixed number that ignores FTP changes) or chose free. */
+export type SteadyBlock={kind:'steady';name:string;minutes:number;pct:number;watts?:number;free?:boolean};
+export type RepeatBlock={kind:'repeat';name:string;count:number;minutes:number;pct:number;restMinutes:number;restPct:number;
+ watts?:number;free?:boolean;restWatts?:number;restFree?:boolean;
+ /** Rest only between intervals: none after the last one. */
+ between?:boolean};
 export type Block=SteadyBlock|RepeatBlock;
 export type Workout={id:string;name:string;description:string;category:string;blocks:Block[]};
 export type RideWorkout={id:string;name:string;description:string;category:string;segments:Segment[]};
@@ -15,7 +19,7 @@ export const SAVED_WORKOUTS_KEY='breakaway.workouts.saved.v1';
 export const FTP_TESTS_KEY='breakaway.coach.ftp-tests.v1';
 export const RAMP_ID='ramp-test';
 /** Pedalborn refuses workouts with more segments than this (cycle-quest/quest-workout.js). */
-export const LIMITS=Object.freeze({segments:40,minMinutes:.25,maxMinutes:240,minPct:25,maxPct:200,maxCount:20,totalMinutes:300,saved:40});
+export const LIMITS=Object.freeze({segments:40,minMinutes:.25,maxMinutes:240,minPct:25,maxPct:200,minWatts:30,maxWatts:1000,maxCount:20,totalMinutes:300,saved:40});
 
 const steady=(name:string,minutes:number,pct:number):SteadyBlock=>({kind:'steady',name,minutes,pct});
 const repeat=(name:string,count:number,minutes:number,pct:number,restMinutes:number,restPct:number):RepeatBlock=>
@@ -41,23 +45,38 @@ export const newWorkout=():Workout=>({id:'',name:'My workout',category:'Custom',
 const text=(value:unknown,max:number)=>typeof value==='string'?value.replace(/\s+/g,' ').trim().slice(0,max):'';
 const within=(value:unknown,min:number,max:number)=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max;
 
+type Power={pct:number;watts?:number;free?:boolean};
+function cleanPower(pct:unknown,watts:unknown,free:unknown):Power|null{
+ const kept=within(pct,LIMITS.minPct,LIMITS.maxPct)?pct as number:50;
+ if(free===true)return {pct:kept,free:true};
+ if(watts!==undefined)return within(watts,LIMITS.minWatts,LIMITS.maxWatts)?{pct:kept,watts:Math.round(watts as number)}:null;
+ return within(pct,LIMITS.minPct,LIMITS.maxPct)?{pct:pct as number}:null;
+}
 /** A block exactly as entered, or null if any number is missing or out of range. */
 export function cleanBlock(raw:unknown):Block|null{
  if(!raw||typeof raw!=='object')return null;
  const b=raw as Partial<Omit<RepeatBlock,'kind'>>&{kind?:string};
- if(!within(b.minutes,LIMITS.minMinutes,LIMITS.maxMinutes)||!within(b.pct,LIMITS.minPct,LIMITS.maxPct))return null;
+ const work=cleanPower(b.pct,b.watts,b.free);
+ if(!work||!within(b.minutes,LIMITS.minMinutes,LIMITS.maxMinutes))return null;
  const name=text(b.name,40)||'Interval';
- if(b.kind==='steady')return steady(name,b.minutes!,b.pct!);
- if(b.kind!=='repeat'||!Number.isInteger(b.count)||!within(b.count,1,LIMITS.maxCount)||
-  !within(b.restMinutes,LIMITS.minMinutes,LIMITS.maxMinutes)||!within(b.restPct,LIMITS.minPct,LIMITS.maxPct))return null;
- return repeat(name,b.count!,b.minutes!,b.pct!,b.restMinutes!,b.restPct!);
+ if(b.kind==='steady')return {...steady(name,b.minutes!,work.pct),...work};
+ const rest=cleanPower(b.restPct,b.restWatts,b.restFree);
+ if(b.kind!=='repeat'||!rest||!Number.isInteger(b.count)||!within(b.count,1,LIMITS.maxCount)||!within(b.restMinutes,LIMITS.minMinutes,LIMITS.maxMinutes))return null;
+ return {...repeat(name,b.count!,b.minutes!,work.pct,b.restMinutes!,rest.pct),...work,
+  ...(rest.watts!==undefined?{restWatts:rest.watts}:{}),...(rest.free?{restFree:true}:{}),...(b.between===true?{between:true}:{})};
 }
 const segment=(name:string,minutes:number,pct:number):Segment=>({name,minutes,low:(pct-3)/100,high:(pct+3)/100});
-export function toSegments(blocks:readonly Block[]):Segment[]{
- return blocks.flatMap(b=>b.kind==='steady'?[segment(b.name,b.minutes,b.pct)]
+function powered(name:string,minutes:number,p:Power,ftp:number):Segment{
+ if(p.free)return {name,minutes,low:.45,high:.55,free:true};
+ if(p.watts===undefined)return segment(name,minutes,p.pct);
+ const share=p.watts/ftp,band=Math.min(.03,share*.2);
+ return {name,minutes,low:share-band,high:share+band};
+}
+export function toSegments(blocks:readonly Block[],ftp:number):Segment[]{
+ return blocks.flatMap(b=>b.kind==='steady'?[powered(b.name,b.minutes,b,ftp)]
   :Array.from({length:b.count},(_,i)=>[
-   segment(b.count>1?b.name+' '+(i+1)+' of '+b.count:b.name,b.minutes,b.pct),
-   segment('Recovery',b.restMinutes,b.restPct)
+   powered(b.count>1?b.name+' '+(i+1)+' of '+b.count:b.name,b.minutes,b,ftp),
+   ...(b.between&&i===b.count-1?[]:[powered('Recovery',b.restMinutes,{pct:b.restPct,watts:b.restWatts,free:b.restFree},ftp)])
   ]).flat());
 }
 /** What stops this workout being saved or ridden, in words for the rider. Empty when it is fine. */
@@ -65,8 +84,8 @@ export function workoutProblem(w:Workout):string{
  if(!text(w.name,60))return 'Give your workout a name.';
  if(!w.blocks.length)return 'Add at least one block.';
  if(w.blocks.some(b=>!cleanBlock(b)))
-  return 'Check your numbers: '+LIMITS.minMinutes+'–'+LIMITS.maxMinutes+' minutes, '+LIMITS.minPct+'–'+LIMITS.maxPct+'% of FTP and 1–'+LIMITS.maxCount+' repeats.';
- const segments=toSegments(w.blocks);
+  return 'Fill in the highlighted boxes: '+LIMITS.minMinutes+'–'+LIMITS.maxMinutes+' minutes, '+LIMITS.minPct+'–'+LIMITS.maxPct+'% of FTP or '+LIMITS.minWatts+'–'+LIMITS.maxWatts+' watts, and 1–'+LIMITS.maxCount+' repeats.';
+ const segments=toSegments(w.blocks,250); // only counts and minutes matter here
  if(segments.length>LIMITS.segments)return 'That is '+segments.length+' intervals. The most a workout can have is '+LIMITS.segments+'.';
  if(segments.reduce((sum,s)=>sum+s.minutes,0)>LIMITS.totalMinutes)return 'Keep the workout under '+LIMITS.totalMinutes/60+' hours.';
  return '';
@@ -104,12 +123,12 @@ export function saveWorkout(store:Store,w:Workout,makeId=()=>'custom-'+Date.now(
 export function deleteWorkout(store:Store,id:string):void{
  store.setItem(SAVED_WORKOUTS_KEY,JSON.stringify(savedWorkouts(store).filter(w=>w.id!==id)));
 }
-export function toRide(w:Workout):RideWorkout{
- return {id:w.id||'unsaved',name:text(w.name,60),description:w.description,category:w.category,segments:toSegments(w.blocks)};
+export function toRide(w:Workout,ftp:number):RideWorkout{
+ return {id:w.id||'unsaved',name:text(w.name,60),description:w.description,category:w.category,segments:toSegments(w.blocks,ftp)};
 }
 /** Pedalborn's Workout mode list: the rider's own workouts first. The ramp test stays in Classic. */
-export function questWorkouts(store:Pick<Storage,'getItem'>|null):RideWorkout[]{
- return [...savedWorkouts(store),...READY_MADE].map(toRide);
+export function questWorkouts(store:Pick<Storage,'getItem'>|null,ftp:number):RideWorkout[]{
+ return [...savedWorkouts(store),...READY_MADE].map(w=>toRide(w,ftp));
 }
 
 // ---- Ramp FTP test ----------------------------------------------------------------------
@@ -135,6 +154,7 @@ export function recordFtpTest(store:Store,test:FtpTest):void{
 export const workoutSeconds=(w:RideWorkout)=>Math.round(w.segments.reduce((sum,s)=>sum+s.minutes*60,0));
 export const targetWatts=(ftp:number,s:Segment,adjust=1)=>
  Math.max(30,Math.min(1000,Math.round(ftp*(s.low+s.high)/2*adjust)));
+export const targetText=(ftp:number,s:Segment,adjust=1)=>s.free?'free ride':targetWatts(ftp,s,adjust)+' W';
 export function clock(seconds:number):string{
  const t=Math.max(0,Math.ceil(seconds)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=String(t%60).padStart(2,'0');
  return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s;
@@ -148,7 +168,7 @@ export function workoutRouteMiles(seconds:number):number{
 
 export class WorkoutSession{
  elapsed=0;adjust=1;ended=false;skipped=false;
- private inRange=0;private measured=0;private work=0;
+ private inRange=0;private targeted=0;private measured=0;private work=0;
  private minute:number[]=[];private binWatts=0;private binTime=0;private best=0;
  constructor(readonly workout:RideWorkout,readonly control:Control,readonly ftp:number){}
  get total(){return workoutSeconds(this.workout);}
@@ -159,7 +179,7 @@ export class WorkoutSession{
   for(let index=0;index<list.length;index++){
    const end=start+list[index].minutes*60;
    if(this.elapsed<end||index===list.length-1)
-    return {segment:list[index],index,start,next:list[index+1]||null,remaining:Math.max(0,end-this.elapsed),target:targetWatts(this.ftp,list[index],this.adjust)};
+    return {segment:list[index],index,start,next:list[index+1]||null,remaining:Math.max(0,end-this.elapsed),target:list[index].free?null:targetWatts(this.ftp,list[index],this.adjust)};
    start=end;
   }
   throw Error('A workout needs at least one interval');
@@ -171,7 +191,8 @@ export class WorkoutSession{
   this.elapsed=Math.min(this.total,this.elapsed+dt);
   if(hasPower){
    this.measured+=dt;this.work+=Math.max(0,watts)*dt;
-   if(watts>=this.ftp*before.segment.low*this.adjust*.95&&watts<=this.ftp*before.segment.high*this.adjust*1.05)this.inRange+=dt;
+   if(before.segment.free){/* no target to be on */}
+   else{this.targeted+=dt;if(watts>=this.ftp*before.segment.low*this.adjust*.95&&watts<=this.ftp*before.segment.high*this.adjust*1.05)this.inRange+=dt;}
    this.track(watts,dt);
   }
   return this.done||this.at().index!==before.index;
@@ -192,7 +213,7 @@ export class WorkoutSession{
  review(){
   return {complete:this.done,
    averageWatts:this.measured?Math.round(this.work/this.measured):null,
-   inRangePercent:this.measured?Math.round(this.inRange/this.measured*100):null,
+   inRangePercent:this.targeted?Math.round(this.inRange/this.targeted*100):null,
    test:this.isRamp?rampResult(this.best,this.elapsed):null};
  }
 }

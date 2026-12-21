@@ -6857,6 +6857,7 @@ function isWorkoutRoute() {
   return s.route?.workout === true;
 }
 function workoutTargetText(segment, control = s.workoutRun?.control) {
+  if (segment.free) return 'FREE';
   const ftp = workoutFTP(),
     k = workoutAdjust();
   if (control === 'structured') return targetWatts(ftp, segment, k) + ' W';
@@ -6917,8 +6918,7 @@ function nudge(direction) {
       ' \xB7 ' +
       at.segment.name.toUpperCase() +
       ' ' +
-      targetWatts(workoutFTP(), at.segment, k) +
-      ' W',
+      workoutTargetText(at.segment),
     4000
   );
   save();
@@ -6946,7 +6946,12 @@ function workoutTick(dt) {
   const before = workoutAt(run, run.elapsed);
   if (intervalTrack.index !== before.index) intervalTrack = { index: before.index, inRange: 0, measured: 0 };
   intervalTrack.measured += dt;
-  if (targetState(power, workoutFTP(), before.segment, workoutAdjust()) === 'in') intervalTrack.inRange += dt;
+  if (
+    before.segment.free
+      ? power > 0
+      : targetState(power, workoutFTP(), before.segment, workoutAdjust()) === 'in'
+  )
+    intervalTrack.inRange += dt;
   const out = advanceWorkout(run, dt, power, workoutFTP());
   const paid = out.segmentChanged || out.finished ? payInterval(run, before.segment) : 0;
   const share = intervalTrack.measured
@@ -6992,9 +6997,10 @@ let sentWorkoutTarget,
   sentWorkoutAt = 0;
 function syncWorkoutTrainer() {
   const run = s.workoutRun;
+  const segment = s.mode === 'workout' && run && !run.done ? workoutAt(run, run.elapsed).segment : null;
   const want =
-    s.mode === 'workout' && run && !run.done && run.control === 'structured'
-      ? targetWatts(workoutFTP(), workoutAt(run, run.elapsed).segment, workoutAdjust())
+    segment && !segment.free && run.control === 'structured'
+      ? targetWatts(workoutFTP(), segment, workoutAdjust())
       : null;
   const now = performance.now();
   if (want === sentWorkoutTarget && (want === null || now - sentWorkoutAt < 10000)) return;
@@ -7026,8 +7032,9 @@ function workoutHud(model, text) {
   }
   text['power-sub'] = 'TARGET ' + workoutTargetText(at.segment);
   model.classes['power-stat'] = state;
-  const cue =
-    run.control === 'structured'
+  const cue = at.segment.free
+    ? 'FREE RIDE \xB7 NO TARGET'
+    : run.control === 'structured'
       ? 'ERG HOLDS ' +
         targetWatts(ftp, at.segment, k) +
         ' W' +

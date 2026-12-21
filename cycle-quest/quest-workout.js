@@ -15,8 +15,11 @@ export function cleanSegment(seg) {
   const minutes = Number(seg.minutes),
     low = Number(seg.low),
     high = Number(seg.high);
-  if (!finite(minutes, 0.25, 240) || !finite(low, 0.2, 3) || !finite(high, low, 3)) return null;
-  return { name: text(seg.name, 40) || 'Interval', minutes, low, high };
+  // Wide limits: a workout can use fixed watts, which are any share of a rider's FTP.
+  if (!finite(minutes, 0.25, 240) || !finite(low, 0.01, 20) || !finite(high, low, 20)) return null;
+  const clean = { name: text(seg.name, 40) || 'Interval', minutes, low, high };
+  if (seg.free === true) clean.free = true; // no target: ride at any power
+  return clean;
 }
 
 // One workout from the app, or null if anything about it is off.
@@ -82,6 +85,7 @@ export function targetRange(ftp, segment, adjust = 1) {
 }
 // 'in', 'low' or 'high', with 5% grace either side.
 export function targetState(watts, ftp, segment, adjust = 1) {
+  if (segment.free) return 'in';
   if (!(watts > 0)) return 'low';
   if (watts < ftp * segment.low * adjust * 0.95) return 'low';
   if (watts > ftp * segment.high * adjust * 1.05) return 'high';
@@ -127,7 +131,7 @@ export function advanceWorkout(run, dt, watts, ftp) {
   if (!run || run.done || !(dt > 0)) return { segmentChanged: false, finished: false };
   const before = workoutAt(run, run.elapsed);
   run.elapsed = Math.min(workoutSeconds(run), run.elapsed + dt);
-  if (Number.isFinite(watts)) {
+  if (Number.isFinite(watts) && !before.segment.free) {
     run.measured += dt;
     if (targetState(watts, ftp, before.segment, run.adjust ?? 1) === 'in') run.inRange += dt;
   }
@@ -154,6 +158,7 @@ export function validWorkoutRun(run) {
 // The interval chart: one bar per segment, width by time, height by intensity, coloured by
 // zone. `at` (0–1) draws the progress marker. Returns an SVG string.
 export function zoneColor(seg) {
+  if (seg.free) return '#5c7189';
   return seg.low < 0.6 ? '#86b5da' : seg.low < 0.8 ? '#63d8bd' : seg.low < 1 ? '#f9be70' : '#fb7489';
 }
 export function intervalChart(w, { at = null, current = -1 } = {}) {
