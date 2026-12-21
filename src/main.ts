@@ -4,11 +4,8 @@ import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
 import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
-import {coachRouteMiles} from './coach-route';
-import {questCoachWorkouts,saveCoachFTP} from './quest-coach-bridge';
-import {mountCoach} from './vendor/breakaway-coach/breakaway-coach.js';
-import './vendor/breakaway-coach/breakaway-coach.css';
-import './coach-banner.css';
+import {questWorkouts,workoutRouteMiles} from './workouts';
+import {mountWorkoutBuilder} from './workout-builder';
 import './style.css';
 import './route-seed.css';
 import './homepage-fit.css';
@@ -43,7 +40,7 @@ import type {CscState} from './spokemon-csc';
 void (async function startBreakawayApplication(){
 
 startRiderPresence(createClient, document.getElementById('liveRidersCount'), document.getElementById('liveRiders'));
-let coachRuntime:ReturnType<typeof mountCoach>|null=null;
+let workoutRuntime:ReturnType<typeof mountWorkoutBuilder>|null=null;
 type Point = {distance:number; elevation:number; grade:number};
 type BLEDevice = any;
 const FTMS='00001826-0000-1000-8000-00805f9b34fb';
@@ -579,8 +576,8 @@ function finishRide(){
   const reset=document.createElement('button');reset.textContent='Done — New Ride';reset.onclick=()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();resetSimController();syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');};root.append(reset);
   root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';
  }
- const coachReview=typeof coachRuntime==='undefined'?null:coachRuntime?.finish();
- if(coachReview)$('rideSummary').append(coachReview);
+ const workoutReview=typeof workoutRuntime==='undefined'?null:workoutRuntime?.finish();
+ if(workoutReview){const intro=$('rideSummary').querySelector(':scope>p');if(intro)intro.after(workoutReview);else $('rideSummary').append(workoutReview);}
  const completedRideId=rideStart;
  void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
  status('Ride complete');
@@ -1172,7 +1169,7 @@ function advanceRide(now:number){
  const cscOnly=typeof sensorRideOnly==='function'&&sensorRideOnly();
  if(running&&points.length&&((connected&&controlGranted&&realTelemetry)||cscOnly)){
   activeRideMs+=dt*1000;
-  if(typeof coachRuntime!=='undefined')coachRuntime?.tick(dt,power,cadence,realTelemetry);
+  if(typeof workoutRuntime!=='undefined')workoutRuntime?.tick(dt,power,realTelemetry&&!cscOnly);
   // Power measured in joules per second; estimate metabolic calories using
   // a fixed cycling efficiency. Do not accrue calories while coasting at 0 W.
   if(!cscOnly)energyKcal+=Math.max(0,power)*dt/(GROSS_EFFICIENCY*4184);
@@ -2240,7 +2237,7 @@ function publishDesktopOverlay(){
  const p=at(distance),max=points.at(-1)?.distance||0;
  const overlayProfiles=points.length?desktopOverlayProfiles():null;
  const snapshot={
-  coach:typeof coachRuntime==='undefined'?null:coachRuntime?.snapshot(),
+  workout:typeof workoutRuntime==='undefined'?null:workoutRuntime?.snapshot(),
   rideExperience:document.body.dataset.rideExperience||'classic',
   running, connected, trainerMode, gear,
   power:threeSecondWatts()?.toFixed(0)??null,
@@ -2277,8 +2274,8 @@ function publishDesktopOverlay(){
   if(overlayBrand)overlayBrand.textContent=survivalOverlay?'SURVIVAL / UNDEAD':snapshot.rideExperience==='pedalkin'?'SPOKEMON / PEDALKIN':'BREAKAWAY';
   const chase=surviveData(),root=doc.getElementById('overlayContent');if(root){root.classList.toggle('survive-overlay',chase.active||chase.caught);root.classList.toggle('survive-phase-chase',chase.active&&!chase.warming&&chase.phase==='CHASE');root.classList.toggle('survive-phase-recover',chase.active&&!chase.warming&&chase.phase==='RECOVER');root.classList.toggle('survive-phase-prepare',chase.active&&chase.warming);root.classList.toggle('survive-danger',chase.active&&!chase.warming&&chase.gap<65);root.classList.toggle('survive-critical',chase.active&&!chase.warming&&chase.gap<25);let hud=doc.getElementById('surviveHud');if(chase.active||chase.caught){if(!hud){hud=doc.createElement('div');hud.id='surviveHud';root.append(hud);}hud.innerHTML='<div class="survive-hud-head"><strong>☣ UNDEAD PURSUIT · '+(chase.warming?'THREAT STARTS SOON':chase.phase==='RECOVER'?'RECOVERY MODE':'THREAT PURSUING')+'</strong><span>'+chase.theme+' · WAVE '+chase.wave+'</span></div><div class="survive-hud-grid"><div class="survive-hud-metric"><small>YOU MPH</small><b>'+chase.you.toFixed(1)+'</b></div><div class="survive-hud-profile">'+snapshot.detailChart+'<div class="survive-hud-timer"><div><small>'+(chase.warming?'THREAT STARTS':'CHASE ELAPSED')+'</small><strong>'+surviveFormatTime(chase.warming?chase.remaining:surviveElapsed)+'</strong></div><div><small>GAP</small><strong class="survive-hud-gap">'+chase.gap+' m</strong></div><div><small>'+(surviveMode==='finish'?'EST. TIME LEFT':'WAVE')+'</small><strong>'+(surviveMode==='finish'?surviveFormatTime(Math.max(0,surviveFinishDistance-distance)/Math.max(1,speed)):String(chase.wave))+'</strong></div></div></div><div class="survive-hud-metric"><small>WATTS</small><b>'+(snapshot.power??'—')+'</b></div><div class="survive-hud-metric"><small>THREAT MPH</small><b>'+chase.enemy.toFixed(1)+'</b></div><div class="survive-hud-spacer"></div><div class="survive-hud-metric"><small>WAVE #</small><b>'+chase.wave+'</b></div></div>';}else hud?.remove();}
   const chart=doc.getElementById('overlayChart');if(chart)chart.innerHTML=snapshot.climbComplete?'<div style="height:210px;display:grid;place-items:center;font:900 45px system-ui;color:#6cf5c9;text-align:center;text-shadow:0 3px 18px #000">⛰ CLIMB COMPLETE!</div>':snapshot.detailChart;
-  const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.rideExperience==='pedalkin'?'♠ PINE FOREST ♠':snapshot.coach
-    ?'COACH · '+snapshot.coach.name+' · '+snapshot.coach.remaining+' · TARGET '+snapshot.coach.target+'W'
+  const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.rideExperience==='pedalkin'?'♠ PINE FOREST ♠':snapshot.workout
+    ?(snapshot.workout.done?'WORKOUT COMPLETE':'WORKOUT · '+snapshot.workout.name+' · '+snapshot.workout.remaining+' · TARGET '+snapshot.workout.target+'W')
     :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
   const metrics=doc.getElementById('overlayMetrics');if(metrics){
    const oldTiles=new Map(Array.from(metrics.querySelectorAll<HTMLElement>('.tile')).map(el=>[el.dataset.metricKey,el]));
@@ -3118,8 +3115,8 @@ modeLanding.innerHTML = `
   <div class="mode-landing-brand"><span>RIDE BREAKAWAY</span><div class="mode-landing-meta"><small>CREATE. CONNECT. RIDE.</small></div></div>
   <div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1><p>Four ways to ride. One platform. Find your next adventure.</p></div>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
-    <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic and Coach — free rides and structured training">
-      <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic + Coach</strong><span class="mode-nav-description">Ride freely, explore routes, or train with Breakaway Coach.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic — free rides and structured workouts">
+      <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic</strong><span class="mode-nav-description">Ride freely, explore routes, or build your own workout.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborne — a retro cycling RPG">
       <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborne</strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
@@ -3211,7 +3208,7 @@ function chooseRideExperience(mode:RideExperience,recordHistory=true){
 }
 function openModeLanding(){
  if(surviveOn){status('End your current Survival session before changing modes.');return false;}
- if(typeof coachRuntime!=='undefined')coachRuntime?.endCoaching();
+ if(typeof workoutRuntime!=='undefined')workoutRuntime?.end();
  delete document.body.dataset.deviceShortcut;
  if(typeof questIntroMusic!=='undefined')questIntroMusic.stop();
  const host=document.getElementById('cycleQuestHost');if(host){host.hidden=true;host.querySelector('iframe')?.contentWindow?.postMessage({source:'breakaway',type:'quest-audio-visibility',active:false},location.origin);}
@@ -3421,11 +3418,10 @@ window.addEventListener('message',event=>{
    questSend({type:'navigate',page:'ride'});
   }
   void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});
-  questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
+  questSend({type:'workouts',library:questWorkouts(localStorage)});}
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
- else if(data.type==='coach-request'){questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage)});}
+ else if(data.type==='workouts-request'){questSend({type:'workouts',library:questWorkouts(localStorage)});}
  else if(data.type==='workout-target'){applyQuestWorkoutTarget(data.watts);}
- else if(data.type==='coach-ftp'){const saved=saveCoachFTP(document,Number(data.ftp));questSend({type:'coach-workouts',...questCoachWorkouts(document,localStorage),ftpMessage:saved.message,ftpOK:saved.ok});}
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;questBossActive=!!data.active;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
  else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;
@@ -3473,29 +3469,23 @@ mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
 mountPedalkinRide();
 
-// Coach preview reuses the existing FTMS writer. It does not open another BLE connection.
-coachRuntime=mountCoach({
- launchMode:(mode)=>{
-  // Coach pairs workouts with a mode. Game modes open as usual; their rides are
-  // credited back to Coach from saved ride history.
-  if(mode==='cyclequest'){void enterCycleQuest();return;}
-  if(mode==='pedalkin'){chooseRideExperience('pedalkin');return;}
-  if(rideExperience!=='classic')chooseRideExperience('classic');
-  showBreakawayScreen('setup');
- },
+// Workout Builder (Classic). It uses the existing FTMS writer and never opens another BLE connection.
+workoutRuntime=mountWorkoutBuilder({
+ openDevices:()=>showBreakawayScreen('setup'),
  makeRoute:(seconds,structured)=>{
-  // Coach workouts are timed. Give faster riders route headroom, but do not
+  // Workouts are timed. Give faster riders route headroom, but do not
   // accidentally restore a manually locked Classic seed and its old distance.
   seedLock.checked=false;
   userEnteredRouteSeed=false;
   generatedGainIsAutoFilled=false;
   ($('generatedTerrain') as HTMLSelectElement).value=structured?'flat':'rolling';
   ($('generatedDifficulty') as HTMLSelectElement).value=structured?'0.55':'1';
-  ($('generatedMiles') as HTMLInputElement).value=String(coachRouteMiles(seconds));
+  ($('generatedMiles') as HTMLInputElement).value=String(workoutRouteMiles(seconds));
   ($('generatedGain') as HTMLInputElement).value='';
   // generateClassicRoute allocates and saves a fresh, reproducible route seed.
   ($('generateRoute') as HTMLButtonElement).click();
  },
+ getTrainer:()=>({mode:trainerMode,watts:targetErgWatts}),
  setMode:(mode)=>{
   const select=$('trainerMode') as HTMLSelectElement;
   if(select.value===mode)return;
@@ -3507,11 +3497,10 @@ coachRuntime=mountCoach({
   input.dispatchEvent(new Event('change',{bubbles:true}));
  },
  isRiding:()=>running||!!(rideStart&&!rideEnd),
- getPlatformRides:async()=> (await savedRides()).map(r=>({start:Date.parse(r.start),elapsed:r.elapsed,avgPower:r.avgPower,mode:r.mode||null,name:r.name})),
- // Coach's Strava connection: same-origin serverless function, tokens in an encrypted HttpOnly cookie.
- stravaEndpoint:'/api/strava'
+ getFtp:()=>Math.max(50,Math.min(1000,Math.round(Number(ftpSetting.value))||250)),
+ setFtp:(watts)=>{ftpSetting.value=String(watts);ftpSetting.dispatchEvent(new Event('change',{bubbles:true}));}
 });
-
+document.addEventListener('click',event=>{if((event.target as HTMLElement).closest?.('#openWorkoutBuilder'))workoutRuntime?.open();});
 
 // Pedalkin preview: opens the actual shared route generator and navigation.
 const pedalkinPreviewScreen=new URLSearchParams(location.search).get('pedalkinPreview');

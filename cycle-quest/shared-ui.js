@@ -338,7 +338,6 @@ export function mountQuestBaseline({
           Math.round(workoutSeconds(run) / 60) + ' MIN',
           (run.category || 'WORKOUT').toUpperCase(),
           run.segments.length + ' INTERVALS',
-          run.from === 'coach' ? "COACH'S PICK" : '',
           run.done ? 'COMPLETE' : run.elapsed > 0 ? clockText(at.left) + ' LEFT' : ''
         ]
           .filter(Boolean)

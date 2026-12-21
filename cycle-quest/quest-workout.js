@@ -1,8 +1,7 @@
-// Workout mode: Coach's structured workouts ridden in the Pedalborne world. No enemies,
+// Workout mode: structured workouts ridden in the Pedalborne world. No enemies,
 // no chapter miles and no story: the road scrolls, the intervals tick by and pedaling earns
 // XP as always. The rider picks STRUCTURED (ERG holds each interval's target) or GUIDED
-// (SIM; the rider matches the target). Workouts come from the app (Coach's library and
-// today's pick); this module checks them and runs the clock. Pure: no DOM, no storage.
+// (SIM; the rider matches the target). Workouts come from the app (src/workouts.ts); this module checks them and runs the clock. Pure: no DOM, no storage.
 
 export const WORKOUT_CONTROLS = Object.freeze(['structured', 'guided']);
 export const MAX_SEGMENTS = 40;
@@ -45,20 +44,6 @@ export function cleanLibrary(list) {
     .filter(w => w && !seen.has(w.id) && seen.add(w.id));
 }
 
-// Coach's suggestion for today: a workout from the library (maybe shortened), or rest.
-export function cleanToday(today) {
-  if (!today || typeof today !== 'object') return null;
-  const status = ['planned', 'recovery', 'rest', 'completed', 'choice'].includes(today.status)
-    ? today.status
-    : 'planned';
-  return {
-    status,
-    workout: cleanWorkout(today.workout),
-    label: text(today.label, 40),
-    reason: text(today.reason, 240)
-  };
-}
-
 export function workoutSeconds(w) {
   return Math.round((w?.segments || []).reduce((n, seg) => n + seg.minutes * 60, 0));
 }
@@ -87,7 +72,7 @@ export function workoutAt(w, seconds) {
   return null;
 }
 
-// Same targets as Coach: the middle of the range, clamped to what a trainer can hold.
+// Same targets as Classic: the middle of the range, clamped to what a trainer can hold.
 // `adjust` is the rider's nudge (Click + / −): 1.05 is every target 5% harder.
 export function targetWatts(ftp, segment, adjust = 1) {
   return Math.max(30, Math.min(1000, Math.round(ftp * ((segment.low + segment.high) / 2) * adjust)));
@@ -95,7 +80,7 @@ export function targetWatts(ftp, segment, adjust = 1) {
 export function targetRange(ftp, segment, adjust = 1) {
   return [Math.round(ftp * segment.low * adjust), Math.round(ftp * segment.high * adjust)];
 }
-// 'in', 'low' or 'high', with Coach's 5% grace either side.
+// 'in', 'low' or 'high', with 5% grace either side.
 export function targetState(watts, ftp, segment, adjust = 1) {
   if (!(watts > 0)) return 'low';
   if (watts < ftp * segment.low * adjust * 0.95) return 'low';
@@ -115,20 +100,19 @@ export function nudgeText(adjust = 1) {
   return pct ? (pct > 0 ? '+' : '\u2212') + Math.abs(pct) + '%' : '';
 }
 
-// Targets use Coach's FTP when Coach has one; otherwise the rider's Pedalborne FTP.
+// Targets use the rider's Pedalborne FTP.
 export function cleanFTP(value) {
   const n = Math.round(Number(value));
   return Number.isFinite(n) && n >= 50 && n <= 2000 ? n : null;
 }
 
 // The ride's workout: the plan plus its clock. Saved with the character.
-export function startWorkout(w, { control = 'structured', from = 'library', ftp = null } = {}) {
+export function startWorkout(w, { control = 'structured', ftp = null } = {}) {
   const plan = cleanWorkout(w);
   if (!plan) throw Error('That workout could not be loaded.');
   return {
     ...plan,
     control: WORKOUT_CONTROLS.includes(control) ? control : 'structured',
-    from: from === 'coach' ? 'coach' : 'library',
     ftp: cleanFTP(ftp),
     adjust: 1,
     elapsed: 0,
@@ -168,7 +152,7 @@ export function validWorkoutRun(run) {
 }
 
 // The interval chart: one bar per segment, width by time, height by intensity, coloured by
-// zone like Coach. `at` (0–1) draws the progress marker. Returns an SVG string.
+// zone. `at` (0–1) draws the progress marker. Returns an SVG string.
 export function zoneColor(seg) {
   return seg.low < 0.6 ? '#86b5da' : seg.low < 0.8 ? '#63d8bd' : seg.low < 1 ? '#f9be70' : '#fb7489';
 }

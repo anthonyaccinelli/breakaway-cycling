@@ -1,8 +1,8 @@
 // The Spire leaderboard (Pedalborne endgame). Riders post their best Spire floor; the board
 // only takes riders with a tested FTP, and checks every run against it:
-// - a ramp test in Coach in the last 8 weeks (Coach syncs it to the account), and
+// - a ramp test in Classic's Workout Builder in the last 8 weeks, and
 // - the board FTP is the higher of that test and 95% of the rider's best 20 minutes, also
-//   synced by Coach, so an easy test loses to the rider's own ride history;
+//   when an older one is saved, so an easy test loses to the rider's own ride history;
 // - the run's Pedalborne FTP may not be below the board FTP (enemy HP is set by it);
 // - a 20-minute run averaging over 115% of the board FTP means the FTP is stale or low:
 //   it is kept off the board until the rider tests again;
@@ -10,7 +10,7 @@
 // Nothing stops a determined cheater in a browser game; this stops the easy ways.
 //
 // Riders are known by their Pedalborne cloud-save code (stored only as its hash, like cloud
-// saves), since Ride Breakaway has no sign-in. Coach's ramp tests and 20-minute estimate are
+// saves), since Ride Breakaway has no sign-in. Ramp tests and any 20-minute estimate are
 // read by the game from the same browser and sent with the run.
 //
 // Setup (once): run database/cycle-quest-leaderboard.sql in Supabase. Uses the same
@@ -61,7 +61,7 @@ export function boardFTP(tests, estimate, now = Date.now()) {
 
 // Checks one run; returns null when it may go on the board, else the reason.
 export function judgeRun(run, board, previous) {
-  if (!board) return 'Take the ramp FTP test in Coach first (it counts for 8 weeks).';
+  if (!board) return 'Take the ramp FTP test in Classic first (it counts for 8 weeks).';
   if (!Number.isInteger(run.floor) || run.floor < 1 || run.floor > 100000) return 'That floor is not valid.';
   if (!(run.seconds >= 60 && run.seconds <= 1260)) return 'That run is not a Spire run.';
   if (!(run.ftp >= board.ftp * BOARD.minRunShare))
@@ -76,7 +76,7 @@ export function judgeRun(run, board, previous) {
     return (
       'That run averaged ' +
       Math.round((run.watts / board.ftp) * 100) +
-      '% of your FTP for the whole climb, so your FTP looks out of date. Retest in Coach to post it.'
+      '% of your FTP for the whole climb, so your FTP looks out of date. Retest in Classic to post it.'
     );
   if (previous && run.floor > previous.floor + BOARD.maxClimb)
     return 'A run climbs at most ' + BOARD.maxClimb + ' floors past your posted best.';

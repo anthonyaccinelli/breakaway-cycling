@@ -166,11 +166,11 @@ export const MANUAL = Object.freeze([
   },
   {
     title: 'WORKOUTS',
-    lede: 'Train with Coach without leaving the world. No monsters, no chapter miles: just intervals, XP, levels and coins.',
+    lede: 'Ride structured workouts without leaving the world. No monsters, no chapter miles: just intervals, XP, levels and coins.',
     cards: [
       {
-        title: "COACH'S PICK",
-        text: "Pick WORKOUT on 01 SETUP. Today's workout from Coach sits on top. Your FTP sets the targets; change it right there."
+        title: 'PICK A WORKOUT',
+        text: 'Pick WORKOUT on 01 SETUP. Workouts you build in Classic sit on top. Your FTP sets the targets; change it right there.'
       },
       {
         title: 'STRUCTURED OR GUIDED',

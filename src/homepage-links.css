@@ -1,5 +1,5 @@
 /* Homepage concept / 2026-11: plain navigation links instead of artwork tiles.
-   Scoped to home so game and Coach buttons stay untouched. */
+   Scoped to home so game buttons stay untouched. */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-links {
   grid-column: 1/-1 !important;
   grid-row: 4 !important;
