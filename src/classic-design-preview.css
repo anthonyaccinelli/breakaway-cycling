@@ -1,21 +1,23 @@
-/* CLASSIC · DESIGN SYSTEM STUDY / PREVIEW ONLY
+/* CLASSIC · DESIGN SYSTEM (deep forest teal)
  * The actual Route, Devices, Ride and overlay controls stay in place.
  * All selectors are Classic-scoped; Survival and Pedalborn are untouched.
  * Tokens are the supplied brief. Display: Host Grotesk; UI: Instrument Sans.
  */
 @layer classicRouteReference {
  body[data-ride-experience="classic"].cc-cockpit-mounted{
-  --dp-color-ground:#fcfcfd;
-  --dp-color-ink:#16191f;
-  --dp-color-ink-secondary:#454c58;
-  --dp-color-ground-muted:#f3f4f6;
-  --dp-color-rule:#dde0e6;
-  --dp-color-accent:#074ce0;
-  --dp-color-field:#16191f;
-  --dp-color-on-field:#fcfcfd;
-  --dp-color-on-field-secondary:#d0d4dd;
-  --dp-color-panel:#ffffff;
-  --dp-color-on-accent:#ffffff;
+  --dp-color-ground:#0a1c1e;
+  --dp-color-ink:#f1f5f9;
+  --dp-color-ink-secondary:#a9bec1;
+  --dp-color-ground-muted:#132e32;
+  --dp-color-rule:#23464b;
+  --dp-color-accent:#00e5a3;
+  --dp-color-field:#0c2225;
+  --dp-color-on-field:#f1f5f9;
+  --dp-color-on-field-secondary:#a9bec1;
+  --dp-color-panel:#0f2629;
+  --dp-color-on-accent:#0a1c1e;
+  --dp-color-action:#ffb800; /* the one main action on a screen */
+  --dp-color-tint:#0d3b38;   /* mint-tinted hover and number badges */
   --dp-typography-fallback:sans-serif;
   --dp-typography-body:16px;
   --dp-typography-interface:15px;
@@ -28,7 +30,7 @@
   --dp-border-hairline:1px;
   --dp-motion-interaction:160ms;
   --dp-motion-easing:ease-out;
-  --dp-shadow-panel:0 10px 25px rgba(22,25,31,.045),0 2px 7px rgba(22,25,31,.035);
+  --dp-shadow-panel:0 10px 25px rgba(0,0,0,.16),0 2px 7px rgba(0,0,0,.12);
   --dp-display:"Host Grotesk",sans-serif;
   --dp-body:"Instrument Sans",sans-serif;
   --cr-blue:var(--dp-color-accent);
@@ -44,7 +46,7 @@
   --ch-mode:var(--dp-color-accent);
   background:var(--dp-color-ground)!important;
   color:var(--dp-color-ink)!important;
-  color-scheme:light!important;
+  color-scheme:dark!important;
   font-family:var(--dp-body)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide),
@@ -91,10 +93,10 @@
   background:var(--dp-color-accent)!important;
   border:1px solid var(--dp-color-accent)!important;
   color:var(--dp-color-on-accent)!important;
-  box-shadow:0 5px 14px #074ce01c!important;
+  box-shadow:0 5px 14px #0004!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide)>.sc-masthead .sc-tabs button:not(.sc-active):hover{
-  color:var(--dp-color-accent)!important;background:#eaf0ff!important;transform:translateY(-1px)!important;
+  color:var(--dp-color-accent)!important;background:var(--dp-color-tint)!important;transform:translateY(-1px)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide)>.sc-masthead .sc-mode-change{
   background:var(--dp-color-ground-muted)!important;
@@ -105,7 +107,7 @@
   transition:background-color var(--dp-motion-interaction) ease-out,transform var(--dp-motion-interaction) ease-out!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide)>.sc-masthead .sc-mode-change:hover{
-  background:#e9edfa!important;transform:translateY(-1px)!important;
+  background:#1a3b40!important;transform:translateY(-1px)!important;
  }
  /* Buttons and controls — color emphasizes actual actions, not every surface */
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide) button{
@@ -116,7 +118,7 @@
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide) button:focus-visible,
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenRoute,#screenSetup,#screenRide) :is(input,select,summary):focus-visible{
-  outline:3px solid #074ce0!important;outline-offset:3px!important;
+  outline:3px solid #00e5a3!important;outline-offset:3px!important;
  }
  /* 01 / Route: replace saturated full-width blue background with three white functional panels */
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute>.cr-reference{
@@ -148,8 +150,8 @@
  }
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-heading>span,
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-summary .route-step{
-  background:#eaf0ff!important;color:var(--dp-color-accent)!important;
-  border:1px solid #cddcff!important;
+  background:var(--dp-color-tint)!important;color:var(--dp-color-accent)!important;
+  border:1px solid #17685a!important;
   border-radius:10px!important;
   font-family:var(--dp-display)!important;
   font-weight:800!important;
@@ -223,7 +225,7 @@
  }
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-reference button:hover:not(:disabled){
   transform:translateY(-1px)!important;
-  box-shadow:0 5px 13px #074ce018!important;
+  box-shadow:0 5px 13px #0004!important;
  }
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-summary>.route-studio-live-preview{
   background:var(--dp-color-panel)!important;
@@ -272,9 +274,9 @@
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-callout #enjoyRide{
   height:calc(155 * var(--cr-u))!important;min-height:100px!important;
   padding:calc(20 * var(--cr-u))!important;
-  background:linear-gradient(135deg,#263b64,#16191f 73%)!important;
-  border:1px solid #313947!important;border-radius:10px!important;
-  box-shadow:0 8px 18px #16191f1c!important;
+  background:var(--dp-color-action)!important;
+  border:1px solid var(--dp-color-action)!important;border-radius:10px!important;
+  box-shadow:0 8px 18px #0005!important;
   color:var(--dp-color-on-field)!important;
   font:740 clamp(18px,1.4vw,29px)/1.15 var(--dp-display)!important;
   letter-spacing:-.04em!important;
@@ -284,7 +286,7 @@
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-callout #enjoyRide span:nth-child(2){color:var(--dp-color-on-field)!important}
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-profile{
   background:var(--dp-color-field)!important;
-  border:1px solid #323943!important;border-radius:var(--dp-radius-panel)!important;
+  border:1px solid var(--dp-color-rule)!important;border-radius:var(--dp-radius-panel)!important;
   box-shadow:var(--dp-shadow-panel)!important;
  }
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-profile #studioLiveChart{
@@ -298,8 +300,8 @@
   stroke:#fff!important;
  }
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-profile .studio-scrub-readout{
-  background:#212630!important;
-  border:0!important;border-top:1px solid #3b4552!important;
+  background:#0f2629!important;
+  border:0!important;border-top:1px solid #23464b!important;
   border-radius:0 0 10px 10px!important;
   left:0!important;right:0!important;bottom:0!important;
   padding:0 calc(20 * var(--cr-u))!important;
@@ -326,8 +328,8 @@
   font:750 clamp(20px,1.35vw,27px)/1.12 var(--dp-display)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup .connection-strip>h2::before{
-  background:#eaf0ff!important;color:var(--dp-color-accent)!important;
-  border:1px solid #cddcff!important;border-radius:10px!important;
+  background:var(--dp-color-tint)!important;color:var(--dp-color-accent)!important;
+  border:1px solid #17685a!important;border-radius:10px!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup .connection-strip>#setupInstructions{
   color:var(--dp-color-ink-secondary)!important;
@@ -355,7 +357,7 @@
   font:600 clamp(12px,.76vw,14px)/1.35 var(--dp-body)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup .setup-device-tile .device-button-row button:not(.secondary){
-  background:var(--dp-color-accent)!important;color:#fff!important;
+  background:var(--dp-color-accent)!important;color:var(--dp-color-on-accent)!important;
   border:1px solid var(--dp-color-accent)!important;
   border-radius:7px!important;
   font:650 clamp(12px,.8vw,15px)/1.2 var(--dp-body)!important;
@@ -387,7 +389,7 @@
   font:650 clamp(13px,.82vw,15px)/1.2 var(--dp-body)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup .setup-shifting-choice.active{
-  background:var(--dp-color-accent)!important;color:#fff!important;border-color:var(--dp-color-accent)!important;
+  background:var(--dp-color-accent)!important;color:var(--dp-color-on-accent)!important;border-color:var(--dp-color-accent)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup :is(#drivetrainHelp,.setup-shifting-help,.setup-utility-details,.setup-utility-details .bluetooth-auto label){
   color:var(--dp-color-ink-secondary)!important;
@@ -398,7 +400,7 @@
   border-radius:9px!important;color:var(--dp-color-ink-secondary)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup #goToRide{
-  background:var(--dp-color-accent)!important;color:#fff!important;
+  background:var(--dp-color-accent)!important;color:var(--dp-color-on-accent)!important;
   border:1px solid var(--dp-color-accent)!important;border-radius:8px!important;
   font:700 clamp(14px,1vw,18px)/1.2 var(--dp-body)!important;
  }
@@ -445,7 +447,7 @@
   font:650 clamp(12px,.78vw,14px)/1.2 var(--dp-body)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide #profileSection #entertainmentView{
-  background:var(--dp-color-accent)!important;color:#fff!important;
+  background:var(--dp-color-accent)!important;color:var(--dp-color-on-accent)!important;
   border-color:var(--dp-color-accent)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide #profileSection #chart,
@@ -457,7 +459,7 @@
   border:1px solid var(--dp-color-rule)!important;
   border-radius:7px!important;
   color:var(--dp-color-ink)!important;text-shadow:none!important;
-  box-shadow:0 4px 12px #16191f21!important;
+  box-shadow:0 4px 12px #0005!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide #chart .profile-telemetry{
   color:var(--dp-color-on-field)!important;
@@ -500,16 +502,16 @@
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls #start,
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls #rideFinishNow{
-  background:var(--dp-color-accent)!important;color:#fff!important;border-color:var(--dp-color-accent)!important;
+  background:var(--dp-color-accent)!important;color:var(--dp-color-on-accent)!important;border-color:var(--dp-color-accent)!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .sc-ride-controls button:hover:not(:disabled),
  body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup button:hover:not(:disabled){
-  transform:translateY(-1px)!important;box-shadow:0 6px 13px #074ce018!important;
+  transform:translateY(-1px)!important;box-shadow:0 6px 13px #0004!important;
  }
  /* In-page floating overlay is also Classic-only. Keep current grade semantics. */
  body[data-ride-experience="classic"] #floatingProfile{
   background:var(--dp-color-panel)!important;border:1px solid var(--dp-color-rule)!important;
-  border-radius:var(--dp-radius-panel)!important;box-shadow:0 12px 32px #16191f21!important;
+  border-radius:var(--dp-radius-panel)!important;box-shadow:0 12px 32px #0005!important;
  }
  body[data-ride-experience="classic"] #floatChart{
   background:var(--dp-color-field)!important;
@@ -563,25 +565,76 @@
  * buttons or saturated cobalt fields in any Classic screen. */
 @layer classicRouteReference {
  body[data-ride-experience="classic"][data-breakaway-screen="route"].cr-reference-mounted{
-  --cr-blue:#074ce0!important;
-  --cr-yellow:#074ce0!important;
-  --cr-bg:#fcfcfd!important;
-  background:#fcfcfd!important;color:#16191f!important;
+  --cr-blue:#00e5a3!important;
+  --cr-yellow:#00e5a3!important;
+  --cr-bg:#0a1c1e!important;
+  background:#0a1c1e!important;color:#f1f5f9!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted:is([data-breakaway-screen="setup"],[data-breakaway-screen="ride"]){
-  --cp-blue:#074ce0!important;
-  --cp-yellow:#074ce0!important;
-  --cp-paper:#f3f4f6!important;
-  --sc-bg:#fcfcfd!important;
-  --sc-panel:#fff!important;
-  --sc-raised:#f3f4f6!important;
-  --sc-text:#16191f!important;
-  --sc-border:#dde0e6!important;
+  --cp-blue:#00e5a3!important;
+  --cp-yellow:#00e5a3!important;
+  --cp-paper:#132e32!important;
+  --sc-bg:#0a1c1e!important;
+  --sc-panel:#0f2629!important;
+  --sc-raised:#132e32!important;
+  --sc-text:#f1f5f9!important;
+  --sc-border:#23464b!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted :is(#screenSetup,#screenRide,#screenRoute) select{
-  accent-color:#074ce0!important;
+  accent-color:#00e5a3!important;
  }
  body[data-ride-experience="classic"].cc-cockpit-mounted #screenSetup input[type="checkbox"]{
-  accent-color:#074ce0!important;
+  accent-color:#00e5a3!important;
  }
+}
+
+/* Deep forest teal: mint marks what is active or connected, amber marks the one main action,
+ * every other button is a quiet control. Also covers Classic's dialogs and ride summary. */
+@layer classicRouteReference {
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-reference .route-actions button:not(#generateRoute),
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-tools button,
+ body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup .setup-device-tile .device-button-row button:not(.secondary),
+ body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide #profileSection #entertainmentView{
+  background:var(--dp-color-ground-muted)!important;color:var(--dp-color-ink)!important;border-color:#31585e!important;
+ }
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-reference .route-actions #generateRoute,
+ body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup #goToRide{
+  background:var(--dp-color-action)!important;color:var(--dp-color-on-accent)!important;border-color:var(--dp-color-action)!important;
+ }
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-callout #enjoyRide,
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-callout #enjoyRide span:nth-child(n){color:var(--dp-color-on-accent)!important}
+ /* Gradient bands sit translucent on the dark chart, as one group so no seams show. */
+ body[data-ride-experience="classic"] :is(#chart,#studioLiveChart) .grade-bands{opacity:.55}
+
+
+ body[data-ride-experience="classic"] #screenRoute .route-seed-lock,body[data-ride-experience="classic"] #screenRoute .route-seed-lock span{color:var(--dp-color-ink-secondary)!important}
+ body[data-ride-experience="classic"] #screenRoute input[type="checkbox"]{accent-color:var(--dp-color-accent)!important}
+ body[data-ride-experience="classic"] #screenSetup :is(.shared-ftp-note,.setup-rider-settings .note,.setup-ble-help,.connection-error){color:var(--dp-color-ink-secondary)!important}
+ body[data-ride-experience="classic"] #screenSetup .shared-ftp-note{font-weight:500!important}
+ body[data-ride-experience="classic"] #screenSetup .bluetooth-auto{background:var(--dp-color-ground-muted)!important;border-color:var(--dp-color-rule)!important}
+ body[data-ride-experience="classic"] #screenSetup .setup-utility-details button,
+ body[data-ride-experience="classic"] #screenRide .ride-readout-toggle{background:var(--dp-color-ground-muted)!important;color:var(--dp-color-ink)!important;border:1px solid #31585e!important}
+ body[data-ride-experience="classic"] #screenRide #profileSection .profile-zoom{background:transparent!important}
+ body[data-ride-experience="classic"] #screenRide #profileSection .profile-zoom .note{color:var(--dp-color-ink-secondary)!important}
+ body[data-ride-experience="classic"] #screenRide .sc-ride-controls #start{background:var(--dp-color-action)!important;color:var(--dp-color-on-accent)!important;border-color:var(--dp-color-action)!important}
+ body[data-ride-experience="classic"] #screenRide .sc-ride-controls #rideFinishNow{background:var(--dp-color-ground-muted)!important;color:var(--dp-color-ink)!important;border-color:#31585e!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen button{background:#132e32!important;color:#f1f5f9!important;border:1px solid #31585e!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen button.primary,body[data-ride-experience="classic"] .ride-summary-fullscreen>button:not(.secondary){background:#ffb800!important;color:#0a1c1e!important;border-color:#ffb800!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen :is(label,.note){color:#c5d4d6!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen :is(.garmin-export-card,.strava-upload-card){background:#0f2629!important;border-color:#23464b!important}
+ body[data-ride-experience="classic"] #screenRide .readout-controls :is(label,.note){color:var(--dp-color-ink-secondary)!important}
+ body[data-ride-experience="classic"] .advanced-ride-analysis{background:#0f2629!important;border-color:#23464b!important}
+ body[data-ride-experience="classic"] :is(.advanced-chart-card,.advanced-zone-panel){background:#132e32!important;border-color:#23464b!important}
+ body[data-ride-experience="classic"] .advanced-zone-track{background:#23464b!important}
+ body[data-ride-experience="classic"] .advanced-zone-fill{background:#00e5a3!important}
+ body[data-ride-experience="classic"] .stationary-ride-dialog{background:#0f2629!important;color:#c5d4d6!important;border:1px solid #23464b!important}
+ body[data-ride-experience="classic"] .stationary-ride-dialog h2{color:#f1f5f9!important}
+ body[data-ride-experience="classic"] .stationary-ride-dialog p{color:#c5d4d6!important}
+ body[data-ride-experience="classic"] .stationary-ride-actions button{background:#132e32!important;color:#f1f5f9!important;border:1px solid #31585e!important}
+ body[data-ride-experience="classic"] .stationary-ride-actions button:first-child{background:#ffb800!important;color:#0a1c1e!important;border-color:#ffb800!important}
+
+ body[data-ride-experience="classic"] .ride-summary.ride-summary-fullscreen{background:#0a1c1e!important;color:#f1f5f9!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen :is(h2,h3,h4){color:#f1f5f9!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen .ride-summary-stat{background:#0f2629!important;border:1px solid #23464b!important;color:#f1f5f9!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen .shared-character-card{background:#0f2629!important}
 }

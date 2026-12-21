@@ -77,14 +77,14 @@
    border-radius: 3px !important;
    background: transparent !important;
    appearance: auto !important;
-   accent-color: #1452e8 !important;
+   accent-color: #00e5a3 !important;
    box-shadow: none !important;
  }
  body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-controls .route-seed-inline > label.route-seed-lock > span {
    display: inline !important;
    margin: 0 !important;
    font-weight: 700 !important;
-   color: #424c5e !important;
+   color: #a9bec1 !important;
    font-size: clamp(12px, .74vw, 14px) !important;
    line-height: 1.2 !important;
  }

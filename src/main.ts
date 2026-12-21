@@ -991,20 +991,15 @@ function refreshHeartRateProfile(){
  }
 }
 
-// Classic grade bands are solid (not blended) and shared by the route
-// preview, live ride chart and overlay. Very small/negative grades are green;
-// 9-12% stays red until the purple 12%+ threshold begins.
-const CLASSIC_GRADE_COLORS={
- flat:'#34C759',gentle:'#FFCC00',moderate:'#FF9500',
- hard:'#FF3B30',extreme:'#AF52DE'
-} as const;
+// Classic grade bands, shared by the route preview, live ride chart and overlay:
+// under 3% (and downhill) mint, 3-6% amber, over 6% coral.
+const CLASSIC_GRADE_COLORS={easy:'#00E5A3',climb:'#FFB800',steep:'#FF5A5F'} as const;
 // Survival keeps its own four-swatch zombie theme.
 const SURVIVAL_GRADE_COLORS={
  descent:'#394252',flat:'#B5A7A9',climb:'#D54051',steep:'#F19F71'
 } as const;
 function gradeColor(g:number){
  // All Survival pages now use the five exact colors from the supplied palette.
- // Classic retains its original green/yellow/orange/red/purple elevation bands.
  if(document.body.dataset.rideExperience==='survival'){
   if(!Number.isFinite(g)||g<=0.25)return '#39354f'; // flat: charcoal violet
   if(g<3)return '#515076';                         // gentle: steel violet
@@ -1012,14 +1007,8 @@ function gradeColor(g:number){
   if(g<12)return '#92323c';                        // hard: dried blood
   return '#c74343';                                // extreme: scarlet
  }
- const sharedTheme=['classic','survival'].includes(document.body.dataset.rideExperience||'');
- if(sharedTheme){
-  if(!Number.isFinite(g)||g<=0.25)return CLASSIC_GRADE_COLORS.flat;
-  if(g<3)return CLASSIC_GRADE_COLORS.gentle;
-  if(g<6)return CLASSIC_GRADE_COLORS.moderate;
-  if(g<12)return CLASSIC_GRADE_COLORS.hard;
-  return CLASSIC_GRADE_COLORS.extreme;
- }
+ if(document.body.dataset.rideExperience==='classic')
+  return !Number.isFinite(g)||g<3?CLASSIC_GRADE_COLORS.easy:g<=6?CLASSIC_GRADE_COLORS.climb:CLASSIC_GRADE_COLORS.steep;
  const colors=SURVIVAL_GRADE_COLORS;
  if(!Number.isFinite(g))return colors.flat;
  if(g< -1)return colors.descent;
@@ -1052,7 +1041,7 @@ function svg(){
   return `<rect x="${x(d0).toFixed(2)}" y="0" width="${(x(d1)-x(d0)+0.3).toFixed(2)}" height="${h}" fill="${gradeColor(grade)}"/>`;
  }).join('');
  const terrainPath=`M ${x(start)} ${h-pad} L ${line.replaceAll(' ',' L ')} L ${x(max)} ${h-pad} Z`;
- $('chart').innerHTML=`<div id="profileLiveGrade" class="profile-live-grade" aria-label="Current gradient">0.0%</div><div class="profile-telemetry"><span class="profile-gear-readout"></span><span class="profile-hr-readout">— bpm</span></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><clipPath id="breakaway-main-grade-clip"><path d="${terrainPath}"/></clipPath></defs><g clip-path="url(#breakaway-main-grade-clip)">${colored}</g><polyline points="${line}" fill="none" stroke="#e9f0f2" stroke-width="1.6"/><line id="marker" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none"/><line id="surviveProfileThreat" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none" style="display:none"/></svg>`;
+ $('chart').innerHTML=`<div id="profileLiveGrade" class="profile-live-grade" aria-label="Current gradient">0.0%</div><div class="profile-telemetry"><span class="profile-gear-readout"></span><span class="profile-hr-readout">— bpm</span></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><clipPath id="breakaway-main-grade-clip"><path d="${terrainPath}"/></clipPath></defs><g class="grade-bands" shape-rendering="crispEdges" clip-path="url(#breakaway-main-grade-clip)">${colored}</g><polyline points="${line}" fill="none" stroke="#e9f0f2" stroke-width="1.6"/><line id="marker" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none"/><line id="surviveProfileThreat" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none" style="display:none"/></svg>`;
  zoomDisplay();syncProfileCharts();refreshHeartRateProfile();refreshInspection();
 }
 // Read-only bridge: Pedalkin uses the same real, generated elevation profile
@@ -1907,9 +1896,9 @@ $('nativeProfile').addEventListener('click',async()=>{
    .survive-hud-grid>.survive-hud-metric:nth-child(6){grid-column:3;grid-row:2}
    @media(max-width:800px){.tile b{font-size:17px}.tile small{font-size:9px}#overlayTop strong{font-size:9px}}
 
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]){background:#f5f5f7;color:#1d1d1f}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayContent:not(.survive-overlay) .tile{background:#fff!important;border-color:#d2d2d7!important;color:#1d1d1f!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayContent:not(.survive-overlay) :is(.tile b,.tile small,#overlayTop strong,#overlayLabel){color:#1d1d1f!important}
+   body[data-ride-experience="survival"]{background:#f5f5f7;color:#1d1d1f}
+   body[data-ride-experience="survival"] #overlayContent:not(.survive-overlay) .tile{background:#fff!important;border-color:#d2d2d7!important;color:#1d1d1f!important}
+   body[data-ride-experience="survival"] #overlayContent:not(.survive-overlay) :is(.tile b,.tile small,#overlayTop strong,#overlayLabel){color:#1d1d1f!important}
    body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayChart{background:#e5ebf5!important}
    body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) .overlay-profile-grade{background:#e5ebf5!important;color:#142449!important;text-shadow:none!important;box-shadow:none!important}
    body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) .overlay-profile-grade .climb-hud-details{color:#142449!important;text-shadow:none!important}
@@ -2137,7 +2126,7 @@ function overlayChart(start:number,stop:number,markerDistance:number){
  const classicOverlay=['classic','survival'].includes(document.body.dataset.rideExperience||'');
  const gradeBackdrop=classicOverlay?'#e5ebf5':'#141019';
  const labelColor=classicOverlay?'#142449':hud.color;
- return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none">${segments}<polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
+ return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${classicOverlay?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
 }
 let overlayZoomFactor=[1,2,5,10].includes(Number(localStorage.getItem('breakaway-overlay-zoom')))?Number(localStorage.getItem('breakaway-overlay-zoom')):1;
 function desktopOverlayProfiles(){
