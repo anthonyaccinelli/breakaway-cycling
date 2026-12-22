@@ -2344,7 +2344,10 @@ function award(win){
   if(!RCH)return null;
   const watts=REC.s.map(x=>x.w),sim=!pw.live,dl=G.dl||1;
   let gr=null,kill=0;if(win){gr=gradeFor();kill=Math.round(KILL_XP[gr.g]*(1+.02*(dl-1)))}
-  const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill});
+  const secs=Math.max(REC.s.length,Math.round(G.t||0));
+  const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill,elapsed:secs});
+  /* Time Played: this run's numbers for my class (blocked for tanks, healing for healers, damage for DPS) */
+  try{const m=meR();if(m&&RCH.recordWattbound)RCH.recordWattbound(m.cls,{seconds:secs,blocked:m.mit||0,healed:m.heal||0,dmg:m.dmg||0})}catch(e){}
   let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
   chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl}}
 /* every real ride goes to Coach (Ride Breakaway's ride history); Coach uploads it to Strava */
