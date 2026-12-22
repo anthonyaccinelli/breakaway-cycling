@@ -60,3 +60,11 @@ test('a finished ride becomes the record Coach stores, with its TCX',async()=>{
  assert.equal(r.kcal,120);
  assert.equal(m.coachRide({tcx:'',points:pts,seconds:1,meters:0,climbingFeet:0}),null);
 });
+
+test('a Spindlkin ride adds its time, distance and climbing to Time Played',async()=>{
+ const m=await load();mem.clear();
+ const pts=[];for(let i=0;i<600;i++)pts.push({t:Date.UTC(2026,11,22,8,0,i),power:180});
+ m.awardSpindlkinRide(pts,{seconds:600,meters:5000,climbingFeet:100});
+ const c=JSON.parse(mem.get('ride-breakaway.character.v1'));
+ assert.equal(c.stats.seconds,600);assert.equal(c.stats.meters,5000);assert.equal(Math.round(c.stats.ascent),30);
+});

@@ -8,7 +8,7 @@ type Point={t:number;power?:number};
 type Award={xp:number;coins?:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
 type RideCharacterApi={
   summary():{label:string;ftp:number|null};
-  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number}):Award;
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;elapsed?:number;meters?:number;ascent?:number}):Award;
 };
 
 /** One watt value per second since the first trackpoint; seconds with no point count as 0 W. */
@@ -30,7 +30,7 @@ const character=()=>(globalThis as unknown as {RideCharacter?:RideCharacterApi})
 export function sharedFtp():number|null{return character()?.summary().ftp??null;}
 
 /** Pays the ride into the shared character. Returns null if the character script is missing. */
-export function awardSpindlkinRide(points:Point[]):(Award&{label:string})|null{
+export function awardSpindlkinRide(points:Point[],trip?:{seconds:number;meters:number;climbingFeet:number}):(Award&{label:string})|null{
   const RC=character();
   if(!RC||!points.length)return null;
   const watts=rideWattsPerSecond(points);
@@ -38,7 +38,9 @@ export function awardSpindlkinRide(points:Point[]):(Award&{label:string})|null{
   // character estimates one from the ride. Coins pay for the time ridden either way.
   const hasPower=points.some(p=>(Number(p.power)||0)>0);
   // Speed/cadence-only rides: count as easy endurance (IF 0.6 = 36 TSS an hour).
-  const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36,seconds:watts.length});
+  // Time Played: the archived ride's time, distance and climbing (feet to metres).
+  const t=trip?{elapsed:Math.max(0,trip.seconds||0),meters:Math.max(0,trip.meters||0),ascent:Math.max(0,(trip.climbingFeet||0)*0.3048)}:{};
+  const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts,...t}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36,seconds:watts.length,...t});
   return {...res,label:RC.summary().label};
 }
 
