@@ -2903,3 +2903,11 @@
   font-size: 44px;
   line-height: 1.18;
 }
+/* First person (road-fpv.js): one 480 × 180 canvas scaled up, bottom-aligned over the XP strip. */
+#cq-preview .cq-hud-roadart canvas.cq-hud-roadfpv {
+  object-fit: cover;
+  object-position: center bottom;
+}
+#cq-preview .cq-hud-roadart canvas[hidden] {
+  display: none;
+}

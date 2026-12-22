@@ -171,6 +171,8 @@ import {
 import { createFx, fxScale, fxAtFeet } from '/api/cycle-quest?asset=battle-fx.js';
 import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
+import { FirstPersonRoad } from '/api/cycle-quest?asset=road-fpv.js';
+import { RIDER_ART } from '/api/cycle-quest?asset=rider-fpv-art.js';
 import {
   RoadRenderer,
   drawCyclist,
@@ -5123,6 +5125,47 @@ const roadHost = hud.element.querySelector('.cq-hud-roadart'),
   roadWorld = roadHost.querySelector('.cq-hud-roadworld'),
   roadSprites = roadHost.querySelector('.cq-hud-roadsprites'),
   road = new RoadRenderer(roadWorld, roadSprites, roadAssetUrl);
+// ---- Road view: from the side, or over the handlebars (Dec 22) ---------------------------
+// The same route, biomes, road art and grade colours either way (road-fpv.js, ported from
+// Spindlkin). Kept on this device under its own key, never in a save: it only changes the
+// picture. ?roadView=first|side previews either one. Battles and the handheld keep their views.
+const ROAD_VIEW_KEY = 'pedalborn-road-view-v1',
+  roadFpvCanvas = roadHost.querySelector('.cq-hud-roadfpv'),
+  roadViewButton = hud.element.querySelector('[data-hud-view]'),
+  roadReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let roadView = 'side',
+  roadFpv = null;
+function setRoadView(next, remember) {
+  roadView = next === 'first' ? 'first' : 'side';
+  const first = roadView === 'first';
+  // Built the first time it is needed, so side-view riders pay nothing for it.
+  if (first && !roadFpv) {
+    roadFpv = new FirstPersonRoad(roadFpvCanvas, path => roadAssetUrl('road/' + path));
+    roadFpv.setRider(RIDER_ART);
+  }
+  roadFpvCanvas.hidden = !first;
+  roadWorld.hidden = roadSprites.hidden = first;
+  roadHost.dataset.roadView = roadView;
+  if (roadViewButton) {
+    roadViewButton.textContent = first ? 'SIDE VIEW' : '1ST PERSON';
+    roadViewButton.setAttribute(
+      'aria-label',
+      first ? 'Show the road from the side' : 'Show the road in first person'
+    );
+  }
+  roadDue = 0;
+  roadFit = '';
+  if (remember)
+    try {
+      localStorage.setItem(ROAD_VIEW_KEY, roadView);
+    } catch {
+      /* private mode: this ride only */
+    }
+}
+roadViewButton?.addEventListener('click', () => {
+  setRoadView(roadView === 'first' ? 'side' : 'first', true);
+  roadViewButton.blur();
+});
 let roadShown = null,
   roadDrawn = 0,
   roadLast = 0,
@@ -5160,6 +5203,10 @@ function fitRoad() {
   const key = [rect.width, rect.height, scale, top, biome].join('|');
   if (key === roadFit) return;
   roadFit = key;
+  // First person fills the box down to the XP strip, cropped from the sides when the box is
+  // taller than the picture (its horizon and the bars stay in view).
+  roadFpvCanvas.style.width = '100%';
+  roadFpvCanvas.style.height = Math.max(1, Math.min(rect.height, floor)) / k + 'px';
   for (const c of [roadWorld, roadSprites]) {
     c.style.width = (640 * scale) / k + 'px';
     c.style.height = (240 * scale) / k + 'px';
@@ -5315,6 +5362,21 @@ function roadFrame(t) {
   else roadShown += speed * dt + (actual - roadShown) * Math.min(1, dt * 0.8);
   roadDrawn = t;
   fitRoad();
+  if (roadView === 'first' && roadFpv) {
+    roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
+    roadFpv.still = !!roadReducedMotion?.matches;
+    roadHost.dataset.roadFpv = roadFpv.render({
+      route: rr.shape,
+      riderMeters: roadShown,
+      dt,
+      cadenceRpm: running ? Number(live.cadence) || 0 : 0,
+      speedMps: speed,
+      speedScale: ROAD_SPEED_SCALE
+    })
+      ? 'live'
+      : 'loading';
+    return;
+  }
   road.render({
     route: rr.shape,
     riderMeters: roadShown,
@@ -5343,6 +5405,17 @@ function roadFrame(t) {
       : null
   });
 }
+setRoadView(
+  new URLSearchParams(location.search).get('roadView') ||
+    (() => {
+      try {
+        return localStorage.getItem(ROAD_VIEW_KEY);
+      } catch {
+        return null;
+      }
+    })(),
+  false
+);
 requestAnimationFrame(roadFrame);
 // Fight clock for the cockpit's TIME tile.
 let fightClock = { battle: null, start: 0 };

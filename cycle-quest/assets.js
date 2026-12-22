@@ -58,6 +58,8 @@ export const QUEST_ASSETS = Object.freeze({
       'guide-text',
       'manual',
       'road-view',
+      'road-fpv',
+      'rider-fpv-art',
       'ride-character',
       'level-ring'
     ].map(name => [name + '.js', 'text/javascript; charset=utf-8'])

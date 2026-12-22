@@ -1,0 +1,1490 @@
+/** First-person pixel road for Explore: the same route, biomes and road art as
+ * the side view (spindlkin-road-renderer), seen over the handlebars.
+ * Presentation only: no ride, trainer, TCX or encounter state is read back.
+ * Ported from Spindlkin (anthonyaccinelli/pedalkin, src/spindlkin-road-fpv.ts); keep
+ * the drawing code the same in both. Here the biomes and art come from road-view.js. */
+//
+// How it works: the land ahead is cut into slices every few metres. Each slice is projected
+// to the screen and painted far to near, so crests hide what is behind them. Hills come from
+// the real route elevation; bends come from the route seed, so a chapter always looks the same.
+// Every pixel is drawn into one small canvas that CSS scales up.
+import {
+  ROAD_MANIFEST,
+  BIOMES,
+  artSet,
+  roadGradeColor,
+  biomeAt,
+  elevationAt,
+  gradeAt
+} from '/api/cycle-quest?asset=road-view.js';
+
+export const FPV_SCREEN = Object.freeze({ width: 480, height: 180 }); // ×4 = the road's 1920 × 720
+
+// ---- Tuning ------------------------------------------------------------------------------
+const CAMERA_HEIGHT = 1.75; // metres, a rider's eyes
+const ROAD_HALF = 2.7; // metres
+const STEP = 4; // metres per slice
+const SLICES = 95;
+// How steep a grade LOOKS (a screen slope, not the real one): hugely exaggerated, levelling off
+// so the steepest ramps still fit on screen. At CLIMB_AT % the road climbs about five sixths
+// of the way from eye level to the top of the screen; at 8% it reaches it.
+const CLIMB = 0.355;
+const CLIMB_AT = 5;
+const DROP = 0.3; // the same for descents, gentler so the road stays in view above the bars
+const DROP_AT = 6;
+const steep = g => (g > 0 ? CLIMB * Math.tanh(g / CLIMB_AT) : DROP * Math.tanh(g / DROP_AT));
+// How much the view tilts with the slope: the land, then the backdrop.
+const TILT_UP = 0.1;
+const TILT_DOWN = 0.76;
+const BACKDROP_DOWN = 0.35;
+const SHOULDER = 0.86; // how far a climb's hillside falls away to each side (0 = a flat wall)
+const BEACH = 13; // metres from the road's centre to the water at sea level
+const ROCK = [4, 22]; // real metres above the water where rock first shows, and where it is all cliff
+const RIM = 3.6; // metres left of the road's centre where the coast's cliff begins
+const HAZE = 5;
+
+// Ground colours per biome, taken from each art set's road, verge and soil textures.
+// hor: which row of each backdrop layer sits on the horizon. props: [sprite, weight].
+const DRESS = {
+  coast: {
+    grass: ['#8fb06a', '#86a763', '#a6c27a', '#76985a'],
+    road: ['#e8d4a0', '#d6c08c', '#f6e8be', '#a39b88'],
+    haze: '#9fcbe8',
+    hor: { far: 190, mid: 205, near: 190 },
+    cliff: ['#756f7b', '#5b5762', '#958f9c', '#3f3b45', '#bab3bd'], // face, shade, lit, crack, ledge: the sea stacks' stone
+    sand: ['#f0e2bd', '#e4d2a4', '#faf2d8', '#c2a678', '#a98d62'], // dry, shade, lit, wet, shell
+    density: 0.5,
+    props: [
+      ['cpine', 0.3],
+      ['beachgrass', 0.42],
+      ['drift', 0.08],
+      ['flowers', 0.2]
+    ]
+  },
+  forest: {
+    grass: ['#5aa53b', '#509a35', '#77bf49', '#438a30'],
+    road: ['#966c44', '#805a38', '#aa7e52', '#8d8676'],
+    haze: '#86b8a6',
+    hor: { far: 205, mid: 226, near: 268 },
+    density: 1,
+    props: [
+      ['pine', 0.7],
+      ['bush', 0.14],
+      ['rock', 0.05],
+      ['flowers', 0.11]
+    ]
+  },
+  desert: {
+    grass: ['#d9a868', '#cf9e60', '#e6bb7f', '#b98a50'],
+    road: ['#c9a071', '#b78d60', '#e2c08e', '#9c835f'],
+    haze: '#dccbb0',
+    hor: { far: 176, mid: 214, near: 214 },
+    density: 0.6,
+    props: [
+      ['juniper', 0.22],
+      ['sage', 0.48],
+      ['rock', 0.08],
+      ['rabbitbrush', 0.22]
+    ]
+  },
+  mountain: {
+    grass: ['#e6eef8', '#dbe5f2', '#ffffff', '#b2c4da'],
+    road: ['#8d8a94', '#7b7a88', '#a7a6b0', '#5f6475'],
+    haze: '#a9bddf',
+    hor: { far: 194, mid: 200, near: 200 },
+    density: 0.85,
+    props: [
+      ['fir', 0.4],
+      ['snowfir', 0.34],
+      ['boulder', 0.16],
+      ['tuft', 0.1]
+    ]
+  }
+};
+
+// ---- The rider's three positions -----------------------------------------------------------
+// The rider eases between these as the grade changes. Flat is the drawing as it is.
+//   size, drop: the bike, larger when the rider leans over it, smaller when the rider is behind it.
+//     Arms go with the bike; elbow and shoulder then add [outward, down] in sprite pixels.
+//   tire: width of the front tire (its length follows the grade, see TIRE). eye: metres the rider's eyes move.
+const POSES = {
+  flat: { tire: 1 },
+  up: { size: 0.1, drop: 7, elbow: [5, 5], shoulder: [2, 4], eye: 0.1, tire: 1.1 }, // leaning in over the bars
+  down: { size: -0.21, drop: -11, elbow: [27, 5], shoulder: [40, 0], eye: -0.55, tire: 0.66 } // low, well behind the stem, elbows bent
+};
+const POSE_UP = [1.2, 5]; // the grade where leaning in starts, and where it is complete
+const POSE_DOWN = [1.2, 5]; // the same for descents
+// Joints on the 600 x 200 drawing template, left side. Everything right of
+// and below `hold` is solid; the arm bends beyond it.
+const JOINTS = {
+  hoods: {
+    hand: [
+      [206, 100],
+      [196, 120],
+      [222, 128],
+      [230, 104]
+    ],
+    elbow: [
+      [104, 70],
+      [88, 80]
+    ],
+    shoulder: [
+      [78, -8],
+      [50, -80]
+    ],
+    hold: [206, 98]
+  }
+};
+// Front tire showing past the head unit, in pixels. Seen from the rider's chest, as on a chest
+// camera, the bars hide it on the flat and on descents. On a climb a little comes into view:
+// from `from` % it eases in, longer with the grade, up to `most`. Below zero is fully hidden.
+const TIRE = { from: 1, full: 4, start: 2.1, grow: 1.21, most: 14 };
+const tireShown = g => {
+  const t = clamp((g - TIRE.from) / (TIRE.full - TIRE.from), 0, 1);
+  return -3 + (Math.min(TIRE.most, TIRE.start * TIRE.grow ** g) + 3) * t * t * (3 - 2 * t);
+};
+const LEAN = 0.38; // radians, about 22 degrees: the most the bike leans in a bend
+const OUTSIDE_IN = 0.45; // how far the outside shoulder comes in with a full lean (0.4 = turns exactly with the bike)
+const LEAN_SPEED = 13; // metres a second for that full lean
+const ROCK_BIKE = 0.13; // radians the bike rocks to each side on the steepest climbs
+
+// ---- Small helpers -------------------------------------------------------------------------
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const pack = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const hex = h => pack(...rgb(h));
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const mod = (v, n) => ((v % n) + n) % n;
+function mix(c, to, t) {
+  const m = (a, b) => Math.round(a + (b - a) * t);
+  return pack(m(c & 255, to[0]), m((c >> 8) & 255, to[1]), m((c >> 16) & 255, to[2]));
+}
+function hash(x, y, s) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul((s | 0) + 1, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+const NOISE = new Uint8Array(65536).map((_, i) => hash(i & 255, i >> 8, 5) * 256);
+const noise = (a, b) => NOISE[(a & 255) | ((b & 255) << 8)];
+// Smoothly varying 1-D noise, 0 to 1.
+const drift = (x, row) => {
+  const i = Math.floor(x),
+    f = x - i,
+    t = f * f * (3 - 2 * f);
+  return (noise(i, row) * (1 - t) + noise(i + 1, row) * t) / 255;
+};
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+const FOAM = [hex('#f4fbff'), hex('#a9d8f0')];
+const HAZE_STEPS = [0, 0.14, 0.3, 0.46, 0.6];
+
+const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, in the cliff's order of tones
+
+// ---- Roadside sprites ------------------------------------------------------------------------
+// Close-up versions of the side-view props in the same colours (the side-view ones are 15 px
+// wide, too small to fill a first-person view). Drawn once. To use hand-drawn art instead, put
+// a PNG at road/<art set>/fpv/<name>.png and list it in FPV_ART below: it replaces these.
+export const FPV_ART = {}; // e.g. { pine: { files: ['forest/fpv/pine-a.png'], metres: 9 } }
+
+function sheet(w, h) {
+  const d = new Uint32Array(w * h);
+  return { w, h, d, set: (x, y, c) => x >= 0 && y >= 0 && x < w && y < h && (d[(y | 0) * w + (x | 0)] = c) };
+}
+// A conifer: layered boughs with drooping tips, lit from the left.
+function conifer(seed, w, h, [mid, dark, light, trunk, trunkLit], snow, bare) {
+  const s = sheet(w, h),
+    c = [mid, dark, light, trunk, trunkLit].map(hex),
+    white = hex('#f3f7fc'),
+    shade = hex('#c9d8ea');
+  const cx = (w - 1) / 2,
+    trunkTop = bare ? 4 : h - 14;
+  for (let y = trunkTop; y < h; y++) {
+    const r = bare ? 0.6 + (y / h) * 2 : 2;
+    for (let x = Math.ceil(cx - r); x <= cx + r; x++) s.set(x, y, x < cx ? c[4] : c[3]);
+  }
+  const tiers = Math.round(h / 9),
+    bottom = h - 7;
+  for (let t = tiers - 1; t >= 0; t--) {
+    const top = (t / tiers) * bottom * 0.94,
+      tall = bottom / tiers + 7;
+    const reach = (0.14 + 0.86 * ((t + 1) / tiers)) * (w / 2 - 1) * (0.86 + hash(t, 1, seed) * 0.14);
+    if (bare) {
+      for (const side of [-1, 1]) {
+        if (hash(t, side + 3, seed) < 0.25) continue;
+        const len = reach * (0.5 + hash(t, side + 5, seed) * 0.4);
+        for (let i = 0; i < len; i++)
+          s.set(
+            Math.round(cx + side * i),
+            Math.round(top + 6 + i * 0.35 + (i > len * 0.6 ? -2 : 0)),
+            side < 0 ? c[4] : c[3]
+          );
+      }
+      continue;
+    }
+    for (let j = 0; j < tall; j++) {
+      const f = j / tall,
+        half = reach * Math.pow(f, 0.85);
+      for (let x = Math.ceil(cx - half); x <= cx + half; x++) {
+        const u = (x - cx) / Math.max(1, reach),
+          y = Math.round(top + j + Math.abs(u) * 3);
+        const n = hash(x, y, seed + t);
+        // ragged hem: the lowest rows of a bough break into tips
+        if (f > 0.72 && ((x + t * 2) % 4 < 2 ? f > 0.9 : n > 1.45 - f)) continue;
+        let col = u < -0.12 ? c[0] : c[1];
+        if (u < 0.25 && n < 0.32 - u * 0.35 && f > 0.25) col = u < 0 ? c[2] : c[0];
+        if (f > 0.78) col = c[1];
+        if (f < 0.2 && t) col = c[1];
+        if (snow && f > 0.18 && f < 0.62 && n < (u < 0.1 ? 0.85 : 0.45)) col = u < 0.15 ? white : shade;
+        s.set(x, y, col);
+      }
+    }
+  }
+  return s;
+}
+// A leafy or rocky lump: a few overlapping domes, lit from the upper left.
+function lump(seed, w, h, cols, { rough = 0.2, domes = 3, trunk = null, flat = false } = {}) {
+  const s = sheet(w, h),
+    c = cols.map(hex),
+    base = trunk ? h - 5 : h;
+  if (trunk) for (let y = h - 8; y < h; y++) for (let x = -1; x <= 1; x++) s.set((w >> 1) + x, y, hex(trunk));
+  const D = Array.from({ length: domes }, (_, i) => {
+    const r = (w / 2) * (domes === 1 ? 1 : 0.55 + hash(i, 2, seed) * 0.2);
+    return [
+      w / 2 + (domes === 1 ? 0 : ((i / (domes - 1)) * 2 - 1) * (w / 2 - r)),
+      r,
+      base * (0.68 + hash(i, 3, seed) * 0.32)
+    ];
+  });
+  for (const [dx, r, tall] of D)
+    for (let y = 0; y < tall; y++)
+      for (let x = Math.ceil(dx - r); x < dx + r; x++) {
+        const u = (x - dx) / r,
+          v = y / tall,
+          n = hash(x, y, seed);
+        if (u * u + v * v > 1 - n * rough * 0.5) continue;
+        const lit = flat
+          ? Math.round((v * 0.9 - u * 0.55) * 4) / 4
+          : v * 0.9 - u * 0.55 + (n - 0.5) * rough * 2;
+        s.set(x, base - 1 - y, lit > 0.72 ? c[2] : lit > 0.18 ? c[0] : c[1]);
+      }
+  return s;
+}
+function blades(seed, w, h, cols, tips) {
+  const s = sheet(w, h),
+    c = cols.map(hex),
+    n = Math.round(w * 0.9);
+  for (let i = 0; i < n; i++) {
+    const x0 = (w * (i + 0.5)) / n,
+      lean = ((x0 - w / 2) / w) * 1.3 + (hash(i, 1, seed) - 0.5) * 0.5;
+    const tall = h * (0.5 + hash(i, 2, seed) * 0.5) * (1 - Math.abs(x0 / w - 0.5) * 0.7);
+    for (let y = 0; y < tall; y++)
+      s.set(x0 + lean * y * (y / tall) * 0.8, h - 1 - y, c[y > tall * 0.65 ? 1 : 0]);
+    if (tips && hash(i, 4, seed) < 0.5) {
+      const tx = x0 + lean * tall * 0.8,
+        col = hex(tips[i % tips.length]);
+      for (const [a, b] of [
+        [0, 0],
+        [1, 0],
+        [0, -1],
+        [1, -1]
+      ])
+        s.set(tx + a, h - tall + b, col);
+    }
+  }
+  return s;
+}
+// A layered red butte, close enough to ride past.
+function butte(seed, w, h) {
+  const s = sheet(w, h),
+    c = ['#b8653a', '#7f3f22', '#d98a55', '#9a4f2c'].map(hex);
+  for (let y = 0; y < h; y++) {
+    const f = y / h,
+      step = Math.floor(f * 5) / 5,
+      half = (w / 2) * (0.5 + step * 0.34 + (f > 0.8 ? (f - 0.8) * 0.8 : 0)) - hash(y >> 2, 1, seed) * 2;
+    for (let x = Math.ceil(w / 2 - half); x < w / 2 + half; x++) {
+      const u = (x - w / 2) / half,
+        crack = hash(x >> 1, y >> 4, seed) < 0.14;
+      let col = u < -0.55 ? c[2] : u < 0.25 ? c[0] : c[3];
+      if (crack || (u > 0.6 && (x + y) % 2)) col = c[1];
+      if (y % 9 === 0) col = u < 0.25 ? c[3] : c[1];
+      if (y < 2) col = c[2];
+      s.set(x, y, col);
+    }
+  }
+  return s;
+}
+const G = {
+  pine: ['#2f7a43', '#1f5a35', '#56a253', '#5b3a24', '#6e4a2c'],
+  cpine: ['#245a4b', '#173f37', '#3f7f66', '#5b3a24', '#6e4a2c'],
+  fir: ['#2d6a4f', '#1f4e3c', '#4f8f68', '#5b3a24', '#6e4a2c']
+};
+const trees = (pal, sizes, snow, bare) =>
+  sizes.map(([w, h, m], i) => [conifer(i * 7 + 3, w, h, pal, snow, bare), m]);
+// name → [sprite, height in metres] for each variant
+const SPRITES = {
+  pine: () =>
+    trees(G.pine, [
+      [45, 92, 9],
+      [43, 108, 11.5],
+      [49, 128, 14]
+    ]),
+  cpine: () =>
+    trees(G.cpine, [
+      [47, 84, 7],
+      [45, 104, 9.5]
+    ]),
+  fir: () =>
+    trees(G.fir, [
+      [41, 88, 8],
+      [43, 110, 11]
+    ]),
+  snowfir: () =>
+    trees(
+      G.fir,
+      [
+        [43, 92, 8.5],
+        [45, 112, 11]
+      ],
+      true
+    ),
+  deadfir: () =>
+    trees(
+      ['#000000', '#000000', '#000000', '#2c2a36', '#4a4656'],
+      [
+        [45, 92, 8],
+        [41, 108, 10]
+      ],
+      false,
+      true
+    ),
+  bush: () => [[lump(2, 30, 19, ['#3f8a34', '#2f6a2a', '#64ad4a'], { rough: 0.5 }), 1.5]],
+  juniper: () => [
+    [lump(4, 34, 42, ['#4c6b48', '#34503a', '#6f8f62'], { rough: 0.6, trunk: '#5b3a24' }), 3.4],
+    [lump(9, 28, 30, ['#4c6b48', '#34503a', '#6f8f62'], { rough: 0.6, trunk: '#5b3a24' }), 2.4]
+  ],
+  sage: () => [[lump(5, 26, 14, ['#8e9a76', '#6f7c5e', '#b2bd98'], { rough: 0.8 }), 0.9]],
+  rabbitbrush: () => [[lump(6, 24, 15, ['#d2b43c', '#a88e2c', '#f2d14c'], { rough: 0.9 }), 0.9]],
+  rock: () => [[lump(7, 24, 15, ['#8b8f99', '#6b6e78', '#b3b7c0'], { domes: 2, flat: true, rough: 0.1 }), 1]],
+  redrock: () => [
+    [lump(8, 34, 24, ['#b8653a', '#7f3f22', '#d98a55'], { domes: 2, flat: true, rough: 0.12 }), 1.8]
+  ],
+  boulder: () => [
+    [lump(3, 36, 24, ['#7d8394', '#5f6475', '#aab0bf'], { domes: 2, flat: true, rough: 0.12 }), 1.9],
+    [lump(12, 22, 16, ['#7d8394', '#5f6475', '#aab0bf'], { domes: 2, flat: true, rough: 0.12 }), 1.1]
+  ],
+  crag: () => [
+    [lump(5, 30, 26, ['#756f7b', '#47434c', '#a39caa'], { domes: 2, flat: true, rough: 0.12 }), 1.7],
+    [lump(14, 40, 22, ['#756f7b', '#47434c', '#a39caa'], { domes: 3, flat: true, rough: 0.12 }), 1.2],
+    [lump(21, 22, 34, ['#756f7b', '#47434c', '#a39caa'], { domes: 2, flat: true, rough: 0.1 }), 2.6]
+  ],
+  mesa: () => [
+    [butte(2, 120, 84), 17],
+    [butte(6, 70, 96), 19]
+  ],
+  drift: () => [[lump(11, 36, 7, ['#a58a6a', '#7e6648', '#cdb592'], { domes: 3 }), 0.5]],
+  beachgrass: () => [
+    [blades(1, 26, 18, ['#a7a35a', '#d6cf86']), 0.95],
+    [blades(6, 18, 14, ['#a7a35a', '#d6cf86']), 0.7]
+  ],
+  tuft: () => [[blades(3, 20, 12, ['#557c47', '#86ae6b']), 0.6]],
+  flowers: () => [[blades(2, 24, 12, ['#3f7f2e', '#4f9238'], ['#f7f1e3', '#f2d14c', '#e9a6b8']), 0.6]],
+  marker: () => {
+    const s = sheet(10, 22),
+      edge = hex('#6e4a2c'),
+      face = hex('#f4e3b5'),
+      red = hex('#b8423a');
+    for (let y = 0; y < 22; y++)
+      for (let x = 2; x < 8; x++)
+        if (y > 0 || (x > 2 && x < 7)) s.set(x, y, x === 7 ? edge : y > 3 && y < 8 ? red : face);
+    return [[s, 1.15]];
+  }
+};
+
+// ---- Handlebars -------------------------------------------------------------------------------
+const DIGITS = {
+  0: 'f99999f',
+  1: '2622227',
+  2: 'f11f88f',
+  3: 'f11711f',
+  4: '999f111',
+  5: 'f88f11f',
+  6: 'f88f99f',
+  7: 'f112244',
+  8: 'f99f99f',
+  9: 'f99f11f',
+  '-': '000f000',
+  '.': '0000066',
+  '%': '9922499'
+};
+
+export class FirstPersonRoad {
+  // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
+  constructor(target, assetUrl, size = FPV_SCREEN) {
+    this.canvas = target;
+    this.doc = target.ownerDocument;
+    this.assetUrl = assetUrl;
+    this.ctx = target.getContext('2d');
+    this.art = {};
+    this.loading = {};
+    this.seed = 1;
+    this.time =
+      this.crank =
+      this.wheel =
+      this.pan =
+      this.lean =
+      this.slope =
+      this.yaw =
+      this.pose =
+      this.poseSpeed =
+      this.tireGrade =
+        0;
+    this.lastV = null;
+    this.lastBackdrop = { from: 'forest', to: 'forest', t: 0 };
+    this.cockpit = true;
+    this.still = false; // true: no bob or sway (reduced motion)
+    this.sprites = {};
+    this.hazed = new Map();
+    this.resize(size);
+  }
+  resize({ width, height }) {
+    this.W = this.canvas.width = width;
+    this.H = this.canvas.height = height;
+    this.image = this.ctx.createImageData(width, height);
+    this.buf = new Uint32Array(this.image.data.buffer);
+    this.alt = new Uint32Array(width * height);
+    this.F = Math.max(width * 0.6, height * 1.2); // focal length in pixels
+    this.eye = Math.round(height * 0.46); // horizon row on flat ground
+  }
+  setSeed(seed) {
+    this.seed = Number.isFinite(seed) ? seed | 0 : 1;
+  }
+  pix(path) {
+    return new Promise((ok, no) => {
+      const im = new Image();
+      im.onload = () => {
+        const c = this.doc.createElement('canvas');
+        c.width = im.width;
+        c.height = im.height;
+        const g = c.getContext('2d');
+        g.drawImage(im, 0, 0);
+        ok({
+          w: im.width,
+          h: im.height,
+          d: new Uint32Array(g.getImageData(0, 0, im.width, im.height).data.buffer)
+        });
+      };
+      im.onerror = () => no(Error('missing road art ' + path));
+      im.src = this.assetUrl(path);
+    });
+  }
+  // Loads one art set's backdrop the first time it is needed.
+  load(biome) {
+    const set = artSet(biome);
+    return (this.loading[set] ||= (async () => {
+      const M = ROAD_MANIFEST,
+        L = M.layers;
+      const one = k => this.pix(set + '/' + L[k].file).catch(() => null);
+      const [sky, far, mid, near, ...clouds] = await Promise.all([
+        one('sky'),
+        one('far'),
+        one('mid'),
+        one('near'),
+        ...M.biomes[set].clouds.map(f => this.pix(set + '/' + f))
+      ]);
+      for (const [name, a] of Object.entries(FPV_ART))
+        if (!a.ready) {
+          a.ready = true;
+          this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map(s => [s, a.metres]);
+        }
+      const cycle = (M.biomes[set].cycle?.far || []).map(hex);
+      this.art[set] = { sky, far, mid, near, clouds, cycle };
+    })());
+  }
+  dress(b) {
+    const d = DRESS[b] || DRESS.forest;
+    if (!d.ramp) {
+      const to = rgb(d.haze);
+      d.ramp = HAZE_STEPS.map(t => ({
+        grass: d.grass.map(c => mix(hex(c), to, t)),
+        road: d.road.map(c => mix(hex(c), to, t)),
+        cliff: (d.cliff || []).map(c => mix(hex(c), to, t)),
+        sand: (d.sand || []).map(c => mix(hex(c), to, t))
+      }));
+    }
+    return d;
+  }
+  // Metres the route stands above the sea. Each coast stretch starts at sea level: the sea sits
+  // at the lowest point of that stretch so far, so the road follows the beach until it climbs.
+  above(route, m) {
+    if (this.seaSamples !== route.samples || this.seaTimeline !== route.biomeTimeline) {
+      this.seaSamples = route.samples;
+      this.seaTimeline = route.biomeTimeline;
+      const step = route.totalMeters / Math.max(1, route.samples.length - 1);
+      let low = Infinity;
+      this.rise = route.samples.map((e, i) => {
+        if (!DRESS[biomeAt(route, i * step)]?.cliff) low = Infinity;
+        return e - (low = Math.min(low, e));
+      });
+    }
+    return elevationAt({ samples: this.rise, totalMeters: route.totalMeters }, m);
+  }
+  // Sideways bend of the road at a scenery position: gentle sweepers with straights between,
+  // and tighter switchbacks where the road is steep.
+  bend(V, steep) {
+    let k = 0;
+    for (const [len, salt, amp] of [
+      [150, 1, 0.0135],
+      [260, 2, 0.0095]
+    ]) {
+      const i = Math.floor(V / len),
+        r = hash(i, salt, this.seed);
+      if (r < 0.28) continue;
+      const t = V / len - i,
+        s = Math.sin(Math.PI * t);
+      k += (hash(i, salt + 4, this.seed) < 0.5 ? -1 : 1) * amp * (0.35 + r * 0.65) * s * s;
+    }
+    return k * (1 + clamp((steep - 4) / 5, 0, 0.9));
+  }
+  // Copies of a sprite faded toward the biome's haze.
+  haze(sprite, level, biome) {
+    if (!level) return sprite.d;
+    let m = this.hazed.get(sprite);
+    if (!m) this.hazed.set(sprite, (m = {}));
+    const key = biome + level;
+    if (!m[key]) {
+      const to = rgb(DRESS[biome].haze),
+        seen = new Map();
+      m[key] = sprite.d.map(c => {
+        if (c >>> 24 < 128) return 0;
+        if (!seen.has(c)) seen.set(c, mix(c, to, HAZE_STEPS[level]));
+        return seen.get(c);
+      });
+    }
+    return m[key];
+  }
+  backdrop(buf, biome, horizon) {
+    const { W, H } = this,
+      a = this.art[artSet(biome)],
+      hor = this.dress(biome).hor,
+      hide = BIOMES[biome]?.hide || [];
+    const skyTop = Math.round(146 - this.eye + (this.eye - horizon) * 0.5),
+      pan = Math.round(this.pan * this.F);
+    for (let y = 0; y < H; y++) {
+      const row = clamp(y + skyTop, 0, a.sky.h - 1) * a.sky.w;
+      for (let x = 0; x < W; x++) buf[y * W + x] = a.sky.d[row + mod(x + pan + 190, a.sky.w)];
+    }
+    for (let i = 0; i < 7; i++) {
+      const c = a.clouds[i % a.clouds.length],
+        span = 900;
+      const cx = mod(i * 137 + hash(i, 9, 1) * 90 - pan - this.time * 2.5, span) - 60,
+        cy = Math.round(horizon * (0.1 + hash(i, 3, 2) * 0.5));
+      this.stamp(buf, c.d, c.w, c.h, Math.round(cx), cy);
+    }
+    const shift = Math.floor(this.time * 5),
+      cyc = a.cycle;
+    for (const k of ['far', 'mid', 'near']) {
+      const s = a[k];
+      if (!s || hide.includes(k)) continue;
+      const dy = hor[k] - horizon;
+      for (let y = Math.max(0, -dy); y < H; y++) {
+        const row = Math.min(s.h - 1, y + dy) * s.w;
+        for (let x = 0, sx = mod(pan, s.w); x < W; x++, sx = sx + 1 === s.w ? 0 : sx + 1) {
+          let c = s.d[row + sx];
+          if (c >>> 24 < 128) continue;
+          if (k === 'far' && cyc.length) {
+            const i = cyc.indexOf(c);
+            if (i >= 0) c = cyc[(i + shift) % cyc.length];
+          }
+          buf[y * W + x] = c;
+        }
+      }
+    }
+  }
+  stamp(buf, d, w, h, x, y) {
+    const { W, H } = this;
+    for (let j = Math.max(0, -y); j < h && y + j < H; j++)
+      for (let i = Math.max(0, -x); i < w && x + i < W; i++) {
+        const c = d[j * w + i];
+        if (c >>> 24 >= 128) buf[(y + j) * W + x + i] = c;
+      }
+  }
+  // A roadside sprite, nearest-neighbour scaled, standing at (x, foot).
+  billboard(buf, s, d, x, foot, tall) {
+    const { W, H } = this,
+      h = Math.round(tall),
+      w = Math.max(1, Math.round((tall * s.w) / s.h));
+    if (h < 2) return;
+    const x0 = Math.round(x - w / 2),
+      y0 = Math.round(foot) - h,
+      fx = s.w / w,
+      fy = s.h / h;
+    for (let y = Math.max(0, y0); y < Math.min(H, y0 + h); y++) {
+      const row = (((y - y0) * fy) | 0) * s.w,
+        o = y * W;
+      for (let i = Math.max(0, -x0); i < w && x0 + i < W; i++) {
+        const c = d[row + ((i * fx) | 0)];
+        if (c >>> 24 >= 128) buf[o + x0 + i] = c;
+      }
+    }
+  }
+  // f: { route, riderMeters, dt, cadenceRpm, speedMps, speedScale, effort }: the same call as
+  // RoadRenderer.render. speedScale stretches the scenery so riding feels quicker; hills keep
+  // their slope and the rider's place on the route stays exact.
+  render(f) {
+    const { W, H, F, buf } = this,
+      route = f.route,
+      total = Math.max(1, route.totalMeters);
+    const scale = Math.max(1, Number(f.speedScale) || 1),
+      m = clamp(f.riderMeters, 0, total),
+      V = m * scale,
+      dt = f.dt;
+    this.time += dt;
+    this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * dt;
+    this.wheel += (Math.max(0, f.speedMps) * scale * dt) / 0.34;
+    const reach = (SLICES * STEP) / scale,
+      here = biomeAt(route, m),
+      ahead = biomeAt(route, Math.min(total, m + reach));
+    for (const b of [here, ahead]) this.load(b).catch(() => {});
+    if (!this.art[artSet(here)] || !this.art[artSet(ahead)]) {
+      this.ctx.fillStyle = '#0b1a44';
+      this.ctx.fillRect(0, 0, W, H);
+      return false;
+    }
+    const gradeNow = gradeAt(route, m),
+      coast = b => !!this.dress(b).cliff;
+    // The look of the slope at a scenery position; a beach is drawn level.
+    const tilt = v => {
+      const at = clamp(v / scale, 0, total),
+        g = gradeAt(route, at);
+      return steep(g) * (g < 0 && coast(biomeAt(route, at)) ? clamp(this.above(route, at) / 3, 0, 1) : 1);
+    };
+    const slope = tilt(V);
+    const jump = this.lastV === null || Math.abs(V - this.lastV) > 60,
+      ease = r => (jump ? 1 : Math.min(1, dt * r));
+    this.slope += (slope - this.slope) * ease(3);
+    const bendNow = this.bend(V, Math.abs(gradeNow));
+    if (!jump) this.pan += bendNow * (V - this.lastV);
+    this.lastV = V;
+    // How far the bike leans into the bend: more with a tighter bend, and much more with speed.
+    this.lean +=
+      (LEAN * Math.tanh(bendNow * 70) * Math.min(1, (f.speedMps / LEAN_SPEED) ** 1.4) - this.lean) *
+      ease(2.2);
+    // The slices ahead: distance, centre line and height, each projected to the screen.
+    const P = [];
+    let heading = 0,
+      x = 0,
+      y = 0,
+      last = 0,
+      low = 0;
+    const bob = this.still ? 0 : Math.sin(this.crank * 2) * 0.012 * Math.min(1, f.cadenceRpm / 60);
+    const ramp = (g, [a, b]) => {
+      const t = clamp((g - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const want = ramp(gradeNow, POSE_UP) - ramp(-gradeNow, POSE_DOWN);
+    if (jump) {
+      this.pose = want;
+      this.poseSpeed = 0;
+    }
+    // A soft spring: the rider settles into each position with a little give.
+    for (let left = Math.min(dt, 0.25); left > 0; left -= 0.02) {
+      const h = Math.min(left, 0.02);
+      this.poseSpeed += ((want - this.pose) * 7 - this.poseSpeed * 4.2) * h;
+      this.pose += this.poseSpeed * h;
+    }
+    this.tireGrade += (gradeNow - this.tireGrade) * ease(3);
+    const leanIn = Math.max(0, this.pose),
+      tuck = Math.max(0, -this.pose);
+    const camY = CAMERA_HEIGHT + bob + leanIn * POSES.up.eye + tuck * POSES.down.eye,
+      up = this.slope > 0;
+    const level = this.eye + this.slope * (up ? TILT_UP : TILT_DOWN) * F; // eye level for the land
+    const horizon = this.eye + this.slope * (up ? TILT_UP : BACKDROP_DOWN) * F; // and for the backdrop
+    // Thin slices close up, where each one fills many rows, and full ones further out.
+    for (let v = V + 1.2, grid = Math.floor(V + 1.5) + 1; v - V < SLICES * STEP; v = grid) {
+      const z = v - V;
+      if (P.length) grid += z > 44 && grid % 4 === 0 ? 4 : z > 14 && grid % 2 === 0 ? 2 : 1;
+      const g = gradeAt(route, clamp(v / scale, 0, total));
+      heading += this.bend((v + V + last) / 2, Math.abs(g)) * (z - last);
+      x += Math.sin(clamp(heading, -1.2, 1.2)) * (z - last);
+      y += tilt(V + (z + last) / 2) * (z - last);
+      low = Math.min(low, y);
+      last = z;
+      P.push({
+        v,
+        z,
+        x,
+        y,
+        g,
+        e: BEACH,
+        brink: 0,
+        k: 0,
+        sea: coast(biomeAt(route, clamp(v / scale, 0, total)))
+      });
+    }
+    // Riders look into the bend: turn the view part-way toward the road 25 m ahead.
+    const look = P.find(p => p.z > 25) || P.at(-1);
+    this.yaw += ((look.x / look.z) * 0.75 - this.yaw) * ease(4);
+    this.seaRow = horizon + 2;
+    // How high the road stands over the water here, as drawn (climbs are exaggerated), and
+    // never so low that land ahead would dip under it.
+    const high = Math.max(Math.min(45, (coast(here) ? this.above(route, m) : 0) * 5.4), -low);
+    this.deep = high + CAMERA_HEIGHT + 0.7;
+    for (const p of P) {
+      p.sx = W / 2 + F * (p.x / p.z - this.yaw);
+      p.sy = level + (F * (camY - p.y)) / p.z;
+      // Hillsides fall away from the road on a climb, so it stands up as a hill, not a wall.
+      p.fall = Math.max(0, p.y / p.z) * F * SHOULDER;
+      p.flat = (9 * F) / p.z;
+      const j = Math.floor(p.v / 3),
+        w = p.v / 3 - j; // the brink is craggy
+      // Beach at the bottom, turning to cliff as the road climbs away from the water.
+      p.up = Math.max(0, high + p.y);
+      p.k = p.sea
+        ? clamp((this.above(route, clamp(p.v / scale, 0, total)) - ROCK[0]) / (ROCK[1] - ROCK[0]), 0, 1)
+        : 0;
+      p.bank = clamp(p.up / 9, 0, 1); // low banks above the beach are grassy dunes
+      p.e = p.sea ? BEACH + (drift(p.v / 14, 41) - 0.5) * 5 * (1 - p.k) + (this.shore(p.v) - BEACH) * p.k : 0;
+      p.drop = Math.min(14 + p.fall * 1.12, (p.up * F) / p.z);
+      p.brink =
+        RIM +
+        0.5 +
+        p.k +
+        Math.max(0, p.e - 19) * 0.75 * p.k +
+        (hash(j, 6, 9) * (1 - w) + hash(j + 1, 6, 9) * w) * (0.6 + 1.3 * p.k);
+    }
+    const pan = this.pan;
+    let mixAhead = 0;
+    this.pan += this.yaw;
+    this.backdrop(buf, here, Math.round(horizon));
+    if (
+      ahead !== here &&
+      artSet(ahead) + (BIOMES[ahead]?.hide || '') !== artSet(here) + (BIOMES[here]?.hide || '')
+    ) {
+      // Two biomes' backdrops dither together as the border comes into view.
+      let lo = m,
+        hi = Math.min(total, m + reach);
+      for (let i = 0; i < 10; i++)
+        biomeAt(route, (lo + hi) / 2) === here ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+      const t = (mixAhead = 1 - (hi - m) / reach);
+      this.backdrop(this.alt, ahead, Math.round(horizon));
+      for (let y = 0; y < H; y++)
+        for (let q = 0; q < W; q++)
+          if (BAYER[(y & 3) * 4 + (q & 3)] < t) buf[y * W + q] = this.alt[y * W + q];
+    }
+    this.pan = pan;
+    this.lastBackdrop = { from: here, to: ahead, t: mixAhead };
+    for (let i = P.length - 2; i >= 0; i--) {
+      const a = P[i],
+        b = P[i + 1],
+        biome = biomeAt(route, clamp(a.v / scale, 0, total));
+      if (a.sea) this.wall(buf, a, b, biome, horizon);
+      this.ground(buf, a, b, biome, V);
+      this.roadside(buf, a, b, biome, scale, total);
+    }
+    this.ctx.putImageData(this.image, 0, 0);
+    if (this.cockpit) this.bars(f, gradeNow);
+    return true;
+  }
+  // Where the cliff meets the water, metres left of the road: coves and jutting headlands.
+  shore(v) {
+    const len = 110,
+      i = Math.floor(v / len),
+      t = v / len - i,
+      ease = q => q * q * (3 - 2 * q);
+    const out = 18 + hash(i, 1, this.seed + 71) * 34,
+      at = 0.05 + hash(i, 2, this.seed + 71) * 0.3;
+    const f = ease(clamp((t - at) / 0.11, 0, 1)) * (1 - ease(clamp((t - at - 0.17) / 0.16, 0, 1)));
+    const j = Math.floor(v / 5),
+      w = v / 5 - j;
+    return 17 + out * f + (hash(j, 3, 9) * (1 - w) + hash(j + 1, 3, 9) * w) * 3;
+  }
+  // Rows the ground sits lower at screen column offset d from the road's centre. On the coast
+  // the sea side drops away as a cliff; it is sloped just enough for the rider to see down it.
+  shoulder(p, d) {
+    if (d < 0 && p.sea) {
+      // a nearly level shelf of rock, then the drop; headlands carry their shelf out with them
+      const m = p.flat / 9,
+        shelf = -d - m * RIM,
+        past = -d - m * p.brink;
+      return shelf > 0
+        ? shelf * 0.07 +
+            (past > 0
+              ? past * 0.1 * p.k + p.drop * (1 - Math.exp(-past / (this.W * (0.07 + 0.07 * (1 - p.k)))))
+              : 0)
+        : 0;
+    }
+    const past = (d < 0 ? -d : d) - p.flat;
+    return past > 0 && p.fall ? p.fall * (1 - Math.exp(-past / (this.W * 0.27))) : 0;
+  }
+  // One slice of land: every column between its far and near edge, every pixel by its real
+  // place on the ground, so gravel, ruts and grass stream past in true perspective.
+  ground(buf, a, b, biome, V) {
+    const { W, H, F } = this;
+    if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea) return; // faces away: hidden behind the crest
+    const dress = this.dress(biome),
+      sea = !!dress.cliff,
+      iz0 = 1 / a.z,
+      iz1 = 1 / b.z;
+    const paint = hex(roadGradeColor(biome, a.g)),
+      fog = rgb(dress.haze);
+    const strips = HAZE_STEPS.map(t =>
+      [paint, mix(paint, [255, 255, 255], 0.28), mix(paint, [40, 32, 30], 0.16)].map(c =>
+        t ? mix(c, fog, t * 0.6) : c
+      )
+    );
+    // Everything that depends only on distance, worked out once per step through the slice.
+    const N = clamp(Math.ceil(a.sy - b.sy) + 1, 2, 90),
+      rows = this.rows || (this.rows = []);
+    for (let k = 0; k < N; k++) {
+      const t = (k + 0.5) / N,
+        z = 1 / (iz0 + (iz1 - iz0) * t),
+        v = V + z,
+        R = (rows[k] ||= {});
+      const mpp = z / F,
+        dv = (z * mpp) / CAMERA_HEIGHT;
+      // Stones grow with distance so far gravel never shimmers. Sizes double in steps, and each
+      // stone makes the switch at its own distance (fu, fv), so no line shows across the road.
+      const lu = Math.max(-3.06, Math.log2(mpp * 1.2)),
+        lv = Math.max(-2.6, Math.log2(dv * 1.05)),
+        bu = Math.floor(lu),
+        bv = Math.floor(lv);
+      const cv = 2 ** (bv + 1);
+      R.v = v;
+      R.icu = 2 ** -bu;
+      R.icv = 2 ** -bv;
+      R.fu = (lu - bu) * 256;
+      R.fv = (lv - bv) * 256;
+      R.cx = a.sx + (b.sx - a.sx) * t;
+      R.mpp = mpp;
+      R.iv = Math.floor(v / cv);
+      R.soft = clamp(1.25 - z / 130, 0, 1);
+      R.far = clamp((z - 45) / 300, 0, 0.999) * (HAZE - 1);
+      R.wob = (drift(v / Math.max(1.6, cv * 2), 3) - 0.5) * 0.5;
+      if (sea) {
+        const g = Math.max(1.1, cv); // gullies run down the face, so they are cells along the road
+        R.edge = a.e + (b.e - a.e) * t + (noise(Math.floor(v / Math.max(0.8, cv)), 9) / 255) * 1.8;
+        R.gully = noise(Math.floor(v / (g * 2)), 11) * 0.6 + noise(Math.floor(v / g), 12) * 0.4;
+        R.rim =
+          RIM + Math.max(0, R.edge - 22) * 0.22 + (noise(Math.floor(v / Math.max(0.5, cv)), 13) / 255) * 0.9;
+        R.k = a.k + (b.k - a.k) * t;
+        R.dune = 9.6 - (a.bank + (b.bank - a.bank) * t) * 5.2;
+        const calm = 1 - R.k,
+          tide = Math.sin(this.time * 0.9 + v * 0.05);
+        R.edge += tide * 0.9 * calm;
+        R.wet = 2.4 - tide * 0.9; // sand stays dark where the last wave reached
+        const roll = (this.time * 0.16 + drift(v / 22, 43) * 1.5) % 1; // breakers rolling in
+        R.wave = calm > 0.4 ? 7 * (1 - roll) + 0.6 : -9;
+        R.crest = Math.max(0.35, mpp * 1.2) * (0.5 + roll);
+        R.ledge = Math.max(2.6, mpp * 5);
+        R.surf = Math.max(0.9, mpp * 1.4) * (1.1 + 0.7 * Math.sin(this.time * 1.5 + v * 0.18));
+      }
+    }
+    for (let q = 0; q < W; q++) {
+      const top = b.sy + this.shoulder(b, q - b.sx),
+        foot = a.sy + this.shoulder(a, q - a.sx);
+      if (foot <= top) continue;
+      const y0 = Math.max(0, Math.ceil(top)),
+        y1 = Math.min(H, Math.ceil(foot)),
+        per = N / (foot - top);
+      for (let y = y0; y < y1; y++) {
+        const r = rows[clamp(((foot - y) * per) | 0, 0, N - 1)],
+          u = (q - r.cx) * r.mpp,
+          au = u < 0 ? -u : u;
+        if (sea && u < -r.edge) {
+          if (y > this.seaRow && Math.abs(-u - r.edge - r.wave) < r.crest) {
+            if (noise(Math.floor(r.v * 0.7), 77) > 50)
+              buf[y * W + q] = FOAM[(q + y) & 1 && -u - r.edge > r.wave ? 1 : 0];
+            continue;
+          }
+          // surf at the foot of the cliff, then open water (the backdrop)
+          const out = -u - r.edge;
+          if (y > this.seaRow && out < r.surf * 2.2)
+            buf[y * W + q] = out < r.surf ? FOAM[0] : (q + y) & 1 ? FOAM[1] : buf[y * W + q];
+          continue;
+        }
+        const lv = (r.far | 0) + (r.far % 1 > BAYER[(y & 3) * 4 + (q & 3)] ? 1 : 0),
+          R = dress.ramp[lv],
+          soft = r.soft;
+        // Each column of stones is shifted along the road by its own amount, so they never line up.
+        const bigU = Math.floor(u * r.icu * 0.5),
+          bigV = Math.floor(r.v * r.icv * 0.5 + noise(bigU, 201) / 256),
+          turn = noise(bigU * 5 + 17, bigV * 3 + 7);
+        const iu = turn < r.fu ? bigU : Math.floor(u * r.icu),
+          iv = turn < r.fv ? bigV : Math.floor(r.v * r.icv + noise(iu, 202) / 256);
+        const n = noise(iu, iv),
+          rag = (n - 128) * 0.0009;
+        let c;
+        const deep = sea ? -u - r.rim : -1; // metres out past the cliff's lip
+        if (deep > 0 && noise(iu >> 1, (iv >> 1) + 90) >= r.k * 330 - 40) {
+          // sand, darker where the waves have just been, with the odd shell
+          const foot = r.edge + u;
+          if (foot > r.dune + rag * 12) c = R.grass[n < 70 ? 3 : n > 185 ? 2 : n & 1];
+          else c = foot < r.wet + rag * 4 ? R.sand[3] : R.sand[n < 60 ? 1 : n > 205 ? 2 : 0];
+          if (foot > r.dune + rag * 12);
+          else if (deep < 0.35) c = R.grass[n < 128 ? 3 : 2];
+          else if (n < 5) c = R.sand[4];
+        } else if (deep > 0) {
+          // stone stepping down in ledges: each has a sunlit top, then a shadowed face
+          const d = deep / r.ledge + r.gully / 150,
+            step = d - Math.floor(d),
+            m = noise(Math.floor(d) * 7, r.iv >> 1);
+          const tone = r.gully * 0.6 + m * 0.35 + n * 0.15 - deep * 1.2 + 14,
+            foot = r.edge + u;
+          if (deep < 0.5 + r.mpp)
+            c = R.grass[3]; // grass hanging over the lip
+          else if (foot < 1.6 + r.mpp && y > this.seaRow)
+            c = R.cliff[n < 120 ? 1 : 3]; // wet boulders
+          else if (step < 0.2 && m > 50) c = R.cliff[4];
+          else if (step > 0.78 && m > 40) c = R.cliff[3];
+          else c = R.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
+        } else if (au < ROAD_HALF + r.wob + rag) {
+          const rut = au > 0.62 + rag && au < 1.12 + rag;
+          c = R.road[rut ? 1 : 0];
+          if (n < 22 * soft) c = R.road[3];
+          else if (n > 255 - (rut ? 14 : 44) * soft) c = R.road[2];
+          else if (!rut && n < 62 * soft) c = R.road[1];
+        } else if (au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag) c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0];
+        else {
+          const patch = noise(
+            Math.floor(u * 0.4),
+            Math.floor(r.v * 0.3 + noise(Math.floor(u * 0.4), 203) / 256) + 60
+          );
+          c = R.grass[patch * 0.6 + n * 0.4 < 128 ? 0 : 1]; // soft patches, not bands
+          if (n < 34 * soft) c = R.grass[3];
+          else if (n > 255 - 46 * soft) c = R.grass[2];
+          if (au < ROAD_HALF + 0.75 && n < 130) c = R.grass[3];
+        }
+        buf[y * W + q] = c;
+      }
+    }
+  }
+  // Where the cliff's foot is still above the water (on climbs), a sheer wall carries it the
+  // rest of the way down to the surf, so no land ever hangs in the sky.
+  wall(buf, a, b, biome, horizon) {
+    const { W, H, F } = this,
+      xa = -(a.e * F) / a.z,
+      xb = -(b.e * F) / b.z;
+    const ya = a.sy + this.shoulder(a, xa),
+      yb = b.sy + this.shoulder(b, xb),
+      x0 = a.sx + xa,
+      x1 = b.sx + xb;
+    const left = Math.min(x0, x1),
+      right = Math.max(x0, x1),
+      mpp = a.z / F,
+      dress = this.dress(biome);
+    const water = Math.round(horizon + (F * this.deep) / a.z),
+      far = clamp((a.z - 45) / 300, 0, 0.999) * (HAZE - 1);
+    for (let q = Math.max(0, Math.floor(left)); q < Math.min(W, right + 1); q++) {
+      const t = clamp((q - x0) / (x1 - x0 || 1), 0, 1),
+        top = Math.floor(ya + (yb - ya) * t) - 1;
+      if (top >= water) continue;
+      const s = a.v + (b.v - a.v) * t,
+        flute = noise(Math.floor(s / Math.max(0.7, mpp * 2)), 11);
+      for (let y = Math.max(0, top); y < Math.min(H, water); y++) {
+        const lv = (far | 0) + (far % 1 > BAYER[(y & 3) * 4 + (q & 3)] ? 1 : 0),
+          n = noise(Math.floor(s), (y - water) >> 2),
+          R =
+            noise(Math.floor(s * 0.6), ((y - water) >> 3) + 120) < Math.max(a.k, a.up / 12) * 330 - 40
+              ? dress.ramp[lv].cliff
+              : (water - y) * mpp < 1.6 + flute / 130
+                ? dress.ramp[lv].sand
+                : dune(dress.ramp[lv].grass);
+        const tone = flute * 0.7 + n * 0.3;
+        buf[y * W + q] = R[tone > 165 ? 2 : tone > 95 ? 0 : tone > 40 ? 1 : 3];
+      }
+      const wash = 1 + Math.round((1 + Math.sin(this.time * 1.5 + s * 0.2)) * 0.8);
+      for (let y = water; y < Math.min(H, water + wash); y++) buf[y * W + q] = FOAM[0];
+    }
+  }
+  // Trees, rocks and grass rooted in this slice, and a post every half mile.
+  roadside(buf, a, b, biome, scale, total) {
+    const { F, W, H } = this,
+      dress = this.dress(biome),
+      k = Math.floor(a.v / STEP + 1e-6),
+      list = [];
+    if (a.z < 1.5) return;
+    const half = 804.672 * scale;
+    if (a.v > 1 && Math.floor(a.v / half) !== Math.floor(b.v / half))
+      list.push(['marker', ROAD_HALF + 1.1, 0.5, 0]);
+    if (a.v / scale < total)
+      for (const side of [-1, 1])
+        for (let j = 0; j < 2; j++) {
+          const s = this.seed + side * 31 + j * 57;
+          if (hash(k, 1, s) > dress.density) continue;
+          let pick = hash(k, 2, s),
+            name = null;
+          for (const [n, w] of dress.props)
+            if ((pick -= w) <= 0) {
+              name = n;
+              break;
+            }
+          if (!name) continue;
+          const big = /pine|fir|juniper/.test(name),
+            huge = name === 'mesa',
+            r = hash(k, 3, s);
+          let u = ROAD_HALF + (huge ? 22 + r * 40 : big ? 2.6 + r * r * 26 : 1 + r * r * 14);
+          if (dress.cliff && side < 0) {
+            // crags along the brink, grass on the lip, the odd pine holding on
+            const high = a.k > 0.45;
+            if (big && !high) continue; // open beach
+            if (big && r > 0.2) name = 'crag';
+            else if (name === 'drift' && a.up > 2) continue; // driftwood only lies on the beach
+            u =
+              name === 'drift'
+                ? 5 + r * 4.5
+                : name === 'crag'
+                  ? a.brink - 1.2 + r * 2
+                  : big
+                    ? RIM + 1.2 + r * 6
+                    : ROAD_HALF + 0.6 + r * 0.6;
+          }
+          const at = (k + hash(k, 5, s)) * STEP; // its exact spot along the road
+          if (at < a.v || at >= b.v) continue;
+          list.push([name, side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v)]);
+        }
+    for (const [name, u, r, t] of list) {
+      const set = (this.sprites[name] ||= SPRITES[name]()),
+        [s, metres] = set[Math.floor(r * set.length)];
+      const z = a.z + (b.z - a.z) * t; // its real place in the slice
+      const w = (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z || 1),
+        off = (u * F) / z,
+        sx = a.sx + (b.sx - a.sx) * w + off;
+      const sy =
+        a.sy + this.shoulder(a, off) + (b.sy + this.shoulder(b, off) - a.sy - this.shoulder(a, off)) * w;
+      const tall = (metres * (0.88 + r * 0.24) * F) / z,
+        wide = (tall * s.w) / s.h;
+      if (sx + wide < 0 || sx - wide > W) continue;
+      // shadow pooled to the right, away from the light
+      const rows = Math.min(7, Math.round(wide * 0.06));
+      const dark = this.dress(biome).ramp[0].grass[3];
+      for (let y = -1; y < rows; y++) {
+        const yy = Math.round(sy) + y - 1,
+          hw = wide * 0.42 * (1 - Math.max(0, y) / (rows + 1));
+        if (yy < 0 || yy >= H || rows < 1) continue;
+        for (let q = Math.max(0, Math.round(sx - hw * 0.7)); q < Math.min(W, sx + hw * 1.3); q++)
+          if ((q + yy) & 1 || y < rows * 0.6) buf[yy * W + q] = dark;
+      }
+      this.billboard(
+        buf,
+        s,
+        this.haze(s, Math.round(clamp((z - 45) / 300, 0, 1) * (HAZE - 1)), biome),
+        sx,
+        sy + 1,
+        tall
+      );
+    }
+  }
+  // Uses drawn art for the bars, arms and hands in place of the stand-in.
+  // art: { bars, hoods }, each { src, pivot }.
+  setRider(art) {
+    this.rider = this.wanted = null;
+    if (!art) return;
+    const layers = {},
+      names = Object.keys(JOINTS).concat('bars'),
+      wanted = (this.wanted = art);
+    for (const name of names) {
+      const image = new Image();
+      image.onload = () => {
+        if (this.wanted !== wanted) return;
+        const c = this.doc.createElement('canvas');
+        c.width = image.width;
+        c.height = image.height;
+        const g = c.getContext('2d');
+        g.drawImage(image, 0, 0);
+        layers[name] = this.rig(
+          {
+            w: c.width,
+            h: c.height,
+            d: new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer),
+            pivot: art[name].pivot
+          },
+          JOINTS[name]
+        );
+        if (names.every(n => layers[n])) this.rider = layers;
+      };
+      image.src = art[name].src;
+    }
+  }
+  // Lays a net of points over the drawing and works out how strongly the elbow and shoulder pull
+  // on each one. The pull is a thin-plate spline, the shape a springy sheet takes, so the arms
+  // bend in one smooth sweep. Bars and hands stay solid.
+  rig(art, joints) {
+    const N = joints ? 8 : 40,
+      cols = Math.ceil(art.w / N),
+      rows = Math.ceil(art.h / N),
+      [px, py] = art.pivot,
+      top = py - 170;
+    const { hand, elbow, shoulder, hold } = joints || JOINTS.hoods;
+    const pins = [...hand, ...elbow, ...shoulder],
+      n = pins.length,
+      U = (a, b) => {
+        const q = a * a + b * b;
+        return q ? q * Math.log(q) : 0;
+      };
+    // Solve once for each joint: pulled by 1 there, held at 0 at the others.
+    const solve = on => {
+      const M = pins.map(([x, y], i) => [...pins.map(([a, b]) => U(x - a, y - b)), 1, x, y, on(i) ? 1 : 0]);
+      for (const k of [0, 1, 2]) M.push([...pins.map(q => (k ? q[k - 1] : 1)), 0, 0, 0, 0]);
+      for (let c = 0; c < n + 3; c++) {
+        let best = c;
+        for (let q = c; q < n + 3; q++) if (Math.abs(M[q][c]) > Math.abs(M[best][c])) best = q;
+        [M[c], M[best]] = [M[best], M[c]];
+        for (let q = 0; q < n + 3; q++)
+          if (q !== c) {
+            const k = M[q][c] / M[c][c];
+            for (let z = c; z <= n + 3; z++) M[q][z] -= k * M[c][z];
+          }
+      }
+      const w = M.map((row, q) => row[n + 3] / row[q]);
+      return (x, y) =>
+        pins.reduce((t, [a, b], q) => t + w[q] * U(x - a, y - b), w[n] + w[n + 1] * x + w[n + 2] * y);
+    };
+    const h = hand.length,
+      e = h + elbow.length,
+      elbowAt = solve(i => i >= h && i < e),
+      shoulderAt = solve(i => i >= e);
+    const net = [];
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= cols; i++) {
+        const x = Math.min(i * N, art.w),
+          y = Math.min(j * N, art.h),
+          side = x < px ? 1 : -1;
+        const u = 300 - Math.abs(x - px),
+          v = y - top,
+          away = joints
+            ? clamp(Math.hypot(Math.max(0, hold[0] - u), Math.max(0, hold[1] - v)) / 60, 0, 1)
+            : 0,
+          free = away * away * (3 - 2 * away);
+        const el = free && free * elbowAt(u, v),
+          sh = free && free * shoulderAt(u, v);
+        net.push({ x, y, elbow: el, shoulder: sh, hand: 1 - el - sh });
+      }
+    const cells = [];
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        let used = false;
+        for (let y = j * N; y < Math.min(art.h, j * N + N) && !used; y++)
+          for (let x = i * N; x < Math.min(art.w, i * N + N); x++)
+            if (art.d[y * art.w + x] >>> 24 >= 128) {
+              used = true;
+              break;
+            }
+        if (used) {
+          const a = j * (cols + 1) + i,
+            left = i * N < px;
+          cells.push([a, a + 1, a + cols + 1, left], [a + 1, a + cols + 2, a + cols + 1, left]);
+        }
+      }
+    return { ...art, net, cells };
+  }
+  // Draws the bars, then each arm with its hand on the hoods.
+  drawRider(art, at, leanIn, tuck) {
+    const { W, H } = this;
+    if (!this.riderLayer || this.riderLayer.width !== W || this.riderLayer.height !== H) {
+      this.riderLayer = this.doc.createElement('canvas');
+      this.riderLayer.width = W;
+      this.riderLayer.height = H;
+      this.riderImage = this.ctx.createImageData(W, H);
+    }
+    const buf = new Uint32Array(this.riderImage.data.buffer),
+      [cx, cy] = at(0, 0),
+      [ax, ay] = at(1, 0);
+    buf.fill(0);
+    const size = Math.hypot(ax - cx, ay - cy),
+      rest = { hand: [0, 0], elbow: [0, 0], shoulder: [0, 0] };
+    this.warp(buf, art.bars, at, 1, rest);
+    this.warp(buf, art.bars, at, -1, rest);
+    for (const side of [1, -1]) {
+      const move = { hand: [0, 0] };
+      // In a bend the outside shoulder swings in toward the middle with the bike, so the wrist
+      // stays straight; the inside one follows part-way.
+      const turn = clamp(Math.abs(this.lean) / 0.12, 0, 1),
+        follow = turn * turn * (3 - 2 * turn),
+        outside = this.lean * side > 0;
+      const lag = 0.4 - follow * (outside ? OUTSIDE_IN : 0.15),
+        tuckOut = 1 - follow * (outside ? 0.6 : 0);
+      for (const k of ['elbow', 'shoulder']) {
+        const [u, v] = JOINTS.hoods[k][0],
+          pose = n => leanIn * POSES.up[k][n] + tuck * tuckOut * POSES.down[k][n];
+        // The body rocks and leans less than the bike, so the far joints lag behind it.
+        const x = (u - 300) * side,
+          y = v - 170,
+          [bx, by] = at(x, y);
+        move[k] = [(W / 2 + x * size - bx) * lag - side * pose(0), (cy + y * size - by) * lag + pose(1)];
+      }
+      this.warp(buf, art.hoods, at, side, move);
+    }
+    this.riderLayer.getContext('2d').putImageData(this.riderImage, 0, 0);
+    this.ctx.drawImage(this.riderLayer, 0, 0);
+  }
+  // Moves one side of a layer's net into position and redraws it, whole pixels only.
+  warp(buf, art, at, side, move) {
+    const { W, H } = this,
+      [px, py] = art.pivot,
+      { hand: h, elbow: e, shoulder: s0 } = move;
+    for (const p of art.net) {
+      const [bx, by] = at(p.x - px, p.y - py);
+      p.X = bx + h[0] * p.hand + e[0] * p.elbow + s0[0] * p.shoulder;
+      p.Y = by + h[1] * p.hand + e[1] * p.elbow + s0[1] * p.shoulder;
+    }
+    for (const [i, j, k, left] of art.cells) {
+      if (left !== side > 0) continue;
+      const a = art.net[i],
+        b = art.net[j],
+        c = art.net[k],
+        area = (b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y);
+      if (Math.abs(area) < 1e-6) continue;
+      const x0 = Math.max(0, Math.floor(Math.min(a.X, b.X, c.X))),
+        x1 = Math.min(W - 1, Math.ceil(Math.max(a.X, b.X, c.X)));
+      const y0 = Math.max(0, Math.floor(Math.min(a.Y, b.Y, c.Y))),
+        y1 = Math.min(H - 1, Math.ceil(Math.max(a.Y, b.Y, c.Y)));
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          const qx = x + 0.5 - a.X,
+            qy = y + 0.5 - a.Y,
+            s = (qx * (c.Y - a.Y) - (c.X - a.X) * qy) / area,
+            t = ((b.X - a.X) * qy - qx * (b.Y - a.Y)) / area;
+          if (s < -1e-4 || t < -1e-4 || s + t > 1.0001) continue;
+          const u = (a.x + (b.x - a.x) * s + (c.x - a.x) * t) | 0,
+            v = (a.y + (b.y - a.y) * s + (c.y - a.y) * t) | 0;
+          const color = art.d[v * art.w + u];
+          if (color >>> 24 >= 128) buf[y * W + x] = color;
+        }
+    }
+  }
+  // Placeholder bars, hands and arms, built from shaded tubes.
+  standIn(tube, TAPE, ALLOY, SKIN, KIT) {
+    for (const s of [-1, 1])
+      tube(
+        [
+          [s * 98, -50, 4],
+          [s * 104, -32, 4.5],
+          [s * 103, -6, 4.5]
+        ],
+        TAPE
+      );
+    tube(
+      [
+        [0, -34, 6],
+        [0, 2, 8]
+      ],
+      ['#2b2f38', '#e9eef4', '#ffffff']
+    );
+    tube(
+      [
+        [-88, -38, 4.5],
+        [-60, -35, 4.5],
+        [60, -35, 4.5],
+        [88, -38, 4.5]
+      ],
+      TAPE
+    );
+    tube(
+      [
+        [-13, -35, 4.5],
+        [13, -35, 4.5]
+      ],
+      ALLOY
+    );
+    for (const s of [-1, 1]) {
+      tube(
+        [
+          [s * 86, -38, 4.5],
+          [s * 95, -45, 5.5],
+          [s * 97, -64, 5.5]
+        ],
+        TAPE
+      ); // hood
+      tube(
+        [
+          [s * 99, -68, 2.2],
+          [s * 103, -56, 2],
+          [s * 105, -44, 1.6]
+        ],
+        ALLOY
+      ); // lever
+      tube(
+        [
+          [s * 106, -34, 10],
+          [s * 126, -10, 13],
+          [s * 150, 26, 17]
+        ],
+        SKIN
+      ); // forearm
+      tube(
+        [
+          [s * 130, -2, 15.5],
+          [s * 160, 36, 21]
+        ],
+        KIT
+      ); // sleeve
+      tube(
+        [
+          [s * 98, -51, 8.5],
+          [s * 106, -36, 9.5]
+        ],
+        SKIN
+      ); // back of the hand
+      for (let k = 0; k < 3; k++)
+        tube(
+          [
+            [s * 103, -58 + k * 5, 2.6],
+            [s * (108.5 - k * 0.4), -54 + k * 5, 2.6]
+          ],
+          SKIN
+        ); // fingers
+      tube(
+        [
+          [s * 92, -47, 3],
+          [s * 89, -55, 2.8]
+        ],
+        SKIN
+      ); // thumb
+    }
+  }
+  // The rider's own view of the bike: tyre, bars, hands on the hoods, head unit with the grade.
+  // Redrawn each frame from points, so leaning never smears the pixels.
+  bars(f, grade) {
+    const g = this.ctx,
+      { W, H } = this,
+      moving = this.still ? 0 : Math.min(1, f.cadenceRpm / 50);
+    const climb = clamp((grade - 2) / 6, 0, 1),
+      sway = Math.sin(this.crank) * moving;
+    const ang = this.lean + sway * (0.008 + climb * ROCK_BIKE),
+      cos = Math.cos(ang),
+      sin = Math.sin(ang);
+    const ox = W / 2 - this.lean * 45 + sway * (0.7 + climb * 4),
+      oy = H + 10;
+    // The bike's place for this position, with small movements of its own: a surge with each
+    // pedal stroke uphill, and a buzz from the gravel at speed downhill.
+    const leanIn = Math.max(0, this.pose),
+      tuck = Math.max(0, -this.pose),
+      surge = Math.sin(this.crank * 2) * moving * leanIn;
+    const buzz = this.still ? 0 : tuck * clamp((f.speedMps - 5) / 8, 0, 1) * Math.sin(this.time * 47) * 0.8;
+    const size = 1 + leanIn * POSES.up.size + tuck * POSES.down.size + surge * 0.012;
+    const drop = leanIn * POSES.up.drop + tuck * POSES.down.drop + surge * 1.1 + buzz;
+    const at = (x, y) => [ox + (x * cos - y * sin) * size, oy + drop + (x * sin + y * cos) * size];
+    const dot = (x, y, r, c) => {
+      g.fillStyle = c;
+      for (let j = Math.ceil(y - r); j <= y + r; j++) {
+        const w = Math.sqrt(Math.max(0, r * r - (j - y) ** 2)),
+          l = Math.round(x - w);
+        g.fillRect(l, j, Math.max(1, Math.round(x + w) - l), 1);
+      }
+    };
+    // A shaded tube through points [x, y, radius]: outline, body, then light from the upper left.
+    const tube = (pts, [line, body, lit]) => {
+      const run = (dx, dy, dr, c) => {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const [ax, ay, ar] = pts[i],
+            [bx, by, br] = pts[i + 1],
+            n = Math.ceil(Math.hypot(bx - ax, by - ay)) || 1;
+          for (let k = 0; k <= n; k++) {
+            const t = k / n,
+              [px, py] = at(ax + (bx - ax) * t, ay + (by - ay) * t),
+              r = ar + (br - ar) * t + dr;
+            if (r > 0.3) dot(px + dx, py + dy, r, c);
+          }
+        }
+      };
+      run(0, 0, 1, line);
+      run(0, 0, 0, body);
+      const r = pts[0][2];
+      run(-r * 0.28, -r * 0.38, -r * 0.55, lit);
+    };
+    const INK = '#15161a',
+      TAPE = [INK, '#2b2f38', '#4a505e'],
+      SKIN = ['#7a4a30', '#d39a6e', '#ecb98c'],
+      KIT = ['#123f25', '#2f9a5a', '#4dbb76'],
+      ALLOY = [INK, '#c7cdd6', '#ffffff'];
+    const own = this.rider; // drawn art, from setRider
+    // Front tire, its tread running toward the rider. The bars and head unit hide it except on
+    // climbs. It stays on the stem's centre line: wheel, stem and bars lean as one piece.
+    const wide = 1 + leanIn * (POSES.up.tire - 1) + tuck * (POSES.down.tire - 1);
+    const unitTop = own ? -47 - 9 / size : -62,
+      long = tireShown(this.tireGrade);
+    const tip = unitTop - long + 5 * wide;
+    if (long > 0) {
+      tube(
+        [
+          [0, tip, 5 * wide],
+          [0, -47, 6 * wide]
+        ],
+        [INK, '#24262d', '#3b3e49']
+      );
+      g.fillStyle = '#5a5e6b';
+      for (let k = 0, gap = 4.2, roll = mod(this.wheel * 11, gap * 2); ; k++) {
+        const v = -46 - k * gap + roll;
+        if (v < tip - 3 * wide) break;
+        if (v > -47) continue;
+        const [x, y] = at(0, v),
+          w = Math.max(1, Math.round(3 * wide));
+        g.fillRect(Math.round(k & 1 ? x - 1.3 * w : x + 0.6 * w), Math.round(y), w, 1);
+      }
+    }
+    // The head unit's mount, reaching forward from the stem.
+    if (own)
+      tube(
+        [
+          [0, -47, 2.2],
+          [0, -30, 2.2]
+        ],
+        TAPE
+      );
+    if (own) {
+      this.drawRider(own, at, leanIn, tuck);
+    } else this.standIn(tube, TAPE, ALLOY, SKIN, KIT);
+    // head unit, tilted with the bike: the grade right now, on its grade colour
+    if (!this.unit) {
+      this.unit = this.doc.createElement('canvas');
+      this.unit.width = 41;
+      this.unit.height = 19;
+    }
+    const [hx, hy] = at(0, own ? -47 : -54),
+      u = this.unit.getContext('2d');
+    const text = (Math.abs(grade) < 0.05 ? 0 : grade).toFixed(1) + '%';
+    if (!own)
+      tube(
+        [
+          [0, -48, 2.5],
+          [0, -38, 2.5]
+        ],
+        TAPE
+      );
+    u.fillStyle = INK;
+    u.fillRect(1, 0, 39, 19);
+    u.fillRect(0, 1, 41, 17);
+    u.fillStyle = '#4a505e';
+    u.fillRect(2, 0, 37, 1);
+    u.fillStyle = '#f4efdc';
+    u.fillRect(2, 2, 37, 15);
+    u.fillStyle = roadGradeColor(biomeAt(f.route, f.riderMeters), grade);
+    u.fillRect(2, 14, 37, 3);
+    u.fillStyle = INK;
+    let tx = 2 + Math.round((37 - [...text].reduce((n, c) => n + (c === '.' ? 3 : 5), -1)) / 2);
+    for (const ch of text) {
+      if (ch === '.') {
+        u.fillRect(tx, 10, 2, 2);
+        tx += 3;
+        continue;
+      }
+      [...DIGITS[ch]].forEach((r, j) => {
+        for (let i = 0; i < 4; i++) if (parseInt(r, 16) & (8 >> i)) u.fillRect(tx + i, 5 + j, 1, 1);
+      });
+      tx += 5;
+    }
+    // Turned with the bike by sliding rows, then columns, whole pixels each time, so the digits
+    // stay readable.
+    if (!this.turned) {
+      this.turned = this.doc.createElement('canvas');
+      this.turned.width = 61;
+      this.turned.height = 19;
+    }
+    const t = this.turned.getContext('2d'),
+      left = Math.round(hx) - 30;
+    t.clearRect(0, 0, 61, 19);
+    for (let j = 0; j < 19; j++)
+      t.drawImage(this.unit, 0, j, 41, 1, 10 - Math.round((j - 9) * sin * cos), j, 41, 1);
+    for (let i = 0; i < 61; i++)
+      g.drawImage(this.turned, i, 0, 1, 19, left + i, Math.round(hy - 9 + ((i - 30) * sin) / cos), 1, 19);
+  }
+}

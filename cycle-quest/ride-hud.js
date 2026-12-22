@@ -43,13 +43,16 @@ const MARKUP =
   `<div class="cq-hud-buttons">` +
   button('data-hud-menu', 'MENU', ' aria-label="Show menu and ride controls"') +
   button('data-hud-overlay', 'OVERLAY', ' aria-label="Open the always-on-top overlay"') +
+  // Side view or first person (game.js sets the label; Dec 22).
+  button('data-hud-view', '1ST PERSON', ' aria-label="Show the road in first person"') +
   `<button type="button" class="cq-hud-small cq-hud-quit" data-hud-quit data-h="quit-label"></button>` +
   `</div>` +
   `</section>` +
-  // The road: Spindlkin's side-view pixel road with the rider (road-view.js), drawn by game.js.
+  // The road: Spindlkin's side-view pixel road with the rider (road-view.js), drawn by game.js,
+  // or the first-person road over the handlebars (road-fpv.js).
   `<section class="cq-hud-road-profile cq-hud-window">` +
   `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
-  `<canvas class="cq-hud-roadsprites"></canvas></div>` +
+  `<canvas class="cq-hud-roadsprites"></canvas><canvas class="cq-hud-roadfpv" width="480" height="180" hidden></canvas></div>` +
   // BOSS IN under the buttons on the right (the grade moved down to the readouts).
   `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span>` +
   // Always there as a guide: hold Click + for 3 s for the bag (or the market at an inn).
