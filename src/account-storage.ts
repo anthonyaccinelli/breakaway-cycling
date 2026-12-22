@@ -41,7 +41,7 @@ function trackedKey(key:string):boolean{
  * they are merged, and the result is saved to the account.
  */
 const parse=(v:string):unknown=>{try{return JSON.parse(v);}catch{return undefined;}};
-type Character={xp?:number;rides?:number;updatedAt?:number};
+type Character={xp?:number;rides?:number;updatedAt?:number;stats?:unknown};
 type LogEntry={at?:number;game?:string};
 type RideEntry={id?:string;start?:number;elapsed?:number};
 const MERGE:Record<string,(local:string,cloud:string)=>string>={
@@ -51,7 +51,14 @@ const MERGE:Record<string,(local:string,cloud:string)=>string>={
   if(!a||typeof a!=='object')return cloud;
   if(!b||typeof b!=='object')return local;
   const newer=(Number(a.updatedAt)||0)>=(Number(b.updatedAt)||0)?a:b;
-  const merged={...newer,xp:Math.max(Number(a.xp)||0,Number(b.xp)||0),rides:Math.max(Number(a.rides)||0,Number(b.rides)||0)};
+  const merged:Record<string,unknown>={...newer,xp:Math.max(Number(a.xp)||0,Number(b.xp)||0),rides:Math.max(Number(a.rides)||0,Number(b.rides)||0)};
+  // Time Played totals only ever go up: keep the larger of each one.
+  const maxDeep=(x:unknown,y:unknown):unknown=>{
+   if(x&&typeof x==='object'&&y&&typeof y==='object'){const o:Record<string,unknown>={};for(const k of new Set([...Object.keys(x),...Object.keys(y)]))o[k]=maxDeep((x as Record<string,unknown>)[k],(y as Record<string,unknown>)[k]);return o;}
+   if(typeof x==='number'||typeof y==='number')return Math.max(Number(x)||0,Number(y)||0);
+   return x??y;
+  };
+  if(a.stats||b.stats)merged.stats=maxDeep(a.stats,b.stats);
   return JSON.stringify(merged);
  },
  'ride-breakaway.character-log.v1':(local,cloud)=>{

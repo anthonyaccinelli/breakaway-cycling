@@ -2583,3 +2583,26 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-gearlist>span{paddin
 #rbCharacter .rb-g b{font-size:14px}#rbCharacter .rb-g small{font-size:12px;line-height:1.3}
 @media(min-width:900px){#rbCharacter .rb-shop{max-height:calc(100dvh - 190px)}}
 @media(max-height:740px){body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-gearlist>span{padding:2px 0!important;font-size:13px!important}}
+
+/* Time Played: the ride-history button on the character card and its panel */
+#rbCharacter .rb-played-btn{display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 0!important;padding:14px 16px!important;border-radius:14px!important;border:2px solid #d9b45a!important;background:linear-gradient(135deg,#3a2c10,#231d12)!important;color:#efe6cf!important;text-align:left;cursor:pointer;box-shadow:0 0 0 0 #d9b45a55;transition:box-shadow .15s,transform .15s}
+#rbCharacter .rb-played-btn:hover,#rbCharacter .rb-played-btn.on{box-shadow:0 0 0 4px #d9b45a44;transform:translateY(-1px)}
+#rbCharacter .rb-played-btn>span:last-child{margin-left:auto;font-size:28px;color:#d9b45a}
+#rbCharacter .rb-played-ic{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#d9b45a;color:#1a150c;font-size:22px}
+#rbCharacter .rb-played-btn b{display:block;font-size:20px;font-weight:900;letter-spacing:.08em;color:#ffd97a}
+#rbCharacter .rb-played-btn small{display:block;margin-top:3px;font-size:13px;color:#bfb6a0}
+#rbCharacter .rb-played{display:flex;flex-direction:column;gap:10px}
+#rbCharacter .rb-pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#rbCharacter .rb-pgrid.two{grid-template-columns:1fr 1fr}
+#rbCharacter .rb-pstat{padding:10px;border-radius:12px;background:#2a251b;text-align:center}
+#rbCharacter .rb-pstat b{display:block;font-size:22px;font-weight:900;color:#f3e6c6}#rbCharacter .rb-pstat small{display:block;margin-top:4px;color:#bfb6a0;font-size:12px}
+#rbCharacter .rb-proles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#rbCharacter .rb-prole{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 10px;padding:10px 12px;border-radius:12px;background:#1d1a14;border:1px solid #3a3326;border-top:4px solid var(--rc)}
+#rbCharacter .rb-prole.tank{--rc:#6fa8ff}#rbCharacter .rb-prole.healer{--rc:#7fdc8f}#rbCharacter .rb-prole.dps{--rc:#ff7a5c}
+#rbCharacter .rb-prole>small{grid-column:1/-1;font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--rc)}
+#rbCharacter .rb-prole b{font-size:19px;font-weight:900;color:#f3e6c6}#rbCharacter .rb-prole span{font-size:12px;color:#bfb6a0}
+#rbCharacter .rb-pnote{color:#8f8774;font-size:12px;line-height:1.4}
+@media(min-width:900px){#rbCharacter .rb-played{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px}}
+@media(max-width:700px){#rbCharacter .rb-pgrid,#rbCharacter .rb-proles{grid-template-columns:1fr 1fr}}
+#rbCharacter .rb-plabel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#rbCharacter .rb-plabel .rb-label{margin-right:auto}
+#rbCharacter .rb-pchip{padding:4px 10px;border-radius:99px;background:#2a251b;font-size:12px;color:#bfb6a0}#rbCharacter .rb-pchip b{font-size:15px;font-weight:900;color:#ffd97a}
+#rbCharacter .rb-pstat{padding:8px 10px}#rbCharacter .rb-pstat b{font-size:20px}

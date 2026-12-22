@@ -48,6 +48,28 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
+  /* Time Played (Dec 22): lifetime totals across every game. Distances and ascent in metres. */
+  function blankStats() {
+    return {
+      seconds: 0,
+      meters: 0,
+      ascent: 0,
+      coins: 0,
+      wb: { tank: { blocked: 0, seconds: 0 }, healer: { healed: 0, seconds: 0 }, dps: { dmg: 0, seconds: 0 }, clears: 0 }
+    };
+  }
+  // Fills in any missing total (older saves) and keeps every number finite and >= 0.
+  function fixStats(o) {
+    var b = blankStats();
+    (function walk(dst, src) {
+      for (var k in dst) {
+        var v = src && src[k];
+        if (typeof dst[k] === 'object') walk(dst[k], v && typeof v === 'object' ? v : null);
+        else dst[k] = Math.max(0, Number(v) || 0);
+      }
+    })(b, o && typeof o === 'object' ? o : null);
+    return b;
+  }
   function blank() {
     return {
       v: 1,
@@ -64,6 +86,8 @@
       titles: [],
       dungeon: { cleared: [], best: 0 },
       rides: 0,
+      stats: blankStats(), // Time Played: totals that only ever go up
+
       updatedAt: 0
     };
   }
@@ -92,6 +116,7 @@
     if (!Array.isArray(c.titles)) c.titles = [];
     c.coinsBank = Math.max(0, Math.floor(Number(c.coinsBank) || 0));
     if (!c.hubGear || typeof c.hubGear !== 'object') c.hubGear = null;
+    c.stats = fixStats(c.stats);
     return c;
   }
 
@@ -283,6 +308,12 @@
     var gained = Math.round(rideXp + bonusXp + breakthroughXp);
     c.xp += gained;
     c.rides += 1;
+    // Time Played: how long, how far and how much climbing (games pass what they know)
+    var secs = opts.elapsed != null ? Number(opts.elapsed) || 0 : samples ? samples.length : Number(opts.seconds) || 0;
+    c.stats.seconds += Math.max(0, Math.round(secs));
+    c.stats.meters += Math.max(0, Number(opts.meters) || 0);
+    c.stats.ascent += Math.max(0, Number(opts.ascent) || 0);
+    c.stats.coins += coins;
     save(c);
     var after = levelInfo(c.xp);
     var result = {
@@ -337,7 +368,12 @@
   /* ---------- Pedalborn bridge ---------- */
   function syncPedalborne(coins, gearPercents) {
     var c = load();
-    if (coins != null) c.coins = Math.max(0, Math.round(Number(coins) || 0));
+    if (coins != null) {
+      var n = Math.max(0, Math.round(Number(coins) || 0));
+      // coins Pedalborn earned since the last sync (spending lowers the mirror, deposits raise it first)
+      if (n > c.coins) c.stats.coins += n - c.coins;
+      c.coins = n;
+    }
     if (gearPercents) c.gear = gearPercents;
     return save(c);
   }
@@ -384,6 +420,7 @@
     var c = load();
     level = Math.round(Number(level) || 0);
     if (level > 0 && c.dungeon.cleared.indexOf(level) < 0) c.dungeon.cleared.push(level);
+    if (level > 0) c.stats.wb.clears += 1;
     if (level > c.dungeon.best) c.dungeon.best = level;
     var newTitle = title && c.titles.indexOf(title) < 0;
     if (newTitle) c.titles.push(title);
@@ -391,6 +428,24 @@
     return { newTitle: newTitle ? title : null };
   }
 
+  /* Wattbound: one finished run's numbers for the rider's class (tank, healer or dps). */
+  function recordWattbound(cls, o) {
+    var c = load(),
+      w = c.stats.wb[cls];
+    if (!w) return null;
+    o = o || {};
+    w.seconds += Math.max(0, Math.round(Number(o.seconds) || 0));
+    if (cls === 'tank') w.blocked += Math.max(0, Math.round(Number(o.blocked) || 0));
+    if (cls === 'healer') w.healed += Math.max(0, Math.round(Number(o.healed) || 0));
+    if (cls === 'dps') w.dmg += Math.max(0, Math.round(Number(o.dmg) || 0));
+    save(c);
+    return w;
+  }
+  /* Time Played numbers, for the character screen. */
+  function stats() {
+    var c = load();
+    return { stats: c.stats, xp: c.xp, rides: c.rides, dungeon: { best: c.dungeon.best, cleared: c.dungeon.cleared.length } };
+  }
   function summary() {
     var c = load();
     var L = levelInfo(c.xp);
@@ -445,6 +500,9 @@
     addXp: addXp,
     raiseXpTo: raiseXpTo,
     syncPedalborne: syncPedalborne,
+    recordWattbound: recordWattbound,
+    stats: stats,
+    fixStats: fixStats,
     takeBank: takeBank,
     takeHubGear: takeHubGear,
     buyFromBank: buyFromBank,

@@ -10,7 +10,8 @@
 
 type Summary={label:string;level:number;paragon:number;into:number;need:number;pct:number;xp:number;atk:number;hp:number;
   ftp:number|null;ftpSource:string|null;coins:number;coinsBank:number;hubGear:Record<string,number>|null;titles:string[];dungeon:{best:number};name:string};
-type RC={summary():Summary;load():{rides:number};syncPedalborne(coins:number,gear:Record<string,number>):unknown;onChange(fn:()=>void):void;
+type Played={stats:{seconds:number;meters:number;ascent:number;coins:number;wb:{tank:{blocked:number;seconds:number};healer:{healed:number;seconds:number};dps:{dmg:number;seconds:number};clears:number}};xp:number;rides:number;dungeon:{best:number;cleared:number}};
+type RC={summary():Summary;load():{rides:number};stats?():Played;syncPedalborne(coins:number,gear:Record<string,number>):unknown;onChange(fn:()=>void):void;
   takeBank():number;takeHubGear():Record<string,number>|null;buyFromBank(part:string,tier:number,price:number,percent:number):{ok:boolean;reason?:string}};
 type Market={TIERS:{name:string}[];PARTS:Record<string,{name:string;values:number[]}>;PART_ORDER:string[];
   partPrice(who:string,tier:number):number;partBonus(s:unknown,who:string,part:string):number;
@@ -49,12 +50,33 @@ const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',
 const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars'};
 const PARTS=['frame','saddle','wheels','tires','helmet','handlebars'];
 
+/* ---------- Time Played ---------- */
+type Bestiary={bestiaryEntries():{id:string;kind:string}[]};
+let bestiary:Bestiary|null=null;
+async function loadBestiary():Promise<Bestiary|null>{
+  if(bestiary)return bestiary;
+  try{const url='/api/cycle-quest?asset=bestiary.js';bestiary=await import(/* @vite-ignore */ url) as Bestiary;}catch(error){console.warn('Bestiary unavailable',error);}
+  return bestiary;
+}
+/** Pedalborn wins from its save's bestiary: ordinary enemies, and bosses (mini-bosses and summit bosses too). */
+export function pedalbornKills(book:Record<string,{n?:number}>|null|undefined,entries:{id:string;kind:string}[]|null):{enemies:number;bosses:number}|null{
+  if(!entries)return null;
+  const kind=new Map(entries.map(e=>[e.id,e.kind]));let enemies=0,bosses=0;
+  for(const [id,v] of Object.entries(book||{})){const n=Math.max(0,Number(v?.n)||0),k=kind.get(id);if(!k)continue;if(k==='monster')enemies+=n;else bosses+=n;}
+  return {enemies,bosses};
+}
+export function playedTime(sec:number):string{
+  sec=Math.max(0,Math.round(sec||0));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);
+  return h?h.toLocaleString()+'h '+m+'m':m?m+'m':sec+'s';
+}
+const MI=1609.344,FT=0.3048;
+
 export function mountHomeCharacter(home:HTMLElement){
   const side=home.querySelector<HTMLElement>('#rbChar')!;
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
   document.body.append(screen);
-  let filter='all',notice='',panel:'shop'|'buddy'='shop',petFilter='all',keepScroll=true;
+  let filter='all',notice='',panel:'shop'|'buddy'|'played'='shop',petFilter='all',keepScroll=true;
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
@@ -98,15 +120,16 @@ export function mountHomeCharacter(home:HTMLElement){
       '<div class="rb-cbody"><section class="rb-left">'+
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
+        '<button type="button" class="rb-played-btn'+(panel==='played'?' on':'')+'" data-rb="panel" data-p="played"><span class="rb-played-ic" aria-hidden="true">⏱</span><span><b>TIME PLAYED</b><small>'+esc(playedTime(R.stats?R.stats().stats.seconds:0))+' ridden · your ride history</small></span><span aria-hidden="true">›</span></button>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
-      '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():
+      '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
         '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and Wattbound</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
         '<span class="rb-items">'+shopCards()+'</span>')+'</section></div>';
   }
   function tabs(){
     const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
-    return '<span class="rb-tabs" role="tablist">'+t('shop','SHOP')+t('buddy','BUDDY')+'</span>';
+    return '<span class="rb-tabs" role="tablist">'+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
   }
   const petArt=(p:Pet,size:string)=>'<span class="rb-petart '+size+(p.caught===false?' locked':'')+'" style="--pet:'+esc(p.accent)+'"><img src="'+esc(p.art)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"></span>';
   function buddyPanel(){
@@ -133,12 +156,30 @@ export function mountHomeCharacter(home:HTMLElement){
     if(!id){P.choose(null);notice='';render();return;}
     notice=P.choose(id)?'':'Catch that creature in Spindlkin first.';render();
   }
+  function playedPanel(){
+    const R=rc(),P=R?.stats?.();
+    if(!P)return '<p class="rb-empty">Time Played could not load.</p>';
+    const t=P.stats,w=t.wb,big=(v:string,l:string)=>'<span class="rb-pstat"><b>'+esc(v)+'</b><small>'+esc(l)+'</small></span>';
+    const roster=pets()?.roster()||[],caught=roster.filter(p=>p.caught).length;
+    const kills=pedalbornKills((pedalborneSave() as {bestiary?:Record<string,{n?:number}>}|null)?.bestiary,bestiary?bestiary.bestiaryEntries():null);
+    const role=(cls:string,name:string,v:number,l:string,sec:number)=>'<span class="rb-prole '+cls+'"><small>'+name+'</small><b>'+fmt(v)+'</b><span>'+l+'</span><b>'+esc(playedTime(sec))+'</b><span>Time played</span></span>';
+    return '<span class="rb-played">'+
+      '<small class="rb-label">ALL GAMES</small><span class="rb-pgrid">'+
+        big(playedTime(t.seconds),'Time ridden')+big((t.meters/MI).toLocaleString(undefined,{maximumFractionDigits:1})+' mi','Distance ridden')+big(fmt(t.ascent/FT)+' ft','Ascent ridden')+
+        big(fmt(P.xp),'Experience earned')+big(fmt(t.coins),'Coins earned')+big(String(P.rides),'Rides')+'</span>'+
+      '<small class="rb-label">SPINDLKIN &amp; PEDALBORN</small><span class="rb-pgrid">'+
+        big(caught+' / '+roster.length,'Spindlkin collected')+big(kills?fmt(kills.enemies):'…','Pedalborn enemies killed')+big(kills?fmt(kills.bosses):'…','Pedalborn bosses beaten')+'</span>'+
+      '<span class="rb-plabel"><small class="rb-label">WATTBOUND</small><span class="rb-pchip"><b>'+fmt(w.clears)+'</b> dungeons cleared</span><span class="rb-pchip"><b>'+(P.dungeon.best?P.dungeon.best:'–')+'</b> highest dungeon cleared</span></span><span class="rb-proles">'+
+        role('tank','TANK',w.tank.blocked,'Damage blocked',w.tank.seconds)+role('healer','HEALER',w.healer.healed,'Total healing',w.healer.seconds)+role('dps','DPS',w.dps.dmg,'Damage done',w.dps.seconds)+'</span>'+
+      '<small class="rb-pnote">Time, distance, ascent, coins and Wattbound class totals count from Dec 22, 2026 on. Experience, Spindlkin, Pedalborn wins and your highest dungeon include everything before.</small>'+
+    '</span>';
+  }
   function render(){
     side.innerHTML=sideHtml();
     if(screen.hidden)return;
-    const list=screen.querySelector('.rb-pets,.rb-items'),top=list?list.scrollTop:0,kind=list?.className;
+    const list=screen.querySelector('.rb-pets,.rb-items,.rb-played'),top=list?list.scrollTop:0,kind=list?.className;
     screen.innerHTML=screenHtml();
-    const again=screen.querySelector('.rb-pets,.rb-items');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
+    const again=screen.querySelector('.rb-pets,.rb-items,.rb-played');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
     keepScroll=true;
   }
   function open(){screen.hidden=false;notice='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
@@ -165,7 +206,7 @@ export function mountHomeCharacter(home:HTMLElement){
   }
   const onClick=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-rb]');if(!b)return;
     const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';keepScroll=false;render();}
-    else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':'shop';notice='';keepScroll=false;render();}
+    else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':b.dataset.p==='played'?'played':'shop';notice='';keepScroll=false;render();if(panel==='played'&&!bestiary)loadBestiary().then(render);}
     else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='pet')choosePet(b.dataset.id||'');
     else if(a==='buy')buy(b.dataset.part||'',Number(b.dataset.tier));};

@@ -2,11 +2,11 @@
 // Ride Breakaway character from ride-character.js. XP = training stress x 10; a ready-made
 // workout ridden to the end earns x1.25 (a workout the rider built themselves earns the normal rate). Rides only ever raise the auto-detected FTP.
 
-type Sample={seconds:number;power:number;hasPower?:boolean};
+type Sample={seconds:number;power:number;hasPower?:boolean;distance?:number;odometer?:number;elevation?:number};
 type RideCharacterApi={
   summary():{label:string;pct:number;into:number;need:number;ftp:number|null};
   adoptLegacyFtp(w:number):unknown;
-  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;coach?:boolean}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;coach?:boolean;elapsed?:number;meters?:number;ascent?:number}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
 };
 const GAME:Record<string,string>={classic:'classic',survival:'classic',cyclequest:'pedalborne',pedalkin:'spindlkin'};
 
@@ -26,8 +26,14 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];workoutBonus:boo
   const coach=o.workoutBonus; // ride-character.js's name for the finished-workout bonus
   // Speed/cadence-only rides have no power: count them as easy endurance (IF 0.6 = 36 TSS an hour);
   // coins pay for the time ridden either way.
-  const res=hasPower?RC.awardRide({game:GAME[o.mode]||o.mode,samples:watts,coach})
-    :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,seconds:watts.length,coach});
+  // Time Played: how long, how far (odometer, else route distance) and how much climbing.
+  const first=o.samples[0],last=o.samples[o.samples.length-1];
+  const elapsed=Math.max(watts.length,(last.seconds||0)-(first.seconds||0));
+  const meters=Number.isFinite(last.odometer)&&Number.isFinite(first.odometer)?last.odometer!-first.odometer!:Math.max(0,(last.distance||0)-(first.distance||0));
+  let ascent=0;for(let i=1;i<o.samples.length;i++){const d=(o.samples[i].elevation??NaN)-(o.samples[i-1].elevation??NaN);if(d>0&&d<50)ascent+=d;}
+  const trip={elapsed,meters:Math.max(0,meters),ascent};
+  const res=hasPower?RC.awardRide({game:GAME[o.mode]||o.mode,samples:watts,coach,...trip})
+    :RC.awardRide({game:GAME[o.mode]||o.mode,tss:watts.length/3600*36,seconds:watts.length,coach,...trip});
   const c=RC.summary();
   const card=document.createElement('section');card.className='shared-character-card';
   // Pedalborn pays XP as you play, so its ride card leads with the level instead of +0 XP.

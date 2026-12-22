@@ -146,3 +146,33 @@ test('addXp and raiseXpTo move the shared level; a Pedalborn ride adds no second
   const res = RC.awardRide({ game: 'pedalborne', samples: Array(1800).fill(200), ftp: 250 });
   assert.equal(res.xp, 0);
 });
+
+test('Time Played: rides add time, distance, ascent and coins; Pedalborn coin gains and Wattbound runs add theirs', () => {
+  mem.clear();
+  RC.adoptLegacyFtp(200);
+  const r = RC.awardRide({ game: 'classic', samples: Array.from({ length: 1800 }, () => 180), meters: 15000, ascent: 220 });
+  let t = RC.stats().stats;
+  assert.equal(t.seconds, 1800);
+  assert.equal(t.meters, 15000);
+  assert.equal(t.ascent, 220);
+  assert.equal(t.coins, r.coins);
+  RC.syncPedalborne(500, null); // Pedalborn earned 500
+  RC.syncPedalborne(200, null); // spent 300: not earnings
+  RC.syncPedalborne(260, null); // earned 60
+  assert.equal(RC.stats().stats.coins, r.coins + 560);
+  RC.recordWattbound('tank', { seconds: 1500, blocked: 4200 });
+  RC.recordWattbound('healer', { seconds: 900, healed: 3000 });
+  RC.recordWattbound('dps', { seconds: 600, dmg: 9000 });
+  RC.clearDungeon(12, 'Squire');
+  RC.clearDungeon(12, 'Squire');
+  t = RC.stats();
+  assert.deepEqual(t.stats.wb, { tank: { blocked: 4200, seconds: 1500 }, healer: { healed: 3000, seconds: 900 }, dps: { dmg: 9000, seconds: 600 }, clears: 2 });
+  assert.equal(t.dungeon.best, 12);
+  assert.equal(t.dungeon.cleared, 1);
+  assert.equal(RC.recordWattbound('wizard', { seconds: 5 }), null);
+});
+
+test('Time Played: older saves get zeroed totals; junk numbers are cleaned', () => {
+  assert.deepEqual(RC.fixStats({ seconds: -5, meters: 'x', wb: { tank: { blocked: 7 } } }).wb.tank, { blocked: 7, seconds: 0 });
+  assert.equal(RC.fixStats(null).seconds, 0);
+});
