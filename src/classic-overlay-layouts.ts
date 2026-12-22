@@ -1,4 +1,5 @@
 import type {WorkoutSnapshot} from './workout-builder';
+import type {ClimbStatus} from './climb-finder';
 
 /**
  * Classic's always-on-top overlay comes in four layouts. "full" is the original
@@ -116,7 +117,7 @@ export function applyOverlayLayout(pip:Window,layout:OverlayLayout,resize:boolea
 }
 
 export type OverlayData={power:number|null;workout:WorkoutSnapshot|null;cadence:string;heartRate:string;speed:string;
- grade:number;gradeColor:string;remaining:string;chart:string};
+ grade:number;gradeColor:string;remaining:string;chart:string;climb:ClimbStatus};
 
 /** Fill the compact layouts with the latest ride numbers. */
 export function renderOverlayLayouts(doc:Document,d:OverlayData){
@@ -132,14 +133,14 @@ export function renderOverlayLayouts(doc:Document,d:OverlayData){
  set('power',watts===null?'–':String(watts));
  set('sub',w?(w.done?'Workout complete':target===null?'Free interval':'Target '+target+' W'):'Power');
  if(w){set('big',w.done?'Done':w.remaining,'#f1f5f9');set('bigLab',w.name);}
- else{set('big',grade,d.gradeColor);set('bigLab','Grade');}
+ else{set('big',grade,d.gradeColor);set('bigLab',doc.body.classList.contains('ov-banner')?d.climb.text:d.climb.short);}
  set('cad',d.cadence);set('hr',d.heartRate||'–');set('spd',d.speed);
- if(w){set('end',grade,d.gradeColor);set('endLab','Grade');set('end2',grade,d.gradeColor);set('end2Lab','Grade');}
+ if(w){set('end',grade,d.gradeColor);set('endLab',d.climb.text);set('end2',grade,d.gradeColor);set('end2Lab',d.climb.short);}
  else{set('end',d.remaining,'#f1f5f9');set('endLab','Miles left');set('end2',d.speed,'#f1f5f9');set('end2Lab','Speed, mph');}
  const prog=alt.querySelector<HTMLElement>('[data-o="prog"]');if(prog)prog.style.width=Math.round((w?.progress??0)*100)+'%';
  const chart=alt.querySelector<HTMLElement>('[data-o="chart"]');
  if(chart&&doc.body.classList.contains('ov-banner')&&chart.dataset.src!==d.chart){chart.dataset.src=d.chart;chart.innerHTML=d.chart;}
- alt.setAttribute('aria-label','Ride overlay: '+(watts===null?'no power':watts+' watts')+', '+(w?w.remaining+' left in '+w.name:'grade '+grade)+'. Click for the next layout.');
+ alt.setAttribute('aria-label','Ride overlay: '+(watts===null?'no power':watts+' watts')+', '+(w?w.remaining+' left in '+w.name:'grade '+grade)+', '+d.climb.text+'. Click for the next layout.');
 }
 
 /** The picker under Classic's Overlay button on the ride screen. */

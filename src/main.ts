@@ -43,6 +43,7 @@ import {createQuestParty} from './quest-party';
 import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
+import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Riding opens immediately; settings and progress remain saved on this device.
@@ -759,6 +760,28 @@ function climbHud(c:Climb|null){
  if(!c)return '';
  return `<div class="climb-hud-details" style="margin-top:7px;font:700 13px system-ui;color:#f1f8fc;text-shadow:0 2px 4px #081521;line-height:1.45">${c.category} · ${c.meanGrade.toFixed(1)}% avg<br>${((c.end-distance)/1000).toFixed(2)} km to summit<br>ETA ${climbEta(c)}</div>`;
 }
+// Everyday climbs (any steady 3%+ hill) for Classic's "1.3 mi to the top" readouts.
+let riderClimbs:RiderClimb[]=[],riderClimbKey='',riderClimbScan=0;
+function riderClimb():ClimbStatus{
+ const end=Math.max(0,Math.min(routeEndForProfile(),procedural?generatedThrough:routeEndForProfile()));
+ const key=points.length+':'+(points.at(-1)?.distance??0)+':'+Math.round(end)+':'+(points[0]?.elevation??0);
+ const now=Date.now();
+ if(key!==riderClimbKey||now-riderClimbScan>10000){riderClimbs=points.length?findClimbs(d=>at(d).elevation,end):[];riderClimbKey=key;riderClimbScan=now;}
+ return climbStatus(riderClimbs,distance,procedural&&(endless||generatedThrough<routeLimit));
+}
+/** Classic shows everyday climbs in miles; other modes keep the categorized climb card. */
+function gradeClimbLine(categorized:Climb|null){
+ if(document.body.dataset.rideExperience!=='classic')return climbHud(categorized);
+ const c=riderClimb();
+ return `<div class="climb-hud-details rider-climb" style="margin-top:6px;font:600 13px/1.35 system-ui;letter-spacing:0;color:#f1f5f9">${c.text}${c.detail?'<br><span style="font-weight:500;color:#a9bec1">'+c.detail+'</span>':''}</div>`;
+}
+/** Grade and climb line beside Classic's "Elevation profile" title on the ride screen. */
+function classicClimbHeading(grade:number){
+ let line=document.getElementById('profileClimbLine');
+ if(!line){const title=document.querySelector('#profileSection .route-preview-title');if(!title)return;line=document.createElement('p');line.id='profileClimbLine';line.className='profile-climb-line';title.append(line);}
+ const c=riderClimb(),html=`<b style="color:${gradeColor(grade)}">${grade.toFixed(1)}%</b><span>${c.text}</span>${c.detail?`<small>${c.detail}</small>`:''}`;
+ if(line.dataset.html!==html){line.dataset.html=html;line.innerHTML=html;}
+}
 function refreshClimbState(){
  if(distance<previousRideDistance-100){awardedClimbEnd=-1;climbAwardUntil=0;}
  const now=Date.now();
@@ -1071,7 +1094,8 @@ function publishPedalkinRideFrame(){
 function update(){const currentClimb=refreshClimbState();const p=at(distance),max=procedural?routeLimit:(points.at(-1)?.distance||0);
  zoomDisplay();
  const liveGrade=$('profileLiveGrade');const hud=gradeHud(displayGrade());const barGrade=document.getElementById('profileBarGrade');if(barGrade){barGrade.textContent=hud.label;barGrade.style.color=hud.color;}
- if(liveGrade){liveGrade.textContent=hud.label;liveGrade.style.color=hud.color;liveGrade.style.fontSize=hud.size+'px';liveGrade.innerHTML=hud.label+climbHud(currentClimb);}
+ if(liveGrade){liveGrade.textContent=hud.label;liveGrade.style.color=hud.color;liveGrade.style.fontSize=hud.size+'px';liveGrade.innerHTML=hud.label+gradeClimbLine(currentClimb);}
+ if(document.body.dataset.rideExperience==='classic')classicClimbHeading(p.grade);
  $('totalGain').textContent=Math.round(points.length?gainLossThrough(distance).gain*FEET_PER_METER:0).toLocaleString();
  $('distance').textContent=(sessionDistanceMeters()/METERS_PER_MILE).toFixed(2);$('remaining').textContent=(endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(2));$('grade').textContent=p.grade.toFixed(1);$('elapsedTime').textContent=rideClock();$('beersEarned').textContent=(energyKcal/BEER_KCAL).toFixed(2);$('caloriesBurned').textContent=Math.round(energyKcal).toLocaleString();$('speed').textContent=(speed*MPH_PER_MPS).toFixed(1);$('power').textContent=threeSecondWatts()?.toFixed(0)??'—';$('cadence').textContent=realTelemetry?cadence.toFixed(0):'—';$('gear').textContent=drivetrainMode==='virtual'?String(gear):'—';
  refreshInspection();
@@ -2135,7 +2159,7 @@ function overlayChart(start:number,stop:number,markerDistance:number){
  const classicOverlay=['classic','survival'].includes(document.body.dataset.rideExperience||'');
  const gradeBackdrop=classicOverlay?'#e5ebf5':'#141019';
  const labelColor=classicOverlay?'#142449':hud.color;
- return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${document.body.dataset.rideExperience==='classic'?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
+ return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${document.body.dataset.rideExperience==='classic'?gradeClimbLine(climbNow()):climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${document.body.dataset.rideExperience==='classic'?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
 }
 let overlayZoomFactor=[1,2,5,10].includes(Number(localStorage.getItem('breakaway-overlay-zoom')))?Number(localStorage.getItem('breakaway-overlay-zoom')):1;
 function desktopOverlayProfiles(){
@@ -2309,7 +2333,7 @@ function publishDesktopOverlay(){
     ?(snapshot.workout.done?'WORKOUT COMPLETE':'WORKOUT · '+snapshot.workout.name+' · '+snapshot.workout.remaining+(snapshot.workout.target===null?' · FREE RIDE':' · TARGET '+snapshot.workout.target+'W'))
     :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
   renderOverlayLayouts(doc,{power:threeSecondWatts(),workout:snapshot.workout??null,cadence:snapshot.cadence===null?'–':String(snapshot.cadence),
-   heartRate:snapshot.heartRate,speed:snapshot.speed,grade:p.grade,gradeColor:gradeColor(p.grade),remaining:endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(1),
+   heartRate:snapshot.heartRate,speed:snapshot.speed,grade:p.grade,gradeColor:gradeColor(p.grade),climb:riderClimb(),remaining:endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(1),
    chart:overlayProfiles?.detailChart||''});
   const metrics=doc.getElementById('overlayMetrics');if(metrics){
    const oldTiles=new Map(Array.from(metrics.querySelectorAll<HTMLElement>('.tile')).map(el=>[el.dataset.metricKey,el]));
