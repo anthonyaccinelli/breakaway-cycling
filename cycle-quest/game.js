@@ -178,6 +178,10 @@ import {
   artSet,
   roadAssetUrl,
   findClimbs,
+  findDescents,
+  roadZoomTarget,
+  createRoadZoom,
+  roadZoomLayout,
   categorizedClimbInFocus,
   climbMapWindow,
   climbCategoryLabel,
@@ -1655,7 +1659,7 @@ function roadRoute() {
     const n = Math.max(2, Math.ceil(s.route.distance / 10) + 1),
       samples = Array.from({ length: n }, (_, i) => sample(s.route, (i / (n - 1)) * s.route.distance));
     const shape = { samples, totalMeters: s.route.distance, biomeId: stops[0].biome, biomeStops: stops };
-    roadCache = { key, shape, climbs: findClimbs(shape) };
+    roadCache = { key, shape, climbs: findClimbs(shape), descents: findDescents(shape) };
   }
   return roadCache;
 }
@@ -2894,7 +2898,14 @@ setInterval(partyNetTick, PARTY_SEND_MS);
 // Testing aid: with ?debug on the game's own URL (never inside the app), the console can
 // reach the state and start a fight.
 if (window.parent === window && /[?&]debug\b/.test(location.search))
-  window.cqDebug = { state: () => s, net, encounter: kind => encounter(kind), render: () => render() };
+  window.cqDebug = {
+    state: () => s,
+    net,
+    encounter: kind => encounter(kind),
+    render: () => render(),
+    road: () => roadRoute(),
+    zoom: () => roadZoom.value
+  };
 function restoreOwnPlace() {
   Object.assign(s, withPlace(s, net.place));
   net.place = null;
@@ -4990,7 +5001,11 @@ let roadShown = null,
   roadLast = 0,
   roadDue = 0,
   roadFit = '',
+  roadBase = null,
+  roadPlaced = '',
   roadRiderFraction = 0.27;
+// The road camera: 200% on flats, the full view on categorized climbs, 300% on descents.
+const roadZoom = createRoadZoom();
 // The road scene's top --road-sky design px are sky over the old top band: the road is
 // fitted to the part below it, so it stays where it was, and the setting's sky picture
 // (sky.png, whose window rows start at row 70) continues upward behind POWER and HEART RATE.
@@ -5020,21 +5035,39 @@ function fitRoad() {
     );
   const biome = roadBiome();
   const key = [rect.width, rect.height, scale, top, biome].join('|');
-  if (key === roadFit) return;
-  roadFit = key;
-  for (const c of [roadWorld, roadSprites]) {
-    c.style.width = (640 * scale) / k + 'px';
-    c.style.height = (240 * scale) / k + 'px';
-    c.style.top = top / k + 'px';
+  if (key !== roadFit) {
+    roadFit = key;
+    roadPlaced = '';
+    roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[artSet(biome)] || '#3f8fd0');
+    roadHost.style.setProperty(
+      '--road-sky-art',
+      "url('" + roadAssetUrl('road/' + artSet(biome) + '/sky.png') + "')"
+    );
   }
-  roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[artSet(biome)] || '#3f8fd0');
-  roadHost.style.setProperty(
-    '--road-sky-art',
-    "url('" + roadAssetUrl('road/' + artSet(biome) + '/sky.png') + "')"
-  );
-  roadHost.style.backgroundSize = (580 * scale) / k + 'px ' + (430 * scale) / k + 'px';
-  roadHost.style.backgroundPosition = '0 ' + (top - 70 * scale) / k + 'px';
-  roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
+  roadBase = { width: rect.width, height: rect.height, scale, top, floor, k };
+  placeRoad();
+}
+// Sizes and places the two road canvases and the sky picture behind them for the camera's
+// current zoom, keeping the rider's wheels where the full view has them (lowered a little when
+// zoomed in, so more sky shows) and sliding the rider left as the zoom grows.
+function placeRoad() {
+  const base = roadBase;
+  if (!base) return;
+  const wheelRow = Number.isFinite(road.lastRoadRow) ? road.lastRoadRow + 7 : ROAD_WHEEL_ROW,
+    at = roadZoomLayout(base, roadZoom.value, ROAD_RIDER.column, wheelRow),
+    k = base.k,
+    key = [at.width, at.left, at.top].map(Math.round).join('|');
+  roadRiderFraction = at.riderFraction;
+  if (key === roadPlaced) return;
+  roadPlaced = key;
+  for (const c of [roadWorld, roadSprites]) {
+    c.style.width = at.width / k + 'px';
+    c.style.height = at.height / k + 'px';
+    c.style.left = at.left / k + 'px';
+    c.style.top = at.top / k + 'px';
+  }
+  roadHost.style.backgroundSize = (580 * at.scale) / k + 'px ' + (430 * at.scale) / k + 'px';
+  roadHost.style.backgroundPosition = at.left / k + 'px ' + (at.top - 70 * at.scale) / k + 'px';
 }
 // The courier's backpack (chapter 1 story, "THE COURIER'S BACKPACK") stays on the rider from
 // that scene on, and in any later chapter.
@@ -5173,9 +5206,13 @@ function roadFrame(t) {
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
   // Snap to the real position after any time away from the road (a battle, a menu, a hidden
   // tab), so the rider never races to catch up; glide only between telemetry updates.
-  if (roadShown === null || t - roadDrawn > 300 || Math.abs(actual - roadShown) > 200) roadShown = actual;
+  const snapped = roadShown === null || t - roadDrawn > 300 || Math.abs(actual - roadShown) > 200;
+  if (snapped) roadShown = actual;
   else roadShown += speed * dt + (actual - roadShown) * Math.min(1, dt * 0.8);
   roadDrawn = t;
+  const zoomTo = roadZoomTarget(rr, roadShown);
+  if (snapped) roadZoom.snap(zoomTo);
+  else roadZoom.step(zoomTo, t);
   fitRoad();
   road.render({
     route: rr.shape,

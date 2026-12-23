@@ -197,21 +197,33 @@ const BLEND = 240; // metres over which two biomes' backdrops dither together (S
 const GROUND_BLEND = 80; // metres over which the road, verge and props hand over
 // Every climb: at least 3% average over at least 300 m, held together while the grade stays
 // at 2% or more, with dips of up to 100 m allowed.
-export function findClimbs(route) {
+export const findClimbs = route => findRuns(route, 1);
+// Every descent, the same way downhill: at least -3% average over at least 300 m, held
+// together while the grade stays at -2% or steeper, with rises of up to 100 m allowed. Short
+// dips on rolling roads never count, so the road camera doesn't bob on them.
+export const findDescents = route => findRuns(route, -1);
+function findRuns(route, sign) {
   const out = [],
     total = route.totalMeters;
   if (!finite(total) || total <= 0 || route.samples.length < 2) return out;
   const step = 50;
   const smooth = m =>
-    ((elevationAt(route, Math.min(total, m + 75)) - elevationAt(route, Math.max(0, m - 75))) / 150) * 100;
+    sign *
+    (((elevationAt(route, Math.min(total, m + 75)) - elevationAt(route, Math.max(0, m - 75))) / 150) * 100);
   let start = -1,
     last = -1,
     dip = 0;
   const close = () => {
     const length = last - start;
-    const averageGrade = ((elevationAt(route, last) - elevationAt(route, start)) / Math.max(1, length)) * 100;
+    const averageGrade =
+      sign * (((elevationAt(route, last) - elevationAt(route, start)) / Math.max(1, length)) * 100);
     if (length >= 300 && averageGrade >= 3)
-      out.push({ startMeters: start, endMeters: last, lengthMeters: length, averageGrade });
+      out.push({
+        startMeters: start,
+        endMeters: last,
+        lengthMeters: length,
+        averageGrade: sign * averageGrade
+      });
     start = -1;
   };
   for (let m = 0; m <= total; m += step) {
@@ -270,6 +282,97 @@ export function climbMapWindow(c, riderMeters, totalMeters) {
   return { start, end: Math.max(end, start + 400) };
 }
 
+// ---- Road camera zoom (Dec 22) -------------------------------------------------------
+// The road view sits zoomed in on flats (200%, every pixel an even 2 × 2 block), zooms out to
+// the full view for categorized climbs (from 150 m before the foot to just past the top) and
+// in to 300% on real descents (findDescents) for a sense of speed. Moves ease in and out;
+// the bigger the jump, the longer it takes (about 4.5 s from 200% to 100%, 2.6 s to 300%).
+export const ROAD_ZOOM = Object.freeze({
+  flat: 2,
+  climb: 1,
+  descent: 3,
+  climbLeadMeters: 150,
+  climbTailMeters: 60,
+  secondsPerStep: 6.5,
+  minSeconds: 2,
+  maxSeconds: 5,
+  // Where the rider sits across the screen (0–1) at 300%; at 100% they keep the renderer's
+  // own column, and in between it slides in step with the zoom. Further left = more road ahead.
+  riderAtMax: 0.16,
+  // How far the road drops toward the bottom when zoomed (share of the space under it).
+  lower: 0.35
+});
+export function roadZoomTarget(runs, meters) {
+  for (const c of runs?.climbs || [])
+    if (
+      climbCategory(c) &&
+      meters >= c.startMeters - ROAD_ZOOM.climbLeadMeters &&
+      meters <= c.endMeters + ROAD_ZOOM.climbTailMeters
+    )
+      return ROAD_ZOOM.climb;
+  for (const d of runs?.descents || [])
+    if (meters >= d.startMeters && meters <= d.endMeters) return ROAD_ZOOM.descent;
+  return ROAD_ZOOM.flat;
+}
+// A zoom that eases from where it is to its target, in log space so every part of the move
+// feels the same speed. step(target, nowMs) → current zoom; snap(target) jumps there.
+export function createRoadZoom(initial = ROAD_ZOOM.flat) {
+  let from = initial,
+    to = initial,
+    start = 0,
+    seconds = 0,
+    value = initial;
+  const ease = t => t * t * (3 - 2 * t);
+  return {
+    get value() {
+      return value;
+    },
+    get target() {
+      return to;
+    },
+    snap(target) {
+      from = to = value = target;
+      seconds = 0;
+      return value;
+    },
+    step(target, now) {
+      if (target !== to) {
+        from = value;
+        to = target;
+        start = now;
+        seconds = Math.min(
+          ROAD_ZOOM.maxSeconds,
+          Math.max(ROAD_ZOOM.minSeconds, Math.abs(Math.log(to / from)) * ROAD_ZOOM.secondsPerStep)
+        );
+      }
+      if (value === to) return value;
+      const t = seconds ? Math.min(1, (now - start) / (seconds * 1000)) : 1;
+      value = t >= 1 ? to : Math.exp(Math.log(from) + (Math.log(to) - Math.log(from)) * ease(t));
+      return value;
+    }
+  };
+}
+// Screen placement of the zoomed road canvases. base: the full view's layout (box width and
+// height, the canvas scale, its top, the floor the wheels must stay above). riderCol and
+// wheelRow are where the rider stands in world pixels. Returns the canvas size and offset.
+export function roadZoomLayout(base, zoom, riderCol, wheelRow) {
+  const sc = base.scale * zoom,
+    w = 640 * sc,
+    h = 240 * sc,
+    baseFrac = (riderCol * base.scale) / base.width,
+    slide = Math.min(1, Math.max(0, (zoom - 1) / (ROAD_ZOOM.descent - 1))),
+    frac = zoom <= 1 ? baseFrac : baseFrac + (Math.min(baseFrac, ROAD_ZOOM.riderAtMax) - baseFrac) * slide;
+  let left = frac * base.width - riderCol * sc;
+  left = Math.min(0, Math.max(base.width - w, left));
+  const wheel1 = base.top + wheelRow * base.scale,
+    room = Math.max(0, base.floor - wheel1);
+  let wheel = wheel1 + room * ROAD_ZOOM.lower * Math.min(1, Math.max(0, zoom - 1));
+  wheel = Math.min(Math.max(wheel, wheel1), Math.max(wheel1, base.floor));
+  let top = zoom <= 1 ? base.top : wheel - wheelRow * sc;
+  if (zoom > 1) top = Math.max(base.height - h, top);
+  return { width: w, height: h, left, top, scale: sc, riderFraction: (left + riderCol * sc) / base.width };
+}
+
 // ---- Renderer -------------------------------------------------------------------------
 export const ROAD_SCREEN = Object.freeze({ width: 1920, height: 720 });
 const S = 3,
@@ -288,7 +391,7 @@ const GROUND = {
   desert: ['rock', 'sage', 'rabbitbrush'],
   mountain: ['boulder', 'flowers']
 };
-export const ROAD_RIDER = Object.freeze({ x: RX * S, width: ROAD_SCREEN.width });
+export const ROAD_RIDER = Object.freeze({ x: RX * S, width: ROAD_SCREEN.width, column: RX });
 
 const hexCache = {};
 const rgb = h => hexCache[h] || (hexCache[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));

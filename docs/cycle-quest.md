@@ -677,3 +677,13 @@ effects canvas.
 | December | big crits become the festive tree star; Spindle throws snowballs |
 
 Effects scale ×2 on targets 80 px or taller (bosses). Off with reduced motion.
+
+### Road camera zoom (Dec 22)
+
+The explore road zooms with the terrain (`ROAD_ZOOM` in `road-view.js`, placed by `placeRoad()` in `game.js`):
+
+- **Flats and small climbs: 200%.** Every art pixel is an even 2 × 2 block. The road sits a little lower than the full view so more sky shows, and the rider slides left so more road shows ahead.
+- **Categorized climbs: 100%**, the full view, from 150 m before the foot to 60 m past the top.
+- **Descents: 300%**, for speed. Only real descents count (`findDescents`: -3% or steeper averaged over at least 300 m, allowing 100 m of rise), so rolling dips don't bob the camera. At 300% the rider sits 16% across the screen.
+- Moves ease in and out in log space, about 4.5 s between 200% and 100% and 2.6 s between 200% and 300%. After a fight, menu or jump along the route, the zoom snaps to its target.
+- Only the canvases and the sky picture are resized with CSS; the renderer still draws its 640 × 240 world. The handheld overlay is not zoomed.
