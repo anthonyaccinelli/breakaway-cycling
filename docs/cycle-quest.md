@@ -16,7 +16,7 @@ Random encounters are "ride until they die". Summit and chapter bosses fight in 
 
 During a battle, reward choice, level-up or boss warmup the route **keeps going**: the rider
 rides the real course (grade included) while fighting, so chapter miles always equal the
-miles actually ridden, and the ride summary, TCX file and Strava/Garmin uploads match too.
+miles actually ridden, and the ride summary, TCX file and Garmin uploads match too.
 Only at the end of a finite route, where there is no road left, does the rider park on a
 flat finish straight (`questParked` in `src/main.ts`) for the chapter boss or a fight still
 going at the finish; the ride does not end until that fight is over, and the odometer

@@ -66,8 +66,6 @@ In the Always on Top overlay, drag the **Opacity** slider in the title bar from 
 - Ride start/stop and shutdown need testing on your Mac. Never rely on software shutdown as an emergency resistance release.
 
 
-## Strava auto sync
-See STRAVA-SETUP.txt. Client ID 289114, callback http://localhost:5174/strava/callback. Ride files are saved locally before asynchronous Strava uploads.
 
 ## v2.5 Procedural Routes (based on working v2.3)
 

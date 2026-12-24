@@ -623,7 +623,7 @@
  body[data-ride-experience="classic"] .ride-summary-fullscreen button{background:#132e32!important;color:#f1f5f9!important;border:1px solid #31585e!important}
  body[data-ride-experience="classic"] .ride-summary-fullscreen button.primary,body[data-ride-experience="classic"] .ride-summary-fullscreen>button:not(.secondary){background:#ffb800!important;color:#0a1c1e!important;border-color:#ffb800!important}
  body[data-ride-experience="classic"] .ride-summary-fullscreen :is(label,.note){color:#c5d4d6!important}
- body[data-ride-experience="classic"] .ride-summary-fullscreen :is(.garmin-export-card,.strava-upload-card){background:#0f2629!important;border-color:#23464b!important}
+ body[data-ride-experience="classic"] .ride-summary-fullscreen .garmin-export-card{background:#0f2629!important;border-color:#23464b!important}
  body[data-ride-experience="classic"] #screenRide .readout-controls :is(label,.note){color:var(--dp-color-ink-secondary)!important}
  body[data-ride-experience="classic"] .advanced-ride-analysis{background:#0f2629!important;border-color:#23464b!important}
  body[data-ride-experience="classic"] :is(.advanced-chart-card,.advanced-zone-panel){background:#132e32!important;border-color:#23464b!important}

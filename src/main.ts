@@ -12,7 +12,6 @@ import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
 import {mountSharedFtp,sharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
-import {stravaSummaryCard,uploadRide,uploadedActivity} from './strava-upload';
 import './style.css';
 import './route-seed.css';
 import './homepage-fit.css';
@@ -456,7 +455,6 @@ async function renderRideHistory(){
    details.append(title,stats);item.append(details);
    const actions=document.createElement('div');actions.className='ride-history-actions';
    const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download TCX';download.onclick=()=>downloadTcx(ride);actions.append(download);
-   {const sv=document.createElement('button');sv.type='button';sv.className='secondary';const on=uploadedActivity(ride.id);sv.textContent=on?'On Strava':'Upload to Strava';sv.disabled=!!on;const note=document.createElement('span');note.className='strava-history-note';sv.onclick=()=>{sv.disabled=true;void uploadRide({id:ride.id,name:ride.name||'Ride Breakaway ride',tcx:ride.tcx},note);};actions.append(sv,note);}
 
    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this locally saved ride? This cannot be undone.'))return;try{await deleteRide(ride.id);await renderRideHistory();}catch(e){alert('Could not delete ride: '+String(e));}};actions.append(remove);
    item.append(actions);list.append(item);
@@ -485,8 +483,6 @@ async function archiveFinishedRide(){
   const ride:SavedRide={id:rideStart,start:rideStart,end:rideEnd,name:routeName,mode:rideExperience,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:avgPowerDuration>0?avgPowerEnergy/avgPowerDuration:null,tcx:buildRideTcx()};
   await saveRide(ride);
   await renderRideHistory();
-  // Strava: the ride is safely saved on this device first, then uploaded automatically if connected.
-  try{document.getElementById('rideSummary')?.append(stravaSummaryCard({id:ride.id,name:ride.name||'Ride Breakaway ride',tcx:ride.tcx}));}catch(error){console.warn('Strava card failed',error);}
  }catch(e){status('Could not save ride locally: '+String(e));throw e;}
 }
 
@@ -3201,7 +3197,7 @@ document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const homeCharacter=mountHomeCharacter(modeLanding);
 // Rides from Wattbound and Spindlkin arrive through the shared outbox: they join the
-// ride history here and are uploaded to Strava.
+// ride history here.
 async function takeRidesFromGames(){
  if(running||(rideStart&&!rideEnd))return;
  const result=await drainRideInbox({
@@ -3483,7 +3479,7 @@ window.addEventListener('message',event=>{
  else if(data.type==='toggle'){if(!connected||!controlGranted||!realTelemetry){questSend({type:'navigate',page:'devices'});status('Connect your smart trainer to start Pedalborn.');}else if(running)pauseRide();else if(rideEnd){status('Finish the ride summary before starting another ride.');}else {rideAwaitingPedaling=true;pedalSince=0;questSend({type:'notice',message:'Ready — start pedaling to begin.'});}}
  else if(data.type==='pause'){if(running)pauseRide();if(data.autoResume===false)rideAwaitingPedaling=false;}
  else if(data.type==='finish'){
-  // Save & Quit. A ride already ended reopens its summary (TCX download, Strava/Garmin) rather than doing nothing.
+  // Save & Quit. A ride already ended reopens its summary (TCX download, Garmin) rather than doing nothing.
   console.info('[Pedalborn] Save & Quit',{rideStart,rideEnd,running});
   if(rideStart&&!rideEnd){if(running)pauseRide();finishRide();questSend({type:'ride-finished'});}
   else if(rideStart&&rideEnd){showRideSummary();questSend({type:'ride-finished'});}

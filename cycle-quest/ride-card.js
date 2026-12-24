@@ -1,4 +1,4 @@
-// The shareable ride card: a 1080 × 1350 portrait PNG (fits Instagram and Strava) drawn on a
+// The shareable ride card: a 1080 × 1350 portrait PNG (fits Instagram) drawn on a
 // canvas at the end of a ride. It leads with the ride's biggest win (its sprite on the
 // chapter's battle background), then the ride's numbers and the Bestiary count.
 //

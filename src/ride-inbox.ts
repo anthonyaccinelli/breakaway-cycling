@@ -1,20 +1,16 @@
 // Ride inbox. Every game hands its finished ride over through the shared outbox
 // (ride-outbox.js, same ridebreakaway.com origin). When Ride Breakaway opens or regains focus,
-// each waiting ride joins the ride history here, and is uploaded to Strava when Strava is
-// connected and automatic uploads are on.
+// each waiting ride joins the ride history here.
 // A ride leaves the outbox only after it is safely in the ride history.
 import './ride-outbox.js';
-import {autoUploadOn,stravaStatus,uploadRide} from './strava-upload';
 
 export type InboxRide={id:string;start:string;end:string;name:string;mode:'wattbound'|'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
 type Outbox={list():Promise<Record<string,unknown>[]>;remove(id:string):Promise<void>};
 export type InboxDeps={
   save(ride:InboxRide):Promise<void>;
-  status?:typeof stravaStatus;
-  upload?:(ride:InboxRide)=>Promise<string|null>;
   outbox?:Outbox;
 };
-export type InboxResult={added:InboxRide[];uploaded:number;failed:number};
+export type InboxResult={added:InboxRide[];failed:number};
 
 const MODES=new Set(['wattbound','spindlkin']);
 const MAX_TCX=4*1024*1024;
@@ -34,11 +30,11 @@ export function cleanInboxRide(r:Record<string,unknown>):InboxRide|null{
 }
 
 let running:Promise<InboxResult>|null=null;
-/** Moves every waiting ride into the ride history, then to Strava. Safe to call often; runs one at a time. */
+/** Moves every waiting ride into the ride history. Safe to call often; runs one at a time. */
 export function drainRideInbox(deps:InboxDeps):Promise<InboxResult>{
   if(running)return running;
   running=(async()=>{
-    const result:InboxResult={added:[],uploaded:0,failed:0};
+    const result:InboxResult={added:[],failed:0};
     const box=deps.outbox||(globalThis as unknown as {RideOutbox?:Outbox}).RideOutbox;
     if(!box)return result;
     let waiting:Record<string,unknown>[]=[];
@@ -49,13 +45,6 @@ export function drainRideInbox(deps:InboxDeps):Promise<InboxResult>{
       try{await deps.save(ride);}catch(error){console.warn('Could not add a ride to the ride history; it stays in the outbox',error);result.failed++;continue;}
       await box.remove(ride.id).catch(()=>{});
       result.added.push(ride);
-    }
-    if(result.added.length&&autoUploadOn()){
-      const s=await (deps.status||stravaStatus)();
-      if(s.connected&&s.canUpload){
-        const up=deps.upload||(r=>uploadRide(r,document.createElement('span')));
-        for(const ride of result.added){if(await up(ride).catch(()=>null))result.uploaded++;}
-      }
     }
     return result;
   })().finally(()=>{running=null;});
@@ -68,5 +57,5 @@ export function inboxMessage(r:InboxResult):string{
   if(!r.added.length)return '';
   const games=[...new Set(r.added.map(x=>GAME_NAME[x.mode]))].join(' and ');
   const n=r.added.length,rides=n===1?'1 ride':n+' rides';
-  return rides+' from '+games+' added to your ride history'+(r.uploaded?(r.uploaded===n?' and uploaded to Strava':', '+r.uploaded+' uploaded to Strava'):'')+'.';
+  return rides+' from '+games+' added to your ride history.';
 }

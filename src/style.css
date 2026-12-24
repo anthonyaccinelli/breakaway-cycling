@@ -2529,12 +2529,6 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-description{fo
 body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-note{color:var(--row-num)!important}
 body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-landing-footer{grid-area:auto!important;text-align:left!important;margin:2px 0 0!important}
 @media(max-width:900px),(max-height:620px){body[data-breakaway-screen="home"] #modeLanding.rb-home{height:auto!important;overflow:visible!important;flex-direction:column!important}body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-side{flex:none!important;width:auto!important}body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-link{min-height:110px!important;flex:none!important}}
-/* Strava uploads */
-.strava-upload-card{margin:16px 0;padding:14px 16px;border-radius:12px;border:1.5px solid #fc4c0266;background:#1d1410}
-.strava-upload-card h3{margin:0 0 6px;color:#fc6a2c}.strava-upload-card a{color:#ff8a50;font-weight:700}
-.strava-upload-card .strava-connect{display:inline-block;padding:8px 14px;border-radius:8px;background:#fc4c02;color:#fff;text-decoration:none}
-.strava-auto{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.strava-history-note{font-size:12px;margin-left:6px}
 /* Rides arriving from Wattbound and Spindlkin */
 body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--row-num);letter-spacing:.02em}
 body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note[hidden]{display:none}
