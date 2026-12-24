@@ -1,4 +1,5 @@
 import {virtualGearTarget,advanceRoadSpeed} from './virtual-drivetrain';
+import {mountDeviceStart} from './device-start';
 import {createQuestIntroMusic} from './quest-intro-music';
 import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
@@ -3362,8 +3363,33 @@ function openDeviceStart(){
  if(!openModeLanding())return;
  document.body.dataset.deviceShortcut='true';
  rideExperience='classic';document.body.dataset.rideExperience='classic';
- modeLanding.hidden=true;modeHomeButton.hidden=false;showBreakawayScreen('setup');updateSetupReadiness();
+ modeLanding.hidden=true;modeHomeButton.hidden=true;showBreakawayScreen('setup');updateSetupReadiness();
+ deviceStart.paint();
 }
+// The front page itself (design A2): it presses the devices step's own buttons, inside the
+// rider's click, so the browser allows its Bluetooth list to open.
+const deviceStart=mountDeviceStart({
+ bluetooth:()=>!!(navigator as any).bluetooth,
+ read:role=>{
+  if(role==='trainer')return {connected,name:device?.name||'Trainer',detail:$('status').textContent||'',
+   value:realTelemetry?String(Math.max(0,Math.round(power))):'…',
+   unit:!realTelemetry?'Waiting for power':!controlGranted?'watts · no resistance control':'watts · '+Math.round(cadence)+' rpm'};
+  if(role==='hr'){const bpm=Number(($('heartRate').textContent||'').trim())||0;return {connected:hrReadyForRide(),name:hrDevice?.name||'Heart rate',detail:$('hrStatus').textContent||'',value:bpm?String(bpm):'…',unit:'bpm'};}
+  return {connected:clickReadyForRide(),name:clickDevice?.name||'Zwift Click',detail:$('clickStatus').textContent||'',value:'✓',unit:'Virtual gears on'};
+ },
+ pair:role=>{
+  // Shifters only pair in Virtual shifting mode, as on Pedalborn's devices page.
+  if(role==='click'&&drivetrainMode!=='virtual'){const mode=$('drivetrainMode') as HTMLSelectElement;mode.value='virtual';mode.dispatchEvent(new Event('change',{bubbles:true}));}
+  // An old message must not read as this attempt's result.
+  $(role==='trainer'?'status':role==='hr'?'hrStatus':'clickStatus').textContent='';
+  const button=$(role==='trainer'?'connect':role==='hr'?'connectHr':'connectClick') as HTMLButtonElement;
+  button.disabled=false;button.click();
+ },
+ online:()=>{const text=(document.getElementById('liveRiders')?.textContent||'').replace(/\s+/g,' ').trim();return /\d/.test(text)?text:'';},
+ auto:()=>autoBleToggle.checked,
+ setAuto:on=>{autoBleToggle.checked=on;autoBleToggle.dispatchEvent(new Event('change',{bubbles:true}));},
+ done:()=>{openModeLanding();},
+});
 {
  const params=new URLSearchParams(location.search);
  const deepLink=/^\/pedalborne?\/?$/i.test(location.pathname)||['cycleQuestPreview','mode','game','skipDevices'].some(k=>params.has(k));
