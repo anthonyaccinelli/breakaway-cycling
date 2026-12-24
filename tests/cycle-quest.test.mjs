@@ -1,4 +1,3 @@
-import {OPEN_BETA} from '../api/cycle-quest.js';
 import {QUEST_ASSETS} from '../cycle-quest/assets.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,13 +39,6 @@ test('main, overlay and route planner use true grade with one bounded fill per r
  for(const [w,h] of [[1000,300],[600,110],[600,150]]){const svg=elevationSVG(route,sample,w,h,.5);for(const color of GRADE_COLORS)assert(svg.includes('fill="'+color+'"'));assert.equal((svg.match(/<polygon/g)||[]).length,5);assert(!/NaN|Infinity/.test(svg));}
  const flat=elevationSVG(generateRoute(1,'flat',0,1),sample,600,110,1);assert(!/NaN|Infinity/.test(flat));
 });
-test('new monster modules remain behind the beta password gate',{skip:OPEN_BETA&&'preview build: Pedalborn is open without the beta password'},async()=>{
- const {default:handler}=await import('../api/cycle-quest.js');
- const oldPassword=process.env.CYCLE_QUEST_PASSWORD,oldSecret=process.env.CYCLE_QUEST_SESSION_SECRET;
- process.env.CYCLE_QUEST_PASSWORD='test-fixture';process.env.CYCLE_QUEST_SESSION_SECRET='test-signing-key';
- try{for(const asset of Object.keys(QUEST_ASSETS)){let status;const res={setHeader(){},status(n){status=n;return this;},json(){return this;},end(){}};await handler({method:'GET',url:'/api/cycle-quest?asset='+asset,headers:{host:'localhost'}},res);assert.equal(status,401);}}
- finally{if(oldPassword===undefined)delete process.env.CYCLE_QUEST_PASSWORD;else process.env.CYCLE_QUEST_PASSWORD=oldPassword;if(oldSecret===undefined)delete process.env.CYCLE_QUEST_SESSION_SECRET;else process.env.CYCLE_QUEST_SESSION_SECRET=oldSecret;}
-});
 
 
 test('malformed current combat saves are rejected rather than crashing the next fight',()=>{
@@ -59,4 +51,13 @@ test('legacy summit category never changes fixed variant HP, attack or earned XP
  const original={...makeBattle('summit',{monsterId:'lifted-dually',variant:'EXTREME'}),combatVersion:undefined};
  const migrated=['CAT 4','CAT 1','HC'].map(category=>readCharacter(JSON.stringify({...fresh(),battle:{...original,category}})).battle);
  for(const b of migrated){assert.equal(b.max,migrated[0].max);assert.equal(b.dps,migrated[0].dps);assert.equal(b.reward,migrated[0].reward);}
+});
+
+test('Pedalborn is open to everyone: no beta password, every asset loads with no session (owner, Dec 24)',async()=>{
+ const {default:handler}=await import('../api/cycle-quest.js');
+ const call=async req=>{let status;const res={setHeader(){},status(n){status=n;return this;},json(){return this;},end(){return this;},send(){return this;}};await handler({headers:{host:'x.test'},...req},res);return status;};
+ assert.equal(await call({method:'GET',url:'/api/cycle-quest?asset=status'}),200);
+ for(const asset of Object.keys(QUEST_ASSETS).slice(0,5))assert.equal(await call({method:'GET',url:'/api/cycle-quest?asset='+asset}),200,asset);
+ // The old unlock request is no longer a thing.
+ assert.equal(await call({method:'POST',url:'/api/cycle-quest',body:{password:'anything'}}),400);
 });

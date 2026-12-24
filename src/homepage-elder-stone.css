@@ -91,13 +91,6 @@ body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:focus-visible{
 }
 /* Footer */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-footer,
-body[data-breakaway-screen="home"] #modeLanding .beta-access-line{
-  color:#ADA38B!important;
-}
-body[data-breakaway-screen="home"] #modeLanding .beta-access-line button{
-  color:#CFAB62!important;
-  border-color:#6B5A36!important;
-}
 @media(max-width:760px){
   body[data-breakaway-screen="home"] #modeLanding .mode-nav-link{padding-inline:12px!important}
 }

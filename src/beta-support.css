@@ -2,8 +2,6 @@
 .beta-report-open,dialog.beta-dialog button{font:600 13px/1.3 'Instrument Sans',Arial,sans-serif;letter-spacing:0;border:1px solid #50d8b2;border-radius:6px;background:#50d8b2;color:#092e2b;padding:10px 14px;cursor:pointer}
 .beta-report-global{position:fixed;right:18px;bottom:65px;z-index:1500;box-shadow:0 3px 15px #0004}
 body[data-breakaway-screen="home"] .beta-report-global{display:none}
-.beta-access-line{text-align:center;font:13px/1.5 'Instrument Sans',Arial,sans-serif;color:#b7cbd8;margin:15px 0 0}
-.beta-access-line button{font:inherit;background:none!important;color:#ffe777!important;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .beta-compat{font:14px/1.45 'Instrument Sans',Arial,sans-serif;margin-top:-8px}
 .beta-compat b{font-weight:600}
 .beta-compat summary{cursor:pointer}
@@ -17,7 +15,7 @@ dialog.beta-dialog .beta-field span{color:#eff7fa!important}
 dialog.beta-dialog .beta-form-bottom button{white-space:nowrap}
 dialog.beta-dialog .beta-form-bottom button:disabled{opacity:.6;cursor:wait}
 dialog.beta-dialog [hidden]{display:none!important}
-.beta-report-open:focus-visible,.beta-access-line button:focus-visible,dialog.beta-dialog button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.beta-report-open:focus-visible,dialog.beta-dialog button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:760px){.beta-compat{padding:14px}.beta-compat-top{gap:9px}.beta-details-grid{grid-template-columns:1fr}.beta-modal-head{padding:22px 20px 15px}.beta-form-body{padding:17px 20px}.beta-form-bottom{align-items:flex-start;flex-direction:column}.beta-form-bottom button{width:100%}.beta-capabilities{gap:6px}.beta-report-global{right:12px;bottom:65px}}
 /* Preserve the approved support colors above the application's button theme. */
 .beta-report-open,dialog.beta-dialog .beta-form-bottom button,dialog.beta-dialog #beta-done,dialog.beta-dialog #beta-beta-start-quest{background:#50d8b2!important;color:#092e2b!important;border-color:#50d8b2!important}
