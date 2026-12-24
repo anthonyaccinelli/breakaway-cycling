@@ -67,6 +67,12 @@ body.ov-minimal #ovAlt .ov-big b{font-size:24px}
 body.ov-minimal #ovAlt :is(.ov-rule,.ov-cad,.ov-hr,.ov-spd,.ov-chart,.ov-end,.ov-end2,.ov-prog){display:none}
 @media(max-width:900px){body.ov-banner #ovAlt .ov-spd{display:none}body.ov-banner #ovAlt{grid-template-columns:minmax(110px,auto) minmax(120px,auto) 1px auto auto minmax(80px,1fr) minmax(90px,auto)}}
 #overlayLayoutNext{white-space:nowrap}
+#ovCoach{display:none;position:fixed;z-index:50;left:0;right:0;bottom:0;box-sizing:border-box;padding:8px 14px;background:#163b40;border-top:1px solid #3a6268;
+ color:#f1f5f9;font:600 14px/1.3 "Instrument Sans",system-ui,sans-serif;overflow:hidden;display:none}
+body.ov-coach #ovCoach{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+body.ov-coach.ov-banner #ovCoach{left:auto;top:0;width:min(48%,560px);border-top:0;border-left:1px solid #3a6268;align-content:center;-webkit-line-clamp:3;display:flex;align-items:center}
+body.ov-coach.ov-card #ovCoach{-webkit-line-clamp:3;font-size:13px}
+body.ov-minimal #ovCoach{display:none!important}
 `;
 
 const MARKUP='<div class="ov-power"><b><span data-o="power" style="display:inline;font:inherit;color:inherit">–</span><i>W</i></b><span data-o="sub"></span></div>'+
@@ -92,6 +98,7 @@ export function installOverlayLayouts(pip:Window,onChange:()=>void){
  const next=doc.createElement('button');next.id='overlayLayoutNext';next.type='button';next.textContent='Layout';
  next.setAttribute('aria-label','Next overlay layout');
  doc.getElementById('overlayActions')?.prepend(next);
+ const coach=doc.createElement('div');coach.id='ovCoach';coach.setAttribute('aria-live','polite');doc.body.append(coach);
  const cycle=()=>{
   const list=OVERLAY_LAYOUTS.map(([k])=>k),layout=list[(list.indexOf(current(doc))+1)%list.length];
   saveOverlayLayout(layout);applyOverlayLayout(pip,layout,true);onChange();
@@ -124,6 +131,9 @@ export function renderOverlayLayouts(doc:Document,d:OverlayData){
  const alt=doc.getElementById('ovAlt');if(!alt)return;
  if(doc.body.dataset.rideExperience!=='classic'){if(doc.body.classList.contains('ov-alt')&&doc.defaultView)applyOverlayLayout(doc.defaultView,'full',false);return;}
  if(!doc.body.classList.contains('ov-alt')&&savedOverlayLayout()!=='full'&&doc.defaultView)applyOverlayLayout(doc.defaultView,savedOverlayLayout(),false); // Back in Classic after another mode.
+ const said=doc.body.dataset.rideExperience==='classic'?d.workout?.coach||'':'',toast=doc.getElementById('ovCoach');
+ if(toast&&toast.textContent!==said)toast.textContent=said;
+ doc.body.classList.toggle('ov-coach',!!said);
  if(!doc.body.classList.contains('ov-alt'))return;
  const set=(key:string,value:string,color?:string)=>{const el=alt.querySelector<HTMLElement>('[data-o="'+key+'"]');if(!el)return;if(el.textContent!==value)el.textContent=value;if(color!==undefined)el.style.color=color;};
  const w=d.workout,watts=d.power===null?null:Math.round(d.power),target=w&&!w.done?w.target:null;

@@ -1,3 +1,4 @@
+import { buildSync } from 'esbuild';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -128,7 +129,8 @@ test('a workout tip and a manual page explain the mode', () => {
 const js = src => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
 const app = await import(
   'data:text/javascript;base64,' +
-    Buffer.from(js(readFileSync(new URL('../src/workouts.ts', import.meta.url), 'utf8'))).toString('base64')
+    // workouts.ts imports the library, so bundle it rather than transpiling the one file.
+    Buffer.from(buildSync({ entryPoints: [new URL('../src/workouts.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'silent' }).outputFiles[0].text).toString('base64')
 );
 
 test('every workout the app sends passes the game check, the rider\'s own first', () => {

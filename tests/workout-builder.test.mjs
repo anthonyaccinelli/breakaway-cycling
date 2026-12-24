@@ -1,3 +1,4 @@
+import {buildSync} from 'esbuild';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
@@ -6,7 +7,9 @@ import ts from 'typescript';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const compile=path=>ts.transpileModule(read(path),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
 const load=path=>import('data:text/javascript;base64,'+Buffer.from(compile(path)).toString('base64'));
-const w=await load('src/workouts.ts'),{readWorkout}=await load('src/workout-text.ts');
+// workouts.ts imports the library, so bundle it rather than transpiling the one file.
+const bundled=path=>import('data:text/javascript;base64,'+Buffer.from(buildSync({entryPoints:[path],bundle:true,format:'esm',write:false,platform:'node',logLevel:'silent'}).outputFiles[0].text).toString('base64'));
+const w=await bundled('src/workouts.ts'),{readWorkout}=await load('src/workout-text.ts');
 const store=(data={})=>({data,getItem:k=>data[k]??null,setItem(k,v){data[k]=v;}});
 const plan=(segments,id='x')=>({id,name:'Test',description:'',category:'Custom',segments});
 const seg=(name,minutes,pct)=>({name,minutes,low:(pct-3)/100,high:(pct+3)/100});

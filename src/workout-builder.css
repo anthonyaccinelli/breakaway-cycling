@@ -1,5 +1,14 @@
 /* Workout Builder: the entry on Classic's 01 Route screen. */
-#openWorkoutBuilder{display:none!important}
+#openWorkoutBuilder,#openWorkoutLibrary,.wb-entry-row{display:none!important}
+body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute .wb-entry-row:not([hidden]){display:flex!important;gap:12px;min-height:0;min-width:0}
+body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute .wb-entry-row #openWorkoutBuilder{flex:1 1 0;min-width:0}
+body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute #openWorkoutLibrary{display:flex!important;flex:0 1 300px;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;min-width:0;box-sizing:border-box;margin:0;padding:8px 22px;border:1px solid #23464b;border-radius:13px;background:#0f2629;color:#f1f5f9;text-align:left;cursor:pointer;font:inherit}
+body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute #openWorkoutLibrary:hover{border-color:#31585e;background:#132e32}
+#openWorkoutLibrary .wb-entry-title{font:800 clamp(18px,1.7vw,24px)/1.1 "Host Grotesk",system-ui,sans-serif;letter-spacing:-.03em}
+#openWorkoutLibrary .wb-entry-text{color:#c5d4d6;font-size:13px;font-weight:500;line-height:1.3}
+#openWorkoutLibrary .wb-entry-cta{color:#00e5a3;font-size:14px;font-weight:800}
+#openWorkoutLibrary:focus-visible{outline:3px solid #00e5a3;outline-offset:3px}
+@media(max-width:700px){body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute .wb-entry-row:not([hidden]){flex-direction:column}body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute #openWorkoutLibrary{flex-basis:auto;min-height:72px}}
 body[data-ride-experience=classic][data-breakaway-screen=route] #screenRoute #openWorkoutBuilder{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:24px!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:8px clamp(16px,2.5vw,32px)!important;border:1px solid #23464b!important;border-radius:13px!important;background:#0f2629!important;color:#f1f5f9!important;box-shadow:0 5px 16px #0003!important;font-family:"Instrument Sans",system-ui,sans-serif!important;line-height:1.25!important;text-align:left!important;cursor:pointer!important;transform:none!important}
 #openWorkoutBuilder .wb-entry-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
 #openWorkoutBuilder .wb-entry-title{font:800 clamp(20px,2vw,30px)/1.1 "Host Grotesk",system-ui,sans-serif;letter-spacing:-.03em}

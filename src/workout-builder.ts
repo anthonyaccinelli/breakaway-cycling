@@ -1,6 +1,8 @@
 import './workout-builder.css';
 import UI_CSS from './workout-builder-ui.css?inline';
 import {readWorkout} from './workout-text';
+import {LIBRARY_CATEGORIES,stress,intensity} from './workout-library';
+import {COACH_TONES,COACH_TONE_KEY,WorkoutCoach,savedCoachTone,showSeconds,type CoachTone} from './workout-prompts';
 import {readScreenshot} from './workout-screenshot';
 import {
  LIMITS,READY_MADE,RAMP_ID,WorkoutSession,clock,deleteWorkout,newWorkout,isReadyMade,rampTest,recordFtpTest,savedWorkouts,saveWorkout,
@@ -22,7 +24,8 @@ export type WorkoutBridge={
  getPower?():number|null;
 };
 export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number|null;done:boolean;
- /** Share of the current interval already ridden, 0–1. */progress:number;next:string;left:string};
+ /** Share of the current interval already ridden, 0–1. */progress:number;next:string;left:string;
+ /** The coach's prompt while it is on screen, else empty. */coach:string};
 
 const RESTORE_KEY='breakaway.workouts.trainer-restore.v1';
 const escape=(value:string)=>value.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -56,9 +59,14 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   '<div class="wb-body"><nav class="wb-list" aria-label="Workouts"></nav><div class="wb-main"><form class="wb-describe"><label for="wbDescribe">Describe your workout, or paste a screenshot of one</label><div class="wb-describe-row">'+
   '<textarea id="wbDescribe" rows="2" maxlength="1500" placeholder="10 min warm up at 130w, then 3x 8 min at 250w with 5 min free rest, 10 min free cooldown"></textarea><div class="wb-describe-buttons"><button type="submit">Build it</button><button type="button" data-shot>Add screenshot</button></div></div>'+
   '<input type="file" accept="image/*" data-shotfile hidden>'+
-  '<div class="wb-read" role="status" hidden></div></form><section class="wb-editor" aria-label="Selected workout"></section></div></div>'+
+  '<div class="wb-read" role="status" hidden></div></form><section class="wb-editor" aria-label="Selected workout"></section>'+
+  '<section class="wb-library" aria-labelledby="wbLibTitle" hidden><div class="wb-lib-head"><h3 id="wbLibTitle">Workout library</h3>'+
+  '<input type="search" data-lib-search placeholder="Search workouts" aria-label="Search workouts"></div>'+
+  '<div class="wb-chips" role="group" aria-label="Type of workout" data-lib-cats></div><div class="wb-chips" role="group" aria-label="Length" data-lib-lens></div>'+
+  '<p class="wb-lib-count" role="status"></p><div class="wb-lib-grid"></div></section></div></div>'+
   '<footer class="wb-foot"><div class="wb-control" role="group" aria-label="Trainer control">'+
   '<button type="button" data-control="structured">Trainer holds the target</button><button type="button" data-control="guided">I’ll match the target</button></div>'+
+  '<label class="wb-coach">Coach prompts <select data-coach>'+COACH_TONES.map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+'</select></label>'+
   '<p class="wb-message" role="status"></p><button type="button" class="wb-start" data-start>Start workout →</button></footer></div>';
  const builder=isolate('workoutBuilder',dialog);
  // Typing in the builder must not reach the ride's keyboard shortcuts.
@@ -72,11 +80,33 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   return '<button type="button" class="wb-item" data-pick="'+escape(id)+'" aria-pressed="'+(selected===id)+'"><strong>'+escape(name)+'</strong><span>'+
    escape(category)+', '+Math.round(parts.reduce((sum,s)=>sum+s.minutes,0))+' min</span>'+chart(parts)+'</button>';
  }
+ // ---- Workout library
+ let library=false,libCat='All',libLen='any',libQuery='';
+ const LENGTHS:[string,string,(m:number)=>boolean][]=[['any','Any length',()=>true],['short','Under 45 min',m=>m<45],['mid','45–75 min',m=>m>=45&&m<=75],['long','Over 75 min',m=>m>75]];
+ const libPart=part('.wb-library'),libGrid=part('.wb-lib-grid'),libCount=part('.wb-lib-count'),libSearch=part<HTMLInputElement>('[data-lib-search]');
+ const chip=(attr:string,value:string,label:string,on:boolean)=>'<button type="button" '+attr+'="'+escape(value)+'" aria-pressed="'+on+'">'+escape(label)+'</button>';
+ function renderLibrary(){
+  const ftp=bridge.getFtp(),q=libQuery.trim().toLowerCase(),len=LENGTHS.find(l=>l[0]===libLen)!;
+  part('[data-lib-cats]').innerHTML=['All',...LIBRARY_CATEGORIES].map(c=>chip('data-lib-cat',c,c,c===libCat)).join('');
+  part('[data-lib-lens]').innerHTML=LENGTHS.map(([k,label])=>chip('data-lib-len',k,label,k===libLen)).join('');
+  const found=READY_MADE.map(w=>({w,seg:toRide(w,ftp).segments})).map(x=>({...x,min:Math.round(x.seg.reduce((sum,s)=>sum+s.minutes,0))}))
+   .filter(x=>(libCat==='All'||x.w.category===libCat)&&len[2](x.min)&&(!q||(x.w.name+' '+x.w.category+' '+x.w.description).toLowerCase().includes(q)));
+  libCount.textContent=found.length?found.length+' workout'+(found.length===1?'':'s'):'No workouts match. Try another type or length.';
+  libGrid.innerHTML=found.map(({w,seg,min})=>'<article class="wb-card"><div class="wb-card-chart">'+chart(seg)+'</div><h4>'+escape(w.name)+'</h4>'+
+   '<p class="wb-card-meta">'+escape(w.category)+' · '+min+' min · TSS '+stress(seg)+' · IF '+intensity(seg).toFixed(2)+'</p><p>'+escape(w.description)+'</p>'+
+   '<button type="button" data-pick="'+escape(w.id)+'" aria-label="Choose '+escape(w.name)+'">Choose</button></article>').join('');
+ }
+ function showLibrary(on:boolean){
+  library=on;libPart.hidden=!on;editor.hidden=on;part('.wb-describe').hidden=on;
+  list.querySelector('[data-library]')?.setAttribute('aria-pressed',String(on));
+  if(on)renderLibrary();
+ }
+ libSearch.addEventListener('input',()=>{libQuery=libSearch.value;renderLibrary();});
  function renderList(){
   const mine=savedWorkouts(localStorage),test=rampTest();
   list.innerHTML='<button type="button" class="wb-new" data-new>+ New workout</button><h3>Your workouts</h3>'+
    (mine.map(w=>item(w.id,w.name,w.category,toRide(w,bridge.getFtp()).segments)).join('')||'<p class="wb-empty">Workouts you save appear here.</p>')+
-   '<h3>Ready-made</h3>'+READY_MADE.map(w=>item(w.id,w.name,w.category,toRide(w,bridge.getFtp()).segments)).join('')+
+   '<h3>Ready-made</h3><button type="button" class="wb-libbtn" data-library aria-pressed="'+library+'"><strong>Workout library</strong><span>'+READY_MADE.length+' workouts</span></button>'+
    item(test.id,test.name,test.category,test.segments);
  }
  const shown=(value:number|undefined)=>value===undefined||Number.isNaN(value)?'':String(value);
@@ -149,7 +179,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   message='';selected=id;ramp=id===RAMP_ID;readNote.hidden=true;
   const found=[...savedWorkouts(localStorage),...READY_MADE].find(w=>w.id===id);
   if(found)draft=structuredClone(found) as Workout;
-  render();
+  render();showLibrary(false);
  }
  dialog.addEventListener('input',event=>{
   const input=event.target as HTMLInputElement;
@@ -158,7 +188,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    if(value>=50&&value<=1000){bridge.setFtp(Math.round(value));renderPreview();}
    return;
   }
-  if(input.id==='wbDescribe'||input===shotFile)return;
+  if(input.id==='wbDescribe'||input===shotFile||input===libSearch)return;
   message='';
   if('name' in input.dataset)draft.name=input.value;
   else if(input.dataset.block!==undefined){
@@ -215,13 +245,21 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  part<HTMLFormElement>('.wb-describe').addEventListener('submit',event=>{event.preventDefault();buildFromText();});
  describe.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();buildFromText();}});
  ftpInput.addEventListener('blur',()=>{ftpInput.value=String(bridge.getFtp());});
+ // ---- Coach prompts
+ let coachTone:CoachTone=savedCoachTone(localStorage);
+ const coachSelect=part<HTMLSelectElement>('[data-coach]');coachSelect.value=coachTone;
+ function setCoachTone(tone:CoachTone){coachTone=tone;coachSelect.value=tone;try{localStorage.setItem(COACH_TONE_KEY,tone);}catch{/* This session only. */}}
+ coachSelect.addEventListener('change',()=>setCoachTone(coachSelect.value as CoachTone));
  dialog.addEventListener('click',event=>{
   const b=(event.target as HTMLElement).closest('button');if(!b)return;
   const d=b.dataset;
   if('undo' in d&&undo){({draft,selected,ramp}=undo);undo=null;message='';readNote.hidden=true;render();describe.focus();}
   else if('shot' in d)shotFile.click();
+  else if('library' in d){showLibrary(!library);if(library)libSearch.focus();}
+  else if(d.libCat!==undefined){libCat=d.libCat;renderLibrary();}
+  else if(d.libLen!==undefined){libLen=d.libLen;renderLibrary();}
   else if('close' in d)dialog.close();
-  else if('new' in d){draft=newWorkout();selected='';ramp=false;readNote.hidden=true;message='';render();editor.querySelector<HTMLInputElement>('[data-name]')?.select();}
+  else if('new' in d){showLibrary(false);draft=newWorkout();selected='';ramp=false;readNote.hidden=true;message='';render();editor.querySelector<HTMLInputElement>('[data-name]')?.select();}
   else if(d.pick)pick(d.pick);
   else if(d.control){control=d.control as Control;renderPreview();}
   else if(d.add){
@@ -251,14 +289,20 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  // ---- Riding
  const hud=document.createElement('section');
  hud.className='wb-hud';hud.setAttribute('aria-label','Workout');
- hud.innerHTML='<div class="wb-hud-power"><strong><b data-h="power">–</b><small>W</small></strong><span data-h="target"></span></div>'+
+ hud.innerHTML='<p class="wb-hud-coach" data-h="coach" aria-live="polite"></p><div class="wb-hud-power"><strong><b data-h="power">–</b><small>W</small></strong><span data-h="target"></span></div>'+
   '<div class="wb-hud-now"><strong data-h="left"></strong><span data-h="name"></span></div>'+
   '<div class="wb-hud-plan"><div class="wb-hud-chart" data-h="chart"></div><div class="wb-hud-next"><span data-h="next"></span><span data-h="total"></span></div></div>'+
   '<div class="wb-hud-tools"><button type="button" data-act="down" aria-label="Make targets 5% easier">−5%</button><button type="button" data-act="up" aria-label="Make targets 5% harder">+5%</button>'+
-  '<button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
+  '<button type="button" data-act="coach" data-h="coachbtn"></button><button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
  const hudHost=isolate('workoutHud',hud).host;hudHost.hidden=true;document.body.append(hudHost);
  const show=(key:string,value:string)=>{const el=hud.querySelector<HTMLElement>('[data-h="'+key+'"]')!;if(el.textContent!==value)el.textContent=value;};
- let drawn='';
+ let drawn='',coach:WorkoutCoach|null=null,prompt:{text:string;kind:string;until:number}|null=null;
+ /** Run the coach on the workout clock; prompts stay up for a set time on the wall clock (so a paused ride doesn't freeze one). */
+ function listen(power:number|null){
+  if(!session||!coach)return;
+  const cue=coach.update(session.elapsed,{adjust:session.adjust,power});
+  if(cue)prompt={text:cue.text,kind:cue.kind,until:performance.now()+showSeconds(cue)*1000};
+ }
  function renderHud(){
   hudHost.hidden=!session;if(!session)return;
   const s=session,now=s.at(),over=s.done||s.ended,test=over?s.review().test:null;
@@ -272,6 +316,9 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   hud.dataset.near=over||now.target===null||watts===null?'none':Math.abs(watts-now.target)<=now.target*.05?'on':'off';
   show('next',over?(test?'Your new FTP: '+test.ftp+' W':'Keep riding, or finish your ride.'):now.next?'Next: '+now.next.name+', '+targetText(s.ftp,now.next,s.adjust):'Last interval');
   show('total',over?'':clock(s.total-s.elapsed)+' left in workout');
+  const said=coachTone!=='off'&&prompt&&performance.now()<prompt.until?prompt.text:'';
+  show('coach',said);hud.dataset.coach=said?prompt!.kind:'';
+  show('coachbtn','Coach: '+COACH_TONES.find(t=>t[0]===coachTone)![1]);
   const key=s.workout.id+Math.floor(s.elapsed/s.total*400);
   if(key!==drawn){drawn=key;hud.querySelector('[data-h="chart"]')!.innerHTML=chart(s.workout.segments,s.elapsed/s.total);}
  }
@@ -298,7 +345,8 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   if(bridge.isRiding()||(!ramp&&workoutProblem(draft)))return;
   clear();
   const workout=ramp?rampTest():toRide(draft,bridge.getFtp());
-  session=new WorkoutSession(workout,control,bridge.getFtp());drawn='';readyMade=!ramp&&isReadyMade(draft);
+  session=new WorkoutSession(workout,control,bridge.getFtp());drawn='';prompt=null;
+  coach=new WorkoutCoach(workout,bridge.getFtp(),()=>coachTone);readyMade=!ramp&&isReadyMade(draft);
   try{localStorage.setItem(RESTORE_KEY,JSON.stringify(bridge.getTrainer()));}catch{/* Restoring the old mode is a convenience. */}
   bridge.makeRoute(workoutSeconds(workout),control==='structured');
   if(control==='structured')sendTarget();else bridge.setMode('sim');
@@ -307,7 +355,8 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  function clear(){if(session){session=null;renderHud();}restoreTrainer();}
  hud.addEventListener('click',event=>{
   const act=(event.target as HTMLElement).closest('button')?.dataset.act;if(!act||!session)return;
-  if(act==='end')stop();
+  if(act==='coach'){const i=COACH_TONES.findIndex(t=>t[0]===coachTone);setCoachTone(COACH_TONES[(i+1)%COACH_TONES.length][0]);}
+  else if(act==='end')stop();
   else if(act==='skip'){session.skip();if(session.done){release();record();}else sendTarget();}
   else{session.nudge(act==='up'?1:-1);sendTarget();}
   renderHud();
@@ -315,11 +364,12 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  restoreTrainer(); // The page was closed during a workout: give the rider their own trainer mode back.
 
  return {
-  open(){message='';readNote.hidden=true;render();if(!dialog.open)dialog.showModal();},
+  open(options:{library?:boolean}={}){message='';readNote.hidden=true;render();showLibrary(!!options.library);if(!dialog.open)dialog.showModal();if(options.library)libSearch.focus();},
   get active(){return !!session;},
   tick(dt:number,watts:number,hasPower:boolean){
    if(!session||session.ended||session.done)return;
    if(session.tick(dt,watts,hasPower)){if(session.done){release();record();}else sendTarget();}
+   listen(hasPower?bridge.getPower?.()??watts:null);
    renderHud();
   },
   /** The ride ended: returns a card for the ride summary and hands the trainer back. */
@@ -346,7 +396,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    const length=now.segment.minutes*60;
    return {name:session.done?session.workout.name:now.segment.name,control:session.control,remaining:clock(session.done?0:now.remaining),target:now.target,done:session.done,
     progress:session.done?1:Math.min(1,Math.max(0,1-now.remaining/length)),next:now.next?'Next: '+now.next.name+', '+targetText(session.ftp,now.next,session.adjust):'Last interval',
-    left:clock(session.total-session.elapsed)};
+    left:clock(session.total-session.elapsed),coach:coachTone!=='off'&&prompt&&performance.now()<prompt.until?prompt.text:''};
   }
  };
 }

@@ -25,18 +25,22 @@ const steady=(name:string,minutes:number,pct:number):SteadyBlock=>({kind:'steady
 const repeat=(name:string,count:number,minutes:number,pct:number,restMinutes:number,restPct:number):RepeatBlock=>
  ({kind:'repeat',name,count,minutes,pct,restMinutes,restPct});
 
-export const READY_MADE:readonly Workout[]=[
+import {LIBRARY} from './workout-library';
+
+/** The original five, still first in the list; the library follows. */
+const STARTERS:readonly Workout[]=[
  {id:'recovery',name:'Recovery Spin',category:'Recovery',description:'Easy spinning and relaxed cadence.',
   blocks:[steady('Ease in',5,45),steady('Easy spin',20,52),steady('Cool down',5,40)]},
  {id:'endurance',name:'Aerobic Builder',category:'Endurance',description:'One steady effort you could hold a conversation through.',
   blocks:[steady('Warm up',8,53),steady('Zone 2 cruise',45,66),steady('Cool down',7,45)]},
  {id:'tempo',name:'Tempo Builder',category:'Tempo',description:'Sustained, controlled work with short recoveries.',
   blocks:[steady('Warm up',10,55),repeat('Tempo',2,10,82,4,53),steady('Cool down',6,45)]},
- {id:'sweetspot',name:'Sweet Spot Builder',category:'Threshold',description:'Builds sustainable power without going all out.',
+ {id:'sweetspot',name:'Sweet Spot Builder',category:'Sweet Spot',description:'Builds sustainable power without going all out.',
   blocks:[steady('Warm up',10,58),repeat('Sweet Spot',3,10,91,5,52),steady('Cool down',5,45)]},
- {id:'vo2',name:'VO2 Intervals',category:'High intensity',description:'Short, hard efforts with easy recoveries.',
+ {id:'vo2',name:'VO2 Intervals',category:'VO2 Max',description:'Short, hard efforts with easy recoveries.',
   blocks:[steady('Warm up',10,58),repeat('Work',4,3,110,4,49),steady('Cool down',8,45)]}
 ];
+export const READY_MADE:readonly Workout[]=[...STARTERS,...LIBRARY];
 /** True for a ready-made workout the rider has not changed (only these earn the finish bonus). */
 export const isReadyMade=(w:Workout)=>READY_MADE.some(x=>x.id===w.id&&JSON.stringify(x.blocks)===JSON.stringify(w.blocks));
 export const newWorkout=():Workout=>({id:'',name:'My workout',category:'Custom',description:'',

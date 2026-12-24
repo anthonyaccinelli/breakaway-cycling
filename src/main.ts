@@ -3595,7 +3595,7 @@ workoutRuntime=mountWorkoutBuilder({
  getFtp:riderFtp,
  setFtp:setRiderFtp
 });
-document.addEventListener('click',event=>{if((event.target as HTMLElement).closest?.('#openWorkoutBuilder'))workoutRuntime?.open();});
+document.addEventListener('click',event=>{const t=event.target as HTMLElement;if(t.closest?.('#openWorkoutBuilder'))workoutRuntime?.open();else if(t.closest?.('#openWorkoutLibrary'))workoutRuntime?.open({library:true});});
 
 // Pedalkin preview: opens the actual shared route generator and navigation.
 const pedalkinPreviewScreen=new URLSearchParams(location.search).get('pedalkinPreview');
