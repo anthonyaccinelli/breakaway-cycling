@@ -2624,3 +2624,7 @@ body[data-breakaway-screen="game"]{overflow:hidden}
 .rb-devices-button::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff7a9a;margin-right:8px;vertical-align:1px}
 .rb-devices-button[data-connected]:not([data-connected="0"])::before{background:#5fe07a}
 .rb-devices-button:hover{background:#1c3496}
+
+/* Each game's training zone, beside its title (owner, Dec 24). */
+body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-zone{font:inherit;letter-spacing:inherit;color:var(--row-num);white-space:nowrap}
+@media (max-width:560px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-title{font-size:clamp(18px,5.6vw,28px)!important}}

@@ -200,6 +200,7 @@ import {
   handheldShowsMini,
   mountHandheld
 } from '/api/cycle-quest?asset=handheld-overlay.js';
+import { LINEUP_CSS, CARDS_CSS, lineupMarkup, cardsMarkup } from '/api/cycle-quest?asset=enemy-lineup.js';
 import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
 import {
   READOUTS,
@@ -3917,7 +3918,7 @@ function overlayPop({ amount, kind = 'hit', crit = 0, tag = '' }) {
   const n = overlayPopCount++;
   for (const doc of docs) {
     const card = doc.querySelector(
-      '.cq-overlay .cq-mini-battle .cq-rat-card, #cq-preview .cq-mini-battle .cq-rat-card'
+      '#cq-preview .pb-lu [data-on]'
     );
     if (!card) continue;
     let layer = doc.querySelector('.cq-ov-pops');
@@ -4167,8 +4168,6 @@ function patchMarkup(host, markup) {
   }
   patch(host, template.content);
 }
-// One text card per living enemy (overlay battle view). No artwork.
-// The compact overlay names each enemy on its card, so the heading only says what kind of fight it is.
 // What kind of fight this is, for headings: the Spire and tier guardians have their own.
 function battleKind(b) {
   if (b.spireGuardian) return 'FLOOR ' + b.spire + ' GUARDIAN';
@@ -4177,14 +4176,7 @@ function battleKind(b) {
   if (b.mini) return 'MINI-BOSS';
   return { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
 }
-function compactBattleTitle(b) {
-  if (b.spireGuardian || b.gate) return battleKind(b);
-  if (b.kind === 'summit') return 'SUMMIT BOSS';
-  if (b.kind === 'boss') return b.mini ? 'MINI-BOSS' : 'CHAPTER BOSS';
-  const count = Array.isArray(b.enemies) ? b.enemies.filter(e => e.hp > 0).length : 1;
-  return count > 1 ? count + ' ENEMIES' : 'ENEMY';
-}
-// In the compact overlay the boss phase lives in the heading, so the card keeps its height.
+// The boss's phase in the overlays: beside its health on the bar, over the picture on the handheld.
 function compactPhaseLabel(b) {
   if (b.kind === 'boss') return chapterBossView(b, riderFTP(s)).label;
   const p = bossPhase(b);
@@ -4197,29 +4189,53 @@ function compactPhaseLabel(b) {
   if (p.phase === 'enrage') return 'ENRAGED';
   return p.windup ? 'BRACE IN ' + Math.ceil(p.secondsLeft) : 'ATTACK ' + phaseClock(p.secondsLeft);
 }
-function enemyCards(b) {
-  const enemies = Array.isArray(b.enemies)
-    ? b.enemies
-    : [{ id: b.monsterId, name: b.name, hp: b.hp, max: b.max, level: b.level }];
-  const living = enemies.filter(e => e.hp > 0);
-  return living.length
-    ? '<div class="cq-text-group">' +
-        living
-          .map(
-            e =>
-              '<div class="cq-rat-card"><strong class="cq-rat-name">' +
-              safeText(e.name || b.name) +
-              ' <span class="cq-lv">- LV ' +
-              safeText(e.level || b.level || 1) +
-              '</span></strong><span class="cq-rat-hp">' +
-              fmt(e.hp) +
-              ' HP</span><div class="cq-enemymeter"><i style="width:' +
-              Math.max(0, Math.min(100, (e.hp / e.max) * 100)) +
-              '%"></i></div></div>'
-          )
-          .join('') +
-        '</div>'
-    : '';
+// What the overlays draw for a fight (enemy-lineup.js): every enemy in its original order, beaten
+// ones included, twins lettered, with its art and size.
+function overlayFoes(b) {
+  const all = Array.isArray(b.enemies) && b.enemies.length ? b.enemies : [{ ...b, id: b.monsterId }],
+    alpha = b.form === 'alpha' ? b.alpha : null,
+    boss = b.kind !== 'enemy' && b.form !== 'horde' && !alpha,
+    counts = new Map(),
+    seen = new Map();
+  for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
+  return all.map(e => {
+    const n = seen.get(e.name) || 0,
+      id = e.id || e.monsterId,
+      size = monsterSize(id, boss),
+      drawn = monsterArt(id),
+      art = recoloredArt(
+        alpha && drawn ? { ...drawn, recolor: alpha, key: 'alpha:' + id + ':' + JSON.stringify(alpha) } : drawn
+      ),
+      scale = alpha ? alpha.scale || 2 : 1;
+    seen.set(e.name, n + 1);
+    return {
+      label: String(e.name || b.name || 'ENEMY').toUpperCase() + (counts.get(e.name) > 1 ? ' ' + 'ABCDEFGH'[n % 8] : ''),
+      level: e.level || b.level || 1,
+      hp: Math.max(0, Number(e.hp) || 0),
+      max: e.max || b.max || 1,
+      url: art?.url || '',
+      width: (art?.width || size[0]) * scale,
+      height: (art?.height || size[1]) * scale
+    };
+  });
+}
+function overlayBackdrop() {
+  const bg = BATTLE_BACKGROUNDS[battleChapter()];
+  if (!bg) return null;
+  const strip = mirroredBackground(bg.file);
+  // The strip is the picture plus its mirror image: centre on the picture, not on the seam.
+  return {
+    url: strip || roadAssetUrl(bg.file),
+    width: strip ? bg.width * 2 : bg.width,
+    shift: strip ? bg.width : 0,
+    sky: bg.sky
+  };
+}
+// The px between the bar's side readouts, to size the enemies by (LINEUP_CSS's columns).
+function lineupRoom() {
+  const w = floating && !floating.closed && !handheld ? floating.innerWidth : 1200,
+    clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+  return Math.max(120, w - 44 - clamp(104, w * 0.16, 190) - clamp(118, w * 0.18, 210) - 28);
 }
 function groupBars(b) {
   if (!Array.isArray(b.enemies) || b.enemies.length <= 1) return '';
@@ -4376,24 +4392,11 @@ function draw() {
         const b = s.battle;
         patchMarkup(
           el,
-          '<div class="cq-mini-battle cq-text-battle" style="--enemy-health:' +
-            healthColor(b.hp, b.max) +
-            '"><div class="cq-battleheading"><span>' +
-            compactBattleTitle(b) +
-            '</span><span' +
-            (b.kind === 'enemy' ? '' : ' class="cq-phase-' + phaseTone(b) + '"') +
-            '>' +
-            (b.kind === 'enemy' ? 'UNTIL 1 HP' : compactPhaseLabel(b)) +
-            '</span></div>' +
-            (enemyCards(b) ||
-              '<div class="cq-mini-enemyhp">' +
-                fmt(b.hp) +
-                ' HP</div><div class="cq-enemymeter" style="--enemy-health:' +
-                healthColor(b.hp, b.max) +
-                '"><i style="width:' +
-                Math.max(0, (b.hp / b.max) * 100) +
-                '%"></i></div>') +
-            '</div>'
+          lineupMarkup(overlayFoes(b), {
+            bg: overlayBackdrop(),
+            room: lineupRoom(),
+            phase: b.kind === 'enemy' ? null : { text: compactPhaseLabel(b), tone: phaseTone(b) }
+          })
         );
       }
       return;
@@ -6320,23 +6323,9 @@ function syncFloating() {
 // overlay window size or value length. Measured in the document that shows them.
 const FIT_TARGETS = [
   ['.cq-overlaystats strong', 12],
-  // Compact battle cards: enemy names, HP and the "3 ENEMIES" heading.
-  ['.cq-mini-battle .cq-rat-hp', 11],
-  ['.cq-mini-battle .cq-battleheading > span', 10]
 ];
 function fitOverlayNumbers(scope) {
   if (!scope) return;
-  // Enemy names: one line, shrunk to fit; wrap to two lines only if still too long.
-  scope.querySelectorAll('.cq-mini-battle .cq-rat-name').forEach(el => {
-    el.classList.remove('cq-name-wrap');
-    el.style.removeProperty('font-size');
-    if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
-    const view = el.ownerDocument.defaultView;
-    const base = parseFloat(view.getComputedStyle(el).fontSize) || 16;
-    const size = Math.max(11, Math.floor((base * el.clientWidth) / el.scrollWidth));
-    el.style.setProperty('font-size', size + 'px', 'important');
-    if (el.scrollWidth > el.clientWidth) el.classList.add('cq-name-wrap');
-  });
   for (const [selector, minimum] of FIT_TARGETS)
     scope.querySelectorAll(selector).forEach(el => {
       el.style.removeProperty('font-size');
@@ -6354,8 +6343,7 @@ let handheld = null,
   handheldRoad = null,
   handheldRoadShown = null,
   handheldRoadAt = 0,
-  handheldCrank = 0,
-  handheldWheel = 0,
+  handheldFoes = [],
   handheldLast = 0,
   handheldWasMini = null;
 function handheldStore() {
@@ -6433,11 +6421,15 @@ function handheldModel(session, L, remaining) {
     foes: null
   };
   if (b) {
-    model.banner = safeText(b.name || 'ENEMIES').toUpperCase();
+    // Bosses say what they are doing over the picture; the strip is the enemy up front.
+    model.banner = b.kind === 'enemy' ? '' : safeText(compactPhaseLabel(b));
+    const foes = overlayFoes(b),
+      at = Math.max(0, foes.findIndex(f => f.hp > 0)),
+      foe = foes[at];
     model.foes = {
-      name: 'FOES',
-      hp: fmt(Math.max(0, b.hp)) + ' / ' + fmt(b.max),
-      pct: (b.hp / Math.max(1, b.max)) * 100
+      name: safeText(foe.label) + (foes.length > 1 ? ' \xB7 ' + (at + 1) + ' OF ' + foes.length : ''),
+      hp: fmt(foe.hp) + ' / ' + fmt(foe.max),
+      pct: (foe.hp / foe.max) * 100
     };
   } else if (s.reward) {
     // Victory: heal or coins, with the pick the game would take highlighted.
@@ -6471,6 +6463,25 @@ function handheldModel(session, L, remaining) {
   }
   return model;
 }
+// The outline and stagger bar over the enemy up front: a boss's phase, a wind-up, a stagger.
+function handheldSigns(b) {
+  const foe = (Array.isArray(b.enemies) && b.enemies.find(e => e.hp > 0)) || b,
+    stag = foe.stagger || { bar: 100, left: 0 },
+    canStagger = b.kind !== 'boss' && techUnlocks(level()).stagger;
+  return {
+    tone:
+      canStagger && stag.left > 0
+        ? 'staggered'
+        : canStagger && isWindingUp(foe)
+          ? 'windup'
+          : b.kind === 'enemy'
+            ? ''
+            : phaseTone(b),
+    stagger: canStagger
+      ? { pct: stag.left > 0 ? (stag.left / STAGGER.seconds) * 100 : stag.bar, on: stag.left > 0 }
+      : null
+  };
+}
 function syncHandheld() {
   if (!handheld || !floatingArgs) return;
   const model = handheldModel(...floatingArgs);
@@ -6482,8 +6493,15 @@ function syncHandheld() {
   }
   handheld.update(model);
   if (model.scene !== 'road') {
-    const field = s.battle ? hudField(s.battle) : '';
-    if (field) patchMarkup(handheld.field, field);
+    // At the victory screen the last enemy fades off the field.
+    if (s.battle) handheldFoes = overlayFoes(s.battle);
+    patchMarkup(
+      handheld.field,
+      cardsMarkup(s.battle ? handheldFoes : handheldFoes.map(f => ({ ...f, hp: 0 })), {
+        bg: overlayBackdrop(),
+        ...(s.battle ? handheldSigns(s.battle) : {})
+      })
+    );
   }
 }
 function resizeHandheld(mini) {
@@ -6493,7 +6511,7 @@ function resizeHandheld(mini) {
   } catch {}
   handheld.fit();
 }
-// The road and the battlefield cyclist, drawn on the overlay window's own frames so they keep
+// The road, drawn on the overlay window's own frames so it keeps
 // moving while the game's tab is behind whatever you're watching.
 function handheldFrame(t) {
   if (!handheld || !floating || floating.closed) return;
@@ -6526,12 +6544,6 @@ function handheldFrame(t) {
       tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null
     });
     return;
-  }
-  const cyclist = handheld.field.querySelector('.cq-fld-cyclist');
-  if (cyclist) {
-    handheldCrank += (cadence / 60) * Math.PI * 2 * dt;
-    handheldWheel += (speed / 0.34) * dt;
-    drawCyclist(cyclist, handheldCrank, handheldWheel, undefined, riderHasPack(), tireColor());
   }
 }
 function toggleHandheldMini() {
@@ -6586,8 +6598,8 @@ async function openFloating() {
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => doc.head.append(e.cloneNode(true)));
     const style = doc.createElement('style');
     style.textContent = useHandheld
-      ? HANDHELD_CSS
-      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}';
+      ? HANDHELD_CSS + CARDS_CSS
+      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}' + LINEUP_CSS;
     doc.head.append(style);
     doc.body.replaceChildren();
     const host = doc.createElement('div');

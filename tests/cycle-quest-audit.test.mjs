@@ -208,24 +208,19 @@ test('over-limit legacy XP recovers into a valid character instead of invalidati
   assert(validCharacter(recovered));
   assert.throws(() => readCharacter(JSON.stringify({ ...saved, hp: -1 })));
 });
-test('enemy levels reject markup and enemy cards escape even unvalidated labels', () => {
+test('enemy levels reject markup and the overlay lineup escapes even unvalidated labels', async () => {
   assert(
     !validCharacter({
       ...fresh(),
       battle: { ...battle(), enemies: [{ ...battle().enemies[0], level: '<img onerror=bad>' }] }
     })
   );
-  const c = { safeText: escapeHTML, healthColor: () => '#fff', fmt: String };
-  vm.createContext(c);
-  vm.runInContext(fn('enemyCards'), c);
-  c.b = {
-    name: 'RAT',
-    level: 1,
-    enemies: [{ id: 'rat', name: 'RAT', level: '<img onerror=bad>', hp: 1, max: 1 }]
-  };
-  const html = vm.runInContext('enemyCards(b)', c);
-  assert.match(html, /&lt;img onerror=bad&gt;/);
-  assert.doesNotMatch(html, /<img onerror/);
+  const { lineupMarkup, cardsMarkup } = await import('../cycle-quest/enemy-lineup.js');
+  const bad = '<img onerror=bad>',
+    foe = { label: bad, level: bad, hp: 1, max: 1, url: '"' + bad, width: 32, height: 32 };
+  for (const html of [lineupMarkup([foe]), lineupMarkup([foe, foe], { phase: { text: bad, tone: bad } }), cardsMarkup([foe])])
+    assert.doesNotMatch(html, /<img onerror/);
+  assert.match(lineupMarkup([foe]), /&lt;img onerror=bad&gt;/);
 });
 test('named stat hooks match the HTML and tolerate missing or reordered readouts', async () => {
   const html = await readFile(new URL('index.html', base), 'utf8');
