@@ -1,3 +1,5 @@
+// Connect once: inside Ride Breakaway this shares the home page's Bluetooth devices (load first).
+import './ride-device-bridge.js';
 import {openSpindlkinEncounterOverlay} from './spindlkin-encounter-overlay';
 import {HANDHELD_HEIGHT,HANDHELD_WIDTH,openSpindlkinHandheldOverlay,overlayLayoutPreference,saveOverlayLayout} from './spindlkin-handheld-overlay';
 import './standalone.css';
@@ -782,6 +784,14 @@ get('nativeProfile').onclick=()=>void openOverlay();
 mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
 mountCombinedRideDevices();
+// Connect once (owner, Dec 24): opened from Ride Breakaway, Spindlkin takes the trainer, heart rate and
+// shifters already connected there through the same connect buttons (no picker), so FTMS control and
+// its safety checks run exactly as when the rider pairs here.
+{
+ const bridge=(window as unknown as {RideDeviceBridge?:{embedded:boolean;roles():string[]}}).RideDeviceBridge;
+ const buttons:Record<string,string>={trainer:'connect',hr:'connectHr',click:'connectClick'};
+ if(bridge?.embedded)setTimeout(()=>{for(const role of bridge.roles())if(buttons[role])get<HTMLButtonElement>(buttons[role]).click();},300);
+}
 mountPedalkinRide();
 mountBiomeVisualPreview();
 // Save portability controls live inside the existing Game Controls menu;
