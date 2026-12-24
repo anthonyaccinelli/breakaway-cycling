@@ -1,4 +1,5 @@
 import './pedalkin-handheld-devices.css';
+import {shareTotalPounds,sharedTotalPounds} from './shared-weight';
 import {enableSpokemonHandheldFont} from './pedalkin-font-artwork';
 import {getSpokemonInputChoice,setSpokemonInputChoice} from './spokemon-input-mode';
 import type {SpokemonInputChoice} from './spokemon-input-mode';
@@ -143,7 +144,9 @@ export function mountPedalkinHandheldDevices():void{
   try{localStorage.setItem('pedalkin-wheel-mm',String(Math.round(mm)));}catch{}
  });
  try{const saved=Number(localStorage.getItem('pedalkin-total-mass-lb'));if(saved>=90&&saved<=550)mass.value=String(saved);}catch{}
- mass.addEventListener('change',()=>{const lbs=Number(mass.value);if(lbs<90||lbs>550||!Number.isFinite(lbs)){mass.value='220';return;}try{localStorage.setItem('pedalkin-total-mass-lb',String(lbs));}catch{}});
+ // One rider weight for every game: Ride Breakaway's shared weight plus the bike weight set there.
+ const sharedTotal=sharedTotalPounds();if(sharedTotal!==null)mass.value=String(sharedTotal);
+ mass.addEventListener('change',()=>{const lbs=Number(mass.value);if(lbs<90||lbs>550||!Number.isFinite(lbs)){mass.value=String(sharedTotalPounds()??220);return;}try{localStorage.setItem('pedalkin-total-mass-lb',String(lbs));}catch{}shareTotalPounds(lbs);});
  const watts=q<HTMLInputElement>('[data-pk-watts]');
  const input=q<HTMLSelectElement>('[data-pk-input]');
  const hrMin=q<HTMLInputElement>('[data-pk-hr-min]');
