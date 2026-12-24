@@ -779,7 +779,7 @@ async function connect(){
     await ch.startNotifications();
     if(ftms)await vgTakeControl(ftms);
     pw.live=true;st.textContent='Connected: '+(dev.name||'trainer');$('bt').textContent='Trainer connected';
-    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;VG.ctl=null;VG.ok=false;st.textContent='Trainer disconnected. Reconnect to keep riding.';$('bt').textContent='Connect trainer';syncSim()});
+    dev.addEventListener('gattserverdisconnected',()=>{pw.live=false;VG.ctl=null;VG.ok=false;VG.mode='';st.textContent='Trainer disconnected. Reconnect to keep riding.';$('bt').textContent='Connect trainer';syncSim()});
     syncSim();
   }catch(e){
     st.textContent=(e&&e.name==='NotFoundError')?'No device chosen.':'Bluetooth was blocked here. Open this page in its own Chrome tab.';
@@ -822,7 +822,7 @@ async function connectClick(){
 }
 /* ---------- virtual gears: 24 Zwift-style gears on a flat road, sent to the trainer as FTMS target power ---------- */
 const GEAR_RATIOS=[.75,.87,.99,1.11,1.23,1.38,1.53,1.68,1.86,2.04,2.22,2.40,2.61,2.82,3.03,3.24,3.49,3.74,3.99,4.24,4.54,4.84,5.14,5.49];
-const VG={ctl:null,ok:false,gear:Math.max(1,Math.min(24,+(localStorage.getItem('wb-gear')||12))),busy:false,last:-1,lastAt:0,wait:null,q:Promise.resolve()};
+const VG={mode:'',ctl:null,ok:false,gear:Math.max(1,Math.min(24,+(localStorage.getItem('wb-gear')||12))),busy:false,last:-1,lastAt:0,wait:null,q:Promise.resolve()};
 function vgWatts(gear,rpm){
   const ratio=GEAR_RATIOS[gear-1],v=Math.max(0,Math.min(200,rpm||0))/60*ratio*2.105,mass=84;
   return Math.max(0,Math.min(2000,(mass*9.80665*.004+.5*1.225*.38*v*v)*v/.975));
@@ -838,6 +838,7 @@ function vgCmd(bytes){
   const r=VG.q.then(run,run);VG.q=r.then(()=>{},()=>{});return r;
 }
 async function vgTakeControl(ftms){
+  VG.mode='';
   try{VG.ctl=await ftms.getCharacteristic(0x2AD9);
     VG.ctl.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;if(v.byteLength>=3&&v.getUint8(0)===0x80&&VG.wait)VG.wait(v)});
     await VG.ctl.startNotifications();
@@ -853,8 +854,19 @@ function vgShift(d){
   VG.gear=Math.max(1,Math.min(24,VG.gear+d));try{localStorage.setItem('wb-gear',VG.gear)}catch(e){}
   VG.lastAt=0;vgTick(true);if(typeof flashGear==='function')flashGear();
 }
+/* Virtual gears hold the trainer in ERG at the power the chosen gear and cadence would take on a flat
+   road, so they only make sense with shifters to change gear. Without a connected Zwift controller the
+   trainer gets a flat-road simulation instead and the rider uses the bike's own gears (Dec 24 fix:
+   before, every FTMS trainer was held in ERG at gear 12, about 122 W at 88 rpm, with no way to shift). */
+function vgShifters(){return !!(zcHub&&zcHub.connectedCount>0)}
+function vgOn(){return VG.ok&&pw.live&&vgShifters()}
 async function vgTick(now){
   if(!VG.ok||!pw.live||VG.busy)return;
+  if(!vgShifters()){
+    if(VG.mode!=='flat'){VG.busy=true;try{if(await vgCmd([0x11,0,0,0,0,40,51])){VG.mode='flat';VG.last=-1}}finally{VG.busy=false}}
+    return;
+  }
+  VG.mode='erg';
   const t=performance.now();if(!now&&t-VG.lastAt<250)return;
   const w=Math.round(vgWatts(VG.gear,pw.cad||0));
   if(w===VG.last&&t-VG.lastAt<2000)return;
@@ -1868,7 +1880,7 @@ function drawMC(){
     pe.style.setProperty('--pet',r.pet.accent);const im=pe.querySelector('img');if(im.getAttribute('src')!==r.pet.art)im.src=r.pet.art;
     pe.querySelector('b').textContent=r.pet.name+' · '+r.pet.move+(G.mode==='fight'?(r.petUsed?' used':' ready'):'');pe.classList.toggle('used',!!r.petUsed)}else if(pe)pe.remove()}
   {let cb=w.querySelector('.mycru');const cru=G.riders.find(y=>!y.down&&subOf(y)==='crusader');if(!cb){cb=document.createElement('span');cb.className='mycru';cb.textContent='🛡 −15% damage';w.appendChild(cb)}cb.hidden=!(cru&&cru!==r)}
-  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name+(VG.ok&&pw.live?' · Gear '+VG.gear:'')+(r.hasCad&&r.cad!=null?' · '+Math.round(r.cad)+' rpm':'');
+  const sb=subOf(r);q('.mname').textContent='You · '+SUB[sb].name+(vgOn()?' · Gear '+VG.gear:'')+(r.hasCad&&r.cad!=null?' · '+Math.round(r.cad)+' rpm':'');
   q('.p').textContent=r.down?'DOWN':Math.round(r.e*100)+'%';q('.w').textContent=Math.round(curWatts())+'W';
   fitWatts(q('.top'),q('.p'),q('.w'));
   /* watts colour: green when easy, yellow around threshold, red when it climbs */
@@ -2356,6 +2368,7 @@ function award(win){
   chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl}}
 /* every real ride goes to Ride Breakaway's ride history */
 let coachNote='';
+if(TEST_SIM)window.__vgShifters=n=>{zcHub=n?{connectedCount:n,devices:()=>[]}:null;return {on:vgOn(),mode:VG.mode,gear:VG.gear}};
 if(TEST_SIM)window.__coachHandoff=()=>{sendToCoach(true,1,false);return REC.s.length};
 function sendToCoach(win,dl,sim){coachNote='';
   if(sim||!window.RideOutbox||REC.s.length<60)return;
