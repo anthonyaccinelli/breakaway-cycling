@@ -256,6 +256,8 @@ export class SpindlkinRoadRenderer{
   const sh=[20,G-21];
   line(P,12,G-16,sh[0],sh[1],jersey[0]);line(P,12,G-17,sh[0],sh[1]-1,jersey[0]);line(P,13,G-15,sh[0]-1,sh[1]+1,jersey[1]);line(P,12,G-18,sh[0]-1,sh[1]-2,jersey[0]);
   line(P,sh[0],sh[1],ht[0]+2,ht[1]-1,'#d39a6e');P(sh[0]+1,sh[1],jersey[1]);
+  // Two jersey pixels the diagonal lines skip, so the back reads solid (owner, Dec 24).
+  P(19,G-22,jersey[0]);P(17,G-21,jersey[0]);
   const hx=22,hy=G-23;
   for(const [x,y,c] of [[0,0,'#e3ab7c'],[1,0,'#e3ab7c'],[0,1,'#d39a6e'],[1,1,'#e3ab7c'],[-1,-1,jersey[2]],[0,-1,jersey[2]],[1,-1,jersey[2]],[-2,0,jersey[2]],[-1,0,jersey[2]],[2,-1,'#20232b'],[-2,-1,jersey[2]],[0,-2,jersey[2]],[-1,-2,jersey[2]]] as [number,number,string][])
    P(hx+x,hy+y,c);
