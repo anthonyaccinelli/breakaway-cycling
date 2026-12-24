@@ -295,12 +295,9 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   '<div class="wb-hud-now"><strong data-h="left"></strong><span data-h="name"></span></div>'+
   '<div class="wb-hud-plan"><div class="wb-hud-chart" data-h="chart"></div><div class="wb-hud-next"><span data-h="next"></span><span data-h="total"></span></div></div>'+
   '<div class="wb-hud-tools"><button type="button" data-act="down" aria-label="Make targets 5% easier">−5%</button><button type="button" data-act="up" aria-label="Make targets 5% harder">+5%</button>'+
-  '<button type="button" data-act="place" data-h="placebtn"></button><button type="button" data-act="coach" data-h="coachbtn"></button><button type="button" data-act="overlay">Overlay</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
+  '<button type="button" data-act="coach" data-h="coachbtn"></button><button type="button" data-act="overlay">Overlay</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
  const hudHost=isolate('workoutHud',hud).host;hudHost.hidden=true;document.body.append(hudHost);
  const show=(key:string,value:string)=>{const el=hud.querySelector<HTMLElement>('[data-h="'+key+'"]')!;if(el.textContent!==value)el.textContent=value;};
- // Where the coach's prompt sits on the workout panel: over the workout chart, or in a strip at the top.
- const PLACE_KEY='breakaway.workouts.prompt-place.v1';
- let place:'over'|'top'=(()=>{try{return localStorage.getItem(PLACE_KEY)==='top'?'top':'over';}catch{return 'over';}})();
  let drawn='',coach:WorkoutCoach|null=null,prompt:{text:string;kind:string;until:number}|null=null;
  /** Run the coach on the workout clock; prompts stay up for a set time on the wall clock (so a paused ride doesn't freeze one). */
  function listen(power:number|null){
@@ -313,7 +310,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   // Classic swaps the elevation profile for the workout while one is on.
   if(session)document.body.dataset.workout='on';else delete document.body.dataset.workout;
   if(!session)return;
-  hud.dataset.place=place;
+  hud.dataset.place='over'; // The coach's prompt sits right over the workout chart.
   const s=session,now=s.at(),over=s.done||s.ended,test=over?s.review().test:null;
   hud.classList.toggle('wb-hud-over',over);
   show('name',over?s.workout.name:now.segment.name);
@@ -326,11 +323,8 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   show('next',over?(test?'Your new FTP: '+test.ftp+' W':'Keep riding, or finish your ride.'):now.next?'Next: '+now.next.name+', '+targetText(s.ftp,now.next,s.adjust):'Last interval');
   show('total',over?'':clock(s.total-s.elapsed)+' left in workout');
   const said=coachTone!=='off'&&prompt&&performance.now()<prompt.until?prompt.text:'';
-  // The top strip keeps its place between prompts (showing what's next), so the panel never jumps.
-  const idle=place==='top'&&!said?(over?'':now.next?'Coming up: '+now.next.name+', '+targetText(s.ftp,now.next,s.adjust):'Last interval. Finish strong.'):'';
-  show('coach',said||idle);hud.dataset.coach=said?prompt!.kind:idle?'idle':'';
+  show('coach',said);hud.dataset.coach=said?prompt!.kind:'';
   show('coachbtn','Coach: '+COACH_TONES.find(t=>t[0]===coachTone)![1]);
-  show('placebtn',place==='over'?'Prompt: over chart':'Prompt: top strip');
   hud.querySelector<HTMLElement>('[data-act=overlay]')!.hidden=!bridge.showOverlay;
   const key=s.workout.id+Math.floor(s.elapsed/s.total*800)+':'+now.index;
   if(key!==drawn){drawn=key;hud.querySelector('[data-h="chart"]')!.innerHTML=chart(s.workout.segments,s.elapsed/s.total,over?-1:now.index);}
@@ -368,8 +362,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  function clear(){if(session){session=null;renderHud();}restoreTrainer();}
  hud.addEventListener('click',event=>{
   const act=(event.target as HTMLElement).closest('button')?.dataset.act;if(!act||!session)return;
-  if(act==='place'){place=place==='over'?'top':'over';try{localStorage.setItem(PLACE_KEY,place);}catch{/* This session only. */}}
-  else if(act==='overlay'){bridge.showOverlay?.((event.target as HTMLElement).closest('button')!);return;}
+  if(act==='overlay'){bridge.showOverlay?.((event.target as HTMLElement).closest('button')!);return;}
   else if(act==='coach'){const i=COACH_TONES.findIndex(t=>t[0]===coachTone);setCoachTone(COACH_TONES[(i+1)%COACH_TONES.length][0]);}
   else if(act==='end')stop();
   else if(act==='skip'){session.skip();if(session.done){release();record();}else sendTarget();}
