@@ -27,7 +27,7 @@ export type WorkoutBridge={
 };
 export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number|null;done:boolean;
  /** Share of the current interval already ridden, 0–1. */progress:number;next:string;left:string;
- /** The coach's prompt while it is on screen, else empty. */coach:string};
+ /** The coach's prompt while it is on screen, else empty; coachShort is its first sentence, for small overlays. */coach:string;coachShort:string;coachKind:string};
 
 const RESTORE_KEY='breakaway.workouts.trainer-restore.v1';
 const escape=(value:string)=>value.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -37,6 +37,20 @@ function chart(segments:Segment[],progress:number|null=null,current=-1):string{
  return '<div class="wb-chart" aria-hidden="true">'+segments.map((s,i)=>
   '<i data-zone="'+zone(s)+'"'+(i===current?' data-now':'')+(progress!==null&&current>=0&&i<current?' data-past':'')+' style="flex:'+s.minutes+' 1 0;height:'+((s.low+s.high)/2/top*100).toFixed(1)+'%"></i>').join('')+
   (progress===null?'':'<b style="left:'+(Math.min(1,progress)*100).toFixed(2)+'%"></b>')+'</div>';
+}
+
+/**
+ * A shorter prompt for overlays with little room. Up to 70 characters stays whole; longer ones keep the first sentence ("Rep 1 of 3 up next: 2 min at 300 W."),
+ * the second too when the first is very short ("Go! 3 min at 300 W."), and the rep count when there is one.
+ */
+export function firstSentence(text:string):string{
+ if(text.length<=70)return text; // short prompts stay whole
+ const parts=(text.replace(/\b(\d)\.(\d)/g,'$1\u2024$2').match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g)||[text]).map(p=>p.trim().replace(/\u2024/g,'.'));
+ let out=parts[0];
+ if(out.length<25&&parts[1])out+=' '+parts[1];
+ const count=parts.slice(1).find(p=>/^(That’s \d+ of \d+|Both done|All \d+ done)\.$/.test(p));
+ if(count&&!out.includes(count))out+=' '+count;
+ return out;
 }
 
 /** The site's global rules are full of !important, so each piece lives in its own shadow root. */
@@ -404,7 +418,10 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    const length=now.segment.minutes*60;
    return {name:session.done?session.workout.name:now.segment.name,control:session.control,remaining:clock(session.done?0:now.remaining),target:now.target,done:session.done,
     progress:session.done?1:Math.min(1,Math.max(0,1-now.remaining/length)),next:now.next?'Next: '+now.next.name+', '+targetText(session.ftp,now.next,session.adjust):'Last interval',
-    left:clock(session.total-session.elapsed),coach:coachTone!=='off'&&prompt&&performance.now()<prompt.until?prompt.text:''};
+    left:clock(session.total-session.elapsed),...(()=>{
+     const on=coachTone!=='off'&&prompt&&performance.now()<prompt.until?prompt:null;
+     return {coach:on?.text||'',coachShort:on?firstSentence(on.text):'',coachKind:on?.kind||''};
+    })()};
   }
  };
 }

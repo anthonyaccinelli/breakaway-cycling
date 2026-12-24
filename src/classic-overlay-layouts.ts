@@ -67,11 +67,16 @@ body.ov-minimal #ovAlt .ov-big b{font-size:24px}
 body.ov-minimal #ovAlt :is(.ov-rule,.ov-cad,.ov-hr,.ov-spd,.ov-chart,.ov-end,.ov-end2,.ov-prog){display:none}
 @media(max-width:900px){body.ov-banner #ovAlt .ov-spd{display:none}body.ov-banner #ovAlt{grid-template-columns:minmax(110px,auto) minmax(120px,auto) 1px auto auto minmax(80px,1fr) minmax(90px,auto)}}
 #overlayLayoutNext{white-space:nowrap}
-#ovCoach{display:none;position:fixed;z-index:50;left:0;right:0;bottom:0;box-sizing:border-box;padding:8px 14px;background:#163b40;border-top:1px solid #3a6268;
- color:#f1f5f9;font:600 14px/1.3 "Instrument Sans",system-ui,sans-serif;overflow:hidden;display:none}
-body.ov-coach #ovCoach{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-body.ov-coach.ov-banner #ovCoach{left:auto;top:0;width:min(48%,560px);border-top:0;border-left:1px solid #3a6268;align-content:center;-webkit-line-clamp:3;display:flex;align-items:center}
-body.ov-coach.ov-card #ovCoach{-webkit-line-clamp:3;font-size:13px}
+#ovCoach{display:none;position:fixed;z-index:50;left:0;right:0;bottom:0;box-sizing:border-box;padding:10px 16px;background:#0f3a40;border:0 solid #3f7a80;border-top-width:2px;
+ color:#f1f5f9;font:700 17px/1.25 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+body.ov-coach #ovCoach{display:flex;align-items:center}
+/* Same colors as the ride screen: blue for what's next, green for done, amber for under target. */
+body[data-coach-kind=preview] #ovCoach,body[data-coach-kind=intro] #ovCoach{background:#173a52;border-color:#3e6e92}
+body[data-coach-kind=done] #ovCoach,body[data-coach-kind=complete] #ovCoach{background:#0d4a3c;border-color:#2f8a6f}
+body[data-coach-kind=nudge] #ovCoach{background:#4a3a12;border-color:#9b7b2a}
+body.ov-coach.ov-banner #ovCoach{left:auto;top:0;width:min(48%,560px);border-top-width:0;border-left-width:2px;font-size:19px}
+body.ov-coach.ov-card #ovCoach{height:72px;font-size:16px}
+body.ov-coach:not(.ov-alt) #ovCoach{height:76px;font-size:18px}
 body.ov-minimal #ovCoach{display:none!important}
 `;
 
@@ -131,7 +136,9 @@ export function renderOverlayLayouts(doc:Document,d:OverlayData){
  const alt=doc.getElementById('ovAlt');if(!alt)return;
  if(doc.body.dataset.rideExperience!=='classic'){if(doc.body.classList.contains('ov-alt')&&doc.defaultView)applyOverlayLayout(doc.defaultView,'full',false);return;}
  if(!doc.body.classList.contains('ov-alt')&&savedOverlayLayout()!=='full'&&doc.defaultView)applyOverlayLayout(doc.defaultView,savedOverlayLayout(),false); // Back in Classic after another mode.
- const said=doc.body.dataset.rideExperience==='classic'?d.workout?.coach||'':'',toast=doc.getElementById('ovCoach');
+ // Full sentence on the full dashboard; just the first one on the banner and card.
+ const full=!doc.body.classList.contains('ov-alt'),said=doc.body.dataset.rideExperience==='classic'?(full?d.workout?.coach:d.workout?.coachShort)||'':'',toast=doc.getElementById('ovCoach');
+ if(said)doc.body.dataset.coachKind=d.workout?.coachKind||'';else delete doc.body.dataset.coachKind;
  if(toast&&toast.textContent!==said)toast.textContent=said;
  doc.body.classList.toggle('ov-coach',!!said);
  if(!doc.body.classList.contains('ov-alt'))return;
