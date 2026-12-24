@@ -254,6 +254,44 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   box.append(miniCanvas);q<HTMLElement>('.pk-fw-msgbar').append(box);
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>sizeMini()).observe(box);
  }
+ // ---- Dec 24 (owner approved "C3"): wooden pixel frames; TIME | RPM | GEAR share one
+ // box at the left, POWER and HEART RATE sit at the centre of the screen, then Buddy and
+ // a 2x2 menu. The menu's MENU opens the PAUSED box, which holds SAVE & CLOSE.
+ if(trail){
+  const band=q<HTMLElement>('.pk-fw-explore-band');
+  const frame=document.createElement('div');frame.className='pk-fw-statframe pk-fw-wood';frame.setAttribute('aria-hidden','true');
+  band.prepend(frame);
+  for(const el of [q<HTMLElement>('[data-fw-slot="0"]'),q<HTMLElement>('[data-fw-slot="1"]'),q<HTMLElement>('.pk-fw-bud'),q<HTMLElement>('.pk-fw-side .pk-fw-menu'),q<HTMLElement>('.pk-fw-msgbar'),q<HTMLElement>('.pk-fw-logo'),viewButton])el.classList.add('pk-fw-wood');
+  const menu=q<HTMLElement>('.pk-fw-side .pk-fw-menu'),save=q<HTMLElement>('[data-fw-menu="save"]');
+  const more=document.createElement('button');more.type='button';more.className='pk-fw-slot pk-fw-more';more.dataset.fwMenu='menu';more.innerHTML='<span>MENU</span>';
+  more.addEventListener('click',()=>setPause(pauseBy?null:'key'));
+  menu.append(more);
+  q<HTMLElement>('.pk-fw-pause-title').after(save);
+  // Level and XP in a wooden box at the top left, the coins floating under it.
+  const lv=document.createElement('div');lv.className='pk-fw-lvhud';lv.setAttribute('role','status');
+  lv.innerHTML='<div class="pk-fw-lvbox pk-fw-wood"><b class="pk-fw-lv">LV 1</b><span class="pk-fw-lvbar"><i></i></span></div>'+
+   '<div class="pk-fw-coins"><i class="rb-coin" aria-hidden="true"></i><span class="pk-fw-coin-n">0</span></div>';
+  screen.append(lv);
+  const paintLv=()=>{
+   const RC=(globalThis as unknown as {RideCharacter?:{load():{xp?:number;coins?:number;coinsBank?:number};levelInfo(x:number):{rawLevel:number;level?:number;paragon?:number};levelCost(l:number):number;xpToReach(l:number):number}}).RideCharacter;
+   lv.hidden=!RC||root.hidden||root.dataset.scene!=='explore';
+   if(!RC||lv.hidden)return;
+   try{
+    const c=RC.load(),xp=Number(c.xp)||0,info=RC.levelInfo(xp),L=info.rawLevel,need=RC.levelCost(L),into=Math.max(0,xp-RC.xpToReach(L));
+    const label=info.paragon?'P'+info.paragon:'LV '+(info.level??L),coins=Math.floor((Number(c.coins)||0)+(Number(c.coinsBank)||0)).toLocaleString('en-US');
+    const b=lv.querySelector<HTMLElement>('.pk-fw-lv')!;if(b.textContent!==label)b.textContent=label;
+    lv.querySelector<HTMLElement>('.pk-fw-lvbar>i')!.style.width=(clamp(into/need,0,1)*100)+'%';
+    const n=lv.querySelector<HTMLElement>('.pk-fw-coin-n')!;if(n.textContent!==coins)n.textContent=coins;
+    lv.setAttribute('aria-label',label+', '+Math.floor(into).toLocaleString('en-US')+' of '+need.toLocaleString('en-US')+' XP, '+coins+' coins');
+   }catch{}
+  };
+  paintLv();setInterval(paintLv,500);
+  // The cog opens the Game Controls panel (test ride, start, pause, save, cadence).
+  const cog=document.createElement('button');cog.type='button';cog.className='pk-fw-cog pk-fw-wood';cog.setAttribute('aria-label','Settings');
+  cog.innerHTML='<svg viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h3v2h2v1h1v2h2v3h-2v2h-1v1H8v2H5v-2H3v-1H2V8H0V5h2V3h1V2h2zM5 5v3h3V5z"/></svg>';
+  cog.addEventListener('click',()=>{const d=document.querySelector<HTMLDetailsElement>('.pk-game-toolbar details');if(d){d.open=!d.open;if(d.open)d.querySelector<HTMLElement>('summary')?.focus();}cog.blur();});
+  screen.append(cog);
+ }
  // The map draws in design units (1 u = 1 canvas px), so a wide strip gets a
  // canvas of its own shape instead of a stretched 560x210 one.
  function sizeMini(){
@@ -341,7 +379,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    const key=shown[i];
    tile.dataset.fwTile=key;
    const k=tile.querySelector<HTMLElement>('.k')!;
-   if(k.textContent!==READOUT_TITLES[key])k.textContent=READOUT_TITLES[key];
+   const title=trail&&key==='cadence'?'RPM':trail&&key==='heart'?'HEART RATE':READOUT_TITLES[key];
+   if(k.textContent!==title)k.textContent=title;
    const {value,unit}=readoutValue(key,h);
    const v=tile.querySelector<HTMLElement>('.v')!,html=unit?value+'<em>'+unit+'</em>':value;
    if(v.innerHTML!==html){v.innerHTML=html;fitValue(v);}
@@ -412,11 +451,12 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const x0=panel+gradeW+16,y0=wide?16:70,w=iw-x0-16,h=ih-y0-(wide?26:22);
   const ok=Array.isArray(f.samples)&&f.samples.length>1&&finite(f.totalMeters)&&f.totalMeters>0;
   mg.clearRect(0,0,iw,ih);
-  mg.fillStyle='rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
-  mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);
+  // Trail band: a parchment map inside the wooden frame (owner, Dec 24).
+  mg.fillStyle=trail?'#e9d9b0':'rgba(16,47,54,.9)';mg.fillRect(0,0,iw,ih);
+  if(!trail){mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);}
   mg.textBaseline='top';
   if(!ok){if(wide)mg.fillRect(0,0,panel,ih);else mg.fillRect(0,0,iw,58);mg.fillStyle=INK;mg.font=FONT(36);mg.fillText('ROUTE',16,wide?14:12);miniCanvas.dataset.zoom='route';return;}
-  if(gradeText){mg.fillStyle=CREAM;mg.font=FONT(54);mg.fillText(gradeText,panel+18,14);}
+  if(gradeText){mg.fillStyle=trail?'#7a4a12':CREAM;mg.font=FONT(54);mg.fillText(gradeText,panel+18,14);}
   miniCanvas.dataset.grade=gradeText;
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
   const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
@@ -444,24 +484,26 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     const y=FY(pts[i]);mg.fillRect(x0+i,y,1,y0+h-y+2);}
   }
   for(let i=0;i<w;i++){mg.fillStyle=BIOME_STRIP[biomeAt(route,M(i))];mg.fillRect(x0+i,ih-19,1,5);}
-  mg.fillStyle='#ffffff';let yp:number|null=null;
+  mg.fillStyle=trail?'#7a4a12':'#ffffff';let yp:number|null=null;
   for(let i=0;i<w;i++){const y=FY(pts[i]);mg.fillRect(x0+i,y-1,1,3);
    if(yp!==null&&Math.abs(y-yp)>1)mg.fillRect(x0+i,Math.min(y,yp),1,Math.abs(y-yp));yp=y;}
   // Where you are: a yellow line through the whole graph, then the marker.
   const fx=FX(rider),fy=FY(elevationAt(route,rider));
-  mg.fillStyle='#ffd21f';mg.fillRect(fx-2,y0-6,5,h+12);
-  mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffd21f';mg.fillRect(fx-3,fy-3,7,7);
+  if(trail){mg.fillStyle='#3a2416';mg.fillRect(fx-1,y0-6,2,h+12);mg.fillRect(fx-5,fy-5,11,11);mg.fillStyle='#f7ecd2';mg.fillRect(fx-2,fy-2,5,5);}
+  else{mg.fillStyle='#ffd21f';mg.fillRect(fx-2,y0-6,5,h+12);
+  mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffd21f';mg.fillRect(fx-3,fy-3,7,7);}
   // Title bar.
   const c=focus?.climb;
   const hot=focus&&(focus.category==='HC'||focus.category==='1');
   const right=c?(focus!.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI'):
    (rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' MI';
-  mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):CREAM;
+  mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):trail?'#f7ecd2':CREAM;
   const title=focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE';
   if(wide){
    mg.fillRect(0,0,panel,ih);
-   mg.fillStyle=INK;mg.font=FONT(36);mg.fillText(title,16,14);
-   mg.font=FONT(30);mg.fillText(right,16,ih-14-30,panel-28);
+   mg.fillStyle=trail?'#3a2416':INK;mg.font=FONT(36);
+   if(trail){mg.textAlign='center';mg.fillText(title,panel/2,14);mg.font=FONT(30);mg.fillText(right,panel/2,ih-14-30,panel-28);mg.textAlign='left';}
+   else{mg.fillText(title,16,14);mg.font=FONT(30);mg.fillText(right,16,ih-14-30,panel-28);}
   }else{
    mg.fillRect(0,0,iw,58);
    mg.fillStyle=INK;mg.font=FONT(36);mg.fillText(title,16,12);

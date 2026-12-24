@@ -140,7 +140,7 @@ test('Explore and Encounter readouts swap places in the bottom third',async({pag
  await expect.poll(placement).toEqual({explore:726,encounter:expect.any(Number)});
  expect((await placement()).encounter).toBeGreaterThanOrEqual(1080);
  const exploreLabels=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- expect(exploreLabels).toEqual(['POWER','HR','CADENCE','GEAR','TIME','DISTANCE']);
+ expect(exploreLabels).toEqual(['POWER','HEART RATE','RPM','GEAR','TIME','DISTANCE']);
  await page.keyboard.press('e');
  await expect.poll(placement,{timeout:10000}).toEqual({explore:expect.any(Number),encounter:726});
  expect((await placement()).explore).toBeGreaterThanOrEqual(1080);
@@ -179,7 +179,8 @@ test('Buddy block shows the rarity name with a rarity-coloured border; menu stil
  await expect(page.locator('.pk-fw-bud-name')).toHaveText('SHROOMBLE');
  await expect(page.locator('.pk-fw-bud-rarity')).toHaveText('RARE');
  await expect(bud).not.toContainText('RIDING IN');
- expect(await bud.evaluate(el=>getComputedStyle(el).borderTopColor)).toBe('rgb(229, 181, 42)');
+ // Trail band (Dec 24): wooden frame, rarity colour as an inner line.
+ expect(await bud.evaluate(el=>getComputedStyle(el).boxShadow)).toContain('rgb(229, 181, 42)');
  await page.mouse.move(5,5);await page.keyboard.press('Escape');
  await page.locator('.pk-hitspot.pk-journal').click();
  await expect(page.locator('.pk-pedaldex')).toBeVisible();
@@ -273,13 +274,14 @@ test('Readouts are swappable from the tile and the choice is saved for the next 
  await page.goto('/?pedalkinPreview=explore&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const labels=()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- await expect.poll(labels).toEqual(['POWER','HR','CADENCE','GEAR','TIME','DISTANCE']);
+ await expect.poll(labels).toEqual(['POWER','HEART RATE','RPM','GEAR','TIME','DISTANCE']);
  // Titles stay big enough to read from 6 feet: 38 design units since the
  // owner asked for all readout fonts ~10% smaller (Dec 17; was 42).
  const unit=await page.evaluate(()=>document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920);
  const k=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
- expect(k/unit).toBeGreaterThanOrEqual(37);
- expect(k/unit).toBeLessThanOrEqual(39);
+ // The owner's C3 design (Dec 24) uses small labels over large numbers in the trail band.
+ expect(k/unit).toBeGreaterThanOrEqual(21);
+ expect(k/unit).toBeLessThanOrEqual(23);
  // Swap CADENCE for SPEED, then put ASCENT where TIME is.
  await page.locator('[data-fw-slot="2"]').click();
  await expect(page.locator('.pk-fw-picker')).toBeVisible();
@@ -287,16 +289,16 @@ test('Readouts are swappable from the tile and the choice is saved for the next 
  await expect(page.locator('.pk-fw-picker')).toBeHidden();
  await page.locator('[data-fw-slot="4"]').click();
  await page.locator('[data-fw-pick="ascent"]').click();
- await expect.poll(labels).toEqual(['POWER','HR','SPEED','GEAR','ASCENT','DISTANCE']);
+ await expect.poll(labels).toEqual(['POWER','HEART RATE','SPEED','GEAR','ASCENT','DISTANCE']);
  // Picking one already shown swaps the two tiles instead of doubling it.
  await page.locator('[data-fw-slot="0"]').click();
  await page.locator('[data-fw-pick="distance"]').click();
- await expect.poll(labels).toEqual(['DISTANCE','HR','SPEED','GEAR','ASCENT','POWER']);
+ await expect.poll(labels).toEqual(['DISTANCE','HEART RATE','SPEED','GEAR','ASCENT','POWER']);
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('spindlkin-explore-readouts-v1'))))
   .toEqual(['distance','heart','speed','gear','ascent','power']);
  await page.reload();
  await expect(fw(page)).toBeVisible({timeout:20000});
- await expect.poll(labels).toEqual(['DISTANCE','HR','SPEED','GEAR','ASCENT','POWER']);
+ await expect.poll(labels).toEqual(['DISTANCE','HEART RATE','SPEED','GEAR','ASCENT','POWER']);
 });
 
 test('The play metric is always on screen even when the rider did not pick it',async({page})=>{
@@ -304,7 +306,7 @@ test('The play metric is always on screen even when the rider did not pick it',a
  await page.goto('/?pedalkinPreview=explore&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);   // played by power
- await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','POWER','HR','SPEED','CADENCE']);
+ await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','POWER','HEART RATE','SPEED','RPM']);
  await expect(page.locator('[data-fw-slot="2"]')).toHaveClass(/\bon\b/);
 });
 
@@ -493,7 +495,7 @@ for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1024,h
   await driveMidRide(page);
   await expect(page.locator('[data-fw-tile="gear"] .v')).toHaveText('17 / 24');
   await expect(page.locator('[data-fw-tile="time"] .v')).toHaveText('10:02:07');
-  const spill=await page.evaluate(()=>[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].map(t=>{
+  const spill=await page.evaluate(()=>[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].filter(t=>t.offsetParent).map(t=>{
    const box=t.getBoundingClientRect(),pad=parseFloat(getComputedStyle(t).paddingRight)+parseFloat(getComputedStyle(t).borderRightWidth);
    const v=t.querySelector('.v'),range=document.createRange();range.selectNodeContents(v);
    return {tile:t.dataset.fwTile,over:range.getBoundingClientRect().right-(box.right-pad)};}));
@@ -586,7 +588,9 @@ test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the 
  await expect(map).toBeVisible();
  const box=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),m=r('.pk-fw-mini'),bar=r('.pk-fw-msgbar'),tile=r('.pk-fw-tile'),c=document.querySelector('.pk-fw-mini');
   return {left:Math.abs(m.left-bar.left),right:Math.abs(m.right-bar.right),tile:Math.abs(m.left-tile.left),stretch:Math.abs(c.width/c.height-m.width/m.height)};});
- expect(box.left).toBeLessThan(2);expect(box.right).toBeLessThan(2);expect(box.tile).toBeLessThan(10);
+ // Trail band (Dec 24): the map sits inside a wooden frame, so it starts at the frame's inside edge.
+ const edge=band==='trail'?40:2;
+ expect(box.left).toBeLessThan(edge);expect(box.right).toBeLessThan(edge);if(band!=='trail')expect(box.tile).toBeLessThan(10);
  expect(box.stretch,'map canvas is drawn at the box shape, not stretched').toBeLessThan(.1);
  await expect(map).toHaveAttribute('data-grade',/^[+-]\d+\.\d%$/);
  // First person already shows it on the bike computer.
@@ -653,7 +657,7 @@ test('Dec 20: HOME refuses to leave a ride that is not saved yet',async({page})=
 // stack beside them, the route profile sits under them, Buddy heads a 2x2
 // menu whose four buttons are the same size, the title pill names the biome
 // and the camera switch is at the top right.
-test('Dec 24 trail band: the screenshot layout',async({page})=>{
+test('Dec 24 trail band (owner approved C3): wooden boxes, TIME | RPM | GEAR, POWER and HEART RATE centred, Buddy, 2x2 menu',async({page})=>{
  await page.setViewportSize({width:1344,height:756});
  await blockGameHud(page);
  await page.goto('/?pedalkinPreview=explore');
@@ -662,29 +666,36 @@ test('Dec 24 trail band: the screenshot layout',async({page})=>{
  await driveMidRide(page);
  await expect(page.locator('.pk-fw-logo')).toHaveText('PINE FOREST');
  await expect(page.locator('[data-fw-view]')).toHaveText('CAMERA: 3RD');
- const m=await page.evaluate(()=>{const r=e=>{const b=(typeof e==='string'?document.querySelector(e):e).getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height};};
-  const tiles=[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].map(r);
-  const menu=[...document.querySelectorAll('.pk-fw-side .pk-fw-slot')].map(r);
-  return {tiles,menu,map:r('.pk-fw-mini'),bud:r('.pk-fw-side>.pk-fw-bud'),view:r('[data-fw-view]'),screen:r('.pk-fw-screen'),
-   bars:[...document.querySelectorAll('.pk-fw-tile')].map(t=>t.dataset.bar||'')};});
- const [p,h,c,g,t,d]=m.tiles;
- // POWER and HR span both rows; the four small tiles stack two by two.
- expect(Math.abs(p.h-h.h)).toBeLessThan(2);
- expect(p.h).toBeGreaterThan(c.h*1.8);
- expect(Math.abs(c.l-g.l)).toBeLessThan(2);expect(g.t).toBeGreaterThan(c.b-1);
- expect(Math.abs(t.l-d.l)).toBeLessThan(2);expect(d.t).toBeGreaterThan(t.b-1);
- expect(p.r).toBeLessThan(h.l);expect(h.r).toBeLessThan(c.l);expect(c.r).toBeLessThan(t.l);
- expect(m.bars.slice(0,2)).toEqual(['power','heart']);
- // The route profile runs under all six tiles.
- expect(m.map.t).toBeGreaterThan(p.b-1);expect(Math.abs(m.map.l-p.l)).toBeLessThan(10);expect(Math.abs(m.map.r-d.r)).toBeLessThan(10);
- // Everything stays on screen.
- for(const b of [...m.tiles,...m.menu,m.map,m.bud])expect(b.b).toBeLessThanOrEqual(m.screen.b+1);
- // Four menu buttons, all the same size, two by two under Buddy.
- expect(m.menu).toHaveLength(4);
- for(const b of m.menu){expect(Math.abs(b.w-m.menu[0].w)).toBeLessThan(2);expect(Math.abs(b.h-m.menu[0].h)).toBeLessThan(2);}
- expect(m.menu[0].t).toBeGreaterThan(m.bud.b-1);
- // Camera switch at the top right, clear of the hidden Game Controls tab.
- expect(m.view.r).toBeGreaterThan(m.screen.r-60);expect(m.view.t).toBeLessThan(m.screen.t+80);
+ await expect(page.locator('.pk-fw-lvbox')).toBeVisible();
+ await expect(page.locator('.pk-fw-coins .rb-coin')).toBeVisible();
+ await expect(page.locator('.rb-level-ring')).toBeHidden();
+ const m=await page.evaluate(()=>{const r=e=>{const b=(typeof e==='string'?document.querySelector(e):e).getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height,c:(b.left+b.right)/2};};
+  const t=k=>r('[data-fw-slot="'+k+'"]');
+  return {power:t(0),heart:t(1),rpm:t(2),gear:t(3),time:t(4),dist:document.querySelector('[data-fw-slot="5"]').offsetParent,frame:r('.pk-fw-statframe'),
+   bud:r('.pk-fw-side>.pk-fw-bud'),menu:r('.pk-fw-side .pk-fw-menu'),slots:[...document.querySelectorAll('.pk-fw-side .pk-fw-slot')].map(r),
+   map:r('.pk-fw-msgbar'),screen:r('.pk-fw-screen'),view:r('[data-fw-view]'),cog:r('.pk-fw-cog'),
+   units:[...document.querySelectorAll('.pk-fw-tile .v em')].map(e=>getComputedStyle(e).display),
+   wood:['[data-fw-slot="0"]','.pk-fw-bud','.pk-fw-side .pk-fw-menu','.pk-fw-msgbar','.pk-fw-logo','[data-fw-view]'].every(s=>document.querySelector(s).classList.contains('pk-fw-wood'))};});
+ // POWER and HEART RATE are centred on the screen as a pair.
+ expect(Math.abs((m.power.l+m.heart.r)/2-m.screen.c)).toBeLessThan(4);
+ // TIME, RPM and GEAR share the one framed box at the left; DISTANCE is on the trail map instead.
+ for(const k of [m.time,m.rpm,m.gear]){expect(k.l).toBeGreaterThanOrEqual(m.frame.l-1);expect(k.r).toBeLessThanOrEqual(m.frame.r+1);}
+ expect(m.time.r).toBeLessThanOrEqual(m.rpm.l+1);expect(m.rpm.r).toBeLessThanOrEqual(m.gear.l+1);
+ expect(m.dist).toBeNull();
+ expect(m.frame.r).toBeLessThan(m.power.l);expect(m.heart.r).toBeLessThan(m.bud.l);expect(m.bud.r).toBeLessThan(m.menu.l);
+ expect(m.units.every(d=>d==='none'),'numbers only, no units').toBe(true);
+ expect(m.wood).toBe(true);
+ // Four menu words in the one box, two by two; the map runs under the whole row.
+ expect(m.slots).toHaveLength(4);
+ for(const b of m.slots){expect(b.l).toBeGreaterThanOrEqual(m.menu.l-1);expect(b.r).toBeLessThanOrEqual(m.menu.r+1);}
+ expect(m.map.t).toBeGreaterThan(m.power.b-1);expect(Math.abs(m.map.l-m.frame.l)).toBeLessThan(2);expect(Math.abs(m.map.r-m.menu.r)).toBeLessThan(2);
+ for(const b of [m.power,m.heart,m.bud,m.menu,m.map])expect(b.b).toBeLessThanOrEqual(m.screen.b+1);
+ // Camera switch and settings cog at the top right.
+ expect(m.cog.l).toBeGreaterThan(m.view.r-1);expect(m.cog.r).toBeGreaterThan(m.screen.r-60);
  await page.locator('[data-fw-view]').click();
  await expect(page.locator('[data-fw-view]')).toHaveText('CAMERA: 1ST');
+ // MENU opens the PAUSED box, which holds SAVE & CLOSE.
+ await page.locator('.pk-fw-more').click();
+ await expect(page.locator('.pk-fw-pause')).toBeVisible();
+ await expect(page.locator('.pk-fw-pause [data-fw-menu="save"]')).toBeVisible();
 });

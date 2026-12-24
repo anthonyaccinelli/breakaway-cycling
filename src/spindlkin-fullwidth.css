@@ -284,3 +284,76 @@ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:has(deta
    just below it. */
 body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar{
  top:calc((100dvh - min(100vw * 9 / 16, 100dvh)) / 2 + 68px + min(100vw, 100dvh * 16 / 9) / 1920 * 70)!important}
+
+/* ---- Dec 24, owner approved "C3": the trail band in wooden pixel frames ----
+   Same game font. TIME | RPM | GEAR share one box at the left, POWER and HEART RATE
+   sit at the centre of the screen (numbers only), then Buddy and a 2x2 menu; the
+   parchment trail map runs underneath. Level and XP in a box at the top left with
+   the coins floating under it; the biome name and the camera and settings buttons
+   in wooden boxes across the top. */
+.pk-fw-wood{border:calc(var(--u) * 22) solid transparent!important;border-radius:0!important;background:none!important;
+ border-image:url("/pedalkin/ui/frame-wood.png") 8 fill / calc(var(--u) * 22) stretch!important;image-rendering:pixelated;box-sizing:border-box}
+.pk-fw[data-explore-band="trail"]{--wood-ink:#3a2416}
+.pk-fw[data-explore-band="trail"] .rb-level-ring{display:none!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-explore-band{
+ grid-template-columns:calc(var(--u) * 300) calc(var(--u) * 160) calc(var(--u) * 160) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) minmax(0,1fr) calc(var(--u) * 14) calc(var(--u) * 233);
+ grid-template-rows:minmax(0,1fr) minmax(0,1fr);column-gap:0;row-gap:calc(var(--u) * 14)}
+.pk-fw[data-explore-band="trail"] .pk-fw-tiles,.pk-fw[data-explore-band="trail"] .pk-fw-side{display:contents}
+.pk-fw[data-explore-band="trail"] .pk-fw-lower{grid-column:1 / -1;grid-row:2}
+.pk-fw[data-explore-band="trail"] .pk-fw-statframe{grid-column:1 / 4;grid-row:1}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile{color:var(--wood-ink);text-align:center;align-items:center;justify-content:center;min-height:0;position:relative}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"],.pk-fw[data-explore-band="trail"] [data-fw-slot="2"],.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{
+ grid-row:1;z-index:1;background:none!important;border:0!important;border-radius:0;padding:calc(var(--u) * 22) calc(var(--u) * 6)!important;gap:calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]{grid-column:1}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"]{grid-column:2}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{grid-column:3}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]::after{content:"";position:absolute;right:0;top:28%;bottom:28%;width:calc(var(--u) * 5);background:var(--wood-ink)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="5"]{display:none}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .k{font-size:calc(var(--u) * 22)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .v{font-size:calc(var(--u) * 58)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .v{font-size:calc(var(--u) * 42)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"],.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{grid-row:1;padding:0 calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"]{grid-column:5}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{grid-column:7}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .k{position:absolute;left:0;right:0;top:calc(var(--u) * 0);font-size:calc(var(--u) * 22)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .v{font-size:calc(var(--u) * 84);margin-top:calc(var(--u) * 16)}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile .v em{display:none}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile .pk-fw-tbar{display:none!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile.on{padding:0 calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-side>.pk-fw-bud{grid-column:9;grid-row:1;flex:none;color:var(--wood-ink);align-items:center;text-align:center;padding:0 calc(var(--u) * 8)!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud-line{justify-content:center}
+.pk-fw[data-explore-band="trail"] .pk-fw-xp{align-self:stretch;border-color:var(--wood-ink)}
+.pk-fw[data-explore-band="trail"] .pk-fw-xp span{background:#e8b04a}
+.pk-fw[data-explore-band="trail"] .pk-fw-side .pk-fw-menu{grid-column:11;grid-row:1;gap:0;color:var(--wood-ink);font-size:calc(var(--u) * 19);column-gap:calc(var(--u) * 10)}
+.pk-fw[data-explore-band="trail"] .pk-fw-side .pk-fw-slot{border:0;border-radius:0;background:none!important;padding:0;color:var(--wood-ink);font:inherit;cursor:pointer;pointer-events:auto}
+.pk-fw[data-explore-band="trail"] .pk-fw-msgbar{gap:0}
+.pk-fw[data-explore-band="trail"] .pk-fw-msgbar>.pk-fw-routebox{margin:0}
+.pk-fw[data-explore-band="trail"] .pk-fw-routebox>.pk-fw-mini{border-radius:0}
+/* top row */
+.pk-fw[data-explore-band="trail"] .pk-fw-logo{color:var(--wood-ink);display:flex;align-items:center;justify-content:center;text-align:center;
+ height:calc(var(--u) * 92);padding:calc(var(--u) * 9) calc(var(--u) * 34) 0!important;top:calc(var(--u) * 26);font-size:calc(var(--u) * 40);line-height:1}
+.pk-fw[data-explore-band="trail"] .pk-fw-view{color:var(--wood-ink);right:calc(var(--u) * 126);top:max(calc(var(--u) * 26),58px);height:calc(var(--u) * 84);
+ display:flex;align-items:center;justify-content:center;padding:calc(var(--u) * 4) calc(var(--u) * 14) 0!important;font-size:calc(var(--u) * 24)}
+.pk-fw[data-explore-band="trail"] .pk-fw-view:hover,.pk-fw[data-explore-band="trail"] .pk-fw-view:focus-visible{filter:brightness(1.08)}
+.pk-fw-cog{display:none}
+.pk-fw[data-explore-band="trail"] .pk-fw-cog{display:grid;place-items:center;position:absolute;z-index:5;right:calc(var(--u) * 30);top:max(calc(var(--u) * 26),58px);
+ width:calc(var(--u) * 84);height:calc(var(--u) * 84);padding:0!important;color:var(--wood-ink);cursor:pointer;pointer-events:auto}
+.pk-fw-cog svg{width:calc(var(--u) * 32);height:calc(var(--u) * 32)}
+.pk-fw[data-scene="encounter"] .pk-fw-cog,.pk-fw[data-scene="encounter"] .pk-fw-lvhud{opacity:0;pointer-events:none}
+.pk-fw-lvhud{position:absolute;z-index:5;left:calc(var(--u) * 30);top:calc(var(--u) * 26);display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 10);pointer-events:none}
+.pk-fw-lvhud[hidden]{display:none}
+.pk-fw-lvbox{display:flex;align-items:center;justify-content:center;gap:calc(var(--u) * 22);width:calc(var(--u) * 420);height:calc(var(--u) * 92);
+ padding:calc(var(--u) * 4) calc(var(--u) * 18) 0;color:#3a2416}
+.pk-fw-lv{font-size:calc(var(--u) * 42);line-height:1;white-space:nowrap}
+.pk-fw-lvbar{flex:0 0 calc(var(--u) * 224);height:calc(var(--u) * 22);background:#3a2416;box-shadow:0 0 0 calc(var(--u) * 4) #3a2416;overflow:hidden;margin-bottom:calc(var(--u) * 4)}
+.pk-fw-lvbar>i{display:block;height:100%;width:0;background:#6cc36a;box-shadow:inset 0 calc(var(--u) * 4) 0 rgba(255,255,255,.35);transition:width .6s}
+.pk-fw-coins{display:flex;align-items:center;gap:calc(var(--u) * 14);padding:0 calc(var(--u) * 6);color:#fff6dc;font-size:calc(var(--u) * 42);line-height:1;
+ text-shadow:3px 3px 0 #3a2416,-3px 3px 0 #3a2416,3px -3px 0 #3a2416,-3px -3px 0 #3a2416}
+.pk-fw-coins .rb-coin{width:calc(var(--u) * 44);height:calc(var(--u) * 44)}
+/* MENU opens the PAUSED box, which now holds SAVE & CLOSE */
+.pk-fw[data-explore-band="trail"] .pk-fw-pause>.pk-fw-save{pointer-events:auto;font-size:calc(var(--u) * 36);font-weight:900;background:#fcf0d6}
+/* The Buddy box keeps its rarity colour as an inner line inside the wooden frame. */
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="common"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #8e9298}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="uncommon"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #3c7fd6}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="rare"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #e5b52a}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="mystic"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #9152d6}
