@@ -434,10 +434,11 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   for(let i=0;i<w;i++){const v=elevationAt(route,M(i));pts.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v);}
   const span=Math.max(zoomed?20:30,hi-lo);
   const FY=(v:number)=>y0+h-Math.round((v-lo)/span*h),FX=(m:number)=>x0+Math.round(clamp((m-a0)/(a1-a0),0,1)*(w-1));
-  // Climb fill, coloured by grade, under the line.
-  if(focus){
-   const c=focus.climb;
-   for(let i=0;i<w;i++){const m=M(i);if(m<c.startMeters||m>c.endMeters)continue;
+  // Climb fill, coloured by grade, under the line. In the trail band (owner,
+  // Dec 24) the whole profile is filled by grade, not only the climb in focus.
+  if(focus||trail){
+   const c=focus?.climb;
+   for(let i=0;i<w;i++){const m=M(i);if(!trail&&c&&(m<c.startMeters||m>c.endMeters))continue;
     const g=(elevationAt(route,m+15)-elevationAt(route,m-15))/30*100;
     mg.fillStyle=ROAD_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(g)];
     const y=FY(pts[i]);mg.fillRect(x0+i,y,1,y0+h-y+2);}
