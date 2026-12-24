@@ -1,4 +1,4 @@
-/** Filename only: Strava/Garmin activity titles are not inferred from TCX names. */
+/** Filename only: Garmin activity titles are not inferred from TCX names. */
 export function pedalkinTcxFilename(input:{date:Date;biome:string;mode:string;distanceMeters:number}):string{
  const clean=(v:string)=>v.trim().replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,36)||'Ride';
  const date=input.date;

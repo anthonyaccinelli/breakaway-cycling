@@ -45,7 +45,7 @@ export function awardSpindlkinRide(points:Point[],trip?:{seconds:number;meters:n
 }
 
 // Every finished ride goes to Coach (Ride Breakaway's ride history) through the shared outbox;
-// Ride Breakaway adds it to Coach's history and uploads it to Strava when Strava is connected.
+// Ride Breakaway adds it to the ride history.
 import './ride-outbox.js';
 type Outbox={add(ride:Record<string,unknown>):Promise<void>};
 export type CoachRide={id:string;start:string;end:string;name:string;mode:'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};

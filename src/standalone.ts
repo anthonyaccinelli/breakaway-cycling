@@ -722,8 +722,8 @@ async function finishRide():Promise<boolean>{
   let sharedXp='';
   try{const award=awardSpindlkinRide(samples,{seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet});if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP'+(award.coins?' and +'+award.coins.toLocaleString()+' coins':'')+' ('+award.label+').';}
   catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
-  // Every ride goes to Coach (and from Coach to Strava), after the ride is safely archived.
-  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Coach; it uploads to Strava next time you open Ride Breakaway home.';}
+  // Every ride goes to Ride Breakaway's ride history, after the ride is safely archived.
+  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Ride Breakaway; it joins your ride history next time you open Ride Breakaway home.';}
   catch(error){console.warn('Sending the ride to Coach failed; the ride archive is safe',error);}
   let downloadRequested=false;
   try{
