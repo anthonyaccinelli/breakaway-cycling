@@ -73,6 +73,8 @@ const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',deser
 const INK='#102f36',CREAM='#fcf0d6';
 const FONT=(px:number)=>'bold '+px+'px "Pedalkin Minecraft", monospace';
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
+/** The rider's FTP from the shared Ride Breakaway character, if one is set. */
+const sharedFtp=():number|null=>{try{const rc=(globalThis as unknown as {RideCharacter?:{summary():{ftp:number|null}}}).RideCharacter;const w=rc?.summary().ftp;return finite(w)&&w>0?w:null;}catch{return null;}};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const u=(v:number)=>'calc(var(--u) * '+v.toFixed(2)+')';
 const imagePath=(s:string)=>new URL(s.startsWith('/')?s.slice(1):s,document.baseURI).pathname;
@@ -144,7 +146,7 @@ export function mountSpindlkinFullwidth(options:{
   <div class="pk-fw-seam"></div>
   <div class="pk-fw-band pk-fw-explore-band" data-pk-fw-band="explore">
    <div class="pk-fw-tiles" data-fw-readouts>
-${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot="${i}" aria-label="Change this readout"><div class="k"></div><div class="v">—</div></button>`).join('\n')}
+${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot="${i}" aria-label="Change this readout"><div class="k"></div><div class="v">—</div><div class="pk-fw-tbar" aria-hidden="true"><i></i></div></button>`).join('\n')}
    </div>
    <div class="pk-fw-side">
     <div class="pk-fw-grade" role="status"><i></i><span class="pk-fw-grade-v" aria-label="Grade">—%</span><b class="pk-fw-grade-sep" aria-hidden="true"></b><span class="pk-fw-grade-asc">+0<em>FT</em></span></div>
@@ -209,7 +211,7 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   }
   fpvCanvas.hidden=!first;roadCanvas.hidden=spriteCanvas.hidden=first;
   root.dataset.roadView=roadView;
-  viewButton.textContent=first?'SIDE VIEW':'1ST PERSON';
+  viewButton.textContent=trail?(first?'CAMERA: 1ST':'CAMERA: 3RD'):first?'SIDE VIEW':'1ST PERSON';
   viewButton.setAttribute('aria-label',first?'Show the ride from the side':'Show the ride in first person');
   roadDue=0;
   if(remember)try{window.localStorage.setItem(ROAD_VIEW_KEY,roadView);}catch{}
@@ -233,7 +235,12 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
  // view the profile shows the gradient itself; in first person it is on the
  // bike computer. ?exploreBand=profile-prompts shows the Dec 17 band,
  // ?exploreBand=profile that band without its prompt, ?exploreBand=classic Nov 25.
- const bandOption=bandParam==='classic'?null:bandParam==='profile'||bandParam==='profile-prompts'?bandParam:'route';
+ // Dec 24: the owner's "trail" band is the default: POWER and HR big with a
+ // bar each, CADENCE | GEAR and TIME | DISTANCE stacked beside them, the route
+ // profile (miles, grade) under them, the biome name in the title pill and
+ // the camera switch top right. ?exploreBand=route keeps the Dec 20 band.
+ const bandOption=bandParam==='classic'?null:bandParam==='profile'||bandParam==='profile-prompts'||bandParam==='route'?bandParam:'trail';
+ const trail=bandOption==='trail';
  if(bandOption){
   root.dataset.exploreBand=bandOption;
   // Buddy (name, rarity, XP) heads the right column; the grade box moves into
@@ -339,6 +346,15 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
    const v=tile.querySelector<HTMLElement>('.v')!,html=unit?value+'<em>'+unit+'</em>':value;
    if(v.innerHTML!==html){v.innerHTML=html;fitValue(v);}
    tile.classList.toggle('on',key===play);
+   // Trail band: POWER and HR carry a bar (power against 150% of FTP, so FTP
+   // sits two thirds along; heart rate against 200 BPM).
+   const bar=trail&&i<2&&(key==='power'||key==='heart')?key:'';
+   tile.dataset.bar=bar;
+   if(bar){
+    const f=h.frame,ftp=sharedFtp()||200;
+    const pct=bar==='power'?(finite(f.powerWatts)?f.powerWatts/(ftp*1.5):0):(finite(f.heartRateBpm)?f.heartRateBpm/200:0);
+    tile.querySelector<HTMLElement>('.pk-fw-tbar>i')!.style.width=(clamp(pct,0,1)*100)+'%';
+   }
    tile.dataset.metric=key===play?key:'';
   });
   // Buddy block: name, rarity (border colour follows rarity), friendship XP.
@@ -390,7 +406,7 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
    mg.font=FONT(36);panel=Math.min(300,Math.ceil(Math.max(longest,mg.measureText('ROUTE').width)+32));}
   // Side view: the gradient at the top left of the profile, in a column of its
   // own so neither the route line nor the rider marker can run through it.
-  const gradeText=bandOption==='route'&&roadView==='side'?(finite(f.gradePercent)?((f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%'):'—%'):'';
+  const gradeText=(bandOption==='route'||trail)&&roadView==='side'?(finite(f.gradePercent)?((f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%'):'—%'):'';
   let gradeW=0;
   if(gradeText){mg.font=FONT(54);gradeW=Math.ceil(mg.measureText('+00.0%').width)+16;}
   const x0=panel+gradeW+16,y0=wide?16:70,w=iw-x0-16,h=ih-y0-(wide?26:22);
@@ -702,6 +718,10 @@ ${[0,1,2,3,4].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slot=
   if(!frameTintSet)setFrameTint(BIOME_BACKGROUNDS[detail.biome]||INK);
   const g=detail.frame.gradePercent;
   const gb=q<HTMLElement>('.pk-fw-grade');
+  if(trail){
+   const name=BIOME_LABEL[detail.biome]||'SPINDLKIN',logo=q<HTMLElement>('.pk-fw-logo');
+   if(logo.textContent!==name)logo.textContent=name;
+  }
   gb.querySelector('.pk-fw-grade-v')!.textContent=finite(g)?((g>=0?'+':'')+(Math.abs(g)<.05?0:g).toFixed(1)+'%'):'—%';
   (gb.querySelector('i') as HTMLElement).style.background=finite(g)?ROAD_GRADE_PALETTES[detail.biome][gradeBucket(g)]:CREAM;
   // Ascent so far rides in the grade box (Nov 25), after a divider.

@@ -248,3 +248,39 @@ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:has(deta
 .pk-fw[data-explore-band="route"] .pk-fw-msg,.pk-fw[data-explore-band="route"] .pk-fw-msgbar>.pk-fw-grade{display:none}
 .pk-fw[data-explore-band="profile-prompts"] .pk-fw-msg{flex:0 0 calc(var(--u) * 340);padding:0 calc(var(--u) * 18)}
 .pk-fw[data-explore-band="profile-prompts"] .pk-fw-msg-text{font-size:calc(var(--u) * 60)}
+
+/* "trail" band (owner, Dec 24; the default). Same tiles, colours and type;
+   only the layout changes: POWER and HR big with a bar, CADENCE | GEAR and
+   TIME | DISTANCE stacked beside them, the route profile (miles, grade)
+   under them, Buddy and a 2x2 menu at the right, the biome name in the title
+   pill and the camera switch at the top right. */
+.pk-fw:not([data-explore-band="trail"]) [data-fw-slot="5"]{display:none}
+.pk-fw-tbar{display:none}
+.pk-fw[data-explore-band="trail"] .pk-fw-tiles{grid-template-columns:1.55fr 1.55fr 1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);row-gap:calc(var(--u) * 10);min-height:0}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"]{grid-column:1;grid-row:1 / 3}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{grid-column:2;grid-row:1 / 3}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"]{grid-column:3;grid-row:1}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{grid-column:3;grid-row:2}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]{grid-column:4;grid-row:1}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="5"]{grid-column:4;grid-row:2}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"],.pk-fw[data-explore-band="trail"] [data-fw-slot="3"],
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"],.pk-fw[data-explore-band="trail"] [data-fw-slot="5"]{
+ padding:calc(var(--u) * 4) calc(var(--u) * 14);justify-content:center;gap:calc(var(--u) * 2);min-height:0}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .k,
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="5"] .k{font-size:calc(var(--u) * 22)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .v,
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="5"] .v{font-size:calc(var(--u) * 32)}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile[data-bar="power"] .pk-fw-tbar,
+.pk-fw[data-explore-band="trail"] .pk-fw-tile[data-bar="heart"] .pk-fw-tbar{display:block;height:calc(var(--u) * 16);background:#3d5c61;border-radius:calc(var(--u) * 4);overflow:hidden}
+.pk-fw-tbar>i{display:block;height:100%;width:0;background:#e9a865}
+.pk-fw-tile[data-bar="heart"] .pk-fw-tbar>i{background:#f4554f}
+/* Lower row: the route profile, as in the "route" band. */
+.pk-fw[data-explore-band="trail"] .pk-fw-msg,.pk-fw[data-explore-band="trail"] .pk-fw-msgbar>.pk-fw-grade{display:none}
+/* Title pill names the biome; the camera switch moves to the top right. */
+.pk-fw[data-explore-band="trail"] .pk-fw-logo{font-size:calc(var(--u) * 44);border-radius:calc(var(--u) * 12);padding:calc(var(--u) * 12) calc(var(--u) * 30) calc(var(--u) * 4)}
+.pk-fw[data-explore-band="trail"] .pk-fw-view{top:max(calc(var(--u) * 26),58px);right:calc(var(--u) * 30);padding:calc(var(--u) * 16) calc(var(--u) * 20) calc(var(--u) * 10)}
+/* The camera switch sits at the top right, under the hidden tab bar (52 px),
+   where the hidden Game Controls tab was, so in the trail band that tab drops
+   just below it. */
+body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar{
+ top:calc((100dvh - min(100vw * 9 / 16, 100dvh)) / 2 + 68px + min(100vw, 100dvh * 16 / 9) / 1920 * 70)!important}

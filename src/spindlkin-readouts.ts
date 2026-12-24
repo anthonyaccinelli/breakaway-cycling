@@ -7,14 +7,17 @@ export const READOUT_TITLES:Record<ReadoutKey,string>={
  time:'TIME',distance:'DISTANCE',ascent:'ASCENT',gear:'GEAR',heart:'HR',power:'POWER',cadence:'CADENCE',speed:'SPEED',
 };
 export const READOUT_KEYS=Object.keys(READOUT_TITLES) as ReadoutKey[];
-export const DEFAULT_READOUTS:ReadoutKey[]=['time','distance','gear','heart','power'];
+// Six tiles since the Dec 24 "trail" band (POWER and HR big, then two small
+// columns). Older bands show the first five. A saved five-tile choice keeps
+// its order and gains the next readout it lacks.
+export const DEFAULT_READOUTS:ReadoutKey[]=['power','heart','cadence','gear','time','distance'];
 export const READOUT_SLOTS=DEFAULT_READOUTS.length;
 /** New key; no existing storage key is read or changed. */
 export const READOUT_STORAGE='spindlkin-explore-readouts-v1';
 
 const isKey=(k:unknown):k is ReadoutKey=>typeof k==='string'&&k in READOUT_TITLES;
 
-/** Five distinct readouts; anything missing or repeated falls back to the
+/** Six distinct readouts; anything missing or repeated falls back to the
  * defaults. A choice saved when there were six tiles drops ASCENT first (it is
  * in the grade box now), then the last tile. */
 export function normalizeReadouts(value:unknown):ReadoutKey[]{

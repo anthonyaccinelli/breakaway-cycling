@@ -140,7 +140,7 @@ test('Explore and Encounter readouts swap places in the bottom third',async({pag
  await expect.poll(placement).toEqual({explore:726,encounter:expect.any(Number)});
  expect((await placement()).encounter).toBeGreaterThanOrEqual(1080);
  const exploreLabels=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- expect(exploreLabels).toEqual(['TIME','DISTANCE','GEAR','HR','POWER']);
+ expect(exploreLabels).toEqual(['POWER','HR','CADENCE','GEAR','TIME','DISTANCE']);
  await page.keyboard.press('e');
  await expect.poll(placement,{timeout:10000}).toEqual({explore:expect.any(Number),encounter:726});
  expect((await placement()).explore).toBeGreaterThanOrEqual(1080);
@@ -273,38 +273,38 @@ test('Readouts are swappable from the tile and the choice is saved for the next 
  await page.goto('/?pedalkinPreview=explore&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const labels=()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
- await expect.poll(labels).toEqual(['TIME','DISTANCE','GEAR','HR','POWER']);
+ await expect.poll(labels).toEqual(['POWER','HR','CADENCE','GEAR','TIME','DISTANCE']);
  // Titles stay big enough to read from 6 feet: 38 design units since the
  // owner asked for all readout fonts ~10% smaller (Dec 17; was 42).
  const unit=await page.evaluate(()=>document.querySelector('.pk-fw-screen').getBoundingClientRect().width/1920);
  const k=await page.locator('.pk-fw-explore-band .pk-fw-tile .k').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
  expect(k/unit).toBeGreaterThanOrEqual(37);
  expect(k/unit).toBeLessThanOrEqual(39);
- // Swap GEAR for SPEED, then put CADENCE where TIME is.
+ // Swap CADENCE for SPEED, then put ASCENT where TIME is.
  await page.locator('[data-fw-slot="2"]').click();
  await expect(page.locator('.pk-fw-picker')).toBeVisible();
  await page.locator('[data-fw-pick="speed"]').click();
  await expect(page.locator('.pk-fw-picker')).toBeHidden();
- await page.locator('[data-fw-slot="0"]').click();
- await page.locator('[data-fw-pick="cadence"]').click();
- await expect.poll(labels).toEqual(['CADENCE','DISTANCE','SPEED','HR','POWER']);
- // Picking one already shown swaps the two tiles instead of doubling it.
  await page.locator('[data-fw-slot="4"]').click();
+ await page.locator('[data-fw-pick="ascent"]').click();
+ await expect.poll(labels).toEqual(['POWER','HR','SPEED','GEAR','ASCENT','DISTANCE']);
+ // Picking one already shown swaps the two tiles instead of doubling it.
+ await page.locator('[data-fw-slot="0"]').click();
  await page.locator('[data-fw-pick="distance"]').click();
- await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','HR','DISTANCE']);
+ await expect.poll(labels).toEqual(['DISTANCE','HR','SPEED','GEAR','ASCENT','POWER']);
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('spindlkin-explore-readouts-v1'))))
-  .toEqual(['cadence','power','speed','heart','distance']);
+  .toEqual(['distance','heart','speed','gear','ascent','power']);
  await page.reload();
  await expect(fw(page)).toBeVisible({timeout:20000});
- await expect.poll(labels).toEqual(['CADENCE','POWER','SPEED','HR','DISTANCE']);
+ await expect.poll(labels).toEqual(['DISTANCE','HR','SPEED','GEAR','ASCENT','POWER']);
 });
 
 test('The play metric is always on screen even when the rider did not pick it',async({page})=>{
- await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('spindlkin-explore-readouts-v1',JSON.stringify(['time','distance','gear','heart','speed']));});
+ await page.addInitScript(()=>{if(window.top===window)localStorage.setItem('spindlkin-explore-readouts-v1',JSON.stringify(['time','distance','gear','heart','speed','cadence']));});
  await page.goto('/?pedalkinPreview=explore&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);   // played by power
- await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','POWER','HR','SPEED']);
+ await expect.poll(()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents()).toEqual(['TIME','DISTANCE','POWER','HR','SPEED','CADENCE']);
  await expect(page.locator('[data-fw-slot="2"]')).toHaveClass(/\bon\b/);
 });
 
@@ -320,7 +320,7 @@ test('Classic band (?exploreBand=classic): Grade box (grade | ascent) over the r
  const m=await page.evaluate(()=>{
   const sc=document.querySelector('.pk-fw-screen').getBoundingClientRect(),u=sc.width/1920;
   const r=el=>{const b=(typeof el==='string'?document.querySelector(el):el).getBoundingClientRect();return {l:(b.left-sc.left)/u,r:(b.right-sc.left)/u,t:(b.top-sc.top)/u,b:(b.bottom-sc.top)/u};};
-  const tiles=[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].map(r);
+  const tiles=[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].filter(t=>t.offsetParent).map(r);
   return {grade:r('.pk-fw-grade'),map:r('.pk-fw-mini'),tiles,msg:r('.pk-fw-msg'),
    label:document.querySelector('.pk-fw-grade').textContent,menuRow:!!document.querySelector('.pk-fw-explore-band .pk-fw-menu')};
  });
@@ -573,11 +573,12 @@ test('Dec 20: the road switches to first person and back, and the choice survive
  await expect(page.locator('.pk-fw-road')).toBeVisible();await expect(page.locator('.pk-fw-fpv')).toBeHidden();
 });
 
-test('Dec 20 default band: no prompt or grade box, the route profile fills the lower row, and the side view shows the gradient on it',async({page})=>{
+for(const [band,query] of [['route','&exploreBand=route'],['trail','']])
+test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the lower row, and the side view shows the gradient on it',async({page})=>{
  await blockGameHud(page);
- await page.goto('/?pedalkinPreview=explore');
+ await page.goto('/?pedalkinPreview=explore'+query);
  await expect(fw(page)).toBeVisible({timeout:20000});
- await expect(fw(page)).toHaveAttribute('data-explore-band','route');
+ await expect(fw(page)).toHaveAttribute('data-explore-band',band);
  await driveMidRide(page);
  await expect(page.locator('.pk-fw-msg')).toBeHidden();
  await expect(page.locator('.pk-fw-grade')).toBeHidden();
@@ -645,4 +646,45 @@ test('Dec 20: HOME refuses to leave a ride that is not saved yet',async({page})=
  await page.locator('#spindlkin-home').click();
  await expect(page.locator('#standalone-banner')).toContainText('Save your ride before going home');
  expect(page.url()).toBe(before);
+});
+
+// Dec 24: the owner's "trail" band is the default. Only the layout changes:
+// POWER and HR are big tiles with a bar, CADENCE | GEAR and TIME | DISTANCE
+// stack beside them, the route profile sits under them, Buddy heads a 2x2
+// menu whose four buttons are the same size, the title pill names the biome
+// and the camera switch is at the top right.
+test('Dec 24 trail band: the screenshot layout',async({page})=>{
+ await page.setViewportSize({width:1344,height:756});
+ await blockGameHud(page);
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await expect(fw(page)).toHaveAttribute('data-explore-band','trail');
+ await driveMidRide(page);
+ await expect(page.locator('.pk-fw-logo')).toHaveText('PINE FOREST');
+ await expect(page.locator('[data-fw-view]')).toHaveText('CAMERA: 3RD');
+ const m=await page.evaluate(()=>{const r=e=>{const b=(typeof e==='string'?document.querySelector(e):e).getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height};};
+  const tiles=[...document.querySelectorAll('.pk-fw-explore-band .pk-fw-tile')].map(r);
+  const menu=[...document.querySelectorAll('.pk-fw-side .pk-fw-slot')].map(r);
+  return {tiles,menu,map:r('.pk-fw-mini'),bud:r('.pk-fw-side>.pk-fw-bud'),view:r('[data-fw-view]'),screen:r('.pk-fw-screen'),
+   bars:[...document.querySelectorAll('.pk-fw-tile')].map(t=>t.dataset.bar||'')};});
+ const [p,h,c,g,t,d]=m.tiles;
+ // POWER and HR span both rows; the four small tiles stack two by two.
+ expect(Math.abs(p.h-h.h)).toBeLessThan(2);
+ expect(p.h).toBeGreaterThan(c.h*1.8);
+ expect(Math.abs(c.l-g.l)).toBeLessThan(2);expect(g.t).toBeGreaterThan(c.b-1);
+ expect(Math.abs(t.l-d.l)).toBeLessThan(2);expect(d.t).toBeGreaterThan(t.b-1);
+ expect(p.r).toBeLessThan(h.l);expect(h.r).toBeLessThan(c.l);expect(c.r).toBeLessThan(t.l);
+ expect(m.bars.slice(0,2)).toEqual(['power','heart']);
+ // The route profile runs under all six tiles.
+ expect(m.map.t).toBeGreaterThan(p.b-1);expect(Math.abs(m.map.l-p.l)).toBeLessThan(10);expect(Math.abs(m.map.r-d.r)).toBeLessThan(10);
+ // Everything stays on screen.
+ for(const b of [...m.tiles,...m.menu,m.map,m.bud])expect(b.b).toBeLessThanOrEqual(m.screen.b+1);
+ // Four menu buttons, all the same size, two by two under Buddy.
+ expect(m.menu).toHaveLength(4);
+ for(const b of m.menu){expect(Math.abs(b.w-m.menu[0].w)).toBeLessThan(2);expect(Math.abs(b.h-m.menu[0].h)).toBeLessThan(2);}
+ expect(m.menu[0].t).toBeGreaterThan(m.bud.b-1);
+ // Camera switch at the top right, clear of the hidden Game Controls tab.
+ expect(m.view.r).toBeGreaterThan(m.screen.r-60);expect(m.view.t).toBeLessThan(m.screen.t+80);
+ await page.locator('[data-fw-view]').click();
+ await expect(page.locator('[data-fw-view]')).toHaveText('CAMERA: 1ST');
 });
