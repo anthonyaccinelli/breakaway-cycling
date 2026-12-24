@@ -2681,3 +2681,33 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 @media(max-width:700px){.ds-cards{grid-template-columns:1fr!important;max-height:none!important;flex:none!important}#deviceStart .ds-card{min-height:0!important;gap:12px!important;padding:22px 18px 18px!important}.ds-mid b{font-size:48px!important}.ds-low{gap:10px!important}.ds-head{flex-direction:column!important}.ds-online{margin:0!important}.ds-foot{justify-content:center!important}.ds-go{flex-direction:column-reverse!important;gap:6px!important;width:100%!important}#deviceStart .ds-next{width:100%!important;justify-content:center!important;padding:0 12px!important;font-size:18px!important}}
 @media(max-height:640px) and (min-width:701px){#deviceStart .ds-card{min-height:250px!important;gap:8px!important}.ds-mid b{font-size:52px!important}#deviceStart .ds-next{min-height:52px!important}}
 @media(prefers-reduced-motion:reduce){.ds-auto i::after{transition:none!important}}
+
+/* Rider weight and trainer settings on the front page, and rider weight on the character screen (owner, Dec 24). */
+.ds-side{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:14px!important;flex:none!important}
+.ds-rider{position:relative!important;display:flex!important;align-items:center!important;gap:12px!important}
+#deviceStart .ds-weight{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;width:auto!important;margin:0!important;height:56px!important;padding:0 8px 0 16px!important;border-radius:12px!important;border:2px solid #c9d1e8!important;background:linear-gradient(180deg,#2848b8,#13226e)!important;color:#fff!important;font-size:13px!important;font-weight:800!important;letter-spacing:.08em!important;white-space:nowrap!important;cursor:text!important}
+#deviceStart .ds-weight[data-empty]{border-color:#ffd84a!important;box-shadow:0 0 0 4px #ffd84a33!important}
+.ds-field{display:flex!important;align-items:center!important;gap:8px!important}
+.ds-field i{font-style:normal!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important;color:#c3cbe6!important;padding-right:8px!important}
+#deviceStart .ds-rider input{appearance:textfield!important;margin:0!important;border:1px solid #6f82cf!important;border-radius:8px!important;background:#0b1450!important;color:#fff!important;font:800 20px/1 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-align:right!important;box-shadow:none!important}
+#deviceStart .ds-rider input::placeholder{color:#ffd84a!important;opacity:1!important;font-size:16px!important}
+#deviceStart .ds-rider input::-webkit-inner-spin-button{display:none!important}
+#deviceStart .ds-rider input:focus{outline:3px solid #ffd84a!important;outline-offset:1px!important}
+#deviceStart .ds-weight input{width:88px!important;height:38px!important;min-height:0!important;padding:0 10px!important}
+#deviceStart .ds-more{height:44px!important;min-height:0!important;padding:0 4px!important;border:0!important;background:none!important;box-shadow:none!important;color:#c3cbe6!important;font-size:14px!important;font-weight:700!important;text-decoration:underline!important;text-underline-offset:4px!important;white-space:nowrap!important}
+#deviceStart .ds-settings{position:absolute!important;z-index:5!important;right:0!important;top:calc(100% + 10px)!important;width:320px!important;max-width:calc(100vw - 36px)!important;display:grid!important;gap:12px!important;padding:18px!important;border-radius:14px!important;border:2px solid #c9d1e8!important;background:linear-gradient(180deg,#1c3496,#0b1450)!important;box-shadow:0 18px 50px #000a!important}
+#deviceStart[data-rider="bottom"] .ds-settings{top:auto!important;bottom:calc(100% + 10px)!important}
+#deviceStart .ds-settings[hidden]{display:none!important}
+#deviceStart .ds-settings label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:auto!important;margin:0!important;font-size:14px!important;font-weight:700!important;color:#fff!important}
+#deviceStart .ds-settings input{width:104px!important;height:44px!important;min-height:0!important;padding:0 12px!important;font-size:17px!important}
+#deviceStart .ds-settings p{margin:2px 0 0!important;font-size:13px!important;line-height:1.4!important;color:#c3cbe6!important}
+.rb-weight{flex-direction:row!important;width:auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;padding:12px 16px!important;border-radius:12px!important;background:#2a46a8!important;border:1px solid #c9d1e8!important;color:#fff!important;cursor:text!important;margin:0!important}
+.rb-weight.empty{border-color:#ffd84a!important}
+.rb-weight b{display:block!important;font-size:16px!important}.rb-weight small{display:block!important;margin-top:4px!important;font-size:13px!important;color:#c3cbe6!important}
+.rb-weightfield{display:flex!important;align-items:center!important;gap:8px!important;font-size:15px!important;font-weight:700!important;color:#c3cbe6!important}
+#rbCharacter .rb-weight input{width:104px!important;height:44px!important;min-height:0!important;margin:0!important;padding:0 12px!important;border:1px solid #6f82cf!important;border-radius:8px!important;background:#0b1450!important;color:#fff!important;font:800 20px/1 Inter,system-ui,sans-serif!important;text-align:right!important;appearance:textfield!important}
+#rbCharacter .rb-weight input::-webkit-inner-spin-button{display:none!important}
+#rbCharacter .rb-weight input:focus{outline:3px solid #ffd84a!important;outline-offset:1px!important}
+@media(max-width:1100px){#deviceStart[data-rider="bottom"] .ds-go{flex-wrap:wrap!important;justify-content:flex-end!important}.ds-side{flex-direction:column!important;align-items:flex-end!important}}
+@media(max-width:700px){.ds-side{align-items:flex-start!important;width:100%!important}.ds-rider{flex-wrap:wrap!important}#deviceStart .ds-settings{right:auto!important;left:0!important}}
+#rbCharacter{margin:0!important;border:0!important;border-radius:0!important;width:auto!important;max-width:none!important}

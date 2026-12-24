@@ -71,7 +71,7 @@ export function playedTime(sec:number):string{
 }
 const MI=1609.344,FT=0.3048;
 
-export function mountHomeCharacter(home:HTMLElement){
+export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|null;set(value:unknown):boolean}){
   const side=home.querySelector<HTMLElement>('#rbChar')!;
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
@@ -98,6 +98,13 @@ export function mountHomeCharacter(home:HTMLElement){
       '<span><span>Buddy</span><span>'+esc(pets()?.current()?.name||'None')+'</span></span></span>'+
       '<button type="button" class="rb-open" data-rb="open">OPEN CHARACTER &amp; SHOP</button>';
   }
+  // Rider weight, editable here too (owner, Dec 24): the same value as the front page and Classic.
+  let weightNote='';
+  function weightHtml(){
+    if(!riderWeight)return '';
+    const lb=riderWeight.get();
+    return '<label class="rb-weight'+(lb===null?' empty':'')+'"><span><b>Rider weight</b><small>'+esc(weightNote||(lb===null?'Enter your weight so climbs feel right':'Used in every game'))+'</small></span><span class="rb-weightfield"><input type="number" inputmode="decimal" data-rb-weight min="66" max="551" step="0.1" placeholder="Enter" value="'+esc(lb??'')+'"/> lb</span></label>';
+  }
   function shopCards(){
     if(!market)return '<p class="rb-empty">The shop could not load. Try again in a moment.</p>';
     const coins=Math.floor(rc()?.summary().coins||0),out:string[]=[];
@@ -120,6 +127,7 @@ export function mountHomeCharacter(home:HTMLElement){
       '<div class="rb-cbody"><section class="rb-left">'+
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
+        weightHtml()+
         '<button type="button" class="rb-played-btn'+(panel==='played'?' on':'')+'" data-rb="panel" data-p="played"><span class="rb-played-ic" aria-hidden="true">⏱</span><span><b>TIME PLAYED</b><small>'+esc(playedTime(R.stats?R.stats().stats.seconds:0))+' ridden · your ride history</small></span><span aria-hidden="true">›</span></button>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
       '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
@@ -176,13 +184,13 @@ export function mountHomeCharacter(home:HTMLElement){
   }
   function render(){
     side.innerHTML=sideHtml();
-    if(screen.hidden)return;
+    if(screen.hidden||(document.activeElement as HTMLElement|null)?.matches?.('[data-rb-weight]'))return;
     const list=screen.querySelector('.rb-pets,.rb-items,.rb-played'),top=list?list.scrollTop:0,kind=list?.className;
     screen.innerHTML=screenHtml();
     const again=screen.querySelector('.rb-pets,.rb-items,.rb-played');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
     keepScroll=true;
   }
-  function open(){screen.hidden=false;notice='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
+  function open(){screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
   function close(){screen.hidden=true;render();}
   function buy(part:string,tier:number){
     const R=rc(),s=pedalborneSave();if(!R||!market)return;
@@ -210,6 +218,9 @@ export function mountHomeCharacter(home:HTMLElement){
     else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='pet')choosePet(b.dataset.id||'');
     else if(a==='buy')buy(b.dataset.part||'',Number(b.dataset.tier));};
+  screen.addEventListener('change',e=>{const input=e.target as HTMLInputElement;if(!input.matches('[data-rb-weight]'))return;
+    weightNote=riderWeight?.set(input.value)?'Saved for every game':'Enter a weight from 66 to 551 lb';input.blur();render();});
+  screen.addEventListener('keydown',e=>{const t=e.target as HTMLInputElement;if(e.key==='Enter'&&t.matches('[data-rb-weight]'))t.blur();});
   side.addEventListener('click',onClick);screen.addEventListener('click',onClick);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!screen.hidden)close();});
   rc()?.onChange(render);

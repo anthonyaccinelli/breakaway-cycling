@@ -1719,12 +1719,25 @@ function showEncounterView() {
   view = 'ride';
   questBaseline?.setPage('ride');
 }
+// One rider weight for every game: the shared character's, or this save's until it has one.
+function riderKg() {
+  return Number(globalThis.RideCharacter?.summary().weightKg) || s.rider?.weightKg || null;
+}
+function shareWeight(kg) {
+  const R = globalThis.RideCharacter;
+  if (!R || !(kg > 0)) return;
+  const c = R.load();
+  if (c.weightKg === kg) return;
+  c.weightKg = kg;
+  R.save(c);
+}
 const riderProfile = mountRiderProfile({
   root,
-  getRider: () => s.rider || null,
+  getRider: () => (s.rider && riderKg() ? { ...s.rider, weightKg: riderKg() } : s.rider || null),
   onSave: rider => {
     if (externalSaveChanged) return;
     s.rider = rider;
+    shareWeight(rider.weightKg);
     message = 'Rider profile saved · FTP ' + rider.ftp + ' W.';
     shareFTP(rider.ftp);
     save();
@@ -4825,7 +4838,7 @@ function render() {
   setStat('chapter-distance', s.miles.toFixed(1) + ' / ' + chapterLength() + ' MI');
   setStat('next-boss', s.boss?.name || makeBattle('boss', { chapter: Math.min(s.chapter, 10) }).name);
   setStat('ftp', riderFTP(s) + ' W' + (s.rider ? '' : ' · SET UP'));
-  setStat('wkg', s.rider?.weightKg ? (riderFTP(s) / s.rider.weightKg).toFixed(1) + ' W/KG' : '— W/KG');
+  setStat('wkg', riderKg() ? (riderFTP(s) / riderKg()).toFixed(1) + ' W/KG' : '— W/KG');
   setStat('save-location', cloud?.enabled ? 'THIS DEVICE + CLOUD' : 'THIS DEVICE');
   setText($('.cq-statuslabel'), modeName());
   setHTML(
@@ -6058,7 +6071,7 @@ function readoutValue(id, text, watts, effortPct) {
     case 'avghr':
       return unit(avg(q?.heartRateBpmSeconds, q?.heartRateSeconds) ?? '\u2014', 'BPM');
     case 'wkg':
-      return s.rider?.weightKg ? unit((watts / s.rider.weightKg).toFixed(1), 'W/KG') : '\u2014';
+      return riderKg() ? unit((watts / riderKg()).toFixed(1), 'W/KG') : '\u2014';
     case 'kj':
       return unit(fmt(Math.round((q?.powerWattSeconds || 0) / 1000)), 'KJ');
     case 'ftp':

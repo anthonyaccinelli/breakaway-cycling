@@ -1,5 +1,6 @@
 import {virtualGearTarget,advanceRoadSpeed} from './virtual-drivetrain';
 import {mountDeviceStart} from './device-start';
+import {mountRiderWeight} from './rider-weight';
 import {createQuestIntroMusic} from './quest-intro-music';
 import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
@@ -3211,7 +3212,8 @@ const homePresenceBadge=document.getElementById('liveRiders');
 if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(homePresenceBadge);
 document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
-const homeCharacter=mountHomeCharacter(modeLanding);
+const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
+const homeCharacter=mountHomeCharacter(modeLanding,riderWeight);
 // Rides from Wattbound and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
 async function takeRidesFromGames(){
@@ -3389,7 +3391,11 @@ const deviceStart=mountDeviceStart({
  auto:()=>autoBleToggle.checked,
  setAuto:on=>{autoBleToggle.checked=on;autoBleToggle.dispatchEvent(new Event('change',{bubbles:true}));},
  done:()=>{openModeLanding();},
-});
+ weight:()=>riderWeight.get(),
+ setWeight:value=>riderWeight.set(value),
+ setting:id=>(document.getElementById(id) as HTMLInputElement|null)?.value||'',
+ setSetting:(id,value)=>{const field=document.getElementById(id) as HTMLInputElement|null;if(!field)return;field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));},
+},new URLSearchParams(location.search).get('weight')==='bottom'?'bottom':'top');
 {
  const params=new URLSearchParams(location.search);
  const deepLink=/^\/pedalborne?\/?$/i.test(location.pathname)||['cycleQuestPreview','mode','game','skipDevices'].some(k=>params.has(k));
