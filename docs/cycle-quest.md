@@ -603,7 +603,7 @@ riders; set it up before riding (a new route ends a ride in progress).
   distance only; the odometer stays real) and bridges with `route-seek` past 600 m.
 - **Leaving**: a guest leaving drops out; the host leaving ends the party for everyone. A rider
   silent for 6 s leaves the fight and the road.
-- Not yet: Maren and Tamsin in party rides, guests voting on story choices, a guest's techs
+- Not yet: Maren and Tamsin in party rides, a guest's techs
   (crit/stagger/heavy knockback) beyond their watts, a host hand-off.
 
 ## Ironhoof's debt (Chapter 3)

@@ -64,7 +64,7 @@ export const TIPS = Object.freeze({
     color: 'gold',
     lines: [
       'Every win pays *XP*, then you choose: Click − to _heal the party 20%_, or Click + for _coins_.',
-      'Keep pedaling for the one picked; stop pedaling for 2 s to switch. Spend coins at the market.'
+      'With a Zwift Click, − and + pick. Without one, ride under 60 rpm to heal or over 60 rpm for coins.'
     ]
   },
   chapterboss: {
@@ -297,7 +297,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'HEAL OR COINS',
-        text: 'After a win, − heals the party 20%, + takes the coins. Pedaling keeps the suggestion; stop for 2 s for the other.'
+        text: 'After a win, − heals the party 20%, + takes the coins. No Zwift Click? Under 60 rpm heals, over 60 rpm takes coins.'
       },
       {
         title: 'GRINDING',
@@ -439,9 +439,9 @@ export const MANUAL = Object.freeze([
     cards: [
       {
         title: 'ZWIFT CLICK',
-        text: '+ and − shift gears. On a tip or victory screen, + carries on. On a story choice, − and + pick.'
+        text: '+ and − shift gears. On a tip or victory screen, + carries on.'
       },
-      { title: 'KEYBOARD', text: '↑ ↓ shift gears. − and + pick choices. Enter or Escape closes a tip.' },
+      { title: 'KEYBOARD', text: '↑ ↓ shift gears. − and + pick a reward. Enter or Escape closes a tip.' },
       {
         title: 'MENU',
         text: 'Opens setup without ending the ride: music, tips, the manual and your character.'

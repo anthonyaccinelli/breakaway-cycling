@@ -1,7 +1,7 @@
 // Pedalborn story pacing. Scenes play at fixed places in each chapter; between battles,
 // quiet-stretch lines fill the road every few minutes, and descents (where no battles happen)
 // get downhill lines. Nothing here ever pauses the trainer or the ride: a scene is read while
-// riding, and its choices only change words, never difficulty.
+// riding. There are no choices to make (removed Dec 24, owner).
 import { STORY_SCENES, STORY_LINES } from '/api/cycle-quest?asset=story-text.js';
 import { chapterMiles, chapterMiniBoss } from '/api/cycle-quest?asset=chapters.js';
 
@@ -16,8 +16,6 @@ export const STORY_TIMING = Object.freeze({
   // How long a scene stays on screen: at least this, plus time to read.
   sceneMinSeconds: 25,
   wordsPerSecond: 3,
-  // A chosen answer stays up this long.
-  resultSeconds: 10,
   // Seconds a quiet or downhill line stays on screen.
   lineSeconds: 12
 });
@@ -25,7 +23,6 @@ export const STORY_TIMING = Object.freeze({
 export function freshStory() {
   return {
     seen: {},
-    choices: {},
     quiet: 0,
     nextQuiet: STORY_TIMING.quietEvery[0],
     downhill: 0,
@@ -38,7 +35,6 @@ export function storyFor(state) {
   state.story ||= freshStory();
   const st = state.story;
   st.seen ||= {};
-  st.choices ||= {};
   st.used ||= {};
   st.quiet = Number(st.quiet) || 0;
   st.nextQuiet = Number(st.nextQuiet) || STORY_TIMING.quietEvery[0];
@@ -132,16 +128,8 @@ export function advanceStoryLines(
   return text ? { kind: 'quiet', text } : null;
 }
 
-// Record a choice; returns its result text.
-export function chooseInScene(story, scene, choiceId) {
-  const choice = scene?.choices?.find(c => c.id === choiceId);
-  if (!choice) return null;
-  story.choices[scene.id] = choice.id;
-  return choice.result;
-}
-
-// The Journal: every scene the rider has reached, in the order the story tells them, with the
-// choice they made. The ride screen shows each scene's two short lines; this keeps the full text
+// The Journal: every scene the rider has reached, in the order the story tells
+// them. The ride screen shows each scene's two short lines; this keeps the full text
 // to read off the bike.
 const AT_ORDER = { boss: 2, rescue: 3, after: 4, end: 5 };
 function scenePlace(scene) {
@@ -156,8 +144,5 @@ export function journalEntries(story) {
   return STORY_SCENES.filter(scene => story?.seen?.[scene.id])
     .map(scene => ({ scene, place: scenePlace(scene) }))
     .sort((a, b) => a.scene.chapter - b.scene.chapter || a.place - b.place)
-    .map(({ scene }) => {
-      const choice = scene.choices?.find(c => c.id === story.choices?.[scene.id]);
-      return { scene, choice: choice || null };
-    });
+    .map(({ scene }) => ({ scene }));
 }

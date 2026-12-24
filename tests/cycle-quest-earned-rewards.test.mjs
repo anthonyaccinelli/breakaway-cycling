@@ -381,3 +381,26 @@ test('with the shared character loaded, Pedalborn levels the shared character at
   assert.equal(coins, market.coinsForWin(1500));
   assert.equal(Math.round(RC.load().xp), Math.round(c.s.xp));
 });
+
+test('no shifters: under 60 rpm picks the left reward (heal), over 60 the right (coins) (owner, Dec 24)', async () => {
+  const { rewardPick, cadencePicks } = await import('../cycle-quest/rewards.js');
+  const { rewardButtons } = await loadQuestModule('ui-utils.js');
+  const at = (cadence, more) => rewardPick({ shifters: false, cadence, power: 150, suggested: 'coins', ...more });
+  assert.equal(at(59), 'heal');
+  assert.equal(at(61), 'coins');
+  assert.equal(at(59, { suggested: 'heal' }), 'heal');
+  assert.equal(at(95, { suggested: 'heal' }), 'coins', 'cadence wins over the suggestion');
+  assert.equal(at(60, { current: 'heal' }), 'heal', 'exactly 60 keeps the current pick');
+  assert.equal(rewardPick({ shifters: false, cadence: 0, power: 0 }), 'heal', 'stopped is under 60');
+  // Shifters connected: the old rules, whatever the cadence.
+  assert.equal(rewardPick({ shifters: true, cadence: 50, power: 150, suggested: 'coins' }), 'coins');
+  assert.equal(rewardPick({ shifters: true, cadence: 0, suggested: 'coins', stoppedMs: 2000 }), 'heal');
+  // Power but no cadence sensor: cadence can't pick, so the suggestion stands.
+  assert.equal(cadencePicks({ shifters: false, cadence: 0, power: 200 }), false);
+  assert.equal(rewardPick({ shifters: false, cadence: 0, power: 200, suggested: 'coins' }), 'coins');
+  const html = rewardButtons({ healPercent: 20, coins: 50 }, true, 'heal', true);
+  assert.ok(html.indexOf('UNDER 60 RPM') < html.indexOf('OVER 60 RPM') && html.indexOf('HEAL') < html.indexOf('COINS'));
+  assert.doesNotMatch(rewardButtons({ healPercent: 20, coins: 50 }, true, 'heal'), /RPM/);
+  const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /shifters:clickReadyForRide\(\)/);
+});

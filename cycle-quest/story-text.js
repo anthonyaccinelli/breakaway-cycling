@@ -33,18 +33,6 @@ export const STORY_SCENES = Object.freeze([
       'Salt hangs heavy in the morning air, and the coastal road bends inland into fog.',
       "The vial is cold, and heavier than glass should be. The torn courier insignia on her coat bears the King's seal.",
       'Somewhere beyond the fog, the bells keep tolling. Whoever did this is still on the road.'
-    ],
-    choices: [
-      {
-        id: 'examine',
-        label: 'EXAMINE THE VIAL',
-        result: 'The silver liquid moves as though it can hear your heartbeat.'
-      },
-      {
-        id: 'conceal',
-        label: 'HIDE THE VIAL',
-        result: 'You tuck the vial beneath your coat, where no passing guard will see it.'
-      }
     ]
   },
   {
@@ -100,19 +88,8 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['A leather backpack waits at the stream.', 'Someone packed it for a long ride.'],
     text: [
       'At a stream crossing you find a worn leather backpack hung on a branch, packed for a long ride. You sling it on.',
-      'Inside are a folded map, a key of black iron and a note in small, careful handwriting. "If you are reading this, I did not make it. Ride east. Do not stop at the King\'s inns. — S. Wren."'
-    ],
-    choices: [
-      {
-        id: 'read-the-map',
-        label: 'READ THE MAP',
-        result: 'A line runs east across five regions, ending at a tower marked with a drop of silver.'
-      },
-      {
-        id: 'keep-the-key-close',
-        label: 'KEEP THE KEY CLOSE',
-        result: 'The iron key is warm, as if someone just let go of it.'
-      }
+      'Inside are a folded map, a key of black iron and a note in small, careful handwriting. "If you are reading this, I did not make it. Ride east. Do not stop at the King\'s inns. — S. Wren."',
+      'On the map a line runs east across five regions, ending at a tower marked with a drop of silver.'
     ]
   },
   {
@@ -179,10 +156,6 @@ export const STORY_SCENES = Object.freeze([
     text: [
       'A drow scout steps out from under the rocks and studies the vial at your belt. "The surface folk are fools," she says. "They think the shaking comes from the mountains."',
       "She doesn't explain. Before you can ask, she's gone."
-    ],
-    choices: [
-      { id: 'call-after-her', label: 'CALL AFTER HER', result: 'Only your echo answers.' },
-      { id: 'ride-on', label: 'RIDE ON', result: "You don't look back. Neither does she." }
     ]
   },
   {
@@ -195,18 +168,6 @@ export const STORY_SCENES = Object.freeze([
       'A big black raven drops out of the falling snow and lands on your handlebars as if it owns them. It tilts its head at the vial in your coat.',
       'A tiny tube is tied to its leg, stamped with the Order\'s silver drop. Inside is a note in Wren\'s handwriting: "Spindle, find whoever carries the vial. Help them."',
       'Spindle clacks its beak, drops a silver coin in your palm, and settles on your shoulder. You have a friend in the sky.'
-    ],
-    choices: [
-      {
-        id: 'thank-it',
-        label: 'THANK IT',
-        result: 'Spindle bobs its head and steals a crumb from your pocket.'
-      },
-      {
-        id: 'show-it-the-vial',
-        label: 'SHOW IT THE VIAL',
-        result: 'Spindle stares at the silver for a long time, then croaks softly, like a promise.'
-      }
     ]
   },
   {
@@ -239,19 +200,8 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['A stone hut bears a drop of silver.', 'The iron key fits the lock.'],
     text: [
       "A small stone hut stands by the road with a silver drop carved over its door. Wren's iron key turns easily.",
-      'Inside are a cot, a shelf of empty vials and a journal. The last entry is a month old: The Storm turns in his sleep. The dose will not last the winter. I leave for the coast tomorrow.'
-    ],
-    choices: [
-      {
-        id: 'take-the-journal',
-        label: 'TAKE THE JOURNAL',
-        result: 'Her handwriting fills every page. You have a lot of reading ahead.'
-      },
-      {
-        id: 'leave-it-for-the-next-courier',
-        label: 'LEAVE IT FOR THE NEXT COURIER',
-        result: 'You wonder if there will be a next courier.'
-      }
+      'Inside are a cot, a shelf of empty vials and a journal. The last entry is a month old: The Storm turns in his sleep. The dose will not last the winter. I leave for the coast tomorrow.',
+      'You take the journal with you. Her handwriting fills every page.'
     ]
   },
   {
@@ -263,19 +213,8 @@ export const STORY_SCENES = Object.freeze([
     text: [
       'A girl in a dusty grey cloak steps out of the sage and waves both arms until you stop. A silver drop is pinned at her throat, and she is staring at your coat.',
       '"That\'s Wren\'s vial," she says. "I\'m Maren. I was her apprentice at the tower. She left for the coast and never came back." Her voice wobbles, then steadies.',
-      "\"I can't brew the Stillwater alone, but I can keep you standing until you get it there. I took the Order's oath. I'm keeping it.\""
-    ],
-    choices: [
-      {
-        id: 'welcome-her',
-        label: 'WELCOME HER',
-        result: 'Maren falls in behind you. Spindle lands on her shoulder as if they are old friends.'
-      },
-      {
-        id: 'ask-about-wren',
-        label: 'ASK ABOUT WREN',
-        result: '"She taught me everything," Maren says. "Now I\'ll keep you alive." She falls in behind you.'
-      }
+      "\"I can't brew the Stillwater alone, but I can keep you standing until you get it there. I took the Order's oath. I'm keeping it.\"",
+      'She falls in behind you. Spindle lands on her shoulder as if they are old friends.'
     ]
   },
   {
@@ -354,18 +293,6 @@ export const STORY_SCENES = Object.freeze([
     text: [
       'A satyr sits on a fence rail above the river, playing a tune that makes your legs feel lighter.',
       '"The devils are buying up the hills," he says. "Every bear, every wolf, every snake. Paying them to watch the road for a rider with silver." He tips his head. "I don\'t sell."'
-    ],
-    choices: [
-      {
-        id: 'ask-who-pays-them',
-        label: 'ASK WHO PAYS THEM',
-        result: '"Something that smells like a hot coal," he says, and plays louder.'
-      },
-      {
-        id: 'thank-him-and-ride',
-        label: 'THANK HIM AND RIDE',
-        result: 'His song follows you around three bends.'
-      }
     ]
   },
   {
@@ -421,14 +348,6 @@ export const STORY_SCENES = Object.freeze([
     text: [
       "A green dragon the size of a pony is curled on a farm gate, hissing at the sheep. It's very young and very confused.",
       'An old shepherd watches from his porch. "Hatched in March. Eggs that sat in the hills for a hundred years, all hatching at once. Something\'s calling them."'
-    ],
-    choices: [
-      { id: 'ask-what-calls-them', label: 'ASK WHAT CALLS THEM', result: 'He points east and says nothing.' },
-      {
-        id: 'leave-the-gate-alone',
-        label: 'LEAVE THE GATE ALONE',
-        result: 'The wyrmling watches you go, one gold eye half shut.'
-      }
     ]
   },
   {
@@ -529,20 +448,7 @@ export const STORY_SCENES = Object.freeze([
     overlay: ["A note is sewn into the journal's cover.", '"Read this if you reach the highlands."'],
     text: [
       "A thread has come loose on the journal cover. Inside is a folded letter in Wren's handwriting, addressed to whoever carries this.",
-      'If the tower is empty when you arrive, do not despair. Read the last page of this journal then, and not before. You flip to the back. The last page is sealed with wax.'
-    ],
-    choices: [
-      {
-        id: 'break-the-seal',
-        label: 'BREAK THE SEAL',
-        result:
-          'The wax cracks. The last page is short. You read it twice, then ride on in silence, knowing what waits at the tower.'
-      },
-      {
-        id: 'wait-as-she-asked',
-        label: 'WAIT, AS SHE ASKED',
-        result: 'You close the journal. The wax holds.'
-      }
+      'If the tower is empty when you arrive, do not despair. Read the last page of this journal then, and not before. You flip to the back. The last page is sealed with wax. You close the journal. The wax holds.'
     ]
   },
   {
@@ -612,10 +518,6 @@ export const STORY_SCENES = Object.freeze([
     text: [
       "A black dagger pins a note to a trail marker. The King's patience is ended. So is yours. — a friend of the Pit.",
       "You ride the next ten miles watching every shadow. The King has started paying people who don't miss."
-    ],
-    choices: [
-      { id: 'take-the-dagger', label: 'TAKE THE DAGGER', result: "It's lighter than it looks, and colder." },
-      { id: 'leave-it', label: 'LEAVE IT', result: 'Let them wonder if you read it.' }
     ]
   },
   {
@@ -682,14 +584,6 @@ export const STORY_SCENES = Object.freeze([
     text: [
       'King Aldric is smaller than his portraits and much more tired. His hands shake. Black lines run under his skin, like ink.',
       '"Give me the vial," he says quietly, "and I will tear up the pact. You have my word." Behind him, the pact\'s seal glows in his coat pocket, and you know it can\'t be torn up.'
-    ],
-    choices: [
-      { id: 'refuse-him', label: 'REFUSE HIM', result: '"Then you have doomed us both," he whispers.' },
-      {
-        id: 'ask-why-he-did-it',
-        label: 'ASK WHY HE DID IT',
-        result: '"The coast was dying anyway," he says. "I wanted to save something."'
-      }
     ]
   },
   {

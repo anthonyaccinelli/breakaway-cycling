@@ -868,7 +868,7 @@
   border-color: #ff5a6e;
 }
 
-/* Story box over the road profile: a scene (title, two lines, choices) or a single line,
+/* Story box over the road profile: a scene (title and two lines) or a single line,
    centred in the play screen so nothing is ever cut off at an edge. A very long scene
    scrolls inside the box instead of clipping. */
 #cq-preview .cq-hud-story {
@@ -912,20 +912,6 @@
 }
 #cq-preview .cq-hud-story .cq-story-line {
   border-color: #c9d5f5;
-}
-#cq-preview .cq-hud-story .cq-story-choices,
-#cq-preview .cq-hud-event .cq-story-choices {
-  margin-top: 6px;
-}
-#cq-preview .cq-hud-story .cq-story-choices {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-}
-#cq-preview .cq-hud-story .cq-story-choices button {
-  font-size: 30px !important;
-  min-height: 48px;
-  padding: 2px 20px !important;
 }
 /* The profile's view label makes room for the story box. */
 #cq-preview .cq-hud-road-profile:has(.cq-hud-story:not(:empty)) .cq-hud-view {
@@ -2856,23 +2842,8 @@
 #cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long h3 {
   font-size: 44px;
 }
-#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long .cq-story-choices {
-  margin-top: 2px;
-}
-#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-long .cq-story-choices button {
-  min-height: 48px;
-}
 #cq-preview .cq-hud .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-result {
   font-size: 50px;
-}
-#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-choices {
-  margin-top: 6px;
-  gap: 24px;
-}
-#cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-choices button {
-  font-size: 40px !important;
-  min-height: 64px;
-  padding: 4px 32px !important;
 }
 #cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-close {
   top: 10px;

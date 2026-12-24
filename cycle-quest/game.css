@@ -1891,7 +1891,10 @@ body {
   z-index: 1;
   height: 8px;
   min-height: 8px;
-  width: 100%;
+  /* Centred with even margins: an older rule's left: 3% pushed it past the card's right edge (Dec 24). */
+  left: auto;
+  bottom: auto;
+  width: calc(100% - 24px);
 }
 
 /* Freeroam chapter picker in the Ride Mode panel. */
@@ -2402,7 +2405,7 @@ body {
   min-height: 0;
   overflow-y: auto;
 }
-#cq-preview .cq-event .cq-story-choices,
+
 #cq-preview .cq-event .cq-story-close {
   flex: none;
 }
@@ -2455,11 +2458,6 @@ body {
 #cq-preview .cq-mini-story > span {
   font-size: 18px;
   line-height: 1.15;
-}
-#cq-preview .cq-mini-story .cq-mini-choices {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
 }
 
 /* Damage numbers over the overlay's active enemy card (in-page and floating window).
@@ -2516,7 +2514,7 @@ body {
   color: #b8c2d6;
 }
 
-/* The key (or Click button) that picks a story choice. */
+/* The key (or Click button) that picks a reward. */
 #cq-preview .cq-key {
   display: inline-block;
   min-width: 1.1em;
@@ -3361,9 +3359,6 @@ body {
   font-size: 22px;
   line-height: 1.35;
 }
-.cq-journal .cq-journal-choice {
-  color: #c9d5f5;
-}
 
 /* Party: host or join with a code; the members while in one. */
 .cq-party-dialog {
@@ -3418,4 +3413,25 @@ body {
 }
 .cq-party-error {
   color: #ff9c9c;
+}
+
+/* No shifters: the cadence that picks each reward, under its name (Dec 24). */
+#cq-preview .cq-eventactions .cq-reward-rpm {
+  display: block;
+  font-size: 0.5em;
+  line-height: 1;
+  color: #c9d5f5;
+  margin: 3px 0 0;
+  letter-spacing: 0;
+}
+/* The cadence line already takes the second row: the gold fill marks the pick on its own. */
+#cq-preview .cq-reward-selected:has(.cq-reward-rpm)::after {
+  content: none;
+}
+#cq-preview .cq-reward-selected .cq-reward-rpm {
+  color: #fff2b8;
+}
+/* The game's own victory card has short buttons, and its prompt tile already names the cadences. */
+#cq-preview .cq-fld-bonus .cq-reward-rpm {
+  display: none;
 }

@@ -16,6 +16,8 @@ import {
 } from '/api/cycle-quest?asset=progression.js';
 import { escapeHTML as safeText, formatClock, rewardButtons } from '/api/cycle-quest?asset=ui-utils.js';
 import {
+  rewardPick,
+  cadencePicks,
   battleRewards,
   sessionMetrics,
   HEALING,
@@ -141,7 +143,6 @@ import {
 import {
   advanceStoryLines,
   chapterScene,
-  chooseInScene,
   dueScene,
   sceneById,
   sceneSeconds,
@@ -611,7 +612,7 @@ root.append(journalDialog);
 journalButton.onclick = () => {
   const entries = journalEntries(storyFor(s));
   let chapter = 0;
-  const parts = entries.map(({ scene, choice }) => {
+  const parts = entries.map(({ scene }) => {
     const head =
       scene.chapter !== chapter
         ? '<h3 class="cq-journal-chapter">CHAPTER ' +
@@ -626,13 +627,6 @@ journalButton.onclick = () => {
       safeText(scene.title) +
       '</h4>' +
       scene.text.map(line => '<p>' + safeText(line) + '</p>').join('') +
-      (choice
-        ? '<p class="cq-journal-choice"><b>You chose: ' +
-          safeText(choice.label) +
-          '.</b> ' +
-          safeText(choice.result) +
-          '</p>'
-        : '') +
       '</article>'
     );
   });
@@ -695,8 +689,8 @@ function renderPartyDialog() {
     safeText(net.code) +
     '</b></p><p>' +
     (net.role === 'host'
-      ? 'Friends join from Character \u2192 Party with this code. You choose the route and the story choices.'
-      : 'You ride the host\u2019s route and story; the host makes the story choices.') +
+      ? 'Friends join from Character \u2192 Party with this code. You choose the route.'
+      : 'You ride the host\u2019s route and story.') +
     '</p><ul class="cq-party-members">' +
     rows +
     '</ul>' +
@@ -2584,7 +2578,7 @@ menuDialog.addEventListener('close', () => {
 // press already shifted up one gear, so the app is asked to shift back (click-hold).
 let holdShownFor = false;
 function canHoldMenu() {
-  return !menu && !s.reward && !storyChoiceOpen() && !tipView && !introView && !externalSaveChanged;
+  return !menu && !s.reward && !tipView && !introView && !externalSaveChanged;
 }
 function startHold() {
   if (holdStart || !canHoldMenu()) return;
@@ -2905,8 +2899,8 @@ function hostPlace(withRoute) {
     routeKey: routeKeyOf(s.route),
     routeMiles: s.routeMiles || 0,
     route: withRoute ? s.route : undefined,
-    story: { seen: st.seen, choices: st.choices },
-    scene: storyScene ? { id: storyScene.id, result: storyScene.result || '' } : null,
+    story: { seen: st.seen },
+    scene: storyScene ? { id: storyScene.id } : null,
     jersey: Object.fromEntries(
       Object.entries(partySim.jersey)
         .map(([k, role]) => [k, idOf(role)])
@@ -2940,15 +2934,12 @@ function followPlace(p) {
   if (p.story && typeof p.story === 'object') {
     const st = storyFor(s);
     st.seen = { ...(p.story.seen || {}) };
-    st.choices = { ...(p.story.choices || {}) };
     st.queue = [];
   }
-  // The host's story scene, read-only here: the host makes the choices.
+  // The host's story scene.
   const id = p.scene?.id && sceneById(p.scene.id) ? p.scene.id : null;
   if (!id || id === net.dismissed) storyScene = id ? storyScene : null;
-  else if (storyScene?.id !== id)
-    storyScene = { id, until: Infinity, result: p.scene.result || '', resultUntil: Infinity };
-  else storyScene.result = p.scene.result || '';
+  else if (storyScene?.id !== id) storyScene = { id, until: Infinity };
   partySim.jersey = {};
   for (const [k, who] of Object.entries(p.jersey || {})) {
     const role = who === NET_ID ? 'you' : net.mates.get(who)?.role;
@@ -3768,38 +3759,14 @@ function tipTick(dt) {
 }
 // ---- Story: scenes, quiet-stretch lines and downhill lines (story.js) -----------------
 // A scene stays on screen while the rider keeps riding; random encounters wait for it.
-let storyScene = null; // { id, until, result, resultUntil }
+let storyScene = null; // { id, until }
 function openScene(scene) {
   if (!scene) return;
   const st = storyFor(s);
   st.seen[scene.id] = true;
-  storyScene = { id: scene.id, until: s.rideSeconds + sceneSeconds(scene), result: '', resultUntil: 0 };
+  storyScene = { id: scene.id, until: s.rideSeconds + sceneSeconds(scene) };
   message = scene.title + ': ' + scene.overlay.join(' ');
   save();
-}
-// A scene with choices the rider has not answered yet (− / + and the Click pick them).
-function storyChoiceOpen() {
-  const scene = storyScene && sceneById(storyScene.id);
-  return !!(scene?.choices && !storyScene.result);
-}
-// − picks the first choice, + the second.
-function pickStoryByButton(plus) {
-  const scene = storyScene && sceneById(storyScene.id);
-  if (!scene?.choices || storyScene.result) return false;
-  pickStory(scene.choices[plus ? 1 : 0].id);
-  return true;
-}
-// No choice before the scene ends (or KEEP RIDING): the first choice is taken, so every
-// rider's story has a defined path. Its result line still shows.
-function takeDefaultChoice() {
-  const scene = storyScene && sceneById(storyScene.id);
-  if (!scene?.choices || storyScene.result) return false;
-  pickStory(scene.choices[0].id, true);
-  return true;
-}
-// A story choice's button text, with the key or Click button that picks it.
-function choiceLabel(c, i) {
-  return '<b class="cq-key">' + (i ? '+' : '\u2212') + '</b> ' + safeText(c.label);
 }
 // A mid-chapter mini-boss is due: at its place in the chapter, not yet beaten, and past any
 // rematch point (it never waits in the chapter's last half mile, where the chapter boss is).
@@ -3818,22 +3785,6 @@ function queueStory(ids = []) {
   const st = storyFor(s);
   st.queue = [...(st.queue || []), ...ids.filter(id => sceneById(id) && !st.seen[id])];
 }
-function pickStory(choiceId, automatic = false) {
-  if (partyGuest()) {
-    notice('The host makes the story choices in a party.', 3000);
-    return;
-  }
-  const scene = storyScene && sceneById(storyScene.id);
-  if (!scene || storyScene.result) return;
-  const result = chooseInScene(storyFor(s), scene, choiceId);
-  if (!result) return;
-  if (automatic) storyFor(s).autoChoices = { ...storyFor(s).autoChoices, [scene.id]: true };
-  storyScene.result = result;
-  storyScene.resultUntil = s.rideSeconds + STORY_TIMING.resultSeconds;
-  message = result;
-  save();
-  render();
-}
 function closeScene() {
   if (partyGuest()) {
     net.dismissed = storyScene?.id || null;
@@ -3841,27 +3792,13 @@ function closeScene() {
     render();
     return;
   }
-  if (takeDefaultChoice()) return;
   storyScene = null;
   render();
 }
 function storyTick(dt) {
   if (storyScene) {
-    const end = storyScene.result ? storyScene.resultUntil : storyScene.until;
-    if (s.battle) {
-      // A fight started over the scene: take the first choice quietly (no result line
-      // flashing over the fight) and close it.
-      const scene = sceneById(storyScene.id);
-      if (scene?.choices && !storyScene.result && chooseInScene(storyFor(s), scene, scene.choices[0].id)) {
-        storyFor(s).autoChoices = { ...storyFor(s).autoChoices, [scene.id]: true };
-        save();
-      }
-      storyScene = null;
-    } else if (s.rideSeconds >= end) {
-      // Time is up with no answer: take the first choice and show its result first.
-      if (takeDefaultChoice()) return;
-      storyScene = null;
-    }
+    // A fight over the scene closes it; the Journal keeps the full text.
+    if (s.battle || s.rideSeconds >= storyScene.until) storyScene = null;
     return;
   }
   if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT + 1) return;
@@ -3894,28 +3831,11 @@ function storyTick(dt) {
 function storyMarkup(compact = false, big = false) {
   const scene = storyScene && sceneById(storyScene.id);
   if (!scene) return '';
-  const length = storyScene.result
-    ? 0
-    : scene.text.join(' ').length + (scene.choices ? 60 : 0) + scene.text.length * 40;
-  const body = storyScene.result
-    ? '<p class="cq-story-result">' + safeText(storyScene.result) + '</p>'
-    : '<div class="cq-story-body">' +
-      (compact ? scene.overlay : scene.text).map(line => '<p>' + safeText(line) + '</p>').join('') +
-      '</div>' +
-      (scene.choices
-        ? '<div class="cq-eventactions cq-story-choices">' +
-          scene.choices
-            .map(
-              (c, i) =>
-                '<button type="button" data-story-choice="' +
-                safeText(c.id) +
-                '">' +
-                choiceLabel(c, i) +
-                '</button>'
-            )
-            .join('') +
-          '</div>'
-        : '');
+  const length = scene.text.join(' ').length + scene.text.length * 40;
+  const body =
+    '<div class="cq-story-body">' +
+    (compact ? scene.overlay : scene.text).map(line => '<p>' + safeText(line) + '</p>').join('') +
+    '</div>';
   return (
     '<div class="cq-story' +
     (compact ? ' cq-story-compact' : '') +
@@ -4422,7 +4342,7 @@ function draw() {
       );
       return;
     }
-    // A story scene: title and its two short lines, plus its choices, in place of the profile.
+    // A story scene: title and its two short lines, in place of the profile.
     if (el.classList.contains('cq-smallprofile') && storyScene && !s.battle && !s.reward) {
       const scene = sceneById(storyScene.id);
       if (scene) {
@@ -4433,22 +4353,8 @@ function draw() {
           '<div class="cq-mini-battle cq-mini-story"><strong>' +
             safeText(scene.title) +
             '</strong><span>' +
-            safeText(storyScene.result || scene.overlay.join(' ')) +
+            safeText(scene.overlay.join(' ')) +
             '</span>' +
-            (scene.choices && !storyScene.result
-              ? '<span class="cq-mini-choices">' +
-                scene.choices
-                  .map(
-                    (c, i) =>
-                      '<button type="button" data-story-choice="' +
-                      safeText(c.id) +
-                      '">' +
-                      choiceLabel(c, i) +
-                      '</button>'
-                  )
-                  .join('') +
-                '</span>'
-              : '') +
             '</div>'
         );
         return;
@@ -4463,7 +4369,7 @@ function draw() {
           '<div class="cq-mini-battle cq-mini-reward"><span>' +
             rewardLabel() +
             '</span>' +
-            rewardButtons(s.pendingReward, true, rewardChoice?.selected) +
+            rewardButtons(s.pendingReward, true, rewardChoice?.selected, rewardByCadence()) +
             '</div>'
         );
       } else {
@@ -4765,7 +4671,7 @@ function eventMarkup(compact = false) {
       '<h3>VICTORY!</h3><p>' +
       rewardLabel() +
       '</p>' +
-      rewardButtons(s.pendingReward, false, rewardChoice?.selected) +
+      rewardButtons(s.pendingReward, false, rewardChoice?.selected, rewardByCadence()) +
       '<p class="cq-sub" style="margin-top:12px">Keep pedaling \xB7 Click + or the button carries on now.</p>';
   } else if (warmupSeconds > 0) {
     html =
@@ -4827,11 +4733,11 @@ function render() {
   if (lastHold !== holdKey) {
     if (lastHold === null || (lastHold === 'free') === holding) clickArmed = false;
     lastHold = holdKey;
-    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || storyChoiceOpen() || !!tipView });
+    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || !!tipView });
   }
   if (!holding) lastFightKind = '';
-  // While a reward, story choice or tip is open the Click's −/+ answer it instead of shifting.
-  const choosing = !!s.reward || storyChoiceOpen() || !!tipView || !!menu;
+  // While a reward or tip is open the Click's −/+ answer it instead of shifting.
+  const choosing = !!s.reward || !!tipView || !!menu;
   if (lastRewardState !== choosing) {
     lastRewardState = choosing;
     parentSend({ type: 'reward-state', reward: choosing });
@@ -5103,7 +5009,7 @@ function highlightMoments(encounter) {
       key: 'level|' + level(),
       still: () => !!levelUp
     });
-  } else if (!encounter && storyScene && !storyScene.result) {
+  } else if (!encounter && storyScene) {
     const id = storyScene.id;
     highlights.moment('story', sceneById(id)?.title || 'STORY', {
       delay: 2500,
@@ -5990,7 +5896,7 @@ function hudVictoryField(r) {
     '</div>' +
     (st.healed ? row('HP RESTORED', '+' + fmt(st.healed)) : '') +
     '</dl><div class="cq-fld-bonus">' +
-    rewardButtons(r, false, rewardChoice?.selected) +
+    rewardButtons(r, false, rewardChoice?.selected, rewardByCadence()) +
     '</div></section>' +
     '<canvas class="cq-fld-fx" width="320" height="120" aria-hidden="true"></canvas>' +
     '</div>'
@@ -6319,9 +6225,10 @@ function renderHud(session, L, remaining) {
         text.title = st.kind === 'enemy' ? '' : st.name;
         model.blocks.field = hudVictoryField(s.pendingReward);
         text['prompt-big'] = 'VICTORY';
-        text['prompt-small'] =
-          'CLICK \u2212 HEAL \xB7 + COINS \xB7 STOP PEDALING FOR ' +
-          (rewardChoice?.pedal === 'heal' ? 'COINS' : 'HEAL');
+        text['prompt-small'] = rewardByCadence()
+          ? 'UNDER 60 RPM: HEAL \xB7 OVER 60 RPM: COINS'
+          : 'CLICK \u2212 HEAL \xB7 + COINS \xB7 STOP PEDALING FOR ' +
+            (rewardChoice?.pedal === 'heal' ? 'COINS' : 'HEAL');
         text.countdown = left + 's';
         model.classes.prompt = '';
       } else model.blocks.event = eventMarkup(true);
@@ -6511,10 +6418,12 @@ function handheldModel(session, L, remaining) {
     readouts: {
       power: watts + '<small> W</small>',
       powerNote: effortPct + '%',
-      time: clock(session?.seconds || 0),
+      // Under an hour the leading 00: goes, so the numbers can be bigger.
+      time: clock(session?.seconds || 0).replace(/^00:/, ''),
       gear: safeText(live.gear ?? '—'),
       grade: currentGrade().replace('%', '<small>%</small>'),
-      cadence: Math.round(Number(live.cadence) || 0) + '<small> RPM</small>',
+      cadence: String(Math.round(Number(live.cadence) || 0)),
+      heart: Number(live.heartRate) > 0 ? String(Math.round(Number(live.heartRate))) : '—',
       hp: fmt(s.hp) + ' / ' + fmt(hpMax),
       hpPct: (s.hp / Math.max(1, hpMax)) * 100,
       stamina: stamina + '%',
@@ -6533,30 +6442,32 @@ function handheldModel(session, L, remaining) {
   } else if (s.reward) {
     // Victory: heal or coins, with the pick the game would take highlighted.
     const pick = rewardChoice?.selected || '',
+      byCadence = rewardByCadence(),
       r = s.pendingReward || {};
     model.banner = 'VICTORY!' + (r.xp ? ' +' + fmt(r.xp) + ' XP' : '');
     model.choices = [
       {
         kind: 'reward',
         id: 'heal',
-        label: '<b class="cq-key">\u2212</b> HEAL ' + (r.healPercent ?? 20) + '%',
+        label:
+          (byCadence ? '<small>UNDER 60 RPM</small>' : '<b class="cq-key">\u2212</b> ') + 'HEAL ' + (r.healPercent ?? 20) + '%',
         on: pick === 'heal'
       },
       {
         kind: 'reward',
         id: 'coins',
-        label: '<b class="cq-key">+</b> ' + fmt(Math.round(r.coins || 0)) + ' COINS',
+        label:
+          (byCadence ? '<small>OVER 60 RPM</small>' : '<b class="cq-key">+</b> ') +
+          fmt(Math.round(r.coins || 0)) +
+          ' COINS',
         on: pick === 'coins'
       }
     ];
-  } else if (storyChoiceOpen()) {
+  } else if (storyScene) {
+    // A story scene: its title over the road and its two short lines under it.
     const scene = sceneById(storyScene.id);
     model.banner = safeText(scene.title).toUpperCase();
-    model.choices = scene.choices.map((c, i) => ({
-      kind: 'story',
-      id: safeText(c.id),
-      label: choiceLabel(c, i)
-    }));
+    model.story = safeText(scene.overlay.join(' '));
   }
   return model;
 }
@@ -6689,7 +6600,7 @@ async function openFloating() {
       host.style.cssText = 'position:absolute;inset:0;max-width:none;height:100%';
       handheld = mountHandheld(floating, host, {
         onToggle: toggleHandheldMini,
-        onChoice: (kind, id) => (kind === 'reward' ? choose(id) : pickStory(id))
+        onChoice: (kind, id) => choose(id)
       });
       handheldRoad = new RoadRenderer(handheld.road, handheld.sprites, roadAssetUrl);
       handheldRoadShown = null;
@@ -6700,8 +6611,6 @@ async function openFloating() {
       host.addEventListener('click', e => {
         const b = e.target.closest('[data-reward]');
         if (b) choose(b.dataset.reward);
-        const c = e.target.closest('[data-story-choice]');
-        if (c) pickStory(c.dataset.storyChoice);
       });
     floating.addEventListener('resize', () => {
       floatingMarkup = '';
@@ -7321,7 +7230,6 @@ root.addEventListener('click', e => {
     }
   }
   if (b.dataset.reward) choose(b.dataset.reward);
-  if (b.dataset.storyChoice) pickStory(b.dataset.storyChoice);
   if (b.dataset.storyClose !== undefined) closeScene();
 });
 $('#pedal').onclick = () => parentSend({ type: 'toggle' });
@@ -7976,10 +7884,6 @@ window.addEventListener('message', e => {
     } else if (s.reward && clickArmed) {
       clickArmed = false;
       choose(m.plus ? 'coins' : 'heal');
-    } else if (storyChoiceOpen() && clickArmed) {
-      clickArmed = false;
-      pickStoryByButton(!!m.plus);
-      render();
     } else if (canNudgeWorkout() && clickArmed) {
       clickArmed = false;
       nudge(m.plus ? 1 : -1);
@@ -8000,13 +7904,14 @@ function rewardKey(e) {
   if (s.reward && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     choose(e.key === '-' ? 'heal' : 'coins');
-  } else if (storyChoiceOpen() && ['-', '+', '='].includes(e.key)) {
-    e.preventDefault();
-    pickStoryByButton(e.key !== '-');
   } else if (canNudgeWorkout() && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     nudge(e.key === '-' ? -1 : 1);
   }
+}
+// No shifters connected: under 60 rpm picks the left reward, over 60 the right (rewards.js).
+function rewardByCadence() {
+  return cadencePicks({ shifters: !!live.shifters, cadence: Number(live.cadence) || 0, power });
 }
 function rewardLabel() {
   const r = s.pendingReward;
@@ -8035,9 +7940,14 @@ setInterval(() => {
     const stopped = running && !(power >= 10) && !(live.cadence > 0);
     if (stopped) rewardChoice.stopSince ??= now;
     else rewardChoice.stopSince = null;
-    const other = rewardChoice.pedal === 'heal' ? 'coins' : 'heal';
-    rewardChoice.selected =
-      rewardChoice.stopSince != null && now - rewardChoice.stopSince >= 2000 ? other : rewardChoice.pedal;
+    rewardChoice.selected = rewardPick({
+      shifters: !!live.shifters,
+      cadence: Number(live.cadence) || 0,
+      power,
+      suggested: rewardChoice.pedal,
+      current: rewardChoice.selected,
+      stoppedMs: rewardChoice.stopSince == null ? 0 : now - rewardChoice.stopSince
+    });
   }
   if (s.reward && rewardChoice && !tipView && performance.now() >= rewardChoice.end) {
     choose();

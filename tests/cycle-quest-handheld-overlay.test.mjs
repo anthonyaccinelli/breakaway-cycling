@@ -38,3 +38,16 @@ test('the game opens the handheld and keeps the bar as an option', async () => {
   // The road and cyclist draw on the overlay window's own frames.
   assert.match(game, /floating\.requestAnimationFrame\(handheldFrame\)/);
 });
+
+test('heart rate is a readout in every state, and the minimize button stays inside its row (owner, Dec 24)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const code = readFileSync(new URL('../cycle-quest/handheld-overlay.js', import.meta.url), 'utf8');
+  assert.match(code, /tile\('heart', 'HEART'\)/);
+  assert.match(code, /key !== 'heart' &&/);
+  // The game's buttons have a 36px minimum height; the toggle opts out so it never covers a tile.
+  assert.match(code, /#cq-preview \.pb-hh-toggle\{[^}]*height:24px;min-height:0/);
+  // A title over the road replaces the chapter and boss labels instead of printing on top of them.
+  assert.match(code, /\.pb-hh\[data-banner\] \.pb-hh-tag\{display:none\}/);
+  const css = readFileSync(new URL('../cycle-quest/game.css', import.meta.url), 'utf8');
+  assert.match(css, /left: auto;\n  bottom: auto;\n  width: calc\(100% - 24px\);/);
+});

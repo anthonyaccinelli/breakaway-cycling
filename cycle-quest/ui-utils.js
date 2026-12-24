@@ -12,12 +12,14 @@ export function formatClock(seconds) {
 }
 // The victory screen's one button: carry on now instead of waiting out the countdown.
 // After a win: HEAL (the whole party) or COINS. − picks heal, + picks coins.
-export function rewardButtons(reward, compact = false, selected = '') {
-  const key = value => (compact ? '' : `<span class="cq-rewardkey">${value}</span> `);
+// byCadence: no shifters, so each button names the cadence that picks it.
+export function rewardButtons(reward, compact = false, selected = '', byCadence = false) {
+  const rpm = text => (byCadence ? ` <small class="cq-reward-rpm">${text} 60 RPM</small>` : '');
+  const key = value => (compact || byCadence ? '' : `<span class="cq-rewardkey">${value}</span> `);
   const mark = type => (selected === type ? ' class="cq-reward-selected"' : '');
   return `<div class="cq-eventactions"><button data-reward="heal"${mark('heal')}>${key('−')}HEAL ${
     reward.healPercent ?? 20
-  }% · PARTY</button><button data-reward="coins"${mark('coins')}>${key('+')}${Math.round(
+  }% · PARTY${rpm('UNDER')}</button><button data-reward="coins"${mark('coins')}>${key('+')}${Math.round(
     reward.coins || 0
-  ).toLocaleString('en-US')} COINS</button></div>`;
+  ).toLocaleString('en-US')} COINS${rpm('OVER')}</button></div>`;
 }

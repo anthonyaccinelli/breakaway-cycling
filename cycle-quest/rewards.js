@@ -1,8 +1,22 @@
 // After a win the rider earns XP, then picks ONE reward: heal the party WIN_HEAL_PERCENT of
 // max HP, or the win's coins (market.js). Keep pedaling for the suggested one (heal when HP is
 // under SMART_HEAL_BELOW%), stop pedaling for 2 s for the other, or press − (heal) / + (coins).
+// Without shifters, cadence picks instead (owner, Dec 24): under 60 rpm the left option (heal),
+// over 60 rpm the right one (coins).
 export const WIN_HEAL_PERCENT = 20;
 export const SMART_HEAL_BELOW = 60;
+export const CADENCE_PICK_RPM = 60;
+// A rider with no shifters picks with cadence. A trainer that sends power but no cadence can't.
+export const cadencePicks = ({ shifters = false, cadence = 0, power = 0 } = {}) =>
+  !shifters && !(power >= 10 && !(cadence > 0));
+// The option the game would take right now. Exactly 60 rpm keeps the current one.
+export function rewardPick({ shifters, cadence = 0, power = 0, suggested = 'coins', current, stoppedMs = 0 } = {}) {
+  if (cadencePicks({ shifters, cadence, power })) {
+    if (cadence < CADENCE_PICK_RPM) return 'heal';
+    return cadence > CADENCE_PICK_RPM ? 'coins' : current || suggested;
+  }
+  return stoppedMs >= 2000 ? (suggested === 'heal' ? 'coins' : 'heal') : suggested;
+}
 
 // Slow healing between fights while pedaling. Easy spinning heals twice as fast.
 export const HEALING = Object.freeze({

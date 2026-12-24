@@ -121,20 +121,21 @@ test('descents get downhill lines every 40 s', () => {
   assert.ok(lines.every(l => l.kind === 'downhill' && STORY_LINES[5].downhill.includes(l.text)));
 });
 
-test('choices are recorded and return their result', () => {
-  const st = story.freshStory();
-  const scene = story.sceneById('2-spindle');
-  const choice = scene.choices[0];
-  assert.equal(story.chooseInScene(st, scene, choice.id), choice.result);
-  assert.equal(st.choices['2-spindle'], choice.id);
-  assert.equal(story.chooseInScene(st, scene, 'nope'), null);
+test('Pedalborn has no story choices: scenes are read while riding, and old saves keep working (owner, Dec 24)', async () => {
+  assert.ok(STORY_SCENES.every(scene => !scene.choices));
+  assert.equal(story.chooseInScene, undefined);
+  // An old save's answers are ignored, never needed.
+  assert.doesNotThrow(() => story.storyFor({ story: { seen: { '1-fallen-courier': true }, choices: { '1-fallen-courier': 'conceal' } } }));
+  const fs = await import('node:fs');
+  for (const f of ['game.js', 'handheld-overlay.js', 'guide-text.js', 'game.css', 'ride-hud.css'])
+    assert.doesNotMatch(fs.readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8'), /story-?choice|pickStory|mini-choices/i, f);
+  // Later chapters rely on these: they are part of the scenes now.
+  assert.match(story.sceneById('4-the-last-pages').text.at(-1), /The wax holds/);
+  assert.match(story.sceneById('2-the-apprentice').text.at(-1), /falls in behind you/);
 });
 
-test('the Journal lists reached scenes in story order with the choice made', () => {
-  const st = { seen: { '1-fog-bells': true, '1-fallen-courier': true }, choices: { '1-fallen-courier': 'conceal' } };
-  const list = story.journalEntries(st);
+test('the Journal lists reached scenes in story order', () => {
+  const list = story.journalEntries({ seen: { '1-fog-bells': true, '1-fallen-courier': true } });
   assert.deepEqual(list.map(e => e.scene.id), ['1-fallen-courier', '1-fog-bells']);
-  assert.equal(list[0].choice.id, 'conceal');
-  assert.equal(list[1].choice, null);
-  assert.deepEqual(story.journalEntries({ seen: {}, choices: {} }), []);
+  assert.deepEqual(story.journalEntries({ seen: {} }), []);
 });

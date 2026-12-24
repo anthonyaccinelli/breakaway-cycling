@@ -2,8 +2,8 @@
 //
 // A small always-on-top "handheld" for riding while watching something else: a screen on
 // top (the live road while exploring, the battlefield in a fight), a strip under it (the
-// next 5 miles' elevation, the enemies' health, or the choices to make), the PEDALBORN
-// wordmark with a minimize button, and four readouts. Minimized, the screen goes and the
+// next 5 miles' elevation, the enemies' health, or the reward to pick), the PEDALBORN
+// wordmark with a minimize button, and five readouts (heart rate added Dec 24). Minimized, the screen goes and the
 // strip, an XP bar and the readouts stay: for grinding levels. A fight pops it open until
 // the victory screen closes.
 //
@@ -65,7 +65,9 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-tag.l{left:5px}.pb-hh-tag.r{right:5px;border-color:#ffe777;color:#ffe777}
 .pb-hh-banner{position:absolute;left:0;right:0;top:0;background:#070e2be0;padding:3px 6px;font-size:15px;line-height:1.1;text-align:center;color:#ffe777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pb-hh[data-scene='road'] .pb-hh-banner:empty{display:none}
-.pb-hh:not([data-scene='road']) .pb-hh-tag{display:none}
+.pb-hh:not([data-scene='road']) .pb-hh-tag,.pb-hh[data-banner] .pb-hh-tag{display:none}
+.pb-hh-story{position:absolute;left:0;right:0;bottom:0;background:#070e2be0;padding:5px 8px 6px;font-size:16px;line-height:1.05;text-align:center;color:#fff}
+.pb-hh-story:empty,.pb-hh:not([data-scene='road']) .pb-hh-story{display:none}
 .pb-hh-strip{position:relative;height:46px;background:#0d1955;border-radius:3px 3px 18px 3px;overflow:hidden}
 .pb-hh[data-mini] .pb-hh-strip{height:74px}
 .pb-hh-profile{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -77,21 +79,23 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-foes>div:first-child{display:flex;justify-content:space-between;font-size:13px;color:#c9d5f5}
 .pb-hh-choices{position:absolute;inset:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #cq-preview .pb-hh-choices button{display:block;min-width:0;font:inherit;font-size:14px;line-height:1;white-space:normal;text-align:center;padding:2px 4px;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#fff;cursor:pointer;overflow:hidden}
-.pb-hh-choices button[aria-pressed='true']{border-color:#ffe777;color:#ffe777}
+#cq-preview .pb-hh-choices button[aria-pressed='true']{border-color:#ffe777;color:#ffe777;background:#66531a;box-shadow:inset 0 0 0 1px #ffe777}
+#cq-preview .pb-hh-choices button[aria-pressed='true'] small{color:#fff2b8}
+#cq-preview .pb-hh-choices small{display:block;font-size:12px;line-height:1.1;color:#c9d5f5;margin:0;letter-spacing:0}
 #cq-preview .pb-hh-choices .cq-key{display:inline;color:#ffe777;font-weight:400;margin:0}
 .pb-hh-strip>[hidden]{display:none!important}
 .pb-hh-bar{height:12px;background:#2a1030;border:2px solid #a7b2d1;box-sizing:border-box}
 .pb-hh-bar i{display:block;height:100%;width:0;background:#e2475a}
 .pb-hh-brand{position:relative;height:24px;display:flex;align-items:center;justify-content:center}
 .pb-hh-brand span{font-family:'Cinzel','Liberation Serif',Georgia,serif;font-weight:700;font-size:17px;letter-spacing:3px;color:#ffe777}
-.pb-hh-toggle{position:absolute;right:0;top:0;width:28px;height:24px;padding:0;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#ffe777;font-family:'VT323',monospace;font-size:20px;line-height:1;cursor:pointer}
+#cq-preview .pb-hh-toggle{position:absolute;right:0;top:0;width:28px;height:24px;min-height:0;min-width:0;margin:0;padding:0;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#ffe777;font-family:'VT323',monospace;font-size:20px;line-height:1;cursor:pointer}
 .pb-hh-xp{display:flex;flex-direction:column;gap:3px}
 .pb-hh:not([data-mini]) .pb-hh-xp{display:none}
 .pb-hh-xp>div:first-child{display:flex;justify-content:space-between;font-size:16px;line-height:1;color:#ffe777}
 .pb-hh-xp>div:first-child span+span{color:#c9d5f5}
 .pb-hh-xp .pb-hh-bar{height:10px;background:#070e2b}
 .pb-hh-xp .pb-hh-bar i{background:#7ee0ff}
-.pb-hh-tiles{flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
+.pb-hh-tiles{flex:1 1 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
 .pb-hh-tile{background:#102158;border:3px solid #a7b2d1;border-radius:6px;padding:5px 9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}
 .pb-hh-k{display:flex;justify-content:space-between;gap:6px;font-size:16px;line-height:1;color:#ffe777;white-space:nowrap}
 .pb-hh-k span+span{color:#c9d5f5}
@@ -103,6 +107,16 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-tile[data-tile='hp'] .pb-hh-bar i{background:#4fbf6a}
 .pb-hh-tile[data-tile='stamina'] .pb-hh-bar i{background:#e9bf5c}
 .pb-hh-tile[hidden]{display:none}
+/* Riding: POWER | HEART, then TIME | GEAR | GRADE. In a fight: POWER | HEART | CADENCE, then HP | STAMINA. */
+.pb-hh-tile{grid-column:span 4}
+.pb-hh-tile[data-tile='gear']{grid-column:span 3}
+.pb-hh-tile[data-tile='grade']{grid-column:span 5}
+.pb-hh-tile[data-tile='hp'],.pb-hh-tile[data-tile='stamina'],
+.pb-hh[data-scene='road'] .pb-hh-tile:is([data-tile='power'],[data-tile='heart']){grid-column:span 6}
+.pb-hh-tile:is([data-tile='time'],[data-tile='gear'],[data-tile='grade'],[data-tile='cadence']),
+.pb-hh:not([data-scene='road']) .pb-hh-tile:is([data-tile='power'],[data-tile='heart']){padding:5px 7px}
+.pb-hh:not([data-scene='road']) .pb-hh-tile[data-tile='power'] [data-hh='power-note']{display:none}
+.pb-hh-tile[data-tile='heart'] .pb-hh-v{color:#ff9fb0}
 `;
 
 const tile = (key, label, extra = '') =>
@@ -116,7 +130,7 @@ export const HANDHELD_MARKUP =
   `<canvas class="pb-hh-road" aria-hidden="true"></canvas><canvas class="pb-hh-sprites" aria-hidden="true"></canvas>` +
   `<div class="pb-hh-field"></div>` +
   `<span class="pb-hh-tag l" data-hh="chip"></span><span class="pb-hh-tag r" data-hh="boss-in"></span>` +
-  `<div class="pb-hh-banner" data-hh="banner"></div></div>` +
+  `<div class="pb-hh-banner" data-hh="banner"></div><div class="pb-hh-story" data-hh="story"></div></div>` +
   `<div class="pb-hh-strip">` +
   `<div data-hh-part="profile"><canvas class="pb-hh-profile" width="252" height="74" role="img" aria-label="Next 5 miles"></canvas>` +
   `<span class="pb-hh-plabel l">NEXT 5 MI</span><span class="pb-hh-plabel r" data-hh="climb"></span>` +
@@ -131,6 +145,7 @@ export const HANDHELD_MARKUP =
   `<div class="pb-hh-bar"><i data-hh-bar="xp"></i></div></div>` +
   `<div class="pb-hh-tiles">` +
   tile('power', 'POWER') +
+  tile('heart', 'HEART') +
   tile('time', 'TIME', '<span class="pb-hh-v time" data-hh="time"></span>') +
   tile('gear', 'GEAR') +
   tile('grade', 'GRADE') +
@@ -219,12 +234,14 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
     set('chip', m.chip || '');
     set('boss-in', m.bossIn || '');
     set('banner', m.banner || '');
+    set('story', m.story || '');
+    el.toggleAttribute('data-banner', !!m.banner);
     set('climb', m.profile?.label || '');
     set('mini-note', m.miniNote || '');
     set('xp-level', m.xp?.level || '');
     set('xp-left', m.xp?.left || '');
     bar('xp', m.xp?.pct);
-    // The strip: choices to make, the enemies' health, or the road ahead.
+    // The strip: the reward to pick, the enemies' health, or the road ahead.
     const strip = m.choices?.length ? 'choices' : m.foes ? 'foes' : 'profile';
     for (const part of ['profile', 'foes', 'choices'])
       q('[data-hh-part="' + part + '"]').hidden = part !== strip;
@@ -258,12 +275,13 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
         drawProfile(profileCanvas, m.profile, mini);
       }
     }
-    // Readouts: POWER and three more (TIME, GEAR, GRADE on the road; CADENCE, HP, STAMINA in a fight).
+    // Readouts: POWER, HEART and three more (TIME, GEAR, GRADE on the road; CADENCE, HP, STAMINA in a fight).
     const fight = m.scene !== 'road';
     for (const t of host.querySelectorAll('[data-tile]')) {
       const key = t.dataset.tile;
       t.hidden =
         key !== 'power' &&
+        key !== 'heart' &&
         (fight ? !['cadence', 'hp', 'stamina'].includes(key) : !['time', 'gear', 'grade'].includes(key));
     }
     const r = m.readouts || {};
@@ -273,6 +291,7 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
     set('gear', r.gear ?? '—');
     set('grade', r.grade ?? '—');
     set('cadence', r.cadence ?? '—');
+    set('heart', r.heart ?? '—');
     set('hp-note', r.hp ?? '');
     set('stamina-note', r.stamina ?? '');
     bar('hp', r.hpPct);
