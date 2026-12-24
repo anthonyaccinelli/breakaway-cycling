@@ -13,15 +13,15 @@ export function cleanWeightLb(value:unknown):number|null{
 }
 export function mountRiderWeight(field:HTMLInputElement,store:()=>Store|null){
  const characterLb=()=>{const kg=Number(store()?.load().weightKg);return kg>0?cleanWeightLb(lbFromKg(kg)):null;};
- let writing=false;
+ let writing=false,entered:number|null=null; // entered: kept for this visit if the browser blocks storage
  const toField=(lb:number)=>{if(Number(field.value)===lb)return;writing=true;field.value=String(lb);field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));writing=false;};
  const toCharacter=(lb:number)=>{const s=store();if(!s)return;const c=s.load(),kg=kgFromLb(lb);if(c.weightKg&&lbFromKg(c.weightKg)===lb)return;c.weightKg=kg;s.save(c);};
  /** The rider's weight in lb, or null while it is still the stand-in. */
- const get=()=>characterLb();
- const set=(value:unknown)=>{const lb=cleanWeightLb(value);if(lb===null)return false;toField(lb);toCharacter(lb);return true;};
+ const get=()=>characterLb()??entered;
+ const set=(value:unknown)=>{const lb=cleanWeightLb(value);if(lb===null)return false;entered=lb;toField(lb);toCharacter(lb);return true;};
  // A weight set in another game (or synced from another device) reaches the trainer field.
  const pull=()=>{const lb=characterLb();if(lb!==null)toField(lb);};
- field.addEventListener('change',()=>{if(writing)return;const lb=cleanWeightLb(field.value);if(lb!==null)toCharacter(lb);});
+ field.addEventListener('change',()=>{if(writing)return;const lb=cleanWeightLb(field.value);if(lb!==null){entered=lb;toCharacter(lb);}});
  // First run: a weight already entered in Classic becomes the shared one.
  const own=cleanWeightLb(field.value);
  if(own!==null&&own!==DEFAULT_WEIGHT_LB)toCharacter(own);else pull();

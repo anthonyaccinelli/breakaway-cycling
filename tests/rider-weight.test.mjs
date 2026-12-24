@@ -31,3 +31,18 @@ test('every pound value survives the trip through kg, and bad values change noth
   assert.equal(s.field.value, '172.5');
   assert.equal(s.api.get(), 172.5);
 });
+test('a weight entered with storage blocked still counts for this visit', () => {
+  const field = Object.assign(new EventTarget(), { value: '187.4' });
+  const api = w.mountRiderWeight(field, () => ({ load: () => ({ weightKg: null }), save() {} }));
+  assert.equal(api.get(), null);
+  api.set('150');
+  assert.equal(api.get(), 150);
+});
+test('new riders cannot leave the front page without a weight', async () => {
+  const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const start = await readFile(new URL('../src/device-start.ts', import.meta.url), 'utf8');
+  assert.match(main, /riderWeight\.get\(\)===null\)\{deviceStart\.askWeight\(\);return false;\}/);
+  assert.match(main, /!seen\|\|riderWeight\.get\(\)===null/);
+  assert.match(start, /ds-skip'\)!\.addEventListener\('click',leave\)/);
+  assert.match(start, /next\.addEventListener\('click',leave\)/);
+});

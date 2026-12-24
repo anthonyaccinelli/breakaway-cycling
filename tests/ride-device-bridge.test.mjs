@@ -19,7 +19,7 @@ test('home stops its own trainer commands while a game drives the trainer',()=>{
  assert.match(main,/frame\.allow='bluetooth; fullscreen; autoplay; screen-wake-lock'/);
 });
 test('each visit starts on the devices screen, then Choose your game',()=>{
- assert.match(main,/if\(!deepLink&&!seen\)openDeviceStart\(\);/);
+ assert.match(main,/if\(!deepLink&&\(!seen\|\|riderWeight\.get\(\)===null\)\)openDeviceStart\(\);/);
  assert.match(main,/fromHome\?'Choose your game →'/);
 });
 test('the bridge loads in Node without a window',async()=>{
