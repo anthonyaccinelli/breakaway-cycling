@@ -539,6 +539,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </section>
 
 <div id="hredge" aria-hidden="true"></div>
+<script src="ride-device-bridge.js"></script>
 <script src="ride-character.js"></script>
 <script src="ride-outbox.js"></script>
 <script src="ride-pets.js"></script>
@@ -1017,6 +1018,9 @@ $('nm').addEventListener('input',e=>{me.name=e.target.value.trim();if(RCH)RCH.se
 $('bt').addEventListener('click',connect);
 $('hrbt').addEventListener('click',connectHR);
 $('zcbt').addEventListener('click',connectClick);
+/* Connect once (owner, Dec 24): opened from Ride Breakaway, take the trainer, heart rate and shifters
+   already connected there through the same connect buttons (no picker). */
+if(window.RideDeviceBridge&&RideDeviceBridge.embedded)setTimeout(()=>{const b={trainer:'bt',hr:'hrbt',click:'zcbt'};for(const r of RideDeviceBridge.roles())if(b[r])$(b[r]).click()},300);
 $('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
 $('go').addEventListener('click',()=>{if(!pw.live&&!TEST_SIM)return;if(NET.on){if(NET.host)netStart()}else start()});
 
