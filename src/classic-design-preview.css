@@ -659,6 +659,9 @@
  body[data-ride-experience="classic"][data-breakaway-screen="route"] #screenRoute button#openWorkoutLibrary .wb-entry-title{color:#f1f5f9!important}
  body[data-ride-experience="classic"][data-breakaway-screen="route"] #screenRoute button#openWorkoutLibrary .wb-entry-text{color:#c5d4d6!important}
  body[data-ride-experience="classic"][data-breakaway-screen="route"] #screenRoute button#openWorkoutLibrary .wb-entry-cta{color:#00e5a3!important}
+ /* During a workout the route doesn't matter: the workout panel takes the elevation profile's slot. */
+ body[data-ride-experience="classic"][data-breakaway-screen="ride"][data-workout="on"] #screenRide #profileSection{display:none!important}
+ body[data-ride-experience="classic"][data-breakaway-screen="ride"][data-workout="on"] #screenRide #workoutHud:not([hidden]){display:block!important;flex:1 1 auto!important;min-height:360px!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog{background:#0f2629!important;color:#c5d4d6!important;border:1px solid #23464b!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog h2{color:#f1f5f9!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog p{color:#c5d4d6!important}

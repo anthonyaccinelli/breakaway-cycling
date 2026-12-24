@@ -162,7 +162,8 @@ export function mountOverlayPicker(button:HTMLElement,open:()=>void){
   '</div><button type="button" class="overlay-picker-open">Open overlay</button><p>Click the overlay itself to switch layouts while you ride.</p>';
  document.body.append(panel);
  // Fixed to the page so the profile panel's clipping never cuts it off.
- const place=()=>{const b=button.getBoundingClientRect();panel.style.top=Math.round(b.bottom+8)+'px';panel.style.right=Math.max(8,Math.round(window.innerWidth-b.right))+'px';};
+ let anchor:HTMLElement=button;
+ const place=()=>{const b=anchor.getBoundingClientRect();panel.style.top=Math.round(b.bottom+8)+'px';panel.style.right=Math.max(8,Math.round(window.innerWidth-b.right))+'px';};
  const refresh=()=>{const saved=savedOverlayLayout();panel.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layout===saved)));};
  const close=()=>{panel.hidden=true;button.setAttribute('aria-expanded','false');};
  panel.addEventListener('click',event=>{
@@ -170,13 +171,14 @@ export function mountOverlayPicker(button:HTMLElement,open:()=>void){
   if(pick){saveOverlayLayout(pick.dataset.layout as OverlayLayout);refresh();return;}
   if((event.target as HTMLElement).closest('.overlay-picker-open')){close();open();}
  });
- document.addEventListener('click',event=>{if(!panel.hidden&&!panel.contains(event.target as Node)&&!button.contains(event.target as Node))close();});
+ // composedPath sees through the workout panel's shadow root, where the second Overlay button lives.
+ document.addEventListener('click',event=>{const path=event.composedPath();if(!panel.hidden&&!path.includes(panel)&&!path.includes(button)&&!path.includes(anchor))close();});
  window.addEventListener('resize',()=>{if(!panel.hidden)place();});
  document.addEventListener('scroll',()=>{if(!panel.hidden)place();},true);
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){close();button.focus();}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){close();anchor.focus();}});
  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
  return {
-  toggle(){refresh();place();panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();},
+  toggle(from?:HTMLElement){anchor=from||button;refresh();place();panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();},
   close
  };
 }

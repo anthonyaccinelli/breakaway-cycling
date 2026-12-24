@@ -3581,6 +3581,7 @@ workoutRuntime=mountWorkoutBuilder({
  },
  getTrainer:()=>({mode:trainerMode,watts:targetErgWatts}),
  getPower:()=>threeSecondWatts(),
+ showOverlay:anchor=>overlayPicker.toggle(anchor),
  setMode:(mode)=>{
   const select=$('trainerMode') as HTMLSelectElement;
   if(select.value===mode)return;
