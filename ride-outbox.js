@@ -1,9 +1,9 @@
 /* Ride Breakaway ride outbox.
  *
- * Every game hands its finished ride to Coach through this outbox. Games served under
+ * Every game hands its finished ride to Ride Breakaway through this outbox. Games served under
  * ridebreakaway.com (Wattbound at /wattbound/, Spindlkin at /spindlkin/) add the ride here;
- * the Ride Breakaway app empties it the next time it opens: each ride joins Coach's ride
- * history, then Coach uploads it to Strava when Strava is connected.
+ * the Ride Breakaway app empties it the next time it opens: each ride joins the ride
+ * history.
  *
  * Plain script: defines globalThis.RideOutbox. Keep the copies in every repo identical.
  *

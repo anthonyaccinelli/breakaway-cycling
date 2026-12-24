@@ -2350,15 +2350,15 @@ function award(win){
   try{const m=meR();if(m&&RCH.recordWattbound)RCH.recordWattbound(m.cls,{seconds:secs,blocked:m.mit||0,healed:m.heal||0,dmg:m.dmg||0})}catch(e){}
   let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
   chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl}}
-/* every real ride goes to Coach (Ride Breakaway's ride history); Coach uploads it to Strava */
+/* every real ride goes to Ride Breakaway's ride history */
 let coachNote='';
 if(TEST_SIM)window.__coachHandoff=()=>{sendToCoach(true,1,false);return REC.s.length};
 function sendToCoach(win,dl,sim){coachNote='';
   if(sim||!window.RideOutbox||REC.s.length<60)return;
   try{const ride=RideOutbox.rideFromSamples(REC.s,{mode:'wattbound',name:'Wattbound · dungeon level '+dl+' · '+(win?'boss down':'raid ended')});
-    coachNote='Sent to Coach. It joins your ride history and uploads to Strava the next time you open Ride Breakaway home.';
-    RideOutbox.add(ride).catch(e=>{coachNote='Could not send this ride to Coach: '+e.message+' Download the .FIT file instead.';fitInfo()})}
-  catch(e){coachNote='Could not send this ride to Coach: '+e.message}}
+    coachNote='Sent to Ride Breakaway. It joins your ride history the next time you open Ride Breakaway home.';
+    RideOutbox.add(ride).catch(e=>{coachNote='Could not send this ride to Ride Breakaway: '+e.message+' Download the .FIT file instead.';fitInfo()})}
+  catch(e){coachNote='Could not send this ride to Ride Breakaway: '+e.message}}
 function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden=false;const r=A.res,c=chSum();
   el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
    +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')
