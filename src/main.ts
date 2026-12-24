@@ -8,6 +8,8 @@ import {questWorkouts,workoutRouteMiles} from './workouts';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Ride Breakaway character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
+// Connect once: the hub shares this page's Bluetooth devices with the games opened inside it.
+import './ride-device-bridge.js';
 import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
 import {mountSharedFtp,sharedFtp} from './shared-ftp';
@@ -1105,6 +1107,8 @@ function update(){const currentClimb=refreshClimbState();const p=at(distance),ma
 async function command(bytes:number[]):Promise<boolean>{
  const operation=async()=>{
   if(!control||!connected) return false;
+  // A game opened from home is driving the trainer through the shared connection: stay out of its way.
+  if(deviceHub()?.trainerLeased()) return false;
   try{
    const response=new Promise<DataView>((resolve,reject)=>{
     const timer=setTimeout(()=>{controlResponseWaiter=null;reject(Error('FTMS response timeout'));},3000);
@@ -1748,6 +1752,17 @@ function rememberDevice(role:DeviceRole,selected:any){
  try{localStorage.setItem(REMEMBERED_BLE_KEY,JSON.stringify(rememberedBle));}catch{}
  autoBleStatus.textContent=`Remembered ${selected.name||role}. Automatic reconnect ${autoBluetoothEnabled?'enabled':'disabled'}.`;
 }
+type DeviceHub={register(role:string,device:any):void;unregister(device:any):void;roles():string[];list():{role:string;name:string}[];trainerLeased():boolean;releaseWindow(win:Window):void;releaseAll():void;onChange(fn:()=>void):()=>void};
+function deviceHub():DeviceHub|undefined{return (window as unknown as {RideDeviceHub?:DeviceHub}).RideDeviceHub;}
+// Offers every connected device to the games opened from home (ride-device-bridge.js).
+function shareDevicesWithGames(){
+ const hub=deviceHub();if(!hub)return;
+ if(device?.gatt?.connected&&connected)hub.register('trainer',device);
+ if(hrDevice?.gatt?.connected)hub.register('hr',hrDevice);
+ if(clickDevice?.gatt?.connected)hub.register('click',clickDevice);
+ for(const csc of cscDevices.values())if(csc?.gatt?.connected)hub.register('csc',csc);
+}
+setInterval(shareDevicesWithGames,1000);
 function roleConnected(role:DeviceRole){
  return role==='trainer'?connected&&!!device?.gatt?.connected:role==='hr'?!!hrDevice?.gatt?.connected:!!clickDevice?.gatt?.connected;
 }
@@ -3089,9 +3104,9 @@ function updateSetupReadiness(){
  const fromHome=document.body.dataset.deviceShortcut==='true';
  const button=document.getElementById('goToRide') as HTMLButtonElement;
  button.disabled=fromHome||rideExperience==='pedalkin'?false:!ready;
- button.textContent=fromHome?'Choose a mode →':rideExperience==='pedalkin'?'03 Ride → (trainer optional)':ready?'Start Riding →':'Connect Trainer to Continue';
+ button.textContent=fromHome?'Choose your game →':rideExperience==='pedalkin'?'03 Ride → (trainer optional)':ready?'Start Riding →':'Connect Trainer to Continue';
  const label=document.getElementById('setupReadiness')!;
- label.textContent=rideExperience==='pedalkin'?(ready?'Trainer connected · ready to ride.':'Trainer optional · use 03 Ride without connecting anything.'):fromHome?(ready?'✓ Trainer ready · choose a mode when you’re ready.':'Connect devices now, or choose a mode and connect later.'):ready?'✓ Trainer ready · HRM and Zwift Click are optional.':'Trainer required · HRM and Zwift Click are optional.';
+ label.textContent=rideExperience==='pedalkin'?(ready?'Trainer connected · ready to ride.':'Trainer optional · use 03 Ride without connecting anything.'):fromHome?(ready?'✓ Trainer ready · your games will use these devices.':'Connect devices now, or choose a mode and connect later.'):ready?'✓ Trainer ready · HRM and Zwift Click are optional.':'Trainer required · HRM and Zwift Click are optional.';
  refreshSetupDeviceCards();
 }
 function showBreakawayScreen(screen:BreakawayScreen){
@@ -3100,9 +3115,9 @@ function showBreakawayScreen(screen:BreakawayScreen){
  const questSetup=document.body.dataset.rideExperience==='cyclequest'&&document.body.dataset.deviceShortcut!=='true';
  const homeSetup=document.body.dataset.deviceShortcut==='true';
  const questReturnButton=document.getElementById('questReturn') as HTMLButtonElement|null;if(questReturnButton&&screen==='setup')questReturnButton.hidden=!questSetup;
- const routeStep=document.getElementById('stepRoute')!;routeStep.textContent=homeSetup?'← Choose mode':questSetup?'← Pedalborn':'1 · Create Route';routeStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborn':'Go to Create Route');
- const editRoute=document.getElementById('backToRoute')!;editRoute.textContent=homeSetup?'← Choose mode':questSetup?'← Pedalborn':'← Edit route';
- const rideStep=document.getElementById('stepRide')!;rideStep.textContent=homeSetup?'Choose mode →':questSetup?'3 · Pedalborn':'3 · Enjoy the Ride';rideStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborn':'Go to Enjoy the Ride');
+ const routeStep=document.getElementById('stepRoute')!;routeStep.textContent=homeSetup?'← Choose your game':questSetup?'← Pedalborn':'1 · Create Route';routeStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborn':'Go to Create Route');
+ const editRoute=document.getElementById('backToRoute')!;editRoute.textContent=homeSetup?'← Choose your game':questSetup?'← Pedalborn':'← Edit route';
+ const rideStep=document.getElementById('stepRide')!;rideStep.textContent=homeSetup?'Choose your game →':questSetup?'3 · Pedalborn':'3 · Enjoy the Ride';rideStep.setAttribute('aria-label',homeSetup?'Return to mode selection':questSetup?'Return to Pedalborn':'Go to Enjoy the Ride');
  const questHost=document.getElementById('cycleQuestHost');if(questHost)questHost.hidden=true;
  breakawayScreen=screen;
  // One shared navigation component, mounted inside the active screen's header.
@@ -3302,13 +3317,38 @@ function openModeLanding(){
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
 // Pedalkin now ships independently. Keep the legacy engine temporarily as a
 // rollback path while the standalone launch and hardware are validated.
-modeLanding.querySelector('#choosePedalkin')!.addEventListener('click',()=>{
- window.location.assign('/spindlkin/');
-});
-// Wattbound ships independently (repo anthonyaccinelli/wattbound); vercel.json rewrites /wattbound/ to it.
-modeLanding.querySelector('#chooseWattbound')!.addEventListener('click',()=>{
- window.location.assign('/wattbound/');
-});
+// Connect once (owner, Dec 24): Spindlkin and Wattbound open inside this page, so the trainer,
+// heart-rate strap and shifters connected here stay connected and each game uses them at once.
+// ?standalone=1 on the home page opens them in their own tab, the way they opened before.
+const gameFrameHost=document.createElement('div');gameFrameHost.id='gameFrameHost';gameFrameHost.hidden=true;document.body.append(gameFrameHost);
+const HOSTED_GAMES:Record<string,string>={spindlkin:'/spindlkin/',wattbound:'/wattbound/'};
+function openHostedGame(game:'spindlkin'|'wattbound',recordHistory=true){
+ if(new URLSearchParams(location.search).has('standalone')){window.location.assign(HOSTED_GAMES[game]);return;}
+ closeHostedGame(false);
+ const frame=document.createElement('iframe');
+ frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'Wattbound';
+ frame.allow='bluetooth; fullscreen; autoplay; screen-wake-lock';
+ frame.addEventListener('load',()=>{
+  // A game's own HOME or back link lands on this page inside the frame: close the game instead.
+  let path='';try{path=frame.contentWindow?.location.pathname||'';}catch{path='';}
+  if(path&&!Object.values(HOSTED_GAMES).some(p=>path.startsWith(p)))closeHostedGame(true);
+ });
+ gameFrameHost.replaceChildren(frame);gameFrameHost.hidden=false;gameFrameHost.dataset.game=game;
+ modeLanding.hidden=true;modeHomeButton.hidden=true;screenRoute.hidden=true;screenSetup.hidden=true;screenRide.hidden=true;
+ document.body.dataset.breakawayScreen='game';
+ if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'game',breakawayGame:game},'');
+ frame.focus();
+}
+function closeHostedGame(showHome=true){
+ const frame=gameFrameHost.querySelector('iframe');
+ if(frame){try{if(frame.contentWindow)deviceHub()?.releaseWindow(frame.contentWindow);}catch{}frame.remove();}
+ deviceHub()?.releaseAll();
+ gameFrameHost.hidden=true;delete gameFrameHost.dataset.game;
+ if(showHome){if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');void takeRidesFromGames();homeCharacter.render();}
+}
+window.addEventListener('popstate',()=>{if(!gameFrameHost.hidden&&history.state?.breakawayPage!=='game')closeHostedGame(true);});
+modeLanding.querySelector('#choosePedalkin')!.addEventListener('click',()=>openHostedGame('spindlkin'));
+modeLanding.querySelector('#chooseWattbound')!.addEventListener('click',()=>openHostedGame('wattbound'));
 modeHomeButton.addEventListener('click',()=>{if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');});
 const questIntroAudio=new Audio('/audio/cycle-quest/largo.mp3');questIntroAudio.hidden=true;questIntroAudio.dataset.questMusic='largo.mp3';document.body.append(questIntroAudio);
 const questIntroMusic=createQuestIntroMusic(questIntroAudio);
@@ -3316,6 +3356,29 @@ modeLanding.querySelector('#chooseCycleQuest')!.addEventListener('click',enterCy
 // Preview starts with mode selection, not the existing route editor.
 openModeLanding();
 history.replaceState({...(history.state||{}),breakawayPage:'home'},'');
+// Connect once, like Zwift's pairing screen (owner, Dec 24): each visit starts on the devices
+// screen, then "Choose your game" opens home. Remembered devices reconnect on their own there.
+function openDeviceStart(){
+ if(!openModeLanding())return;
+ document.body.dataset.deviceShortcut='true';
+ rideExperience='classic';document.body.dataset.rideExperience='classic';
+ modeLanding.hidden=true;modeHomeButton.hidden=false;showBreakawayScreen('setup');updateSetupReadiness();
+}
+{
+ const params=new URLSearchParams(location.search);
+ const deepLink=/^\/pedalborne?\/?$/i.test(location.pathname)||['cycleQuestPreview','mode','game','skipDevices'].some(k=>params.has(k));
+ let seen=false;try{seen=sessionStorage.getItem('rb-devices-first')==='1';sessionStorage.setItem('rb-devices-first','1');}catch{}
+ if(!deepLink&&!seen)openDeviceStart();
+ // Home's Devices button shows what is connected and reopens the devices screen.
+ const devicesButton=document.createElement('button');devicesButton.type='button';devicesButton.id='rbDevicesButton';devicesButton.className='rb-devices-button';
+ const paint=()=>{const list=deviceHub()?.list()||[];const names:Record<string,string>={trainer:'Trainer',hr:'Heart rate',click:'Shifters',csc:'Speed/cadence'};
+  const roles=[...new Set(list.map(d=>d.role))];devicesButton.dataset.connected=String(roles.length);
+  devicesButton.textContent=roles.length?'Devices · '+roles.map(r=>names[r]||r).join(', '):'Connect devices';
+  devicesButton.title=roles.length?'Connected: '+list.map(d=>d.name||names[d.role]).join(', '):'Connect your trainer, heart rate and shifters once for every game';};
+ devicesButton.addEventListener('click',openDeviceStart);
+ modeLanding.querySelector('.mode-landing-meta')?.prepend(devicesButton);
+ deviceHub()?.onChange(paint);setInterval(paint,2000);paint();
+}
 // ridebreakaway.com/pedalborne (or /pedalborn) opens Pedalborn directly (same beta gate as the homepage link).
 if(/^\/pedalborne?\/?$/i.test(location.pathname))void enterCycleQuest();
 window.addEventListener('popstate',event=>{

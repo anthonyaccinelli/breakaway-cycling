@@ -8,10 +8,13 @@ const cockpit=await readFile(new URL('../src/classic-cockpit.ts',import.meta.url
 const classicCss=await readFile(new URL('../src/classic-route-reference.css',import.meta.url),'utf8');
 const pedalkinCss=await readFile(new URL('../src/pedalkin-classic-route.css',import.meta.url),'utf8');
 
-test('Homepage launches independent Spindlkin at its same-origin path while legacy deep-links remain recoverable',()=>{
+test('Homepage opens independent Spindlkin at its same-origin path, inside the home page so devices stay connected (Dec 24), while legacy deep-links remain recoverable',()=>{
  assert.match(main,/type RideExperience='classic'\|'survival'\|'cyclequest'\|'pedalkin'/);
  assert.match(main,/querySelector\('#choosePedalkin'\).*addEventListener\('click',/);
- assert.match(main,/window\.location\.assign\('\/spindlkin\/'\)/);
+ assert.match(main,/spindlkin:'\/spindlkin\/'/);
+ assert.match(main,/querySelector\('#choosePedalkin'\)!\.addEventListener\('click',\(\)=>openHostedGame\('spindlkin'\)\)/);
+ // ?standalone=1 still opens it in its own tab.
+ assert.match(main,/has\('standalone'\)\)\{window\.location\.assign\(HOSTED_GAMES\[game\]\)/);
  assert.match(main,/pedalkinPreview/);
  assert.match(main,/breakawayMode==='pedalkin'/);
 });
