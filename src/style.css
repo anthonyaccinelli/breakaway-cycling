@@ -2608,3 +2608,9 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home #chooseWattbound{--row-t
 body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-side{border-right:1px solid #c9d1e8}
 #rbCharacter .rb-card,#rbCharacter .rb-g,#rbCharacter .rb-item,#rbCharacter .rb-shop,#rbCharacter .rb-pet,#rbCharacter .rb-buddy,#rbCharacter .rb-prole{border-color:#c9d1e8!important}
 #rbCharacter .rb-tab.on{background:#2a46a8!important}
+
+/* Home layout C (owner approved, Dec 24): each game row shows a screenshot window on its right,
+   framed in the Materia silver-white border. The screenshots live in public/home/. */
+body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{flex:none;align-self:center;height:calc(100% - 20px);max-height:124px;aspect-ratio:480/264;border-radius:8px;background:#060b2e center/cover no-repeat;box-shadow:inset 0 0 0 2px #c9d1e8,0 0 0 1px #060b2e88;image-rendering:auto}
+@media(max-width:900px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{height:96px}}
+@media(max-width:560px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{display:none}}
