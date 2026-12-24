@@ -767,7 +767,11 @@ window.addEventListener('pedalkin:finish-request',(event:Event)=>{
  });
 });
 async function openOverlay(){
- const api=(window as Window & {documentPictureInPicture?:any}).documentPictureInPicture;
+ // Browsers only let the top page open an always-on-top window, so inside Ride Breakaway
+ // (connect once) the home page opens it for us.
+ const bridge=(window as unknown as {RideDeviceBridge?:{embedded:boolean}}).RideDeviceBridge;
+ const host=(bridge?.embedded?window.parent:window) as Window & {documentPictureInPicture?:any};
+ const api=host.documentPictureInPicture;
  if(!api?.requestWindow){status('Always-on-top overlay requires supported desktop Chrome.');return;}
  try{
   // Two AOT layouts: the vertical handheld (approved Nov 24, default) and the
@@ -778,6 +782,8 @@ async function openOverlay(){
   const cleanup=layout==='bar'?await openSpindlkinEncounterOverlay(pane,window):
    await openSpindlkinHandheldOverlay(pane,window);
   pane.addEventListener('pagehide',cleanup,{once:true});
+  // Leaving the game closes its overlay: a window opened by the home page would otherwise stay up, frozen.
+  if(host!==window)window.addEventListener('pagehide',()=>pane.close(),{once:true});
  }catch(e){status('Overlay could not open: '+String(e));}
 }
 get('nativeProfile').onclick=()=>void openOverlay();
