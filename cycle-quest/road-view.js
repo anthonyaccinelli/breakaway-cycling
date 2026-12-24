@@ -422,6 +422,9 @@ export function drawCyclist(
   line(P, 12, G - 18, sh[0] - 1, sh[1] - 2, jersey[0]);
   line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, '#d39a6e');
   P(sh[0] + 1, sh[1], jersey[1]);
+  // Two jersey pixels the diagonal lines skip, so the back reads solid (owner, Dec 24).
+  P(19, G - 22, jersey[0]);
+  P(17, G - 21, jersey[0]);
   if (pack) {
     // Sits on the middle of the back, following its slope: two rows of light leather, a
     // lighter top edge, darker ends, and the shoulder strap crossing the jersey.
