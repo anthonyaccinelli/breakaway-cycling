@@ -44,7 +44,7 @@ test('Ride settings are paired to original drivetrain and FTMS controls',()=>{
  assert.match(devices,/control\.value!=='target'/);
  assert.match(devices,/shifting\.value!=='virtual'/);
 });
-test('The body dataset controls the screen without altering other Ride Breakaway modes',()=>{
+test('The body dataset controls the screen without altering other Spokebound modes',()=>{
  assert.match(main,/mountPedalkinHandheldDevices\(\)/);
  assert.match(devices,/dataset\.rideExperience==='pedalkin'&&document\.body\.dataset\.breakawayScreen==='setup'/);
  assert.match(devices,/shell\.hidden=!active/);

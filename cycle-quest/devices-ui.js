@@ -31,7 +31,7 @@ export function mountQuestDevices({ root, requestPage }) {
        <button data-cq-drive="traditional" aria-pressed="true">TRADITIONAL</button>
        <button data-cq-drive="virtual" aria-pressed="false">VIRTUAL</button>
       </div>
-      <p class="cq-dev-help">Traditional uses your bike gears. Virtual uses Breakaway resistance adjustments and supports Zwift Click.</p>
+      <p class="cq-dev-help">Traditional uses your bike gears. Virtual uses Spokebound resistance adjustments and supports Zwift Click.</p>
       <label class="cq-dev-auto"><input type="checkbox" data-cq-input="autoBluetooth"> Automatically reconnect remembered devices</label>
      </section>
     </div>

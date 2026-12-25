@@ -147,7 +147,7 @@ test('addXp and raiseXpTo move the shared level; a Pedalborn ride adds no second
   assert.equal(res.xp, 0);
 });
 
-test('Time Played: rides add time, distance, ascent and coins; Pedalborn coin gains and Wattbound runs add theirs', () => {
+test('Time Played: rides add time, distance, ascent and coins; Pedalborn coin gains and Chainring Dungeons runs add theirs', () => {
   mem.clear();
   RC.adoptLegacyFtp(200);
   const r = RC.awardRide({ game: 'classic', samples: Array.from({ length: 1800 }, () => 180), meters: 15000, ascent: 220 });

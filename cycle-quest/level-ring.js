@@ -1,4 +1,4 @@
-/* Ride Breakaway level ring: the shared character's level, an XP ring that fills as XP comes in,
+/* Spokebound level ring: the shared character's level, an XP ring that fills as XP comes in,
    and the coin count. One file, copied unchanged into each game (like ride-character.js).
 
    LevelRing.mount(host, {

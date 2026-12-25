@@ -24,6 +24,11 @@
       "permanent": true
     },
     {
+      "source": "/chainring-dungeons",
+      "destination": "/chainring-dungeons/",
+      "permanent": true
+    },
+    {
       "source": "/wattbound",
       "destination": "/wattbound/",
       "permanent": true
@@ -81,6 +86,14 @@
     {
       "source": "/pedalborn",
       "destination": "/index.html"
+    },
+    {
+      "source": "/chainring-dungeons/",
+      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/index.html"
+    },
+    {
+      "source": "/chainring-dungeons/:path*",
+      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/:path*"
     },
     {
       "source": "/wattbound/",

@@ -1,5 +1,5 @@
 // Pays each finished host ride (Classic, Survival, Pedalborn, the sensor ride) into the shared
-// Ride Breakaway character from ride-character.js. XP = training stress x 10; a ready-made
+// Spokebound character from ride-character.js. XP = training stress x 10; a ready-made
 // workout ridden to the end earns x1.25 (a workout the rider built themselves earns the normal rate). Rides only ever raise the auto-detected FTP.
 
 type Sample={seconds:number;power:number;hasPower?:boolean;distance?:number;odometer?:number;elevation?:number};
@@ -38,10 +38,10 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];workoutBonus:boo
   const card=document.createElement('section');card.className='shared-character-card';
   // Pedalborn pays XP as you play, so its ride card leads with the level instead of +0 XP.
   const xpPart=res.xp>0||GAME[o.mode]!=='pedalborne'?'<strong>+'+res.xp.toLocaleString()+' XP</strong>':'XP earned in Pedalborn';
-  card.innerHTML='<h3>Ride Breakaway character</h3><p>'+xpPart+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
+  card.innerHTML='<h3>Spokebound character</h3><p>'+xpPart+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
     (res.coach?' · Workout bonus':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
     (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
     (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Every game uses it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
-    '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborn and Wattbound.</p>';
+    '<p class="note">'+Math.round(c.into).toLocaleString()+' / '+Math.round(c.need).toLocaleString()+' XP to the next level · shared with Spindlkin, Pedalborn and Chainring Dungeons.</p>';
   return {card,ftpUp:res.ftpUp,ftp:res.ftp};
 }

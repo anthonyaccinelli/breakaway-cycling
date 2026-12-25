@@ -1,5 +1,5 @@
 // Rider profile: the FTP Pedalborn uses to turn watts into effort.
-// Kept inside the character save and separate from Ride Breakaway's own settings.
+// Kept inside the character save and separate from Spokebound's own settings.
 // Three ways to set it: type it in, estimate it from weight and rider type, or accept
 // an offer after a ride when the rider's best 20 minutes shows a higher FTP.
 import { escapeHTML } from '/api/cycle-quest?asset=ui-utils.js';
@@ -93,7 +93,7 @@ export function mountRiderProfile({ root, getRider, onSave }) {
   dialog.innerHTML =
     '<form method="dialog">' +
     '<h2 id="cq-rider-title">RIDER PROFILE</h2>' +
-    '<p>Your watts are your damage. Enemies are sized to your FTP, so every rider&rsquo;s fights take the same effort. Every Ride Breakaway game uses this FTP.</p>' +
+    '<p>Your watts are your damage. Enemies are sized to your FTP, so every rider&rsquo;s fights take the same effort. Every Spokebound game uses this FTP.</p>' +
     '<label>FTP (watts)<input name="ftp" type="number" min="' +
     MIN_FTP +
     '" max="' +

@@ -13,7 +13,7 @@ export function startRiderPresence(createClient:ClientFactory,countElement:HTMLE
   if(!online){countElement.textContent='—';badge.dataset.connected='false';badge.title='Live rider count temporarily unavailable';return;}
   const state=channel.presenceState();
   countElement.textContent=String(Object.values(state).reduce((n,presences)=>n+(presences.length?1:0),0));
-  badge.dataset.connected='true';badge.title='Visitors currently connected to Breakaway';
+  badge.dataset.connected='true';badge.title='Visitors currently connected to Spokebound';
  };
  const sync=async()=>{if(!subscribed)return;try{await channel.track({online:true});}catch{online=false;render();}};
  channel.on('presence',{event:'sync'},render).subscribe(status=>{

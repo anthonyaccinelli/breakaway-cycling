@@ -1,7 +1,7 @@
 import { createQuestMusic } from '/api/cycle-quest?asset=music.js';
 import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
-// Shared Ride Breakaway character: Pedalborn is the only place coins are earned, and its shop gear
-// carries into Wattbound. Plain script: it defines globalThis.RideCharacter.
+// Shared Spokebound character: Pedalborn is the only place coins are earned, and its shop gear
+// carries into Chainring Dungeons. Plain script: it defines globalThis.RideCharacter.
 import '/api/cycle-quest?asset=ride-character.js';
 import '/api/cycle-quest?asset=level-ring.js';
 import {
@@ -1336,8 +1336,8 @@ let s = fresh(),
   saveTick = 0,
   message = 'The road ahead is yours.',
   power = 0;
-// One level everywhere: Pedalborn's level IS the shared Ride Breakaway character's level, on its
-// curve, and s.xp mirrors the shared XP. Spindlkin, Wattbound, Classic and Coach rides level you
+// One level everywhere: Pedalborn's level IS the shared Spokebound character's level, on its
+// curve, and s.xp mirrors the shared XP. Spindlkin, Chainring Dungeons, Classic and Coach rides level you
 // up here too. Pedalborn's own XP (fights, finds, riding) is converted at the current level
 // (sharedXp) so a level takes the same Pedalborn riding it always did; progression.js and the
 // balance sim keep Pedalborn's own units. Without the shared script it falls back to its own curve.
@@ -1588,7 +1588,7 @@ function syncSharedCharacter() {
 }
 let lastSlotMirror = -Infinity;
 let migratedChapterLengths = false;
-// The home screen's character hub (Ride Breakaway) can buy gear with this save while the game
+// The home screen's character hub (Spokebound) can buy gear with this save while the game
 // sits paused in the background. When nothing is riding, take the stored save instead of
 // locking up as if another tab had changed it.
 function adoptStoredSave() {
@@ -7115,7 +7115,7 @@ function renderWorkoutPicker() {
     : workoutLibrary.length
       ? workoutLibrary.map(w => workoutItem(w, w.id)).join('') +
         '<p class="cq-workout-note">Build your own in Classic with the Workout Builder. Saved workouts show up here.</p>'
-      : '<p class="cq-workout-note">No workouts found. Open Pedalborn from Ride Breakaway to load them.</p>';
+      : '<p class="cq-workout-note">No workouts found. Open Pedalborn from Spokebound to load them.</p>';
 }
 function openWorkoutPicker() {
   if (!canPlan()) return;
@@ -7577,7 +7577,7 @@ function rememberIndoor(m) {
   else if (s.workouts.length < 5000)
     s.workouts.push({
       id,
-      name: 'Ride Breakaway indoor ride',
+      name: 'Spokebound indoor ride',
       kind: 'indoor',
       family: 'cycling',
       source: 'Ride Breakaway',
@@ -7876,7 +7876,7 @@ window.addEventListener('message', e => {
       if (!s.workouts.some(e => e.id === id))
         s.workouts.push({
           id,
-          name: 'Ride Breakaway indoor ride',
+          name: 'Spokebound indoor ride',
           kind: 'indoor',
           family: 'cycling',
           source: 'Ride Breakaway',

@@ -84,7 +84,7 @@ export function mountSpokemonPlayable(options:{
   '<button data-pk-control="finish">SAVE & FINISH REAL RIDE</button></div>'+
   '<label data-pk-demo-power>TEST POWER <output data-pk-game-watts>165 W</output><input data-pk-control="watts" type="range" min="60" max="310" value="165"></label>'+
    '<label data-pk-demo-cadence hidden>TEST CADENCE <output data-pk-game-rpm>82 RPM</output><input data-pk-control="rpm" type="range" min="40" max="115" value="82"></label>'+
-  '<small>Test rides are simulated and are never recorded or exported. Real rides use your connected trainer and Breakaway recorder.</small></div></details>';
+  '<small>Test rides are simulated and are never recorded or exported. Real rides use your connected trainer and Spokebound recorder.</small></div></details>';
  host.append(tool);
  const status=tool.querySelector<HTMLElement>('.pk-game-status')!;
  const note=tool.querySelector<HTMLElement>('[data-pk-game-note]')!;

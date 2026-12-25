@@ -8,7 +8,7 @@ import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
 import {questWorkouts,workoutRouteMiles} from './workouts';
 import {mountWorkoutBuilder} from './workout-builder';
-// Shared Ride Breakaway character (patch spec): every ride pays XP into one character.
+// Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
 // Connect once: the hub shares this page's Bluetooth devices with the games opened inside it.
 import './ride-device-bridge.js';
@@ -468,7 +468,7 @@ async function renderRideHistory(){
 /* Shared ride log. Every ride with real trainer power is written here once a
  * minute while riding (and when leaving a mode, hiding the tab, closing the page or finishing), so
  * unfinished rides are kept too (e.g. leaving Pedalborn with HOME). Other games on this site,
- * such as Wattbound at /wattbound/, write to the same log. Entries older than 60 days are dropped. */
+ * such as Chainring Dungeons at /wattbound/, write to the same log. Entries older than 60 days are dropped. */
 const RIDE_LOG_KEY='breakaway.ride-log.v1';let rideLogWrittenAt=0;
 function logRideProgress(){
  if(!rideStart||avgPowerDuration<60||activeRideMs<60000)return;
@@ -546,7 +546,7 @@ function showRideSummary(){
  const saveTcx=document.createElement('button');saveTcx.type='button';saveTcx.className='secondary';saveTcx.textContent='Download TCX';saveTcx.onclick=()=>{try{downloadTcx({id:rideStart||'',start:rideStart||'',end:rideEnd||'',name:routeName,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:null,tcx:buildRideTcx()});}catch(e){status(String(e));}};root.append(saveTcx);
  const garminBox=document.createElement('section');garminBox.className='garmin-export-card';garminBox.setAttribute('aria-label','Garmin Connect export');
  const garminTitle=document.createElement('h3');garminTitle.textContent='Garmin Connect';
- const garminInfo=document.createElement('p');garminInfo.className='note';garminInfo.textContent='Automatic activity upload is not connected yet. Garmin’s standard Activity API imports rides from Garmin into partner apps; sending Breakaway rides to Garmin requires a separately approved upload integration. For now, export this ride and import it into Garmin Connect.';
+ const garminInfo=document.createElement('p');garminInfo.className='note';garminInfo.textContent='Automatic activity upload is not connected yet. Garmin’s standard Activity API imports rides from Garmin into partner apps; sending Spokebound rides to Garmin requires a separately approved upload integration. For now, export this ride and import it into Garmin Connect.';
  const garminActions=document.createElement('div');garminActions.className='garmin-export-actions';
  const garminDownload=document.createElement('button');garminDownload.type='button';garminDownload.className='secondary';garminDownload.textContent='Download / Upload to Garmin Connect';
  garminDownload.addEventListener('click',()=>{
@@ -558,7 +558,7 @@ function showRideSummary(){
  });
  const garminHelp=document.createElement('p');garminHelp.className='note';garminHelp.textContent='Downloads your .tcx ride file and opens Garmin Connect in a new tab. In Garmin Connect, use the cloud upload icon → Import Data → choose the downloaded file.';
  garminActions.append(garminDownload);garminBox.append(garminTitle,garminInfo,garminActions,garminHelp);root.append(garminBox);
- const note=document.createElement('p');note.className='note';note.textContent='Ride history and TCX files are stored in this browser, not the Breakaway cloud. Export TCX backups regularly.';root.append(note);
+ const note=document.createElement('p');note.className='note';note.textContent='Ride history and TCX files are stored in this browser, not the Spokebound cloud. Export TCX backups regularly.';root.append(note);
  const done=document.createElement('button');done.type='button';done.textContent='Done — new ride';done.addEventListener('click',()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');setRideFocus(false);distance=0;speed=0;rideStart=null;rideEnd=null;resetRideMetrics();resetSimController();$('start').textContent='Let’s Ride!';syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');});root.append(done);
  document.body.append(root);root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';root.scrollTop=0;
 }
@@ -1069,7 +1069,7 @@ function svg(){
  zoomDisplay();syncProfileCharts();refreshHeartRateProfile();refreshInspection();
 }
 // Read-only bridge: Pedalkin uses the same real, generated elevation profile
-// as Breakaway's trainer, without changing speed, SIM resistance or recording.
+// as Spokebound's trainer, without changing speed, SIM resistance or recording.
 let lastPedalkinRideFrameAt=0;
 function publishPedalkinRideFrame(){
  if(document.body.dataset.rideExperience!=='pedalkin'||document.body.dataset.breakawayScreen!=='ride')return;
@@ -1478,7 +1478,7 @@ function applyDrivetrainMode(){
  ($('connectClick') as HTMLButtonElement).disabled=!virtual;
  ($('drivetrainHelp') as HTMLElement).textContent=virtual
   ?'Virtual gears use gear ratio, cadence, rider weight and slope to calculate pedal resistance. Live cadence is required. Keep the chain in one gear. Zwift Click, keyboard and on-screen shifting are supported.'
-  :'Use your physical cassette and chainrings. In SIM mode, Breakaway sends the route gradient directly to the trainer without virtual gear adjustments. ERG target mode ignores elevation.';
+  :'Use your physical cassette and chainrings. In SIM mode, Spokebound sends the route gradient directly to the trainer without virtual gear adjustments. ERG target mode ignores elevation.';
  if(!virtual&&trainerMode==='erg'){
   trainerMode='sim';($('trainerMode') as HTMLSelectElement).value='sim';
   ($('fixedErgSettings') as HTMLElement).hidden=true;
@@ -1895,7 +1895,7 @@ $('nativeProfile').addEventListener('click',async()=>{
    ?(classicLayout==='full'?{width:questWidth,height:170,preferInitialWindowPlacement:true}:{...overlaySize(classicLayout,window.screen.availWidth),preferInitialWindowPlacement:true})
    :{width:Math.max(760,Math.min(1800,window.screen.availWidth-24)),height:245});
   const savedOverlayOpacity=Math.max(20,Math.min(100,Number(localStorage.getItem('breakaway-overlay-opacity')||'100')||100));
-  pip.document.head.innerHTML=`<title>Breakaway Cycling Overlay</title><style>
+  pip.document.head.innerHTML=`<title>Spokebound Overlay</title><style>
    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1520;color:#f4f8ff;font:12px system-ui,sans-serif}
    body{padding:5px 9px 7px}#overlayContent{height:100%;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,12%)) minmax(0,1fr) repeat(2,minmax(0,12%));grid-template-rows:19px repeat(2,minmax(0,1fr));gap:4px 7px}
    #overlayTop{grid-column:1 / -1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
@@ -1986,7 +1986,7 @@ $('nativeProfile').addEventListener('click',async()=>{
   const pedalkinTheme=pip.document.createElement('style');
   pedalkinTheme.textContent=PEDALKIN_OVERLAY_CSS+'\n'+SPOKEMON_FONT_CSS;
   pip.document.head.append(pedalkinTheme);
-  pip.document.body.innerHTML='<div id="overlayContent"><div id="overlayTop"><strong>BREAKAWAY</strong><div id="overlayLabel"></div><div id="overlayActions"><button id="overlayMode" type="button" aria-label="Switch overlay layout">Expand</button><div id="overlayZoomControls" role="group" aria-label="Elevation zoom"><button type="button" data-zoom="1">1×</button><button type="button" data-zoom="2">2×</button><button type="button" data-zoom="5">5×</button><button type="button" data-zoom="10">10×</button></div><button id="overlaySettingsToggle" type="button" aria-label="Overlay settings">⚙</button></div></div><div id="overlayMetrics"></div><div id="overlayChart"></div></div><div id="overlaySettings"><label for="overlayOpacity">Opacity</label><input id="overlayOpacity" type="range" min="20" max="100" step="5" value="100"><output id="overlayOpacityValue">100%</output></div>';
+  pip.document.body.innerHTML='<div id="overlayContent"><div id="overlayTop"><strong>SPOKEBOUND</strong><div id="overlayLabel"></div><div id="overlayActions"><button id="overlayMode" type="button" aria-label="Switch overlay layout">Expand</button><div id="overlayZoomControls" role="group" aria-label="Elevation zoom"><button type="button" data-zoom="1">1×</button><button type="button" data-zoom="2">2×</button><button type="button" data-zoom="5">5×</button><button type="button" data-zoom="10">10×</button></div><button id="overlaySettingsToggle" type="button" aria-label="Overlay settings">⚙</button></div></div><div id="overlayMetrics"></div><div id="overlayChart"></div></div><div id="overlaySettings"><label for="overlayOpacity">Opacity</label><input id="overlayOpacity" type="range" min="20" max="100" step="5" value="100"><output id="overlayOpacityValue">100%</output></div>';
   pip.document.body.classList.toggle('survival-overlay-theme',document.body.dataset.rideExperience==='survival');
   pip.document.body.classList.toggle('classic-design-overlay',document.body.dataset.rideExperience==='classic');
   pip.document.body.classList.toggle('pedalkin-overlay-theme',document.body.dataset.rideExperience==='pedalkin');
@@ -2339,7 +2339,7 @@ function publishDesktopOverlay(){
   doc.body.classList.toggle('classic-design-overlay',snapshot.rideExperience==='classic');
   doc.body.classList.toggle('pedalkin-overlay-theme',snapshot.rideExperience==='pedalkin');
   const overlayBrand=doc.querySelector('#overlayTop>strong');
-  if(overlayBrand)overlayBrand.textContent=survivalOverlay?'SURVIVAL / UNDEAD':snapshot.rideExperience==='pedalkin'?'SPOKEMON / PEDALKIN':'BREAKAWAY';
+  if(overlayBrand)overlayBrand.textContent=survivalOverlay?'SURVIVAL / UNDEAD':snapshot.rideExperience==='pedalkin'?'SPOKEMON / PEDALKIN':'SPOKEBOUND';
   const chase=surviveData(),root=doc.getElementById('overlayContent');if(root){root.classList.toggle('survive-overlay',chase.active||chase.caught);root.classList.toggle('survive-phase-chase',chase.active&&!chase.warming&&chase.phase==='CHASE');root.classList.toggle('survive-phase-recover',chase.active&&!chase.warming&&chase.phase==='RECOVER');root.classList.toggle('survive-phase-prepare',chase.active&&chase.warming);root.classList.toggle('survive-danger',chase.active&&!chase.warming&&chase.gap<65);root.classList.toggle('survive-critical',chase.active&&!chase.warming&&chase.gap<25);let hud=doc.getElementById('surviveHud');if(chase.active||chase.caught){if(!hud){hud=doc.createElement('div');hud.id='surviveHud';root.append(hud);}hud.innerHTML='<div class="survive-hud-head"><strong>☣ UNDEAD PURSUIT · '+(chase.warming?'THREAT STARTS SOON':chase.phase==='RECOVER'?'RECOVERY MODE':'THREAT PURSUING')+'</strong><span>'+chase.theme+' · WAVE '+chase.wave+'</span></div><div class="survive-hud-grid"><div class="survive-hud-metric"><small>YOU MPH</small><b>'+chase.you.toFixed(1)+'</b></div><div class="survive-hud-profile">'+snapshot.detailChart+'<div class="survive-hud-timer"><div><small>'+(chase.warming?'THREAT STARTS':'CHASE ELAPSED')+'</small><strong>'+surviveFormatTime(chase.warming?chase.remaining:surviveElapsed)+'</strong></div><div><small>GAP</small><strong class="survive-hud-gap">'+chase.gap+' m</strong></div><div><small>'+(surviveMode==='finish'?'EST. TIME LEFT':'WAVE')+'</small><strong>'+(surviveMode==='finish'?surviveFormatTime(Math.max(0,surviveFinishDistance-distance)/Math.max(1,speed)):String(chase.wave))+'</strong></div></div></div><div class="survive-hud-metric"><small>WATTS</small><b>'+(snapshot.power??'—')+'</b></div><div class="survive-hud-metric"><small>THREAT MPH</small><b>'+chase.enemy.toFixed(1)+'</b></div><div class="survive-hud-spacer"></div><div class="survive-hud-metric"><small>WAVE #</small><b>'+chase.wave+'</b></div></div>';}else hud?.remove();}
   const chart=doc.getElementById('overlayChart');if(chart)chart.innerHTML=snapshot.climbComplete?'<div style="height:210px;display:grid;place-items:center;font:900 45px system-ui;color:#6cf5c9;text-align:center;text-shadow:0 3px 18px #000">⛰ CLIMB COMPLETE!</div>':snapshot.detailChart;
   const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.rideExperience==='pedalkin'?'♠ PINE FOREST ♠':snapshot.workout
@@ -2639,7 +2639,7 @@ applyDrivetrainMode();
   message.textContent='Safari and Chrome on iPad and iPhone can’t connect to Bluetooth trainers. Install the free Bluefy browser from the App Store, open this page in it, and connect your trainer there. You can still plan routes here.';
  }else if(!webBluetooth&&safari){
   title.textContent='Safari: route planning available; riding requires a compatible browser';
-  message.textContent='You can build and edit routes here. Safari does not support this app’s Web Bluetooth trainer connections or Chrome’s always-on-top ride overlay. For riding, open Breakaway in desktop Chrome or Edge.';
+  message.textContent='You can build and edit routes here. Safari does not support this app’s Web Bluetooth trainer connections or Chrome’s always-on-top ride overlay. For riding, open Spokebound in desktop Chrome or Edge.';
  }else if(!webBluetooth){
   title.textContent='Bluetooth trainer connections unavailable in this browser';
   message.textContent='Route planning remains available. To connect a Bluetooth trainer or heart-rate monitor, use a compatible desktop browser such as Chrome or Edge over HTTPS.';
@@ -2648,7 +2648,7 @@ applyDrivetrainMode();
   message.textContent='Your trainer can connect in this browser. The floating overlay isn’t available on iPad, so rides play full screen. To keep the screen on, set Auto-Lock to Never in Settings › Display & Brightness.';
  }else if(!documentPip){
   title.textContent='Floating ride overlay may be unavailable';
-  message.textContent='Bluetooth connections may work, but this browser does not support Breakaway’s Chrome always-on-top overlay. Desktop Chrome is recommended for the complete riding experience.';
+  message.textContent='Bluetooth connections may work, but this browser does not support Spokebound’s Chrome always-on-top overlay. Desktop Chrome is recommended for the complete riding experience.';
  }else return;
  if(isIOS)chrome.hidden=true;
  try{if(sessionStorage.getItem('breakaway-browser-notice-dismissed-v392')==='1')return;}catch{}
@@ -3185,7 +3185,7 @@ modeLanding.className='mode-landing';
 modeLanding.classList.add('rb-home');
 // Home C (approved), with a screenshot window on each game row (layout C, Dec 24): the shared character in a sidebar beside a game list that fits without scrolling.
 modeLanding.innerHTML = `
-  <aside class="rb-side"><span class="rb-brand">RIDE BREAKAWAY</span><div id="rbChar" class="rb-char"></div></aside>
+  <aside class="rb-side"><span class="rb-brand">SPOKEBOUND</span><div id="rbChar" class="rb-char"></div></aside>
   <div class="rb-main">
   <div class="mode-landing-brand"><div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1></div><div class="mode-landing-meta"></div></div>
   <p class="rb-inbox-note" id="rbInboxNote" role="status" hidden></p>
@@ -3194,13 +3194,13 @@ modeLanding.innerHTML = `
       <span class="mode-nav-number" aria-hidden="true">01</span><span class="mode-nav-copy"><strong class="mode-nav-title">Classic</strong><span class="mode-nav-description">Ride freely, explore routes, or build your own workout.</span><span class="mode-nav-note">Finish a ready-made workout for ×1.25 XP and ×1.5 coins</span></span><span class="mode-nav-shot" style="background-image:url(/home/classic.jpg)" role="img" aria-label="Classic route profile"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="choosePedalkin" class="mode-nav-link" aria-label="Spindlkin — ride, explore and befriend creatures">
-      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin<span class="mode-nav-zone"> - Z2</span></strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span><span class="mode-nav-note">Rest-day ride · catch your Wattbound buddy</span></span><span class="mode-nav-shot" style="background-image:url(/home/spindlkin.jpg)" role="img" aria-label="A Spindlkin taming encounter"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+      <span class="mode-nav-number" aria-hidden="true">02</span><span class="mode-nav-copy"><strong class="mode-nav-title">Spindlkin<span class="mode-nav-zone"> - Z2</span></strong><span class="mode-nav-description">Explore charming worlds and befriend wild creatures.</span><span class="mode-nav-note">Rest-day ride · catch your dungeon buddy</span></span><span class="mode-nav-shot" style="background-image:url(/home/spindlkin.jpg)" role="img" aria-label="A Spindlkin taming encounter"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborn — a retro cycling RPG">
       <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborn<span class="mode-nav-zone"> - Z3</span></strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns the most coins</span></span><span class="mode-nav-shot" style="background-image:url(/home/pedalborn.jpg)" role="img" aria-label="A Pedalborn battle"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
-    <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Wattbound — a boss raid powered by your watts">
-      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Wattbound<span class="mode-nav-zone"> - Z4</span></strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span><span class="mode-nav-note" id="rbDungeonNote">Dungeon ladder · 150 levels</span></span><span class="mode-nav-shot" style="background-image:url(/home/wattbound.jpg)" role="img" aria-label="Wattbound: the Skeleton King fight"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Chainring Dungeons — a boss raid powered by your watts">
+      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Chainring Dungeons<span class="mode-nav-zone"> - Z4</span></strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span><span class="mode-nav-note" id="rbDungeonNote">Dungeon ladder · 150 levels</span></span><span class="mode-nav-shot" style="background-image:url(/home/wattbound.jpg)" role="img" aria-label="Chainring Dungeons: the Skeleton King fight"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
   </nav>
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
@@ -3214,7 +3214,7 @@ document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
 const homeCharacter=mountHomeCharacter(modeLanding,riderWeight);
-// Rides from Wattbound and Spindlkin arrive through the shared outbox: they join the
+// Rides from Chainring Dungeons and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
 async function takeRidesFromGames(){
  if(running||(rideStart&&!rideEnd))return;
@@ -3322,16 +3322,16 @@ function openModeLanding(){
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
 // Pedalkin now ships independently. Keep the legacy engine temporarily as a
 // rollback path while the standalone launch and hardware are validated.
-// Connect once (owner, Dec 24): Spindlkin and Wattbound open inside this page, so the trainer,
+// Connect once (owner, Dec 24): Spindlkin and Chainring Dungeons open inside this page, so the trainer,
 // heart-rate strap and shifters connected here stay connected and each game uses them at once.
 // ?standalone=1 on the home page opens them in their own tab, the way they opened before.
 const gameFrameHost=document.createElement('div');gameFrameHost.id='gameFrameHost';gameFrameHost.hidden=true;document.body.append(gameFrameHost);
-const HOSTED_GAMES:Record<string,string>={spindlkin:'/spindlkin/',wattbound:'/wattbound/'};
+const HOSTED_GAMES:Record<string,string>={spindlkin:'/spindlkin/',wattbound:'/chainring-dungeons/'};
 function openHostedGame(game:'spindlkin'|'wattbound',recordHistory=true){
  if(new URLSearchParams(location.search).has('standalone')){window.location.assign(HOSTED_GAMES[game]);return;}
  closeHostedGame(false);
  const frame=document.createElement('iframe');
- frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'Wattbound';
+ frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'Chainring Dungeons';
  frame.allow='bluetooth; fullscreen; autoplay; screen-wake-lock';
  frame.addEventListener('load',()=>{
   // A game's own HOME or back link lands on this page inside the frame: close the game instead.

@@ -1,6 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 
-/** Account-scoped, incremental cloud mirror for Breakaway's existing browser preferences. */
+/** Account-scoped, incremental cloud mirror for Spokebound's existing browser preferences. */
 const OWNER_KEY='breakaway.account.owner.v1';
 const MAX_SETTING_BYTES=1024*1024;
 const IGNORE=new Set([
@@ -36,8 +36,8 @@ function trackedKey(key:string):boolean{
  return key.startsWith('breakaway')||key.startsWith('cycle-quest-')||key.startsWith('ride-breakaway.');
 }
 /*
- * Keys that games outside this page also write. Spindlkin (/spindlkin/) and Wattbound (/wattbound/)
- * award XP and log rides while Ride Breakaway is closed, so at sign-in neither copy may simply win:
+ * Keys that games outside this page also write. Spindlkin (/spindlkin/) and Chainring Dungeons (/wattbound/)
+ * award XP and log rides while Spokebound is closed, so at sign-in neither copy may simply win:
  * they are merged, and the result is saved to the account.
  */
 const parse=(v:string):unknown=>{try{return JSON.parse(v);}catch{return undefined;}};
@@ -133,7 +133,7 @@ export async function prepareAccountSettings(client:SupabaseClient,userId:string
  if(adoptLegacy||sameAccount){
   for(const [key,value] of original){
    if(!cloud.has(key))carry.set(key,value);
-   // Written by Spindlkin or Wattbound since the last sync: merge rather than let the cloud copy win.
+   // Written by Spindlkin or Chainring Dungeons since the last sync: merge rather than let the cloud copy win.
    else if(key in MERGE){
     const merged=mergeSetting(key,value,cloud.get(key)!);
     if(merged!==cloud.get(key)){cloud.set(key,merged);carry.set(key,merged);}

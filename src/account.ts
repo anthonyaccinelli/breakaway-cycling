@@ -96,11 +96,11 @@ export async function bootAccount():Promise<void>{
  const cover=document.createElement('div');
  cover.className='account-gate';
  cover.id='accountGate';
- cover.setAttribute('aria-label','Ride Breakaway account access');
+ cover.setAttribute('aria-label','Spokebound account access');
  cover.innerHTML=[
  '<div class="account-shell">',
- '<section class="account-story" aria-label="About Ride Breakaway">',
- '<div class="account-wordmark"><span class="account-wordmark-symbol" aria-hidden="true">↗</span> RIDE BREAKAWAY</div>',
+ '<section class="account-story" aria-label="About Spokebound">',
+ '<div class="account-wordmark"><span class="account-wordmark-symbol" aria-hidden="true">↗</span> SPOKEBOUND</div>',
  '<div class="account-story-content">',
  '<span class="account-eyebrow">CREATE. CONNECT. RIDE.</span>',
  '<h1>YOUR RIDE.<br><em>YOUR RULES.</em></h1>',
@@ -109,7 +109,7 @@ export async function bootAccount():Promise<void>{
  '</div>',
  '<div class="account-story-bottom"><span>YOUR SETTINGS</span><span>YOUR PROGRESS</span><span>YOUR WORKOUTS</span></div>',
  '</section>',
- '<section class="account-access" aria-label="Sign in to Ride Breakaway">',
+ '<section class="account-access" aria-label="Sign in to Spokebound">',
  '<div class="account-access-top"><span>MEMBER ACCESS</span><span class="account-signal"><i aria-hidden="true"></i> CLOUD SYNC</span></div>',
  '<div class="account-access-content">',
  '<span class="account-overline" id="accountOverline">WELCOME BACK</span>',
@@ -125,7 +125,7 @@ export async function bootAccount():Promise<void>{
  '<div class="account-secondary"><button type="button" id="accountSwitch">Create an account</button><button type="button" id="accountForgot">Forgot password?</button></div>',
  '<div class="account-footnote">Your FTP, trainer preferences and workouts stay with your account.</div>',
  '</div>',
- '<div class="account-access-foot"><span>POWERED BY YOUR PEDAL STROKES.</span><span>RIDE BREAKAWAY</span></div>',
+ '<div class="account-access-foot"><span>POWERED BY YOUR PEDAL STROKES.</span><span>SPOKEBOUND</span></div>',
  '</section>',
  '</div>'
  ].join('');

@@ -64,7 +64,7 @@ export function mountPedalkinRouteStudio():void {
     </section>
    </div>
    <footer class="pk-footer"><span><b>♥</b> A COZY RIDE IS A GOOD RIDE.</span>
-    <span>ZONE 2 FRIENDLY · ROUTES AND RESISTANCE USE THE REAL BREAKAWAY CYCLING ENGINE</span>
+    <span>ZONE 2 FRIENDLY · ROUTES AND RESISTANCE USE THE REAL SPOKEBOUND ENGINE</span>
    </footer>
   </div>`;
  const builderHost=shell.querySelector<HTMLElement>('.pk-builder-host')!;

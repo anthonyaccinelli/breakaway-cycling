@@ -1,4 +1,4 @@
-# Breakaway Cycling — live-only Direto XR-T
+# Spokebound — live-only Direto XR-T
 
 ## Start
 
@@ -58,7 +58,7 @@ In the Always on Top overlay, drag the **Opacity** slider in the title bar from 
 
 - Load a GPX route, connect your FTMS trainer, and pedal at 35+ rpm and 15+ watts for roughly 1.2 seconds to start recording automatically. The Start button still works.
 - Press **Finish & save** to end and save a ride, or **Download TCX for Garmin** to download a TCX file. Import the TCX manually in Garmin Connect's web interface (Import Data). This is not automatic Garmin syncing.
-- With the Electron helper running, ride files are saved in `~/Documents/Breakaway Cycling/Rides/` on finish, route completion, reset, or trainer disconnection. Download TCX works without the helper.
+- With the Electron helper running, ride files are saved in `~/Documents/Spokebound/Rides/` on finish, route completion, reset, or trainer disconnection. Download TCX works without the helper.
 - Press **Save & quit app** to save and shut down the overlay and the dedicated Vite server. Closing the main browser tab sends best-effort save/shutdown requests. Browser refreshes may also trigger shutdown. Closing only the floating overlay hides it; it does not close the ride.
 - Only the app's dedicated server process, recorded by the launcher, is stopped; Chrome itself remains open for other tabs.
 - Activity trackpoints contain modeled route distance/elevation/speed, plus measured trainer power/cadence and Bluetooth HR when available. No GPS position is fabricated. Garmin may display the activity as an indoor ride without a map.

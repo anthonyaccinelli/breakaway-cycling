@@ -10,7 +10,7 @@
 // Nothing stops a determined cheater in a browser game; this stops the easy ways.
 //
 // Riders are known by their Pedalborn cloud-save code (stored only as its hash, like cloud
-// saves), since Ride Breakaway has no sign-in. Ramp tests and any 20-minute estimate are
+// saves), since Spokebound has no sign-in. Ramp tests and any 20-minute estimate are
 // read by the game from the same browser and sent with the run.
 //
 // Setup (once): run database/cycle-quest-leaderboard.sql in Supabase. Uses the same

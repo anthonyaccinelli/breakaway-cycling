@@ -1,5 +1,5 @@
 // Ride inbox. Every game hands its finished ride over through the shared outbox
-// (ride-outbox.js, same ridebreakaway.com origin). When Ride Breakaway opens or regains focus,
+// (ride-outbox.js, same ridebreakaway.com origin). When Spokebound opens or regains focus,
 // each waiting ride joins the ride history here.
 // A ride leaves the outbox only after it is safely in the ride history.
 import './ride-outbox.js';
@@ -25,7 +25,7 @@ export function cleanInboxRide(r:Record<string,unknown>):InboxRide|null{
   if(!isFinite(start)||!isFinite(end)||end<start||start>Date.now()+864e5)return null;
   const avg=r.avgPower;
   return {id,mode:mode as InboxRide['mode'],start:new Date(start).toISOString(),end:new Date(end).toISOString(),
-    name:String(r.name||'Ride Breakaway ride').slice(0,120),meters:num(r.meters),elapsed:num(r.elapsed,(end-start)/1000),
+    name:String(r.name||'Spokebound ride').slice(0,120),meters:num(r.meters),elapsed:num(r.elapsed,(end-start)/1000),
     kcal:num(r.kcal),gain:num(r.gain),avgPower:typeof avg==='number'&&isFinite(avg)&&avg>=0?avg:null,tcx};
 }
 
@@ -51,7 +51,7 @@ export function drainRideInbox(deps:InboxDeps):Promise<InboxResult>{
   return running;
 }
 
-const GAME_NAME={wattbound:'Wattbound',spindlkin:'Spindlkin'};
+const GAME_NAME={wattbound:'Chainring Dungeons',spindlkin:'Spindlkin'};
 /** One line for the home screen about what just arrived. */
 export function inboxMessage(r:InboxResult):string{
   if(!r.added.length)return '';

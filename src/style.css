@@ -2438,7 +2438,7 @@ body[data-ride-experience="survival"][data-breakaway-screen="route"] .route-stud
  .mode-landing-meta{width:100%;justify-content:space-between;gap:12px;flex-wrap:wrap}
 }
 
-/* Shared Ride Breakaway character card on the ride summary */
+/* Shared Spokebound character card on the ride summary */
 .shared-character-card{margin:16px 0;padding:14px 16px;border-radius:12px;border:1.5px solid #ffd16666;background:#0f1a1d}
 .shared-character-card h3{margin:0 0 6px}
 .shared-character-xp{height:10px;border-radius:999px;background:#ffffff22;overflow:hidden;margin:8px 0}
@@ -2529,7 +2529,7 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-description{fo
 body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-note{color:var(--row-num)!important}
 body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-landing-footer{grid-area:auto!important;text-align:left!important;margin:2px 0 0!important}
 @media(max-width:900px),(max-height:620px){body[data-breakaway-screen="home"] #modeLanding.rb-home{height:auto!important;overflow:visible!important;flex-direction:column!important}body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-side{flex:none!important;width:auto!important}body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-link{min-height:110px!important;flex:none!important}}
-/* Rides arriving from Wattbound and Spindlkin */
+/* Rides arriving from Chainring Dungeons and Spindlkin */
 body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--row-num);letter-spacing:.02em}
 body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-inbox-note[hidden]{display:none}
 /* Character screen: Shop / Buddy tabs and the buddy picker */
@@ -2615,7 +2615,7 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{flex:none
 @media(max-width:900px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{height:96px}}
 @media(max-width:560px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{display:none}}
 
-/* Connect once (owner, Dec 24): Spindlkin and Wattbound run full-screen inside the home page so they
+/* Connect once (owner, Dec 24): Spindlkin and Chainring Dungeons run full-screen inside the home page so they
    share its Bluetooth devices; home's Devices button shows what is connected. */
 #gameFrameHost{position:fixed;inset:0;z-index:2147483000;background:#000}
 #gameFrameHost iframe{display:block;width:100%;height:100%;border:0}
@@ -2716,3 +2716,6 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 @keyframes ds-ask{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media(max-width:700px){.ds-need{position:static!important;order:1!important;flex-basis:100%!important}.ds-more{order:2!important}}
 @media(prefers-reduced-motion:reduce){#deviceStart .ds-weight[data-asked]{animation:none!important}}
+/* Home titles: "Chainring Dungeons - Z4" is the longest, so all four share a size that keeps it on one line. */
+@media(min-width:901px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-title{font-size:clamp(20px,calc(3.1vw - 9px),36px)!important;white-space:nowrap}}
+@media(min-width:901px) and (max-width:1160px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-link{gap:18px!important;padding:0 22px!important}body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{height:auto;width:130px}body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-description{font-size:14px!important}}

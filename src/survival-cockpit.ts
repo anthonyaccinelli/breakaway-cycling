@@ -38,7 +38,7 @@ export function mountSurvivalCockpit():void {
  masthead.className='sc-masthead';
  masthead.innerHTML=[
   '<div class="sc-head">',
-   '<div class="sc-brand"><small>RIDE BREAKAWAY / CHALLENGE MODE</small><strong>SURVIVAL<span class="sc-brand-mark"> / 02</span></strong></div>',
+   '<div class="sc-brand"><small>SPOKEBOUND / CHALLENGE MODE</small><strong>SURVIVAL<span class="sc-brand-mark"> / 02</span></strong></div>',
    '<nav class="sc-tabs" aria-label="Survival navigation">',
     '<button type="button" data-sc-step="route">01 ROUTE</button>',
     '<button type="button" data-sc-step="setup">02 DEVICES</button>',
@@ -186,7 +186,7 @@ export function mountSurvivalCockpit():void {
   const host=screen==='setup'?setup:screen==='ride'?ride:route;
   if(masthead.parentElement!==host)host.prepend(masthead);
   const label=masthead.querySelector<HTMLElement>('.sc-brand small');
-  if(label)label.textContent='RIDE BREAKAWAY / SURVIVAL MODE';
+  if(label)label.textContent='SPOKEBOUND / SURVIVAL MODE';
   const title=byId('scSectionTitle');
   if(title)title.textContent=screen==='route'?'create your route':screen==='setup'?'connect your trainer':'enjoy the ride';
   const overlay=masthead.querySelector<HTMLButtonElement>('[data-sc-step="overlay"]');

@@ -156,7 +156,7 @@ export function drawRideCard(canvas, data, art = {}) {
   const date = (data.date || new Date())
     .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     .toUpperCase();
-  const foot = 'RIDE BREAKAWAY \xB7 ' + date;
+  const foot = 'SPOKEBOUND \xB7 ' + date;
   fitText(c, foot, W / 2 - 90, 34, PIXEL);
   c.fillText(foot, W - 70, H - 58);
   return canvas;

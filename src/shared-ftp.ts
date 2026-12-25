@@ -1,4 +1,4 @@
-// One FTP for the whole app (patch spec): the shared Ride Breakaway character's FTP.
+// One FTP for the whole app (patch spec): the shared Spokebound character's FTP.
 //  - The rider sets it, up or down, in Classic (its FTP box or the Workout Builder, including the
 //    ramp test) or in Pedalborn. Real rides only ever raise it (ride-character.js detects it).
 //  - Classic's FTP box always shows it; Pedalborn receives it with its workout list.

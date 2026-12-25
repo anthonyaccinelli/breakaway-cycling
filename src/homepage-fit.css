@@ -1,4 +1,4 @@
-/* Fit the EXISTING Ride Breakaway homepage in one desktop viewport.
+/* Fit the EXISTING Spokebound homepage in one desktop viewport.
    No new artwork, fonts, palette, copy, controls or handlers. This file is
    intentionally restricted to the mode-selection page. */
 body[data-breakaway-screen="home"]{

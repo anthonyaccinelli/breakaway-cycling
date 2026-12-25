@@ -57,7 +57,7 @@ export const PARTS = Object.freeze({
     values: [4, 8, 12, 17, 22],
     party: true
   },
-  // Helmet: more healing (Pedalborn's regeneration and roadside finds; Wattbound heals).
+  // Helmet: more healing (Pedalborn's regeneration and roadside finds; Chainring Dungeons heals).
   helmet: {
     name: 'HELMET',
     plural: 'HELMETS',
@@ -66,7 +66,7 @@ export const PARTS = Object.freeze({
     values: [4, 8, 12, 17, 22],
     party: false
   },
-  // Handlebars: critical hits. In Wattbound, +X% crit chance; in Pedalborn, crits above FTP
+  // Handlebars: critical hits. In Chainring Dungeons, +X% crit chance; in Pedalborn, crits above FTP
   // hit 5X% harder (10% handlebars = +50% crit damage).
   handlebars: {
     name: 'HANDLEBARS',
@@ -88,7 +88,7 @@ export const WHO = Object.freeze({
 // Tuned with scripts/simulate-balance.mjs: a typical rider (who takes coins whenever HP is
 // above 60%) has about 5.5K coins entering Chapter 2, 16K entering 3, 31K entering 4 and 54K
 // entering 5, so a part of a tier is affordable around that chapter; every tier is on sale from
-// the start for riders who save up (or earn coins in the other Ride Breakaway games).
+// the start for riders who save up (or earn coins in the other Spokebound games).
 export const PART_PRICES = Object.freeze([500, 5000, 15000, 30000, 52000]);
 export const PARTY_PRICE_SHARE = 0.6;
 

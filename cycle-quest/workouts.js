@@ -73,7 +73,7 @@ export function fromFIT(data, name = 'Workout.fit') {
   if (sport === 'cycling' || sport === '2') {
     if (/indoor|virtual/.test(sub))
       throw Error(
-        'This is an indoor ride. Outdoor imports must be recorded outdoors. Ride Breakaway already awards indoor XP live.'
+        'This is an indoor ride. Outdoor imports must be recorded outdoors. Spokebound already awards indoor XP live.'
       );
     const records = (data.records || data.recordMesgs || []).map(r => ({
       t: time(r.timestamp),
@@ -195,7 +195,7 @@ export function reviewWorkout(
   if (duplicate)
     throw Error(
       duplicate.kind === 'indoor'
-        ? 'This matches an indoor Ride Breakaway ride. Outdoor import rewards cannot be claimed for it.'
+        ? 'This matches an indoor Spokebound ride. Outdoor import rewards cannot be claimed for it.'
         : 'This workout overlaps or matches an activity already recorded. It cannot earn XP twice.'
     );
   let xp = 0,

@@ -4,7 +4,7 @@ import {getSpokemonInputChoice,setSpokemonInputChoice} from './spokemon-input-mo
 import type {SpokemonInputChoice} from './spokemon-input-mode';
 
 /** 02 Devices — the exact 01 Route console frame, with controls bridged
- * to Breakaway's original BLE and shifting handlers. */
+ * to Spokebound's original BLE and shifting handlers. */
 export function mountPedalkinHandheldDevices():void{
  const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T|null;
  const required=['connect','connectHr','connectClick','autoBluetooth','drivetrainMode',

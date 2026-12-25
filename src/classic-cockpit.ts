@@ -18,7 +18,7 @@ export function mountClassicCockpit():void {
  const buttons=['start','rideFinishNow','inspectReset'].map(get).filter((item):item is HTMLElement=>!!item);
  const header=document.createElement('header');
  header.className='sc-masthead';
- header.innerHTML='<div class="sc-head"><div class="sc-brand"><small>RIDE BREAKAWAY / ORIGINAL MODE</small><strong>CLASSIC<span class="sc-brand-mark"> / 01</span></strong></div><nav class="sc-tabs" aria-label="Classic navigation"><button type="button" data-cc-step="route">01 ROUTE</button><button type="button" data-cc-step="setup">02 DEVICES</button><button type="button" data-cc-step="ride">03 RIDE</button><button type="button" data-cc-step="overlay">OVERLAY ↗</button></nav><div class="sc-head-right"><div class="sc-phase"><i aria-hidden="true"></i><span>YOUR RIDE</span></div><button type="button" class="sc-mode-change" id="ccModeChange">CHANGE MODE</button></div></div><div class="sc-subhead"><strong id="ccTitle">BUILD YOUR ROUTE</strong><span>CREATE. CONNECT. RIDE.</span></div>';
+ header.innerHTML='<div class="sc-head"><div class="sc-brand"><small>SPOKEBOUND / ORIGINAL MODE</small><strong>CLASSIC<span class="sc-brand-mark"> / 01</span></strong></div><nav class="sc-tabs" aria-label="Classic navigation"><button type="button" data-cc-step="route">01 ROUTE</button><button type="button" data-cc-step="setup">02 DEVICES</button><button type="button" data-cc-step="ride">03 RIDE</button><button type="button" data-cc-step="overlay">OVERLAY ↗</button></nav><div class="sc-head-right"><div class="sc-phase"><i aria-hidden="true"></i><span>YOUR RIDE</span></div><button type="button" class="sc-mode-change" id="ccModeChange">CHANGE MODE</button></div></div><div class="sc-subhead"><strong id="ccTitle">BUILD YOUR ROUTE</strong><span>CREATE. CONNECT. RIDE.</span></div>';
  const status=document.createElement('section');
  status.className='cc-status';
  status.setAttribute('aria-label','Route status');
@@ -74,7 +74,7 @@ export function mountClassicCockpit():void {
   const host=screen==='setup'?setup:screen==='ride'?ride:route;
   if(header.parentElement!==host)host!.prepend(header);
   const brandLabel=header.querySelector<HTMLElement>('.sc-brand small');
-  if(brandLabel)brandLabel.textContent=document.body.dataset.rideExperience==='pedalkin'?'PEDALKIN / CREATURE COLLECTOR':'RIDE BREAKAWAY / CLASSIC MODE';
+  if(brandLabel)brandLabel.textContent=document.body.dataset.rideExperience==='pedalkin'?'PEDALKIN / CREATURE COLLECTOR':'SPOKEBOUND / CLASSIC MODE';
   const title=get('ccTitle');if(title)title.textContent=screen==='setup'?'connect your trainer':screen==='ride'?'enjoy the ride':'create your route';
   const overlayTab=header.querySelector<HTMLButtonElement>('[data-cc-step="overlay"]');
   if(overlayTab)overlayTab.textContent='OVERLAY';

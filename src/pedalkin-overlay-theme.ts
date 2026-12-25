@@ -1,6 +1,6 @@
 /** Approved SPOKEMON overlay: 170px compact skin.
  * Scoped to Pedalkin, leaves Classic, Survival and Pedalborn unchanged.
- * Tiles are real data from Breakaway's existing overlay telemetry bridge.
+ * Tiles are real data from Spokebound's existing overlay telemetry bridge.
  */
 export const PEDALKIN_OVERLAY_CSS=String.raw`
 body.pedalkin-overlay-theme{

@@ -1,7 +1,7 @@
 import type {Block,SteadyBlock,RepeatBlock,Workout} from './workouts';
 
 /**
- * Classic's workout library. Every workout here is original to Breakaway: the
+ * Classic's workout library. Every workout here is original to Spokebound: the
  * structures are the standard building blocks of indoor training (sweet spot,
  * threshold, VO2 max, over-unders and so on), the names and write-ups are ours.
  * Power is % of FTP so every workout scales to the rider.

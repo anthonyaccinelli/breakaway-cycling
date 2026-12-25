@@ -43,7 +43,7 @@ const riderFields=()=>`<div class="ds-rider"><label class="ds-weight"><span>RIDE
 export function mountDeviceStart(deps:StartDeps){
  const root=document.createElement('section');
  root.id='deviceStart';root.setAttribute('aria-label','Pair your devices');
- root.innerHTML=`<div class="ds-page"><header class="ds-head"><div><span class="ds-brand">RIDE BREAKAWAY</span><span class="ds-step">STEP 1 OF 2 · CONNECT ONCE, RIDE EVERY GAME</span><h1>PAIR YOUR DEVICES.</h1></div><div class="ds-side">${riderFields()}<span class="ds-online" hidden></span></div></header>
+ root.innerHTML=`<div class="ds-page"><header class="ds-head"><div><span class="ds-brand">SPOKEBOUND</span><span class="ds-step">STEP 1 OF 2 · CONNECT ONCE, RIDE EVERY GAME</span><h1>PAIR YOUR DEVICES.</h1></div><div class="ds-side">${riderFields()}<span class="ds-online" hidden></span></div></header>
  <div class="ds-cards">${(Object.keys(CARDS) as StartRole[]).map(r=>`<button type="button" class="ds-card" data-role="${r}"><span class="ds-top"><b>${CARDS[r].title}</b><span>${CARDS[r].need}</span></span><span class="ds-mid"><b data-ds="value"></b><span data-ds="unit"></span></span><span class="ds-low"><span class="ds-note" data-ds="note"></span><span class="ds-action" data-ds="action"></span></span></button>`).join('')}</div>
  <footer class="ds-foot"><label class="ds-auto"><input type="checkbox" role="switch"/><i aria-hidden="true"></i>Reconnect these devices automatically</label><div class="ds-go"><button type="button" class="ds-skip">Skip for now</button><button type="button" class="ds-next">CHOOSE YOUR GAME <span aria-hidden="true">→</span></button></div></footer>
  <span class="ds-live" role="status"></span></div>`;
