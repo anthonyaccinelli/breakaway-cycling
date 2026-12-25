@@ -65,3 +65,14 @@ test('the rider line stands a third of the way across the profile', () => {
   assert.equal(rects[30][0], '#5d6fb4');
   assert.equal(rects[45][0], '#d9a441');
 });
+
+// Owner, Dec 25: exploring uses the fight's layout, with TIME and DISTANCE for HP and STAMINA.
+test('explore and fight readouts share one layout; gear shows only with virtual gears', async () => {
+  const code = await readFile(new URL('../cycle-quest/handheld-overlay.js', import.meta.url), 'utf8');
+  const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
+  const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const order = [...code.matchAll(/^  tile\('(\w+)'/gm)].map(m => m[1]);
+  assert.deepEqual(order, ['power', 'heart', 'gear', 'cadence', 'time', 'distance', 'hp', 'stamina']);
+  assert.match(game, /gear: live\.virtualGears === true \?/);
+  assert.match(main, /virtualGears:drivetrainMode==='virtual'/);
+});

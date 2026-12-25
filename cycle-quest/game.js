@@ -6591,11 +6591,11 @@ function handheldModel(session, L, remaining) {
     },
     readouts: {
       power: watts + '<small> W</small>',
-      powerNote: effortPct + '%',
       // Under an hour the leading 00: goes, so the numbers can be bigger.
       time: clock(session?.seconds || 0).replace(/^00:/, ''),
-      gear: safeText(live.gear ?? '—'),
-      grade: currentGrade().replace('%', '<small>%</small>'),
+      distance: (session?.miles || 0).toFixed(1) + '<small> MI</small>',
+      // The third box: the virtual gear when virtual gears are on, else cadence, as in fights.
+      gear: live.virtualGears === true ? safeText(live.gear ?? '—') : null,
       cadence: String(Math.round(Number(live.cadence) || 0)),
       heart: Number(live.heartRate) > 0 ? String(Math.round(Number(live.heartRate))) : '—',
       hp: fmt(shownHP()) + ' / ' + fmt(hpMax),

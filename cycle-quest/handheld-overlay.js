@@ -101,22 +101,16 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-k{display:flex;justify-content:space-between;gap:6px;font-size:16px;line-height:1;color:#ffe777;white-space:nowrap}
 .pb-hh-k span+span{color:#c9d5f5}
 .pb-hh-v{font-size:38px;line-height:1;white-space:nowrap}
-.pb-hh-v.time{font-size:28px}
 #cq-preview .pb-hh-v small{display:inline;font-size:16px;line-height:1;color:#c9d5f5;margin:0;letter-spacing:0}
 .pb-hh-v{overflow:hidden}
 .pb-hh-tile .pb-hh-bar{height:14px}
 .pb-hh-tile[data-tile='hp'] .pb-hh-bar i{background:#4fbf6a}
 .pb-hh-tile[data-tile='stamina'] .pb-hh-bar i{background:#e9bf5c}
 .pb-hh-tile[hidden]{display:none}
-/* Riding: POWER | HEART, then TIME | GEAR | GRADE. In a fight: POWER | HEART | CADENCE, then HP | STAMINA. */
-.pb-hh-tile{grid-column:span 4}
-.pb-hh-tile[data-tile='gear']{grid-column:span 3}
-.pb-hh-tile[data-tile='grade']{grid-column:span 5}
-.pb-hh-tile[data-tile='hp'],.pb-hh-tile[data-tile='stamina'],
-.pb-hh[data-scene='road'] .pb-hh-tile:is([data-tile='power'],[data-tile='heart']){grid-column:span 6}
-.pb-hh-tile:is([data-tile='time'],[data-tile='gear'],[data-tile='grade'],[data-tile='cadence']),
-.pb-hh:not([data-scene='road']) .pb-hh-tile:is([data-tile='power'],[data-tile='heart']){padding:5px 7px}
-.pb-hh:not([data-scene='road']) .pb-hh-tile[data-tile='power'] [data-hh='power-note']{display:none}
+/* One layout everywhere (owner, Dec 25): POWER | HEART | GEAR or CADENCE, then TIME | DISTANCE on the
+   road and HP | STAMINA in a fight. Fights always show cadence. */
+.pb-hh-tile{grid-column:span 4;padding:5px 7px}
+.pb-hh-tile:is([data-tile='time'],[data-tile='distance'],[data-tile='hp'],[data-tile='stamina']){grid-column:span 6;padding:5px 9px}
 .pb-hh-tile[data-tile='heart'] .pb-hh-v{color:#ff9fb0}
 `;
 
@@ -147,10 +141,10 @@ export const HANDHELD_MARKUP =
   `<div class="pb-hh-tiles">` +
   tile('power', 'POWER') +
   tile('heart', 'HEART') +
-  tile('time', 'TIME', '<span class="pb-hh-v time" data-hh="time"></span>') +
   tile('gear', 'GEAR') +
-  tile('grade', 'GRADE') +
   tile('cadence', 'CADENCE') +
+  tile('time', 'TIME') +
+  tile('distance', 'DISTANCE') +
   tile('hp', 'HP', '<div class="pb-hh-bar"><i data-hh-bar="hp"></i></div>') +
   tile('stamina', 'STAMINA', '<div class="pb-hh-bar"><i data-hh-bar="stamina"></i></div>') +
   `</div></div></div>`;
@@ -281,21 +275,21 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
         drawProfile(profileCanvas, m.profile, mini);
       }
     }
-    // Readouts: POWER, HEART and three more (TIME, GEAR, GRADE on the road; CADENCE, HP, STAMINA in a fight).
-    const fight = m.scene !== 'road';
+    const r = m.readouts || {},
+      third = m.scene === 'road' && r.gear != null ? 'gear' : 'cadence',
+      bottom = m.scene === 'road' ? ['time', 'distance'] : ['hp', 'stamina'];
     for (const t of host.querySelectorAll('[data-tile]')) {
       const key = t.dataset.tile;
       t.hidden =
         key !== 'power' &&
         key !== 'heart' &&
-        (fight ? !['cadence', 'hp', 'stamina'].includes(key) : !['time', 'gear', 'grade'].includes(key));
+        key !== third &&
+        !bottom.includes(key);
     }
-    const r = m.readouts || {};
     set('power', r.power ?? '—');
-    set('power-note', r.powerNote ?? '');
     set('time', r.time ?? '—');
     set('gear', r.gear ?? '—');
-    set('grade', r.grade ?? '—');
+    set('distance', r.distance ?? '—');
     set('cadence', r.cadence ?? '—');
     set('heart', r.heart ?? '—');
     set('hp-note', r.hp ?? '');
