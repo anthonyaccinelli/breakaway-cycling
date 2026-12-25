@@ -14,7 +14,7 @@ import './ride-character.js';
 import './ride-device-bridge.js';
 import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
-import {mountSharedFtp,sharedFtp} from './shared-ftp';
+import {estimateRiderFtp,knownFtp,mountSharedFtp,setKnownFtp,sharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
 import {mountOutdoorRides} from './outdoor-ride-ui';
 import {mountRideLights} from './ride-lights-ui';
@@ -3306,8 +3306,8 @@ function openModeLanding(){
  if(surviveOn){status('End your current Survival session before changing modes.');return false;}
  if(typeof homeCharacter!=='undefined')homeCharacter.render();
  if(typeof logRideProgress==='function')logRideProgress();
- // New riders enter their weight before leaving the front page, Back button included (owner, Dec 24).
- if(document.body.dataset.deviceShortcut==='true'&&typeof riderWeight!=='undefined'&&riderWeight.get()===null){deviceStart.askWeight();return false;}
+ // New riders enter their weight and FTP before leaving the front page, Back button included (owner, Dec 24).
+ if(document.body.dataset.deviceShortcut==='true'&&typeof riderWeight!=='undefined'&&(riderWeight.get()===null||knownFtp()===null)){deviceStart.askRider();return false;}
  if(typeof workoutRuntime!=='undefined')workoutRuntime?.end();
  delete document.body.dataset.deviceShortcut;
  if(typeof questIntroMusic!=='undefined')questIntroMusic.stop();
@@ -3394,12 +3394,15 @@ const deviceStart=mountDeviceStart({
   const button=$(role==='trainer'?'connect':role==='hr'?'connectHr':'connectClick') as HTMLButtonElement;
   button.disabled=false;button.click();
  },
- online:()=>{const text=(document.getElementById('liveRiders')?.textContent||'').replace(/\s+/g,' ').trim();return /\d/.test(text)?text:'';},
+ online:()=>{const text=(document.getElementById('liveRiders')?.textContent||'').replace(/\s+/g,' ').trim().replace(/^(\d+)(?=[A-Za-z])/,'$1 ');return /\d/.test(text)?text:'';},
  auto:()=>autoBleToggle.checked,
  setAuto:on=>{autoBleToggle.checked=on;autoBleToggle.dispatchEvent(new Event('change',{bubbles:true}));},
  done:()=>{openModeLanding();},
  weight:()=>riderWeight.get(),
  setWeight:value=>riderWeight.set(value),
+ ftp:()=>knownFtp(),
+ setFtp:value=>{const ok=setKnownFtp(value);if(ok)sharedFtpSync.push();return ok;},
+ estimateFtp:type=>{const ok=estimateRiderFtp(type);if(ok)sharedFtpSync.push();return ok;},
  setting:id=>(document.getElementById(id) as HTMLInputElement|null)?.value||'',
  setSetting:(id,value)=>{const field=document.getElementById(id) as HTMLInputElement|null;if(!field)return;field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));},
 });
@@ -3412,7 +3415,7 @@ const rideLights=mountRideLights({autoConnect:()=>autoBluetoothEnabled,ride:()=>
  const params=new URLSearchParams(location.search);
  const deepLink=/^\/pedalborne?\/?$/i.test(location.pathname)||['cycleQuestPreview','mode','game','skipDevices'].some(k=>params.has(k));
  let seen=false;try{seen=sessionStorage.getItem('rb-devices-first')==='1';sessionStorage.setItem('rb-devices-first','1');}catch{}
- if(!deepLink&&(!seen||riderWeight.get()===null))openDeviceStart();
+ if(!deepLink&&(!seen||riderWeight.get()===null||knownFtp()===null))openDeviceStart();
  // Home's Devices button shows what is connected and reopens the devices screen.
  const devicesButton=document.createElement('button');devicesButton.type='button';devicesButton.id='rbDevicesButton';devicesButton.className='rb-devices-button';
  const paint=()=>{const list=deviceHub()?.list()||[];const names:Record<string,string>={trainer:'Trainer',hr:'Heart rate',click:'Shifters',csc:'Speed/cadence'};

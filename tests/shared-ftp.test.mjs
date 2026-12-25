@@ -31,3 +31,19 @@ test('Classic sets the shared FTP up or down, and shows changes made elsewhere',
  type(20);assert.equal(character.ftp,300);assert.equal(input.value,'300');assert.match(messages.at(-1),/60–700/);
  character.ftp=305;page.poll();assert.equal(input.value,'305');
 });
+
+test('the stand-in 250 never becomes a new rider\'s FTP; a chosen or estimated one does',async()=>{
+ const {mountSharedFtp,knownFtp,setKnownFtp,estimateRiderFtp}=await load();
+ let c={weightKg:null,ftp:null};
+ const input=new EventTarget();Object.assign(input,{value:'250',after(){}});
+ globalThis.localStorage=store({});globalThis.window={setInterval(){}};
+ globalThis.RideCharacter={load:()=>({...c}),save:n=>(c=n),summary:()=>({ftp:c.ftp?.w??null,ftpSource:c.ftp?.src??null}),
+  setFtpFromTest:w=>(c={...c,ftp:{w,src:'test'}}),adoptLegacyFtp:w=>(c={...c,ftp:{w,src:'legacy'}}),setStartingEstimate:(kg)=>(c={...c,ftp:{w:Math.round(kg*2.6),src:'estimate'}})};
+ mountSharedFtp({activeElement:null,createElement:()=>({})},input,()=>{});
+ assert.equal(c.ftp,null);assert.equal(knownFtp(),null);
+ c.ftp={w:250,src:'legacy'};assert.equal(knownFtp(),null,'a 250 handed out before this check is confirmed once');
+ for(const bad of ['','20','900','abc'])assert.equal(setKnownFtp(bad),false);
+ assert.equal(setKnownFtp('250'),true);assert.equal(knownFtp(),250);
+ assert.equal(estimateRiderFtp('casual'),false,'an estimate needs a weight');assert.equal(knownFtp(),250);
+ c.weightKg=80;assert.equal(estimateRiderFtp('casual'),true);assert.equal(knownFtp(),208);
+});

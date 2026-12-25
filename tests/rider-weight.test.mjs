@@ -38,10 +38,10 @@ test('a weight entered with storage blocked still counts for this visit', () => 
   api.set('150');
   assert.equal(api.get(), 150);
 });
-test('new riders cannot leave the front page without a weight', async () => {
+test('new riders cannot leave the front page without a weight and an FTP', async () => {
   const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
   const start = await readFile(new URL('../src/device-start.ts', import.meta.url), 'utf8');
-  assert.match(main, /riderWeight\.get\(\)===null\)\{deviceStart\.askWeight\(\);return false;\}/);
+  assert.match(main, /riderWeight\.get\(\)===null\|\|knownFtp\(\)===null\)\)\{deviceStart\.askRider\(\);return false;\}/);
   assert.match(main, /!seen\|\|riderWeight\.get\(\)===null/);
   assert.match(start, /ds-skip'\)!\.addEventListener\('click',leave\)/);
   assert.match(start, /next\.addEventListener\('click',leave\)/);

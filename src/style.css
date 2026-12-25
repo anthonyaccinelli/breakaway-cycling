@@ -2644,7 +2644,7 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 .ds-brand{font-size:23px!important;font-weight:900!important;letter-spacing:.08em!important;line-height:1.2!important}
 .ds-step{font-size:12px!important;font-weight:800!important;letter-spacing:.14em!important;color:#ffd84a!important}
 #deviceStart h1{margin:0!important;font:900 clamp(32px,4vw,54px)/1 Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;color:#fff!important}
-.ds-online{flex:none!important;margin-top:8px!important;height:44px!important;padding:0 16px!important;border-radius:10px!important;border:1px solid #c9d1e8!important;display:flex!important;align-items:center!important;gap:8px!important;font-size:14px!important;font-weight:700!important;color:#c3cbe6!important;white-space:nowrap!important}
+.ds-online{flex:none!important;margin-top:0!important;height:44px!important;padding:0 16px!important;border-radius:10px!important;border:1px solid #c9d1e8!important;display:flex!important;align-items:center!important;gap:8px!important;font-size:14px!important;font-weight:700!important;color:#c3cbe6!important;white-space:nowrap!important}
 .ds-online[hidden]{display:none!important}
 .ds-online::before{content:""!important;width:8px!important;height:8px!important;border-radius:50%!important;background:#ffd84a!important}
 .ds-cards{flex:1 1 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(14px,2vw,28px)!important;max-height:460px!important}
@@ -2683,19 +2683,21 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 @media(prefers-reduced-motion:reduce){.ds-auto i::after{transition:none!important}}
 
 /* Rider weight and trainer settings on the front page, and rider weight on the character screen (owner, Dec 24). */
-.ds-side{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:14px!important;flex:none!important}
+.ds-head>.ds-side{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:14px!important;flex:none!important}
 .ds-rider{position:relative!important;display:flex!important;align-items:center!important;gap:12px!important}
-#deviceStart .ds-weight{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;width:auto!important;margin:0!important;height:56px!important;padding:0 8px 0 16px!important;border-radius:12px!important;border:2px solid #c9d1e8!important;background:linear-gradient(180deg,#2848b8,#13226e)!important;color:#fff!important;font-size:13px!important;font-weight:800!important;letter-spacing:.08em!important;white-space:nowrap!important;cursor:text!important}
-#deviceStart .ds-weight[data-empty]{border-color:#ffd84a!important;box-shadow:0 0 0 4px #ffd84a33!important}
-.ds-field{display:flex!important;align-items:center!important;gap:8px!important}
-.ds-field i{font-style:normal!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important;color:#c3cbe6!important;padding-right:8px!important}
 #deviceStart .ds-rider input{appearance:textfield!important;margin:0!important;border:1px solid #6f82cf!important;border-radius:8px!important;background:#0b1450!important;color:#fff!important;font:800 20px/1 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-align:right!important;box-shadow:none!important}
 #deviceStart .ds-rider input::placeholder{color:#ffd84a!important;opacity:1!important;font-size:16px!important}
 #deviceStart .ds-rider input::-webkit-inner-spin-button{display:none!important}
 #deviceStart .ds-rider input:focus{outline:3px solid #ffd84a!important;outline-offset:1px!important}
-#deviceStart .ds-weight input{width:88px!important;height:38px!important;min-height:0!important;padding:0 10px!important}
-#deviceStart .ds-more{height:44px!important;min-height:0!important;padding:0 4px!important;border:0!important;background:none!important;box-shadow:none!important;color:#c3cbe6!important;font-size:14px!important;font-weight:700!important;text-decoration:underline!important;text-underline-offset:4px!important;white-space:nowrap!important}
-#deviceStart .ds-settings{position:absolute!important;z-index:5!important;right:0!important;top:calc(100% + 10px)!important;width:320px!important;max-width:calc(100vw - 36px)!important;display:grid!important;gap:12px!important;padding:18px!important;border-radius:14px!important;border:2px solid #c9d1e8!important;background:linear-gradient(180deg,#1c3496,#0b1450)!important;box-shadow:0 18px 50px #000a!important}
+#deviceStart .ds-more{height:44px!important;min-height:0!important;padding:0 16px!important;border:1px solid #c9d1e8!important;border-radius:10px!important;background:#1c3496!important;box-shadow:none!important;color:#fff!important;font-size:14px!important;font-weight:700!important;white-space:nowrap!important}
+#deviceStart .ds-more:hover{background:#2848b8!important}#deviceStart .ds-more[data-empty]{border-color:#ffd84a!important;color:#ffd84a!important;box-shadow:0 0 0 3px #ffd84a33!important}
+.ds-caret{margin-left:6px!important}
+#deviceStart .ds-settings .ds-need{margin:0!important;font-size:15px!important;font-weight:700!important;color:#ffd84a!important}.ds-need[hidden]{display:none!important}
+#deviceStart .ds-need[data-asked]{animation:ds-ask .4s!important}@media(prefers-reduced-motion:reduce){#deviceStart .ds-need[data-asked]{animation:none!important}}
+#deviceStart .ds-settings input[data-empty]{border-color:#ffd84a!important}
+#deviceStart .ds-settings select{width:150px!important;height:44px!important;min-height:0!important;margin:0!important;padding:0 10px!important;border:1px solid #6f82cf!important;border-radius:8px!important;background:#0b1450!important;color:#fff!important;font:700 14px/1 Inter,system-ui,sans-serif!important}
+#deviceStart .ds-settings select:focus-visible{outline:3px solid #ffd84a!important;outline-offset:1px!important}
+#deviceStart .ds-settings{position:absolute!important;z-index:5!important;right:0!important;top:calc(100% + 10px)!important;width:350px!important;max-width:calc(100vw - 36px)!important;display:grid!important;gap:12px!important;padding:18px!important;border-radius:14px!important;border:2px solid #c9d1e8!important;background:linear-gradient(180deg,#1c3496,#0b1450)!important;box-shadow:0 18px 50px #000a!important}
 #deviceStart .ds-settings[hidden]{display:none!important}
 #deviceStart .ds-settings label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:auto!important;margin:0!important;font-size:14px!important;font-weight:700!important;color:#fff!important}
 #deviceStart .ds-settings input{width:104px!important;height:44px!important;min-height:0!important;padding:0 12px!important;font-size:17px!important}
@@ -2707,15 +2709,9 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-weight input{width:104px!important;height:44px!important;min-height:0!important;margin:0!important;padding:0 12px!important;border:1px solid #6f82cf!important;border-radius:8px!important;background:#0b1450!important;color:#fff!important;font:800 20px/1 Inter,system-ui,sans-serif!important;text-align:right!important;appearance:textfield!important}
 #rbCharacter .rb-weight input::-webkit-inner-spin-button{display:none!important}
 #rbCharacter .rb-weight input:focus{outline:3px solid #ffd84a!important;outline-offset:1px!important}
-@media(max-width:1100px){.ds-side{flex-direction:column!important;align-items:flex-end!important}}
-@media(max-width:700px){.ds-side{align-items:flex-start!important;width:100%!important}.ds-rider{flex-wrap:wrap!important}#deviceStart .ds-settings{right:auto!important;left:0!important}}
+@media(max-width:700px){.ds-head>.ds-side{align-items:flex-start!important;width:100%!important}.ds-rider{flex-wrap:wrap!important}#deviceStart .ds-settings{right:auto!important;left:0!important}}
 #rbCharacter{margin:0!important;border:0!important;border-radius:0!important;width:auto!important;max-width:none!important}
-.ds-need{position:absolute!important;left:0!important;top:calc(100% + 8px)!important;margin:0!important;font-size:14px!important;font-weight:700!important;line-height:1.3!important;color:#ffd84a!important;white-space:nowrap!important}
-.ds-need[hidden]{display:none!important}
-#deviceStart .ds-weight[data-asked]{animation:ds-ask .4s!important;box-shadow:0 0 0 6px #ffd84a66!important}
 @keyframes ds-ask{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-@media(max-width:700px){.ds-need{position:static!important;order:1!important;flex-basis:100%!important}.ds-more{order:2!important}}
-@media(prefers-reduced-motion:reduce){#deviceStart .ds-weight[data-asked]{animation:none!important}}
 /* Home titles: "Chainring Dungeons - Z4" is the longest, so all four share a size that keeps it on one line. */
 @media(min-width:901px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-title{font-size:clamp(20px,calc(3.1vw - 9px),36px)!important;white-space:nowrap}}
 @media(min-width:901px) and (max-width:1160px){body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-link{gap:18px!important;padding:0 22px!important}body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-shot{height:auto;width:130px}body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-description{font-size:14px!important}}

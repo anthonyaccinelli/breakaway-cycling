@@ -13,6 +13,9 @@ export type StartDeps={
  done():void;
  weight():number|null;
  setWeight(value:string):boolean;
+ ftp():number|null;
+ setFtp(value:string):boolean;
+ estimateFtp(type:string):boolean;
  setting(id:string):string;
  setSetting(id:string,value:string):void;
 };
@@ -36,10 +39,17 @@ export function startCard(role:StartRole,d:StartDevice,{pending=false,tried=fals
  if(tried&&FAILED.test(d.detail)&&!CANCELLED.test(d.detail))return {state:'error',value:'—',unit:'Couldn’t connect',note:'Close other trainer apps, then try again',action:'TRY AGAIN'};
  return {state:'idle',value:'—',unit:'Not connected',note:c.wake,action:c.pair};
 }
-const SETTINGS=[['ftp','FTP (watts)','50','1000','1'],['bikeWeight','Bike weight (lb)','2','110','0.1'],['difficulty','Trainer difficulty (%)','0','100','1'],['crr','Rolling coefficient','0','0.02','0.001']] as const;
-// The rider's weight and trainer settings (owner, Dec 24): in view on the front page, not only in Classic.
-const riderFields=()=>`<div class="ds-rider"><label class="ds-weight"><span>RIDER WEIGHT</span><span class="ds-field"><input type="number" inputmode="decimal" min="66" max="551" step="0.1" placeholder="Enter" required aria-describedby="dsNeed dsWeightNote"/><i>lb</i></span></label><p class="ds-need" id="dsNeed" hidden></p><button type="button" class="ds-more" aria-expanded="false" aria-controls="dsSettings">Trainer settings</button>
- <div class="ds-settings" id="dsSettings" hidden>${SETTINGS.map(([id,label,min,max,step])=>`<label>${label}<input type="number" inputmode="decimal" data-setting="${id}" min="${min}" max="${max}" step="${step}"/></label>`).join('')}<p id="dsWeightNote">Your weight sets how hard climbs feel. It is used in every game.</p></div></div>`;
+const SETTINGS=[['bikeWeight','Bike weight (lb)','2','110','0.1'],['difficulty','Trainer difficulty (%)','0','100','1'],['crr','Rolling coefficient','0','0.02','0.001']] as const;
+const TYPES=[['new','New to riding'],['casual','Casual rider'],['fit','Fit rider'],['racer','Racer']] as const;
+// Rider Settings (owner, Dec 25): one menu. Weight and FTP must be filled in before leaving the page.
+const riderFields=()=>`<div class="ds-rider"><button type="button" class="ds-more" aria-expanded="false" aria-controls="dsSettings">Rider Settings <span class="ds-caret" aria-hidden="true">▾</span></button>
+ <div class="ds-settings" id="dsSettings" role="group" aria-label="Rider Settings" hidden><p class="ds-need" id="dsNeed" hidden></p>
+ <label>Rider weight (lb)<input type="number" inputmode="decimal" data-rider="weight" min="66" max="551" step="0.1" placeholder="Enter" required aria-describedby="dsNeed dsWeightNote"/></label>
+ <label>FTP (watts)<input type="number" inputmode="numeric" data-rider="ftp" min="60" max="700" step="1" placeholder="Enter" required aria-describedby="dsNeed"/></label>
+ <label class="ds-guess">Not sure of your FTP?<select data-rider="type"><option value="">Estimate it</option>${TYPES.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+ ${SETTINGS.map(([id,label,min,max,step])=>`<label>${label}<input type="number" inputmode="decimal" data-setting="${id}" min="${min}" max="${max}" step="${step}"/></label>`).join('')}<p id="dsWeightNote">Weight sets how hard climbs feel. FTP sets how hard fights and workouts are. Both are used in every game.</p></div></div>`;
+// What the rider still has to fill in, in words.
+export const riderNeed=(weight:number|null,ftp:number|null)=>weight===null&&ftp===null?'Enter your weight and FTP to continue':weight===null?'Enter your weight to continue':ftp===null?'Enter or estimate your FTP to continue':'';
 export function mountDeviceStart(deps:StartDeps){
  const root=document.createElement('section');
  root.id='deviceStart';root.setAttribute('aria-label','Pair your devices');
@@ -51,29 +61,36 @@ export function mountDeviceStart(deps:StartDeps){
  const pending=new Set<StartRole>(),tried=new Set<StartRole>(),states=new Map<StartRole,string>();
  const auto=root.querySelector<HTMLInputElement>('.ds-auto input')!,next=root.querySelector<HTMLButtonElement>('.ds-next')!,
   online=root.querySelector<HTMLElement>('.ds-online')!,live=root.querySelector<HTMLElement>('.ds-live')!;
- const weight=root.querySelector<HTMLInputElement>('.ds-weight input')!,more=root.querySelector<HTMLButtonElement>('.ds-more')!,panel=root.querySelector<HTMLElement>('.ds-settings')!;
+ const more=root.querySelector<HTMLButtonElement>('.ds-more')!,panel=root.querySelector<HTMLElement>('.ds-settings')!,need=root.querySelector<HTMLElement>('.ds-need')!;
+ const weight=panel.querySelector<HTMLInputElement>('[data-rider=weight]')!,ftp=panel.querySelector<HTMLInputElement>('[data-rider=ftp]')!,type=panel.querySelector<HTMLSelectElement>('[data-rider=type]')!;
+ let problem=''; // a value that was refused; said until the next one is accepted
  const show=(open:boolean)=>{panel.hidden=!open;more.setAttribute('aria-expanded',String(open));};
- more.addEventListener('click',()=>{show(panel.hidden===true);if(!panel.hidden)panel.querySelector('input')?.focus();});
+ const missing=()=>deps.weight()===null?weight:deps.ftp()===null?ftp:null;
+ more.addEventListener('click',()=>{show(panel.hidden===true);if(!panel.hidden)(missing()||weight).focus();});
  root.addEventListener('pointerdown',e=>{if(!panel.hidden&&!(e.target as Element).closest('.ds-rider'))show(false);});
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){show(false);more.focus();}if(e.key==='Enter'&&(e.target as Element).matches('.ds-rider input'))(e.target as HTMLInputElement).blur();});
- const need=root.querySelector<HTMLElement>('.ds-need')!,box=root.querySelector<HTMLElement>('.ds-weight')!;
- const ASK='Enter your weight to continue';
- weight.addEventListener('change',()=>{const ok=deps.setWeight(weight.value);need.textContent=ok?ASK:'Enter a weight from 66 to 551 lb';box.toggleAttribute('data-asked',!ok);weight.blur();fields();});
- // No way past this page without a weight (owner, Dec 24): point at the field instead.
- function askWeight(){
-  if(need.textContent!==ASK&&need.textContent?.startsWith('Enter a weight')!==true)need.textContent=ASK;
-  box.removeAttribute('data-asked');void box.offsetWidth;box.setAttribute('data-asked','');
+ // An estimate needs the weight, so one picked first waits for it.
+ const estimate=()=>{if(type.value&&deps.weight()!==null&&deps.estimateFtp(type.value)){problem='';ftp.value=String(deps.ftp()??'');}};
+ weight.addEventListener('change',()=>{const ok=deps.setWeight(weight.value);problem=ok?'':'Enter a weight from 66 to 551 lb';if(ok)estimate();weight.value=String(deps.weight()??'');fields();});
+ ftp.addEventListener('change',()=>{const ok=deps.setFtp(ftp.value);problem=ok?'':'Enter an FTP from 60 to 700 watts';if(ok)type.value='';ftp.value=String(deps.ftp()??'');fields();});
+ type.addEventListener('change',()=>{estimate();fields();if(type.value&&deps.weight()===null)weight.focus();});
+ // No way past this page without a weight and an FTP (owner, Dec 24 and 25): open the menu at the empty one.
+ function askRider(){
+  fields();show(true);root.scrollTo({top:0});missing()?.focus();
+  need.removeAttribute('data-asked');void need.offsetWidth;need.setAttribute('data-asked','');
   live.textContent='';live.textContent=need.textContent;
-  root.scrollTo({top:0});weight.focus();
  }
- const leave=()=>{if(deps.weight()===null)askWeight();else deps.done();};
- panel.addEventListener('change',e=>{const input=e.target as HTMLInputElement;if(input.dataset.setting&&input.value!==''&&input.checkValidity())deps.setSetting(input.dataset.setting,input.value);input.value=deps.setting(input.dataset.setting||'');});
+ const leave=()=>{if(missing())askRider();else deps.done();};
+ panel.addEventListener('change',e=>{const input=e.target as HTMLInputElement;if(!input.dataset.setting)return;if(input.value!==''&&input.checkValidity())deps.setSetting(input.dataset.setting,input.value);input.value=deps.setting(input.dataset.setting);});
  const idle=(input:HTMLInputElement)=>document.activeElement!==input;
  function fields(){
-  const lb=deps.weight();
-  if(idle(weight)&&weight.value!==String(lb??''))weight.value=String(lb??'');
-  box.toggleAttribute('data-empty',lb===null);if(lb!==null)box.removeAttribute('data-asked');
-  if(!need.textContent)need.textContent=ASK;need.hidden=lb!==null;
+  for(const [input,value] of [[weight,deps.weight()],[ftp,deps.ftp()]] as const){
+   if(idle(input)&&input.value!==String(value??''))input.value=String(value??'');
+   input.toggleAttribute('data-empty',value===null);
+  }
+  const say=problem||riderNeed(deps.weight(),deps.ftp());
+  if(need.textContent!==say)need.textContent=say;need.hidden=!say;
+  more.toggleAttribute('data-empty',missing()!==null);
   panel.querySelectorAll<HTMLInputElement>('[data-setting]').forEach(input=>{const v=deps.setting(input.dataset.setting!);if(idle(input)&&input.value!==v)input.value=v;});
  }
  const text=(el:Element|null,v:string)=>{if(el&&el.textContent!==v)el.textContent=v;};
@@ -104,5 +121,5 @@ export function mountDeviceStart(deps:StartDeps){
  next.addEventListener('click',leave);
  setInterval(()=>{if(root.offsetParent!==null||getComputedStyle(root).display!=='none')paint();},400);
  paint();
- return {paint,root,askWeight};
+ return {paint,root,askRider};
 }

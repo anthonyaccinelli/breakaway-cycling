@@ -752,7 +752,7 @@ const BOT_FAIL=.15;/* bots miss about 15% of their jobs, like real riders (tune 
 function chSum(){return RCH?RCH.summary():{level:1,paragon:0,label:'Level 1',pct:0,into:0,need:630,atk:1,hp:1,taken:1,ftp:null,ftpSource:null,titles:[],dungeon:{cleared:[],best:0},effectiveLevel:1}}
 function chSync(){/* the character owns FTP and name; Chainring Dungeons's old settings seed it once */
   if(!RCH)return;let c=chSum();
-  if(!c.ftp&&me.ftp>=80&&localStorage.getItem('raid-me')){RCH.adoptLegacyFtp(me.ftp);c=chSum()}
+  if(!c.ftp&&me.ftp>=80&&me.ftp!==250&&localStorage.getItem('raid-me')){RCH.adoptLegacyFtp(me.ftp);c=chSum()}
   if(c.ftp)me.ftp=c.ftp;
   if(!c.name&&me.name)RCH.setName(me.name);else if(c.name&&!me.name)me.name=c.name}
 chSync();

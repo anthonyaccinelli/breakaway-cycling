@@ -1,3 +1,4 @@
+import {STAND_IN_FTP} from './shared-ftp';
 // Pays each finished host ride (Classic, Survival, Pedalborn, the sensor ride) into the shared
 // Spokebound character from ride-character.js. XP = training stress x 10; a ready-made
 // workout ridden to the end earns x1.25 (a workout the rider built themselves earns the normal rate). Rides only ever raise the auto-detected FTP.
@@ -20,7 +21,7 @@ export function wattsPerSecond(samples:Sample[]):number[]{
 export function awardSharedRide(o:{mode:string;samples:Sample[];workoutBonus:boolean;legacyFtp:number}):{card:HTMLElement;ftpUp:number;ftp:number|null}|null{
   const RC=(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter;
   if(!RC||!o.samples.length)return null;
-  if(o.legacyFtp>=80)RC.adoptLegacyFtp(o.legacyFtp);
+  if(o.legacyFtp>=80&&o.legacyFtp!==STAND_IN_FTP)RC.adoptLegacyFtp(o.legacyFtp);
   const hasPower=o.samples.some(s=>s.hasPower!==false&&s.power>0);
   const watts=wattsPerSecond(o.samples);
   const coach=o.workoutBonus; // ride-character.js's name for the finished-workout bonus

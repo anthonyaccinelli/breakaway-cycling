@@ -15,7 +15,7 @@ for (const cls of ['tank', 'dps', 'healer']) {
   // buddies: each class rides with a different temperament (Spindlkin captures + the pet chosen on Spokebound home)
   const PET = { tank: 'shroomble', dps: 'krablegs', healer: 'dear' }[cls];
   await page.addInitScript(id => { localStorage.setItem('spokemon-caught-v1', JSON.stringify([{ id, count: 1, xp: 1200 }])); localStorage.setItem('ride-breakaway.pet.v1', id); }, PET);
-  await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: c === 'dps' ? 'crypts' : 'random', diff: 'medium', dl: 1, warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);
+  await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 260, maxhr: 185, world: c === 'dps' ? 'crypts' : 'random', diff: 'medium', dl: 1, warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);
   await page.goto(BASE + '?demo=1');
   await page.click('#pkCont');
   await page.click('#go');
