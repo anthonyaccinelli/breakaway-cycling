@@ -53,6 +53,15 @@ for (const cls of ['tank', 'dps', 'healer']) {
   await page.evaluate(() => { const b = document.querySelector('#nxd [data-x=quit]'); if (b) b.click(); });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit did not return to the lobby');
+  // a wipe before the boss: the Wiped card, then the next pull clears it
+  await page.evaluate(() => { document.getElementById('go').click(); });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => wipe('The whole party is down.')); await page.waitForTimeout(1300);
+  const card = await page.evaluate(() => ({ on: !document.getElementById('wiped').hidden, txt: document.getElementById('wiped').textContent }));
+  if (!card.on || !/Wiped/.test(card.txt) || !/0:1\d/.test(card.txt) || !/Wipes this run 1/.test(card.txt)) errors.push(cls + ': wiped card wrong ' + JSON.stringify(card));
+  await page.evaluate(() => finish(false)); await page.waitForTimeout(300);
+  if (await page.evaluate(() => !document.getElementById('wiped').hidden)) errors.push(cls + ': wiped card stayed up after leaving');
+  await page.evaluate(() => { document.getElementById('result').hidden = true; document.getElementById('lobby').hidden = false; lobby(); });
   // losing to the boss: the party has fallen, with everyone's stats, then the lobby on Save and quit
   await page.evaluate(() => { document.getElementById('go').click(); });
   await page.waitForTimeout(500);
@@ -68,4 +77,4 @@ for (const cls of ['tank', 'dps', 'healer']) {
 }
 await browser.close();
 if (errors.length) { console.error('Smoke test failed:\n' + errors.join('\n')); process.exit(1); }
-console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-dungeon screen, fallen-party screen, 6 effects, sped-up fight, FIT encoder.');
+console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-dungeon screen, wiped card, fallen-party screen, 6 effects, sped-up fight, FIT encoder.');

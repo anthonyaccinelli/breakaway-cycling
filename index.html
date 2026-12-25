@@ -406,6 +406,12 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .nxd .nxclock{font-weight:800;font-size:clamp(44px,8vh,80px);line-height:1;color:#7cf0e0;margin:6px 0}
 .nxd .st{font-size:20px;color:#dfeae8}.nxd .st.stop{color:#ffb347}
 .nxd .row{display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap}.nxd .row button{padding:10px 18px;border-radius:10px;border:0;font-weight:700;font-size:16px;line-height:1;cursor:pointer}
+/* wiped, before the boss */
+#wiped{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#0a0303b8;pointer-events:none;padding:20px}#wiped[hidden]{display:none}
+#wiped .card{width:min(860px,94vw);box-sizing:border-box;text-align:center;border:1px solid #b8322a;outline:1px solid #5c4527;outline-offset:-7px;background:linear-gradient(#1f1210f5,#100807f5);padding:28px 40px 30px;box-shadow:0 0 90px #b8322a55}
+#wiped h1{margin:0;font:400 74px/1 Rajdhani,serif!important;letter-spacing:.04em;color:#e2503f!important;text-shadow:0 0 34px #b8322a99,0 4px 0 #1a0504!important}
+#wiped p{max-width:none;font-size:21px;margin:10px 0 18px;color:#d9c9a4}#wiped b{color:#efe4cb}#wiped .lbl{font:400 22px Rajdhani,serif;color:#ad9a77}#wiped .cd{font:700 84px/1 WBNum,Barlow,sans-serif;color:#e6bb5c}
+#wiped .keep{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 40px;margin-top:18px;font-size:18px;color:#ad9a77}
 /* the party has fallen */
 .res.fail{max-width:none;width:auto;margin:0;padding:0}.res.fail>:not(#fail):not(.fitrow){display:none!important}
 #fail{position:relative;min-height:calc(100vh - 50px);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;background:#050303}#fail[hidden]{display:none}
@@ -546,6 +552,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
   </div>
 </section>
 
+<div id="wiped" hidden></div>
 <section id="result" class="band res" hidden>
   <div id="fail" hidden></div>
   <h1 id="rt">Victory</h1>
@@ -1232,7 +1239,7 @@ function netGone(uid){
   if(NET.inputs[uid])NET.inputs[uid].at=0;// a bot takes over on the next tick
 }
 function netHostLost(){
-  const inRaid=!!G&&!$('raid').hidden;clockStop();netClose();if(inRaid){G=null;$('raid').hidden=true;$('result').hidden=true;$('lobby').hidden=false}lobby();
+  const inRaid=!!G&&!$('raid').hidden;clockStop();netClose();if(inRaid){G=null;drawWipe();$('raid').hidden=true;$('result').hidden=true;$('lobby').hidden=false}lobby();
   alert(inRaid?'The party leader left or lost connection, so the raid ended.':'The party leader closed the raid.');
 }
 /* leader: start, run every tick, broadcast what everyone needs to draw */
@@ -1264,7 +1271,7 @@ function netApply(p){
 }
 function netQuit(){
   if(NET.host&&G)netSend('end',{rid:NET.rid,win:false,why:'',G:netG()});
-  clockStop();clearInterval(NET.sendT);netClose();G=null;$('raid').hidden=true;$('lobby').hidden=false;lobby();
+  clockStop();clearInterval(NET.sendT);netClose();G=null;drawWipe();$('raid').hidden=true;$('lobby').hidden=false;lobby();
 }
 /* record effect calls the leader makes during a tick so followers can replay them */
 function netWrapFx(){for(const [o,tag] of [[FX,'F'],[SPR,'S']])for(const k of tag==='F'?['ev','num']:['ev']){const f=o[k];if(typeof f!=='function'||o['_'+k])continue;o['_'+k]=f;o[k]=function(...a){if(NET.rec)NET.fxq.push([tag,k,a]);return f.apply(o,a)}}}
@@ -1348,7 +1355,7 @@ function vPhase(np){
   if(vOn('drum'))G.first='beat';
   if(vOn('twin')&&np>=1){G.twinDue=true;if(!vOn('drum'))G.first='adds';else G.vq.unshift('adds')}
 }
-function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
+function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.wiped={why,name:seg().name,left:Math.max(1,Math.ceil(Math.max(0,G.hp)/(G.hpMax||1)*100))};G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
 const NOP={label:'',in:1,vuln:1,gap:1,botE:null,cls:'',tip:''};
 function P(){if(!G||!G.press)return NOP;const b=Object.assign({},PRESS[G.press]);if(G.press==='storm')b.in=2*(1+G.storm*.012);return b}
 const tlDur=i=>Math.max(8,Math.round(RHYTHMS[G.rh].tl[i][1]*(G.quick?.4:1)*(G.var&&G.var.m==='relent'?.9:1)));
@@ -2337,7 +2344,7 @@ function drawBanner(){
   if(G.mode==='fight'&&G.inter>0){bn.hidden=false;bn.className='banner warn';bn.innerHTML='<b>Intermission · '+G.inter+'s</b><p>'+esc(S.name)+' is changing. Ride easy and recover. Nobody can hurt it right now.</p>';return}
   if(G.mode==='travel'){
     bn.className='banner good'+(S.warm&&!myPrac()?' tut':'');bn.innerHTML=S.camp?`<b>Campfire · rest</b><p>${esc(WD().boss.name)} waits ahead.${G.camp==='omens'?' The omens show '+esc(omens())+'.':''}</p>`:S.warm?(()=>{const [B,bi]=myBrief(),st=B&&B[bi];if(!st)return'<b>Warmup</b><p>Ride easy.</p>';const nx=B[bi+1];return'<small class="who">Warmup · '+mmss(G.dur-G.segT)+' left'+(nx?' · next: '+esc(nx.t):'')+'</small><b>'+esc(st.t)+'</b><p>'+esc(st.b)+'</p>'})():S.wave?`<b>Next wave!</b><p>${esc(S.to||'')} is right behind them.</p>`:`<b>Travel · recover</b><p>Next: ${esc(S.to||'')}. Your party heals up on the way.</p>`;return}
-  if(G.mode==='regroup'){bn.className='banner on';bn.innerHTML='<b>Wipe · regroup in '+G.regT+'s</b><p>Catch your breath. The fight restarts with everyone at full health, and your loot stays.</p>';return}
+  if(G.mode==='regroup'){bn.hidden=true;return}
   if(G.last){bn.className='banner on mine';bn.innerHTML='<b>Last Stand</b><p>'+esc(WD().boss.name)+' is breaking. Everyone above 100% FTP. Your damage is up 50%, and its attacks hit harder too.</p>';return}
   if(v&&G.mode==='fight'){bn.hidden=true;return}
   if(v){const d=EV[v.type],mine=involved(v,R.cls),need=holdFor(v);
@@ -2354,7 +2361,7 @@ function drawBanner(){
   if(G.breather>0){const el=curEl();bn.className='banner warn';bn.innerHTML=el?'<b style="color:'+ELEM[el].col+'">'+ELEM[el].name+'</b><p>'+ELEM[el].txt+'</p>':'<b>'+esc(S.ph[G.phase].name||S.name)+'</b><p>It hits harder now. Use this breather to recover.</p>';return}
   bn.hidden=true;
 }
-function draw(dealt,crit){
+function draw(dealt,crit){drawWipe();
   if(!G)return;
   drawRoute();drawTop();drawBanner();drawLoot();drawRest();
   const R=meR(),e=R.e,w=Math.round(curWatts());
@@ -2419,8 +2426,13 @@ function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=a
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   showRewards(A);
   const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why,A);
-  G=null;if(win||lost)nxdStart();else nxdStop();
+  G=null;drawWipe();if(win||lost)nxdStart();else nxdStop();
 }
+/* Every wipe that isn't the end of the run (owner, Dec 24): a card over the fight until the next pull. */
+function drawWipe(){const on=!!G&&G.mode==='regroup',el=$('wiped');el.hidden=!on;if(!on){el.dataset.k='';return}
+  const w=G.wiped||{},k=G.retries+'|'+(w.name||'');
+  if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML='<div class="card" role="status"><h1>Wiped</h1><p>'+esc(w.why||'The whole party is down.')+(w.name?' <b>'+esc(w.name)+'</b> had <b>'+w.left+'%</b> left.':'')+'</p><div class="lbl">Catch your breath. Back in the fight in</div><div class="cd" aria-hidden="true"></div><div class="keep"><span>Party <b>back to full health</b></span><span>Loot <b>stays</b></span><span>Wipes this run <b>'+G.retries+'</b></span></div></div>'}
+  el.querySelector('.cd').textContent=mmss(Math.max(0,G.regT))}
 /* The party has fallen (owner, Dec 24): the boss laughs over the party's stats. Same two-minute clock as the next dungeon. */
 const FAIL={raf:0};
 function showFail(why,A){
