@@ -7653,6 +7653,10 @@ if (!s.route) {
 function claimWorkout(workout, chapterCredit) {
   if (externalSaveChanged || localStorage.getItem(key) !== persistedSave)
     throw Error('This character changed in another tab. Reload before claiming a workout.');
+  // One outdoor ride counts once: here or on the Spokebound home screen.
+  const outside = workout.kind === 'outdoor' && { s: workout.start, e: workout.end, h: workout.fileHash || '' };
+  if (outside && RC()?.outdoorCounted?.(outside))
+    throw Error('This ride already counted from the Spokebound home screen.');
   const before = level(),
     { state: next, result } = creditWorkout(s, workout, chapterCredit, Date.now(), chapterLength()),
     gain = sharedXp(Math.max(0, next.xp - s.xp), before);
@@ -7676,6 +7680,7 @@ function claimWorkout(workout, chapterCredit) {
   s = next;
   persistedSave = text;
   RC()?.addXp(gain);
+  if (outside) RC()?.claimOutdoor?.(outside);
   if (after > before) levelUps.enqueue(before, after);
   view = 'ride';
   message =

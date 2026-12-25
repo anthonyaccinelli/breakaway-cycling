@@ -16,6 +16,7 @@ import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
 import {mountSharedFtp,sharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
+import {mountOutdoorRides} from './outdoor-ride-ui';
 import './style.css';
 import './route-seed.css';
 import './homepage-fit.css';
@@ -422,7 +423,7 @@ function buildRideTcx(){
  return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd"><Activities><Activity Sport="Biking"><Id>${start}</Id><Lap StartTime="${start}"><TotalTimeSeconds>${(activeRideMs/1000).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${sessionDistanceMeters().toFixed(2)}</DistanceMeters><Calories>${Math.round(energyKcal)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${entries}</Track></Lap><Notes>${tcxEscape(routeName)}\nElevation gain: ${Math.round(sessionGainFeet())} ft (${Math.round(sessionGainFeet()/FEET_PER_METER)} m)</Notes></Activity></Activities></TrainingCenterDatabase>`;
 }
 
-type SavedRide={id:string;start:string;end:string;name:string;mode?:'classic'|'survival'|'cyclequest'|'pedalkin'|'wattbound'|'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
+type SavedRide={id:string;start:string;end:string;name:string;mode?:'classic'|'survival'|'cyclequest'|'pedalkin'|'wattbound'|'spindlkin'|'outdoor';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
 const RIDE_DB=localHistoryDatabase('breakaway-local-rides-v1'),RIDE_STORE='rides';
 function rideDb():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const request=indexedDB.open(RIDE_DB,1);
@@ -3213,7 +3214,9 @@ if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(hom
 document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
-const homeCharacter=mountHomeCharacter(modeLanding,riderWeight);
+// Rides from outside: read from a Garmin/GPS file, paid into the shared character and kept in the ride history.
+const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();void renderRideHistory();}});
+const homeCharacter=mountHomeCharacter(modeLanding,riderWeight,()=>outdoorRides.open());
 // Rides from Chainring Dungeons and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
 async function takeRidesFromGames(){

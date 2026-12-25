@@ -41,7 +41,7 @@ function trackedKey(key:string):boolean{
  * they are merged, and the result is saved to the account.
  */
 const parse=(v:string):unknown=>{try{return JSON.parse(v);}catch{return undefined;}};
-type Character={xp?:number;rides?:number;updatedAt?:number;stats?:unknown};
+type Character={xp?:number;rides?:number;updatedAt?:number;stats?:unknown;outdoor?:{s?:number;e?:number}[]};
 type LogEntry={at?:number;game?:string};
 type RideEntry={id?:string;start?:number;elapsed?:number};
 const MERGE:Record<string,(local:string,cloud:string)=>string>={
@@ -59,6 +59,8 @@ const MERGE:Record<string,(local:string,cloud:string)=>string>={
    return x??y;
   };
   if(a.stats||b.stats)merged.stats=maxDeep(a.stats,b.stats);
+  // Outdoor rides already counted on either device stay counted.
+  if(a.outdoor||b.outdoor)merged.outdoor=[...new Map([...(b.outdoor||[]),...(a.outdoor||[])].filter(x=>x&&typeof x==='object').map(x=>[x.s+'|'+x.e,x])).values()];
   return JSON.stringify(merged);
  },
  'ride-breakaway.character-log.v1':(local,cloud)=>{

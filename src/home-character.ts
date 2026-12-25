@@ -71,7 +71,7 @@ export function playedTime(sec:number):string{
 }
 const MI=1609.344,FT=0.3048;
 
-export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|null;set(value:unknown):boolean}){
+export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|null;set(value:unknown):boolean},openOutdoor?:()=>void){
   const side=home.querySelector<HTMLElement>('#rbChar')!;
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
@@ -96,7 +96,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
       '<span class="rb-stats2">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(String(rides),'Rides')+'</span>'+
       '<span class="rb-gearlist"><small>EQUIPPED GEAR</small>'+gear().map(g=>'<span><span>'+NAME[g.part]+'</span><span>'+tierName(g.tier)+'</span></span>').join('')+
       '<span><span>Buddy</span><span>'+esc(pets()?.current()?.name||'None')+'</span></span></span>'+
-      '<button type="button" class="rb-open" data-rb="open">OPEN CHARACTER &amp; SHOP</button>';
+      '<button type="button" class="rb-open" data-rb="open">OPEN CHARACTER &amp; SHOP</button>'+(openOutdoor?'<button type="button" class="rb-outdoor" data-rb="outdoor">ADD OUTDOOR RIDE</button>':'');
   }
   // Rider weight, editable here too (owner, Dec 24): the same value as the front page and Classic.
   let weightNote='';
@@ -171,7 +171,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     const roster=pets()?.roster()||[],caught=roster.filter(p=>p.caught).length;
     const kills=pedalbornKills((pedalborneSave() as {bestiary?:Record<string,{n?:number}>}|null)?.bestiary,bestiary?bestiary.bestiaryEntries():null);
     const role=(cls:string,name:string,v:number,l:string,sec:number)=>'<span class="rb-prole '+cls+'"><small>'+name+'</small><b>'+fmt(v)+'</b><span>'+l+'</span><b>'+esc(playedTime(sec))+'</b><span>Time played</span></span>';
-    return '<span class="rb-played">'+
+    return '<span class="rb-played">'+(openOutdoor?'<button type="button" class="rb-outdoor" data-rb="outdoor">ADD OUTDOOR RIDE</button>':'')+
       '<small class="rb-label">ALL GAMES</small><span class="rb-pgrid">'+
         big(playedTime(t.seconds),'Time ridden')+big((t.meters/MI).toLocaleString(undefined,{maximumFractionDigits:1})+' mi','Distance ridden')+big(fmt(t.ascent/FT)+' ft','Ascent ridden')+
         big(fmt(P.xp),'Experience earned')+big(fmt(t.coins),'Coins earned')+big(String(P.rides),'Rides')+'</span>'+
@@ -215,6 +215,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   const onClick=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-rb]');if(!b)return;
     const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':b.dataset.p==='played'?'played':'shop';notice='';keepScroll=false;render();if(panel==='played'&&!bestiary)loadBestiary().then(render);}
+    else if(a==='outdoor')openOutdoor?.();
     else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='pet')choosePet(b.dataset.id||'');
     else if(a==='buy')buy(b.dataset.part||'',Number(b.dataset.tier));};
