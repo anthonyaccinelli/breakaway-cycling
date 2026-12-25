@@ -2,7 +2,7 @@
  * holds the strip's Bluetooth connection and turns it into light (ride-lights-strip.ts).
  *   RideLights.state(game, 'warn' | 'down' | 'wipe' | 'victory' | '')   stays until it changes
  *   RideLights.moment(game, 'crit' | 'hurt' | 'kill' | 'levelup' | 'catch' | 'encounter')   once
- *   RideLights.place(game, 'forest' | 'coast' | 'desert' | 'mountains' | '')   Spindlkin's biome
+ *   RideLights.place(game, 'forest' | 'coast' | 'desert' | 'mountain' | '')   Spindlkin's biome
  * Safe to call every frame: a state or place is only sent when it changes. Does nothing without lights. */
 (function () {
   'use strict';

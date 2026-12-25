@@ -7,7 +7,7 @@ export type LightInput={now:number;watts:number;ftp:number;riding:boolean;grade:
 export const ZONES:{to:number;rgb:Rgb;name:string}[]=[
  {to:.55,rgb:[150,130,170],name:'Z1 easy'},{to:.75,rgb:[0,70,255],name:'Z2 blue'},{to:.90,rgb:[0,255,30],name:'Z3 green'},
  {to:1.05,rgb:[255,70,0],name:'Z4 orange'},{to:1.20,rgb:[255,0,0],name:'Z5 red'},{to:Infinity,rgb:[150,0,255],name:'Z6 purple'}];
-export const PLACES:Record<string,Rgb>={forest:[20,220,20],coast:[0,170,200],desert:[255,90,0],mountains:[90,90,255]};
+export const PLACES:Record<string,Rgb>={forest:[20,220,20],coast:[0,170,200],desert:[255,90,0],mountain:[90,90,255]};
 const HOME:Rgb=[20,40,200],GOLD:Rgb=[255,120,0],YELLOW:Rgb=[255,190,0],ORANGE:Rgb=[255,45,0],RED:Rgb=[255,0,0],DARK:Rgb=[70,0,0],WHITE:Rgb=[255,220,170],PINK:Rgb=[255,30,90];
 const MOMENTS:Record<string,{rgb:Rgb;ms:number;gap:number;quick:boolean;beats?:number}>={
  crit:{rgb:WHITE,ms:900,gap:6000,quick:true},hurt:{rgb:RED,ms:900,gap:3000,quick:true},kill:{rgb:GOLD,ms:1200,gap:3000,quick:true},

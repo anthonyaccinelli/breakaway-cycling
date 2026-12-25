@@ -51,3 +51,10 @@ test('calm lights skip the quick bursts, and unknown messages are ignored', () =
   assert.deepEqual(a.color(ride(200, { calm: true })), b.color(ride(200, { calm: true })));
   a.hear({ kind: 'place', value: '__proto__' }, 200); assert.ok(a.color(ride(300)).every(Number.isFinite));
 });
+test('every Spindlkin biome has a light color', async () => {
+  const { PLACES } = await load('ride-lights-mix.ts');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../games/spindlkin/src/spindlkin-biome-journey.ts', import.meta.url), 'utf8');
+  const ids = [...src.match(/forest:'PINE FOREST'[^\n]*/)[0].matchAll(/(\w+):'/g)].map(m => m[1]);
+  assert.equal(ids.length, 4); assert.deepEqual(ids.sort(), Object.keys(PLACES).sort());
+});
