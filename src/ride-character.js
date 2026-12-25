@@ -87,6 +87,7 @@
       dungeon: { cleared: [], best: 0 },
       rides: 0,
       stats: blankStats(), // Time Played: totals that only ever go up
+      outdoor: [], // outdoor rides already counted: { s, e (ms), h (file hash), tss, sec }, 60 days
 
       updatedAt: 0
     };
@@ -117,6 +118,7 @@
     c.coinsBank = Math.max(0, Math.floor(Number(c.coinsBank) || 0));
     if (!c.hubGear || typeof c.hubGear !== 'object') c.hubGear = null;
     c.stats = fixStats(c.stats);
+    c.outdoor = Array.isArray(c.outdoor) ? c.outdoor.filter(function (x) { return x && x.e > x.s; }) : [];
     return c;
   }
 
@@ -260,10 +262,14 @@
   }
 
   /* ---------- awarding a ride ---------- */
-  /* opts: { game, samples (1 Hz watts), seconds (time ridden, for coins), tss, coach (bool), bonusXp } */
+  /* opts: { game, samples (1 Hz watts), seconds (time ridden, for coins), tss, coach (bool), bonusXp }
+     Outdoor rides (awardOutdoor) also pass: ftpSamples (watts with stops filled in, so a rest never
+     flatters the FTP estimate), day (that date's { tss, coinSec } so far, when it isn't today),
+     at (when it was ridden) and dry (work out the reward, change nothing). */
   function awardRide(opts) {
     opts = opts || {};
     var c = load();
+    var day = opts.day || c.day; // what this ride's date has earned so far, for the daily soft caps
     var before = levelInfo(c.xp);
     var ftp = ftpOf(c);
     var samples = opts.samples || null;
@@ -274,7 +280,7 @@
     var rideFtp = ftp || (opts.tss == null && pedaled >= 300 ? estimateFtp(samples) : 0);
     var tss = opts.tss != null ? Number(opts.tss) || 0 : rideFtp ? tssFor(samples, rideFtp) : 0;
     // soft cap: TSS beyond 150 in a day counts half
-    var full = Math.max(0, Math.min(tss, DAILY_TSS_FULL - c.day.tss));
+    var full = Math.max(0, Math.min(tss, DAILY_TSS_FULL - day.tss));
     var half = Math.max(0, tss - full);
     var stress = full + half * 0.5;
     var game = opts.game || '';
@@ -284,17 +290,17 @@
     // Riding seconds: the game says how long the rider moved, else the seconds with power.
     // A simulated ride passes neither, so it pays no coins.
     var ridden = game === 'pedalborne' ? 0 : Math.max(0, Math.round(opts.seconds != null ? Number(opts.seconds) || 0 : pedaled));
-    var coinSecDone = Number(c.day.coinSec) || 0;
+    var coinSecDone = Number(day.coinSec) || 0;
     var fullSec = Math.max(0, Math.min(ridden, DAILY_COIN_SECONDS_FULL - coinSecDone));
     var coins = Math.round((fullSec + (ridden - fullSec) * 0.5) * COINS_PER_SECOND * (opts.coach ? COACH_COIN_BONUS : 1));
-    c.day.coinSec = coinSecDone + ridden;
+    day.coinSec = coinSecDone + ridden;
     c.coinsBank += coins;
-    c.day.tss += tss;
+    day.tss += tss;
     // auto FTP: rides only ever raise it
     var ftpUp = 0,
       breakthroughXp = 0;
     if (samples && samples.length >= 300) {
-      var est = estimateFtp(samples);
+      var est = estimateFtp(opts.ftpSamples || samples);
       if (est > 0 && (!ftp || est > ftp)) {
         if (ftp) {
           var pct = ((est - ftp) / ftp) * 100;
@@ -314,7 +320,8 @@
     c.stats.meters += Math.max(0, Number(opts.meters) || 0);
     c.stats.ascent += Math.max(0, Number(opts.ascent) || 0);
     c.stats.coins += coins;
-    save(c);
+    if (opts.outdoor) rememberOutdoor(c, opts.outdoor, tss, ridden);
+    if (!opts.dry) save(c);
     var after = levelInfo(c.xp);
     var result = {
       game: opts.game || '',
@@ -332,15 +339,65 @@
       after: after,
       levelsGained: after.rawLevel - before.rawLevel
     };
-    logRide(result);
+    if (!opts.dry) logRide(result, opts.at);
     return result;
   }
-  function logRide(r) {
+  /* ---------- outdoor rides ----------
+     A ride recorded outside (Garmin, Wahoo, any GPS file) pays like an indoor one: training stress
+     x 10 XP and coins for the time moving. Each counts once, here or in Pedalborn's Add workout. */
+  var OUTDOOR_DAYS = 30;
+  function sameRide(a, b) {
+    if (a.h && b.h && a.h === b.h) return true;
+    var overlap = Math.max(0, Math.min(a.e, b.e) - Math.max(a.s, b.s)),
+      shorter = Math.min(a.e - a.s, b.e - b.s);
+    return Math.abs(a.s - b.s) <= 120000 || (shorter > 0 && overlap / shorter >= 0.5);
+  }
+  function outdoorCounted(o) {
+    var list = load().outdoor;
+    for (var i = 0; i < list.length; i++) if (sameRide(list[i], o)) return true;
+    return false;
+  }
+  function rememberOutdoor(c, o, tss, sec) {
+    var cut = Date.now() - 60 * 86400000;
+    c.outdoor = c.outdoor.filter(function (x) { return x.e >= cut; });
+    c.outdoor.push({ s: o.s, e: o.e, h: o.h || '', tss: Math.round(tss || 0), sec: Math.round(sec || 0) });
+  }
+  /* Pedalborn counted this ride itself: remember it so the home screen can't count it again. */
+  function claimOutdoor(o) {
+    var c = load();
+    rememberOutdoor(c, o, 0, 0);
+    save(c);
+  }
+  /* o: { s, e, h, samples|null, ftpSamples, seconds (moving), meters, ascent, dry } */
+  function awardOutdoor(o) {
+    var now = Date.now();
+    if (!(o.e > o.s) || o.e > now + 300000) return { error: 'future' };
+    if (o.s < now - OUTDOOR_DAYS * 86400000) return { error: 'old' };
+    if (outdoorCounted(o)) return { error: 'counted' };
+    var date = today(new Date(o.s)),
+      used = null;
+    if (date !== today()) {
+      used = { tss: 0, coinSec: 0 };
+      load().outdoor.forEach(function (x) {
+        if (today(new Date(x.s)) === date) {
+          used.tss += Number(x.tss) || 0;
+          used.coinSec += Number(x.sec) || 0;
+        }
+      });
+    }
+    var opts = { game: 'outdoor', seconds: o.seconds, elapsed: o.seconds, meters: o.meters, ascent: o.ascent, outdoor: o, day: used, at: o.e, dry: !!o.dry };
+    if (o.samples) {
+      opts.samples = o.samples;
+      opts.ftpSamples = o.ftpSamples;
+    } else opts.tss = (o.seconds / 3600) * 36; // no power meter: easy endurance, as in Classic
+    return awardRide(opts);
+  }
+  function logRide(r, at) {
     var s = storage();
     if (!s) return;
     try {
       var a = JSON.parse(s.getItem(LOG_KEY) || '[]');
-      a.unshift({ at: Date.now(), game: r.game, tss: r.tss, xp: r.xp, coins: r.coins, coach: r.coach });
+      a.unshift({ at: at || Date.now(), game: r.game, tss: r.tss, xp: r.xp, coins: r.coins, coach: r.coach });
       s.setItem(LOG_KEY, JSON.stringify(a.slice(0, 200)));
     } catch (e) {}
   }
@@ -497,6 +554,10 @@
     adoptLegacyFtp: adoptLegacyFtp,
     setFtpFromTest: setFtpFromTest,
     awardRide: awardRide,
+    awardOutdoor: awardOutdoor,
+    outdoorCounted: outdoorCounted,
+    claimOutdoor: claimOutdoor,
+    OUTDOOR_DAYS: OUTDOOR_DAYS,
     addXp: addXp,
     raiseXpTo: raiseXpTo,
     syncPedalborne: syncPedalborne,
