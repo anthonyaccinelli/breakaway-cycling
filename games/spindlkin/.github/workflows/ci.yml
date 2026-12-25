@@ -1,0 +1,40 @@
+name: Pedalkin checks
+on:
+  push:
+    branches:
+      - migration/standalone-pedalkin
+      - main
+      - integration/spindlkin-next
+  pull_request:
+concurrency:
+  group: spindlkin-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-24.04 # Playwright 1.55 supports Ubuntu 24.04; ubuntu-latest moved to 26.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify Minecraft font and approved green hover in current SVG screens
+        run: npx playwright test tests/spindlkin-hover-green.browser.spec.mjs tests/spindlkin-svg-font.browser.spec.mjs
+      - name: Prevent broken Illustrator icon flash on homepage
+        run: npx playwright test tests/homepage-no-broken-svg-image-flash.browser.spec.mjs
+      - name: Verify generated biome mode and GPX isolation
+        run: npx playwright test tests/generated-biome-journey.browser.spec.mjs
+      - name: Verify all four biome landscapes with original Explore and Encounter artwork
+        run: npx playwright test tests/spindlkin-biome-visuals.browser.spec.mjs
+      - name: Ensure Tame Gauge 2.0 remains above all four Encounter backgrounds
+        run: npx playwright test tests/biome-encounter-tame-gauge.browser.spec.mjs
+      - name: Verify always-on-top biome skin without altering 170px HUD layout
+        run: npx playwright test tests/biome-journey-aot-overlay.browser.spec.mjs
+      - run: npm run test:browser

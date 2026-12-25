@@ -1,0 +1,51 @@
+name: Spindlkin integration policy
+on:
+  pull_request:
+    branches:
+      - main
+      - integration/spindlkin-next
+permissions:
+  contents: read
+jobs:
+  validate-branch-lineage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only integrated releases or scoped P0 hotfixes may target main
+        if: github.base_ref == 'main'
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          case "$HEAD_BRANCH" in
+            integration/spindlkin-next)
+              echo "OK: release is from canonical integration."
+              ;;
+            hotfix/*)
+              echo "Hotfix branch allowed for P0 only. Back-merge into integration after release."
+              ;;
+            *)
+              echo "::error::Main PR must come from integration/spindlkin-next or a specifically approved hotfix/* branch. Retarget feature PRs to integration."
+              exit 1
+              ;;
+          esac
+      - name: Reject stale feature branches proposed into integration
+        if: github.base_ref == 'integration/spindlkin-next'
+        run: |
+          set -euo pipefail
+          # checkout uses fetch-depth: 0, which already fetches every remote
+          # branch. Do not run a second network fetch: persist-credentials is
+          # intentionally false and the private repository would reject it.
+          if ! git show-ref --verify --quiet refs/remotes/origin/integration/spindlkin-next; then
+            echo "::error::Integration tracking ref missing from full checkout."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor origin/integration/spindlkin-next HEAD; then
+            echo "::error::Branch is missing current integration commits. Update/rebase from integration/spindlkin-next before merge."
+            exit 1
+          fi
+          echo "OK: feature branch includes the current integration baseline."

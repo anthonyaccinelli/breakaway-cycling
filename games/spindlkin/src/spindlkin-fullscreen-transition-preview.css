@@ -1,0 +1,149 @@
+/* Opt-in only: unlike the approved central 16-bar wipe, every preview
+   curtain occupies the WHOLE browser viewport, including HUD and menus.
+   The original SVGs remain untouched. No shadows, filters or resizing. */
+.pk-fullscreen-transition{
+ position:fixed!important;
+ inset:0!important;
+ width:100vw!important;
+ height:100vh!important;
+ margin:0!important;
+ padding:0!important;
+ z-index:2147483644!important;
+ overflow:hidden!important;
+ pointer-events:none!important;
+ isolation:isolate!important;
+ contain:layout paint!important;
+}
+.pk-fullscreen-transition[hidden]{display:none!important}
+.pk-fullscreen-transition-mask,
+.pk-fullscreen-transition-grid{
+ position:absolute;
+ inset:-1px;
+ width:calc(100% + 2px);
+ height:calc(100% + 2px);
+ pointer-events:none;
+}
+.pk-fullscreen-transition-grid{
+ display:grid;
+ gap:0;
+ grid-auto-flow:row;
+ border:0;
+}
+.pk-fullscreen-transition-tile{
+ display:block;
+ min-width:0;
+ min-height:0;
+ margin:0;
+ padding:0;
+ border:0;
+ image-rendering:pixelated;
+}
+.pk-transition-lab{
+ position:fixed;
+ z-index:2147483590;
+ left:50%;
+ bottom:12px;
+ transform:translateX(-50%);
+ width:min(1020px,calc(100vw - 24px));
+ box-sizing:border-box;
+ padding:12px 14px;
+ background:#102f36f5;
+ color:#fcf0d6;
+ border:3px solid #fcf0d6;
+ border-radius:7px;
+ font-family:monospace;
+ pointer-events:auto;
+}
+.pk-transition-lab-head{
+ display:flex;
+ gap:12px;
+ align-items:center;
+ justify-content:space-between;
+ font-weight:800;
+ font-size:13px;
+ letter-spacing:.035em;
+}
+.pk-transition-lab-subtitle{
+ color:#f6d58c;
+ font-size:11px;
+ font-weight:600;
+}
+.pk-transition-lab-buttons{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:7px;
+ margin-top:10px;
+}
+.pk-transition-lab-buttons button{
+ appearance:none;
+ border:2px solid #9eca96;
+ border-radius:4px;
+ min-height:43px;
+ padding:6px 4px;
+ background:#fcf0d6;
+ color:#102f36;
+ font-family:monospace;
+ font-size:12px;
+ font-weight:800;
+ cursor:pointer;
+ text-align:center;
+}
+.pk-transition-lab-buttons button[aria-pressed="true"]{
+ background:#f6d58c;
+ border-color:#f6d58c;
+}
+.pk-transition-lab-buttons button:hover{
+ background:#9eca96;
+}
+.pk-transition-lab-buttons button:disabled{
+ cursor:default;
+ opacity:.65;
+}
+.pk-transition-lab-foot{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin-top:9px;
+ font-size:11px;
+ line-height:1.35;
+ color:#fcf0d6;
+}
+body.pk-transition-lab-enabled #spindlkin-biome-preview-controls,
+body.pk-transition-lab-enabled #spindlkin-biome-preview-controls + button{
+ display:none!important;
+}
+@keyframes pk-crossfade-old{
+ from{opacity:1}to{opacity:0}
+}
+@keyframes pk-crossfade-new{
+ from{opacity:0}to{opacity:1}
+}
+/* The native View Transitions API snapshots the actual OLD and NEW
+   fullscreen documents, making this a true crossfade rather than a dimmer. */
+html.pk-transition-crossfade::view-transition-old(root){
+ animation:820ms ease-in-out both pk-crossfade-old!important;
+}
+html.pk-transition-crossfade::view-transition-new(root){
+ animation:820ms ease-in-out both pk-crossfade-new!important;
+}
+@media(max-width:760px){
+ .pk-transition-lab{padding:9px 8px}
+ .pk-transition-lab-head{font-size:11px;flex-wrap:wrap}
+ .pk-transition-lab-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pk-transition-lab-buttons button{font-size:11px;min-height:40px}
+ .pk-transition-lab-foot{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ html.pk-transition-crossfade::view-transition-old(root),
+ html.pk-transition-crossfade::view-transition-new(root){animation-duration:0s!important}
+}
+
+.pk-transition-lab-actions{display:flex;gap:10px;align-items:center;margin-top:9px}
+.pk-transition-lab-actions button{
+ flex:1;min-height:39px;border:2px solid #f6d58c;
+ border-radius:3px;padding:7px;background:#9eca96;color:#102f36;
+ font:900 12px "Minecraft","Pedalkin Minecraft",monospace;cursor:pointer
+}
+.pk-transition-lab-actions button:hover{background:#f6d58c}
+@media(max-width:760px){.pk-transition-lab-actions button{font-size:10px}}

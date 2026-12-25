@@ -1,0 +1,10 @@
+.pk-finish-overlay{position:fixed;inset:0;z-index:2147483001;background:#102f36f5;color:#fcf0d6;display:flex;flex-direction:column;align-items:center;font-family:'Pedalkin Minecraft',Minecraft,monospace}
+.pk-finish-toolbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;width:100%;padding:12px;background:#214f55;border-bottom:3px solid #102f36}
+.pk-finish-toolbar strong{margin-right:12px;font-size:20px}
+.pk-finish-toolbar span{font-size:12px;flex:1;min-width:200px}
+.pk-finish-toolbar button{font:inherit;font-weight:700;font-size:12px;min-height:44px;padding:10px 14px;background:#fcf0d6;color:#102f36;border:2px solid #102f36;border-radius:5px;cursor:pointer}
+.pk-finish-toolbar button:disabled{opacity:.45;cursor:default}
+.pk-finish-toolbar button:focus-visible{outline:3px solid #f6d58c;outline-offset:2px}
+.pk-finish-scroll{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;width:100%;padding:16px 18px}
+.pk-finish-image{display:block;width:min(100%,560px);height:auto;box-shadow:0 12px 28px #0005;image-rendering:auto}
+@media(max-width:650px){.pk-finish-toolbar{gap:6px;padding:6px}.pk-finish-toolbar span{order:3;text-align:center;flex-basis:100%}.pk-finish-toolbar button{font-size:11px;padding:8px}.pk-finish-scroll{padding:8px}}

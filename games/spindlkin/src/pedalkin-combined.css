@@ -1,0 +1,137 @@
+body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{display:none!important}
+.pk-combined[hidden]{display:none!important}
+.pk-combined{position:fixed;inset:0;z-index:1300;background:#214f55;display:grid;place-items:center;overflow:hidden}
+.pk-combined-stage{position:relative;width:min(100vw,177.77778vh);aspect-ratio:16/9;flex:none;color:#214f55;font-family:'Pedalkin Minecraft',Minecraft,monospace}
+.pk-combined-art{width:100%;height:100%;display:block;pointer-events:none}
+.pk-combined-layer{position:absolute;inset:0}
+.pk-combined-field,.pk-combined-lock,.pk-combined-hit,.pk-combined-device{position:absolute;left:calc(var(--x)*100%/1920);top:calc(var(--y)*100%/1080);width:calc(var(--w)*100%/1920);height:calc(var(--h)*100%/1080)}
+.pk-combined-field{background:#fcf0d6;color:#214f55;border:none;outline:none;text-align:center;font:700 clamp(10px,1.4vw,24px) 'Pedalkin Minecraft',Minecraft,monospace;padding:0 2px;min-width:0}
+.pk-combined-field:focus-visible,.pk-combined-hit:focus-visible,.pk-combined-device:focus-visible,.pk-combined-lock:focus-within{outline:3px solid #ffae35;outline-offset:2px}
+.pk-combined-lock{background:#fcf0d6;display:flex;align-items:center;justify-content:center;font-size:clamp(9px,1.1vw,22px);cursor:pointer}
+.pk-combined-lock input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.pk-combined-lock:has(input:checked){background:#b1dec1}
+.pk-combined-hit{background:transparent;border:0;cursor:pointer}.pk-combined-hit:hover,.pk-combined-device:hover{box-shadow:inset 0 0 0 3px #f4bc6e}
+.pk-combined-profile{position:absolute;left:2.05%;top:12.5%;width:45.7%;height:24.7%;display:grid;place-items:center;overflow:hidden;border-radius:1.2%;pointer-events:none}
+.pk-combined-profile svg{width:95%;height:85%;display:block}
+.pk-combined-device{border:0;border-radius:7%;background:transparent;color:#214f55;cursor:pointer;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:0}
+.pk-combined-state{background:#fcf0d6;font:700 clamp(9px,1.35vw,25px) 'Pedalkin Minecraft',Minecraft,monospace;max-width:90%;white-space:nowrap;text-align:center}
+.pk-combined-device small{display:block;background:#fcf0d6;font:700 clamp(7px,.84vw,16px) 'Pedalkin Minecraft',Minecraft,monospace;white-space:nowrap;margin-top:1%;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.pk-combined-device[data-connected=true] .pk-combined-state{color:#177852}
+.pk-combined-device[data-combined-device=shifting]{padding-top:5%}
+.pk-combined-ready{position:absolute;left:82.6%;width:14%;top:57.5%;text-align:center;font-weight:900;font-size:clamp(11px,2.3vw,44px);background:#fcf0d6}
+.pk-combined-message{position:absolute;left:82.3%;width:14.6%;top:68%;text-align:center;font-weight:700;font-size:clamp(8px,1.12vw,20px);line-height:1.5;background:#fcf0d6}
+.pk-combined-checks{pointer-events:none}.pk-combined-check{position:absolute;left:82.65%;width:1.9%;height:3.3%;display:grid;place-items:center;font:900 clamp(10px,1.6vw,26px) sans-serif;color:#137c4c}
+.pk-combined-notice{position:absolute;top:39%;left:51%;width:45%;pointer-events:none;color:#fff;text-align:center;font:700 clamp(9px,1vw,19px) monospace}
+.pk-combined-notice:empty{display:none}.pk-combined-notice:not(:empty){background:#102f36;border-radius:5px;padding:5px}
+@media(max-width:900px){.pk-combined-device small{font-size:7px}.pk-combined-state{font-size:8px}}
+
+
+/* Approved homepage alignment: authored SVG labels and HTML controls move
+   together, with centered values in each cream input rectangle. */
+.pk-combined-field{
+ display:block!important;
+ padding:0!important;
+ margin:0!important;
+ text-align:center!important;
+ line-height:normal!important;
+ text-indent:0!important;
+}
+/* Sensor heading is part of the Illustrator SVG. Position the live status and
+   helper with equal visual spacing from that heading, consistently for
+   Trainer, Heart Rate, Cadence, and Power cards. */
+.pk-combined-device:not([data-combined-device="shifting"]) .pk-combined-state{
+ position:absolute!important;
+ left:4%!important;top:54%!important;
+ width:92%!important;max-width:92%!important;
+ margin:0!important;
+ line-height:1.15!important;
+}
+.pk-combined-device:not([data-combined-device="shifting"]) small{
+ position:absolute!important;
+ left:4%!important;top:77%!important;
+ width:92%!important;max-width:92%!important;
+ margin:0!important;
+ line-height:1.15!important;
+}
+/* Virtual Shifting intentionally displays status only, not TAP TO PAIR. */
+.pk-combined-device[data-combined-device="shifting"]{
+ padding:0!important;
+}
+.pk-combined-device[data-combined-device="shifting"] .pk-combined-state{
+ position:absolute!important;
+ left:3%!important;top:58%!important;
+ width:94%!important;max-width:94%!important;
+ margin:0!important;
+}
+
+/* The author's new Route/Devices artboard: replace only the placeholder
+   graph within its 1920x1080 cream frame. Use the entire inner bounds,
+   not the 95% x 85% inset that cropped the former preview. */
+.pk-combined--exact .pk-combined-profile{
+ left:calc(32 * 100% / 1920);
+ top:calc(132 * 100% / 1080);
+ width:calc(894 * 100% / 1920);
+ height:calc(268 * 100% / 1080);
+ display:block;
+ overflow:hidden;
+ border-radius:18px;
+}
+.pk-combined--exact .pk-combined-profile svg{
+ width:100%;
+ height:105.27%;
+ max-width:none;
+ display:block;
+}
+
+/* Approved hover language: native authored panel backgrounds change to
+   #9eca96. No yellow/orange overlay rectangles or outlines may protrude
+   beyond the Illustrator rounded edges. SVG rect fills are changed by
+   spindlkin-svg-hover.ts; these controls stay transparent above the art. */
+.pk-combined-hit:is(:hover,:focus-visible),
+.pk-combined-device:is(:hover,:focus-visible),
+.pk-combined-field:focus-visible,
+.pk-combined-lock:focus-within{
+ box-shadow:none!important;
+ outline:none!important;
+ outline-offset:0!important;
+}
+.pk-combined-field:is(:hover,:focus-visible),
+.pk-combined-lock:is(:hover,:focus-within){
+ background:#9eca96!important;
+}
+.pk-combined--exact .pk-combined-device:is(:hover,:focus-visible) .pk-combined-state,
+.pk-combined--exact .pk-combined-device:is(:hover,:focus-visible) small{
+ background:#9eca96!important;
+}
+
+/* Illustrator's Route/Devices SVG still links six external PNGs which were
+   never exported. <object> can paint their broken-image glyphs before its
+   load event runs. Keep the entire stage offscreen visually until the load
+   handler has hidden the missing images, attached font and bound hover.
+   Visibility does NOT stop the SVG from loading or reflow the UI. */
+.pk-combined--exact:not(.pk-artwork-ready) .pk-combined-stage{
+ visibility:hidden;
+}
+
+/* Native Illustrator biome mode tiles keep the original geometry. */
+.pk-combined--exact .pk-combined-biome-summary {
+ position:absolute;
+ left:calc(40 * 100% / 1920);
+ top:calc(373 * 100% / 1080);
+ width:calc(880 * 100% / 1920);
+ height:calc(25 * 100% / 1080);
+ padding:0 10px;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ overflow:hidden;
+ white-space:nowrap;
+ font:700 clamp(9px,.91vw,16px) "Pedalkin Minecraft",monospace;
+ background:rgba(252,240,214,.93);
+ color:#102f36;
+ border-radius:7px;
+ pointer-events:none;
+}
+.pk-combined--exact [data-combined-mode]:focus-visible {
+ outline:none!important;
+ box-shadow:none!important;
+}

@@ -1,0 +1,26 @@
+/* Pedaldex follows the supplied 1920x1080 Pine Forest Illustrator layout. */
+.pk-pedaldex{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:44px 12px 18px;overflow:hidden;background:#214f55;color:#fcf0d6;font-family:'Pedalkin Minecraft',Minecraft,monospace}
+.pk-pedaldex-screen{position:relative;flex:none;width:min(calc(100vw - 24px),calc((100dvh - 62px)*16/9));height:auto;aspect-ratio:16/9;max-height:calc(100dvh - 62px);min-width:0;box-sizing:border-box}
+.pk-pedaldex-artboard{display:block;width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible}
+.pk-pedaldex-back{position:fixed!important;top:9px;left:12px;z-index:2;cursor:pointer!important;border:2px solid #fcf0d6!important;color:#fcf0d6!important;background:#214f55!important;border-radius:4px!important;padding:8px 12px!important;font:inherit!important;font-size:clamp(10px,1vw,15px)!important}
+.pk-pedaldex-back:hover,.pk-pedaldex-back:focus-visible{background:#366d70!important;outline:2px solid #fcf0d6!important}
+.pk-pedaldex-next{position:absolute!important;left:69.7%;top:86.9%;width:29%;height:6%;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;cursor:pointer!important}
+.pk-pedaldex-next:hover{background:rgba(252,240,214,.10)!important}
+.pk-pedaldex-next:focus-visible{outline:3px dashed #fcf0d6!important}
+.pk-pedaldex-message{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);padding:16px 24px;max-width:min(680px,90vw);background:#102f36;border:3px solid #fcf0d6;text-align:center;font-size:clamp(11px,1.5vw,19px);z-index:3}
+.pk-pedaldex-message[hidden]{display:none!important}
+
+/* Saved eggs remain findable in the Pedaldex without obscuring 40 species. */
+.pk-pedaldex-egg-button{position:fixed!important;top:9px;left:clamp(140px,16vw,250px);z-index:4;
+ padding:8px 12px!important;border:2px solid #f6d58c!important;border-radius:4px!important;
+ background:#102f36!important;color:#f6d58c!important;font:inherit!important;font-size:clamp(10px,1vw,15px)!important;cursor:pointer!important}
+.pk-pedaldex-egg-button:focus-visible{outline:3px solid #a9dc9e!important}
+.pk-pedaldex-egg-drawer{position:fixed;right:14px;top:54px;width:min(430px,92vw);
+ max-height:55vh;overflow-y:auto;z-index:5;padding:15px 20px;background:#102f36;
+ border:4px solid #f6d58c;color:#fcf0d6;box-shadow:0 6px 18px #071a1faa;
+ font-size:clamp(12px,1.25vw,18px)}
+.pk-pedaldex-egg-drawer h2{font:inherit;font-size:1.1em;color:#f6d58c}
+.pk-pedaldex-egg-drawer[hidden]{display:none!important}
+/* The artboard asks for "Minecraft"; the game ships the face as "Pedalkin
+   Minecraft". Without this the Pedaldex fell back to a plain monospace. */
+.pk-pedaldex-artboard text{font-family:"Pedalkin Minecraft",Minecraft,"Courier New",monospace!important}

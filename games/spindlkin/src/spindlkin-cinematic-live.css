@@ -1,0 +1,223 @@
+/* Presentation-only cinematic: no star ornaments, shadows or extra options. */
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live[hidden]{display:none!important}
+body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ z-index:14!important;display:grid!important;grid-template-rows:minmax(0,2fr) minmax(225px,1fr)!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;
+ pointer-events:none!important;background:#102f36;color:#18373d;
+ font-family:"Minecraft","Courier New",monospace!important
+}
+.pk-cine-land{min-height:0;position:relative;overflow:hidden;isolation:isolate}
+.pk-cine-background{position:absolute;inset:0;display:block;width:100%;height:100%;
+ object-fit:cover;object-position:center 57%;image-rendering:pixelated}
+.pk-cine-land::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(0deg,rgba(12,38,42,.10),transparent 38%)}
+.pk-cine-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ font-size:clamp(12px,1.55vw,27px);font-weight:900;text-align:center;white-space:nowrap}
+.pk-cine-creature{position:absolute;z-index:2;left:50%;bottom:1.5%;transform:translateX(-50%);
+ width:min(42vw,580px);height:min(49vh,535px);max-height:83%;
+ object-fit:contain;image-rendering:pixelated}
+.pk-cine-creature[hidden]{display:none}
+.pk-cine-hud{min-height:0;display:grid;grid-template-columns:minmax(0,24fr) minmax(0,52fr) minmax(0,24fr);
+ gap:clamp(5px,.75vw,14px);padding:clamp(9px,1.1vh,19px) clamp(10px,1.1vw,22px);
+ background:#b18e74;border-top:clamp(4px,.35vw,7px) solid #3b2a2b}
+.pk-cine-panel{display:flex;min-width:0;min-height:0;flex-direction:column;align-items:center;
+ justify-content:flex-start;overflow:hidden;padding:clamp(7px,1vw,21px);
+ border:clamp(3px,.28vw,6px) solid #37282a;background:#f8ebd1}
+.pk-cine-caption{font-size:clamp(12px,1.55vw,27px);line-height:1.13;
+ font-weight:900;text-align:center;white-space:nowrap}
+/* Number and unit read as one value, in the same face as the Explore cards. */
+.pk-cine-readout{flex:1;display:flex;align-items:baseline;justify-content:center;
+ align-content:center;flex-wrap:wrap;gap:.25em;min-height:0;padding-top:clamp(4px,1vh,14px)}
+.pk-cine-power .pk-cine-number{font-family:"Pedalkin Minecraft","Minecraft","Courier New",monospace;
+ font-size:clamp(40px,5.4vw,104px);font-weight:400;letter-spacing:0;
+ font-variant-numeric:tabular-nums;line-height:1}
+.pk-cine-power .pk-cine-measure{font-size:clamp(14px,1.9vw,34px);font-weight:900}
+.pk-cine-target{margin-top:clamp(5px,.65vw,12px);padding:4px 15px;border:3px solid #a48873;
+ border-radius:6px;background:#f4debd;font-size:clamp(12px,1.16vw,21px);
+ font-weight:900;text-align:center;white-space:nowrap}
+/* Direction cue: tells the rider what to do, not just where the needle is. */
+/* Target and direction cue share one row so the panel never overflows. */
+.pk-cine-target-row{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.1vw,22px);
+ margin-top:clamp(5px,.65vw,12px);max-width:100%;min-width:0}
+.pk-cine-target-row .pk-cine-target{margin-top:0}
+.pk-cine-cue{min-width:9.5em;font-size:clamp(12px,1.3vw,24px);
+ font-weight:900;text-align:left;white-space:nowrap;color:#6c5a4c}
+.pk-cine-cue:empty{display:none}
+.pk-cinematic-live[data-zone="below"] .pk-cine-cue{color:#9a6c12}
+.pk-cinematic-live[data-zone="above"] .pk-cine-cue{color:#a3402f}
+.pk-cinematic-live[data-zone="in"] .pk-cine-cue{color:#2b7a4b}
+.pk-cinematic-live[data-zone="in"] .pk-cine-target{border-color:#4f9f69;background:#d9f0d9;
+ animation:pk-cine-pulse 1.2s ease-in-out infinite}
+@keyframes pk-cine-pulse{50%{background:#bfe6c4}}
+.pk-cine-bars{position:relative;display:flex;flex:0 0 auto;align-self:stretch;
+ height:clamp(26px,3.3vw,56px);margin-top:clamp(18px,2.4vh,36px);
+ border:clamp(3px,.25vw,5px) solid #36282b}
+.pk-cine-zone{min-width:0;flex-grow:0;flex-shrink:0}
+.pk-cine-low{background:#dcb35b}
+.pk-cine-good{background:#6bc983}
+.pk-cine-high{background:#c96958}
+.pk-cine-needle{position:absolute;top:-23px;width:0;height:0;transform:translateX(-50%);
+ border-left:clamp(9px,.8vw,14px) solid transparent;
+ border-right:clamp(9px,.8vw,14px) solid transparent;
+ border-top:clamp(17px,1.4vw,27px) solid #352b2b;transition:left .14s linear,border-top-color .2s}
+.pk-cinematic-live[data-zone="in"] .pk-cine-needle{border-top-color:#2b7a4b}
+.pk-cinematic-live[data-zone="above"] .pk-cine-needle{border-top-color:#8f3426}
+.pk-cine-zones{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%;
+ margin-top:clamp(8px,1.2vh,17px);font-size:clamp(9px,.94vw,16px);
+ font-weight:900;text-align:center}
+/* Taming is the payoff: a full-width, tall bar. Patience sits beneath it,
+   smaller. Both use a fixed label column so the rails line up. */
+.pk-cine-progress,.pk-cine-patience{display:grid!important;grid-template-columns:minmax(9.5em,auto) 1fr;
+ align-items:center;gap:clamp(8px,.8vw,14px);width:100%;white-space:nowrap;font-weight:900}
+.pk-cine-progress{margin-top:auto;font-size:clamp(12px,1.15vw,21px)}
+.pk-cine-trust-rail{width:100%;height:clamp(14px,1.5vh,24px);border:3px solid #36282b;background:#dfc9a8}
+#pk-cine-trust-fill{height:100%;width:0;background:#4f9f69;transition:width .16s linear}
+.pk-cine-elevation{padding:clamp(6px,.6vw,12px)}
+.pk-cine-elevation .pk-cine-caption{font-size:clamp(10px,1.35vw,25px)}
+#pk-cine-profile{width:100%;height:0;flex:1 1 auto;display:block;overflow:hidden;margin-top:2px;min-height:0}
+#pk-cine-profile[hidden]{display:none}
+.pk-cine-elevation-empty{display:flex;align-items:center;justify-content:center;flex:1;font-size:12px}
+.pk-cine-elevation-empty[hidden]{display:none}
+@media(max-width:850px){
+ body.pk-riding .pk-ride-host.pk-exact-artwork-mode .pk-cinematic-live{
+  grid-template-rows:minmax(0,52%) minmax(0,48%)!important}
+ .pk-cine-panel{padding:6px 3px}
+ .pk-cine-caption,.pk-cine-elevation .pk-cine-caption{font-size:clamp(8px,1.6vw,15px)}
+ .pk-cine-target{font-size:clamp(8px,1.4vw,14px);padding:3px}
+ .pk-cine-power .pk-cine-number{font-size:clamp(24px,5vw,58px)}
+ .pk-cine-land .pk-cine-creature{width:65vw;height:32vh}
+ .pk-cine-progress,.pk-cine-zones{font-size:clamp(7px,1.1vw,13px)}
+ .pk-cine-progress,.pk-cine-patience{grid-template-columns:auto 1fr}
+}
+@media(prefers-reduced-motion:reduce){.pk-cine-needle,#pk-cine-trust-fill{transition:none}}
+
+/* Restored patience beneath Trust, sized for the existing central panel. */
+.pk-cine-patience{min-height:16px;margin-top:clamp(5px,.7vh,11px);font-size:clamp(10px,.86vw,15px);color:#6c5a4c}
+.pk-cine-patience-rail{width:100%;height:8px;border:2px solid #564940;background:#dfc9a8}
+#pk-cine-patience-fill{height:100%;width:100%;background:#d5a44a;transition:width .16s linear}
+
+/* Full-screen befriend confirmation overlays Encounter; preserves visibility
+   of the original creature and artboard underneath its translucent curtain. */
+.pk-cine-capture{position:fixed!important;inset:0!important;width:100vw;height:100dvh;
+ display:flex;align-items:center;justify-content:center;z-index:120;
+ box-sizing:border-box;padding:clamp(16px,3vw,70px);
+ background:rgba(12,41,42,.50);pointer-events:none;
+ font-family:"Minecraft","Pedalkin Minecraft",monospace!important}
+.pk-cine-capture[hidden]{display:none!important}
+.pk-cine-capture-panel{display:flex;flex-direction:column;align-items:center;
+ width:min(970px,92vw);min-height:clamp(195px,32vh,390px);
+ justify-content:center;gap:clamp(9px,2vh,28px);text-align:center;
+ box-sizing:border-box;padding:clamp(18px,4vw,65px);
+ border:clamp(5px,.7vw,12px) solid #352b2b;background:#fcf0d6;
+ box-shadow:none}
+.pk-cine-capture-heading{font-size:clamp(45px,9vw,155px);line-height:1;
+ font-weight:900;color:#2b654f;text-shadow:none}
+.pk-cine-capture-species{font-size:clamp(21px,3vw,48px);font-weight:900;color:#352b2b}
+.pk-cine-capture-status{font-size:clamp(16px,2vw,32px);font-weight:900;color:#875b26}
+.pk-cine-capture[data-new-discovery="true"] .pk-cine-capture-status{color:#2b654f}
+@media(max-width:850px){
+ .pk-cine-patience{font-size:clamp(7px,1.1vw,13px);gap:3px;margin-top:5px}
+ .pk-cine-patience-rail{height:7px}
+ .pk-cine-capture-panel{min-height:190px}
+}
+@media(prefers-reduced-motion:reduce){#pk-cine-patience-fill{transition:none}}
+
+/* Creature grounding and reactions. A soft gradient ellipse (not a shadow
+   effect) anchors the sprite; the sprite responds to the rider's effort. */
+.pk-cine-ground{position:absolute;z-index:1;left:50%;bottom:.5%;transform:translateX(-50%);
+ width:min(30vw,420px);height:min(5vh,48px);border-radius:50%;
+ background:radial-gradient(closest-side,rgba(20,32,18,.42),rgba(20,32,18,0))}
+.pk-cine-creature{transform-origin:50% 100%}
+.pk-cinematic-live[data-zone="in"] .pk-cine-creature{animation:pk-cine-hop .9s ease-in-out infinite}
+.pk-cinematic-live[data-zone="above"] .pk-cine-creature{animation:pk-cine-shy 1.6s ease-in-out infinite}
+.pk-cinematic-live[data-zone="below"] .pk-cine-creature{animation:pk-cine-idle 2.4s ease-in-out infinite}
+.pk-cinematic-live[data-outcome="captured"] .pk-cine-creature{animation:pk-cine-hop .5s ease-in-out 3}
+@keyframes pk-cine-hop{0%,100%{transform:translateX(-50%) translateY(0)}45%{transform:translateX(-50%) translateY(-4%)}}
+@keyframes pk-cine-shy{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-53%) scale(.97)}}
+@keyframes pk-cine-idle{0%,100%{transform:translateX(-50%) rotate(0)}50%{transform:translateX(-50%) rotate(-1.2deg)}}
+
+/* Encounter is full screen: tabs fade away (hover/focus brings them back)
+   and Game Controls shows only what matters mid-encounter. */
+.pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav{opacity:0;transition:opacity .25s}
+.pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav:hover,
+.pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav:focus-within{opacity:1}
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar-buttons>button:not([data-pk-control]),
+.pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar-buttons>small,
+.pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar-body>small,
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[data-pk-control="encounter"],
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[data-pk-control="collection"],
+body.pk-riding .pk-ride-host[data-pk-scene="encounter"] .pk-game-toolbar button[data-pk-control="fullscreen"]{display:none!important}
+
+@media(prefers-reduced-motion:reduce){
+ .pk-cinematic-live .pk-cine-creature,.pk-cinematic-live .pk-cine-target{animation:none!important}
+ .pk-ride-host[data-pk-scene="encounter"] .pk-ride-nav{transition:none}
+}
+
+/* Laptop-height screens: tighten vertical rhythm in the tame panel. */
+@media(max-height:820px){
+ .pk-cine-panel{padding-top:6px;padding-bottom:6px}
+ .pk-cine-bars{margin-top:22px;height:clamp(22px,3vw,40px)}
+ .pk-cine-zones{margin-top:4px}
+ .pk-cine-patience{margin-top:3px}
+}
+
+/* Gliding target (Curious/Playful): the game updates 4x a second, so ease
+   each zone change over one tick for a continuous Stardew-style slide. */
+.pk-cine-zone{transition:flex-basis .25s linear}
+.pk-cine-zones{transition:grid-template-columns .25s linear}
+.pk-cine-zones>span{white-space:nowrap;overflow:visible}
+.pk-cine-good{position:relative}
+.pk-cinematic-live[data-motion="rising"] .pk-cine-good::after,
+.pk-cinematic-live[data-motion="falling"] .pk-cine-good::after{
+ position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ font-size:clamp(14px,1.6vw,28px);font-weight:900;color:#1f5a37;
+ animation:pk-cine-drift .8s ease-in-out infinite}
+.pk-cinematic-live[data-motion="rising"] .pk-cine-good::after{content:"»"}
+.pk-cinematic-live[data-motion="falling"] .pk-cine-good::after{content:"«"}
+@keyframes pk-cine-drift{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){
+ .pk-cine-zone{transition:none}
+ .pk-cinematic-live .pk-cine-good::after{animation:none!important}
+}
+
+/* Native pixel-art backdrop: covers the scene with row 90 at the HUD edge,
+   and the creature is drawn at the same pixel scale with its feet on row 89. */
+.pk-cinematic-live[data-native-backdrop="true"] .pk-cine-background{
+ inset:auto;top:var(--pk-bg-top,0);left:var(--pk-bg-left,0);width:var(--pk-bg-w);height:var(--pk-bg-h);max-width:none;
+ transform:none;object-fit:fill;image-rendering:pixelated}
+.pk-cinematic-live[data-native-backdrop="true"] .pk-cine-creature{
+ width:var(--pk-sprite);height:var(--pk-sprite);max-height:none;image-rendering:pixelated;
+ bottom:var(--pk-sprite-bottom,1.5%)}
+.pk-cinematic-live[data-native-backdrop="true"] .pk-cine-ground{bottom:calc(var(--pk-sprite-bottom,1.5%) - 1.5%)}
+
+/* The encounter HUD rises in as the scene appears (after the camera zoom). */
+.pk-cinematic-live:not([hidden]) .pk-cine-hud{animation:pk-cine-hud-in .32s ease-out both}
+@keyframes pk-cine-hud-in{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.pk-cinematic-live .pk-cine-hud{animation:none!important}}
+
+/* Camera zoom between Explore and Encounter (native scenes only). */
+.pk-zoom-transition{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
+.pk-zoom-transition[hidden]{display:none}
+.pk-zoom-view{position:absolute;overflow:hidden}
+.pk-zoom-scene{position:absolute;max-width:none;image-rendering:pixelated}
+
+/* Rarity title shown while taming and on the TAMED card. */
+.pk-cine-rarity{display:inline-block;align-self:center;margin-top:4px;padding:2px 10px;
+ font-size:clamp(9px,1vw,17px);font-weight:900;letter-spacing:.12em;
+ border:2px solid #352b2b;background:#fcf0d6;color:#352b2b}
+.pk-cine-rarity[hidden]{display:none!important}
+.pk-cine-rarity[data-rarity="uncommon"]{background:#cfe8c5;color:#2b654f;border-color:#2b654f}
+.pk-cine-rarity[data-rarity="rare"]{background:#cfe0f2;color:#24507a;border-color:#24507a}
+.pk-cine-rarity[data-rarity="mystic"]{background:#e6d6f4;color:#5a2f86;border-color:#5a2f86}
+.pk-cine-capture-rarity{font-size:clamp(14px,1.6vw,28px)}
+/* Keep (+) / Stow (−) choice on the TAMED card. Only these buttons take input. */
+.pk-cine-tame-choice{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,16px)}
+.pk-cine-tame-choice[hidden]{display:none!important}
+.pk-cine-tame-question{font-size:clamp(15px,1.8vw,30px);font-weight:900;color:#352b2b}
+.pk-cine-tame-buttons{display:flex;gap:clamp(8px,1.4vw,22px)}
+.pk-cine-tame-buttons button{pointer-events:auto;cursor:pointer;font:inherit;font-weight:900;
+ font-size:clamp(14px,1.6vw,28px);padding:clamp(6px,.8vw,14px) clamp(12px,1.6vw,28px);
+ border:clamp(3px,.35vw,6px) solid #352b2b;background:#fcf0d6;color:#352b2b}
+.pk-cine-tame-buttons .pk-cine-tame-keep{background:#2b654f;color:#fcf0d6}
+.pk-cine-tame-hint{font-size:clamp(11px,1.1vw,19px);font-weight:900;color:#875b26}

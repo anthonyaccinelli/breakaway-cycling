@@ -1,0 +1,359 @@
+/* Full-width Explore + zoom Encounter. Every size is in design units: 1 u is
+   1/1920 of the 16:9 screen width, so the 1920x1080 layout scales as one. */
+body.pk-riding .pk-ride-host .pk-fw[hidden]{display:none!important}
+body.pk-riding .pk-ride-host .pk-fw{
+ position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;
+ background:#102f36;pointer-events:none;
+ font-family:"Pedalkin Minecraft","Minecraft","Courier New",monospace;color:#102f36;
+}
+.pk-fw-screen{
+ position:relative;width:min(100vw,calc(100dvh * 16 / 9));aspect-ratio:16 / 9;
+ container-type:inline-size;--u:calc(100cqw / 1920);overflow:hidden;
+}
+.pk-fw canvas{display:block;image-rendering:pixelated;background:transparent;border:0;border-radius:0;aspect-ratio:auto}
+.pk-fw-road,.pk-fw-sprites,.pk-fw-fpv{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 720)}
+
+.pk-fw-seam{position:absolute;left:0;right:0;top:calc(var(--u) * 720);height:calc(var(--u) * 6);background:#fcf0d6;opacity:.9;z-index:4}
+
+/* Road-window overlays */
+/* Grade box (with ascent) over the route map, in a column at the right of the
+   readout band that spans both rows (owner chose layout option 2, Nov 25). */
+.pk-fw-side{grid-column:2;grid-row:1 / 3;display:flex;flex-direction:column;gap:calc(var(--u) * 10);min-width:0;min-height:0}
+.pk-fw-grade{flex:0 0 calc(var(--u) * 96);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u) * 12);
+ padding:0 calc(var(--u) * 14) 0 0;background:#fcf0d6;border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10);overflow:hidden}
+.pk-fw-grade i{align-self:stretch;flex:0 0 calc(var(--u) * 14);background:#9eca96}
+.pk-fw-grade-sep{align-self:stretch;flex:0 0 calc(var(--u) * 5);margin:calc(var(--u) * 14) auto;background:#102f36;border-radius:calc(var(--u) * 3)}
+.pk-fw-grade-asc{font-size:calc(var(--u) * 54);font-weight:900;line-height:1;white-space:nowrap}
+.pk-fw-grade-asc em{font-style:normal;font-size:calc(var(--u) * 27);margin-left:calc(var(--u) * 4)}
+.pk-fw-grade-v{font-size:calc(var(--u) * 61);font-weight:900;line-height:1;white-space:nowrap}
+.pk-fw-logo{position:absolute;z-index:5;left:50%;top:calc(var(--u) * 18);transform:translateX(-50%);
+ background:#fcf0d6;border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 40);
+ padding:calc(var(--u) * 14) calc(var(--u) * 31.4) 0 calc(var(--u) * 36.6);
+ font-size:calc(var(--u) * 56);font-weight:900;letter-spacing:.04em;line-height:1.03}
+.pk-fw canvas[hidden]{display:none}
+/* Switches the road between the side view and first person (Dec 20). It sits low because
+   the hidden ride header covers the top of the screen and takes the clicks there. */
+.pk-fw-view{position:absolute;z-index:5;right:calc(var(--u) * 24);top:calc(var(--u) * 640);pointer-events:auto;cursor:pointer;
+ background:#fcf0d6;color:#102f36;border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 10);
+ padding:calc(var(--u) * 12) calc(var(--u) * 18) calc(var(--u) * 6);font:900 calc(var(--u) * 30)/1 inherit;font-family:inherit}
+.pk-fw-view:hover,.pk-fw-view:focus-visible{background:#9eca96}
+/* In first person a steep climb's summit sits right where the wordmark is. */
+.pk-fw[data-scene="explore"][data-road-view="first"] .pk-fw-logo{opacity:0}
+.pk-fw[data-scene="encounter"] .pk-fw-view{opacity:0;pointer-events:none;transition:opacity .25s}
+.pk-fw-mini{flex:1 1 auto;width:100%;height:calc(var(--u) * 210);border-radius:calc(var(--u) * 10)}
+
+/* Bottom third */
+.pk-fw-band{position:absolute;left:0;right:0;top:calc(var(--u) * 726);bottom:0;z-index:5;
+ padding:calc(var(--u) * 18) calc(var(--u) * 24) calc(var(--u) * 20);display:grid;
+ grid-template-rows:1fr calc(var(--u) * 108);gap:calc(var(--u) * 14);background:inherit;
+ transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+/* No CSS fade: the colour follows the road's biome dissolve frame by frame. */
+.pk-fw-screen{background:var(--pk-fw-biome,#102f36)}
+.pk-fw-explore-band{grid-template-columns:minmax(0,1fr) calc(var(--u) * 560);column-gap:calc(var(--u) * 14)}
+.pk-fw-explore-band>.pk-fw-tiles{grid-column:1;grid-row:1}
+.pk-fw-explore-band>.pk-fw-lower{grid-column:1;grid-row:2}
+.pk-fw-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u) * 14)}
+.pk-fw-tiles-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+button.pk-fw-tile{font:inherit;color:inherit;text-align:left;margin:0;cursor:pointer;pointer-events:auto}
+.pk-fw-tile.picking{border-color:#e9a865}
+.pk-fw-tile{background:#fcf0d6;border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10);
+ padding:calc(var(--u) * 14) calc(var(--u) * 18);display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}
+.pk-fw-tile.on{border-width:calc(var(--u) * 9);padding:calc(var(--u) * 11) calc(var(--u) * 15)}
+.pk-fw-tile[data-metric="power"]{border-color:#f4554f}
+.pk-fw-tile[data-metric="heart"]{border-color:#ffa600}
+.pk-fw-tile[data-metric="cadence"]{border-color:#f9ff00}
+.pk-fw-tile[data-metric="speed"]{border-color:#00ff00}
+.pk-fw-tile .k{font-size:calc(var(--u) * 38);font-weight:900;line-height:1;white-space:nowrap}
+.pk-fw-tile .v{font-size:calc(var(--u) * 59);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pk-fw-tile .v em{font-style:normal;font-size:.46em;margin-left:.14em}
+.pk-fw-lower{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u) * 14)}
+.pk-fw-msgbar{display:flex;gap:calc(var(--u) * 14);min-width:0}
+.pk-fw-bud{position:relative;flex:0 0 calc(var(--u) * 430);box-sizing:border-box;background:#fcf0d6;
+ padding:calc(var(--u) * 8) calc(var(--u) * 20) calc(var(--u) * 10) calc(var(--u) * 22);
+ border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10);
+ display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 5);min-width:0}
+.pk-fw-bud[data-rarity="common"]{border-color:#8e9298}
+.pk-fw-bud[data-rarity="uncommon"]{border-color:#3c7fd6}
+.pk-fw-bud[data-rarity="rare"]{border-color:#e5b52a}
+.pk-fw-bud[data-rarity="mystic"]{border-color:#9152d6}
+.pk-fw-bud-line{display:flex;align-items:baseline;gap:calc(var(--u) * 12);white-space:nowrap;min-width:0}
+.pk-fw-bud-name{font-size:calc(var(--u) * 26);line-height:1;overflow:hidden;text-overflow:ellipsis}
+.pk-fw-bud-rarity{font-style:normal;font-size:calc(var(--u) * 17);font-weight:700}
+.pk-fw-bud[data-rarity="common"] .pk-fw-bud-rarity{color:#5f6268}
+.pk-fw-bud[data-rarity="uncommon"] .pk-fw-bud-rarity{color:#2b67b8}
+.pk-fw-bud[data-rarity="rare"] .pk-fw-bud-rarity{color:#9b7710}
+.pk-fw-bud[data-rarity="mystic"] .pk-fw-bud-rarity{color:#7438b8}
+.pk-fw-bud-xp-text{display:block;font-size:calc(var(--u) * 14);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-fw-xp{flex:0 0 auto;height:calc(var(--u) * 16);box-sizing:border-box;border:calc(var(--u) * 3) solid #102f36;border-radius:calc(var(--u) * 5);overflow:hidden}
+.pk-fw-xp span{display:block;height:100%;width:0;background:#6aad38;transition:width .3s}
+.pk-fw-msg{flex:1;min-width:0;background:#fcf0d6;border-radius:calc(var(--u) * 10);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 6);
+ padding:0 calc(var(--u) * 26);overflow:hidden}
+.pk-fw-msg-text{font-size:calc(var(--u) * 66);font-weight:900;line-height:1;white-space:nowrap;letter-spacing:.03em}
+.pk-fw-msg[data-alert="true"] .pk-fw-msg-text{color:#8a2b25}
+/* PAUSED box: the menu, shown after 5 minutes stopped or on Esc (Nov 25). */
+.pk-fw-pause{position:absolute;z-index:9;left:50%;top:calc(var(--u) * 360);transform:translate(-50%,-50%);pointer-events:auto;
+ background:#fcf0d6;border:calc(var(--u) * 8) solid #102f36;border-radius:calc(var(--u) * 14);padding:calc(var(--u) * 28) calc(var(--u) * 40);
+ display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 20)}
+.pk-fw-pause[hidden]{display:none}
+.pk-fw-pause-title{font-size:calc(var(--u) * 56);font-weight:900;letter-spacing:.06em;line-height:1}
+.pk-fw-pause-hint{font-size:calc(var(--u) * 26);font-weight:900}
+.pk-fw-menu{display:flex;align-items:center;gap:calc(var(--u) * 18);font-size:calc(var(--u) * 36);font-weight:900}
+.pk-fw-slot{position:relative;padding:calc(var(--u) * 18) calc(var(--u) * 26);white-space:nowrap;
+ border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 10)}
+.pk-fw-save{color:#a33a2c;border-color:#a33a2c}
+/* The original hit targets keep their behaviour and sit over the new labels. */
+body.pk-riding .pk-ride-host .pk-fw .pk-fw-slot>button.pk-hitspot,
+body.pk-riding .pk-ride-host .pk-fw .pk-fw-bud>button.pk-hitspot{
+ position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;
+ z-index:2!important;pointer-events:auto!important;cursor:pointer!important;border-radius:calc(var(--u) * 6)!important}
+body.pk-riding .pk-ride-host .pk-fw .pk-fw-slot>button.pk-hitspot:hover,
+body.pk-riding .pk-ride-host .pk-fw .pk-fw-bud>button.pk-hitspot:hover{background:rgba(158,202,150,.28)!important}
+
+/* Encounter: zoom into the biome painting over the same 1920x720 area */
+.pk-fw-scene{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 720);overflow:hidden;z-index:3;
+ opacity:0;transition:opacity .3s steps(4)}
+.pk-fw-scene[data-show="true"]{opacity:1}
+.pk-fw-scene-bg{position:absolute;max-width:none;image-rendering:pixelated}
+.pk-fw-scene-shadow{position:absolute;border-radius:50%;background:rgba(0,0,0,.22);opacity:0}
+.pk-fw-creature{position:absolute;image-rendering:pixelated;opacity:0;transform-origin:50% 100%}
+.pk-fw-creature.pk-fw-pop{opacity:1;animation:pk-fw-pop .55s steps(6) both,pk-fw-bob 1.6s steps(4) .55s infinite}
+.pk-fw[data-zone="in"] .pk-fw-creature.pk-fw-pop{animation:pk-fw-pop .55s steps(6) both,pk-fw-hop .9s steps(4) .55s infinite}
+@keyframes pk-fw-pop{0%{opacity:0;transform:scale(.2) translateY(20%)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes pk-fw-bob{0%,100%{transform:none}50%{transform:translateY(calc(var(--u) * -6))}}
+@keyframes pk-fw-hop{0%,100%{transform:none}45%{transform:translateY(calc(var(--u) * -18))}}
+.pk-fw[data-scene="encounter"] .pk-fw-grade,.pk-fw[data-scene="encounter"] .pk-fw-logo{opacity:0;transition:opacity .25s}
+.pk-fw-banner{position:absolute;z-index:7;left:50%;top:calc(var(--u) * 28);transform:translateX(-50%);
+ background:#fcf0d6;border:calc(var(--u) * 5) solid #102f36;padding:calc(var(--u) * 8) calc(var(--u) * 30);
+ font-size:calc(var(--u) * 40);font-weight:900;white-space:nowrap;opacity:0;transition:opacity .25s steps(3)}
+.pk-fw-banner[data-show="true"]{opacity:1}
+.pk-fw-encounter-band{transform:translateY(105%)}
+.pk-fw[data-encounter-hud="true"] .pk-fw-encounter-band{transform:none}
+.pk-fw[data-scene="encounter"] .pk-fw-explore-band{transform:translateY(105%);transition:transform .35s ease-in}
+/* Simplified encounter band (owner approved Nov 25): the creature card on the
+   left spans both rows; Taming and Patience on top; the tame gauge below. */
+.pk-fw-encounter-band{grid-template-columns:calc(var(--u) * 560) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;gap:calc(var(--u) * 14)}
+.pk-fw-ecard,.pk-fw-ebar,.pk-fw-gauge{background:#fcf0d6;box-sizing:border-box;border:calc(var(--u) * 6) solid #102f36;border-radius:calc(var(--u) * 12);min-width:0}
+.pk-fw-ecard{grid-column:1;grid-row:1 / 3;border-width:calc(var(--u) * 8);border-color:#8e9298;padding:calc(var(--u) * 18) calc(var(--u) * 26);
+ display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 16)}
+.pk-fw-ecard[data-rarity="uncommon"]{border-color:#3c7fd6}
+.pk-fw-ecard[data-rarity="rare"]{border-color:#e5b52a}
+.pk-fw-ecard[data-rarity="mystic"]{border-color:#9152d6}
+.pk-fw-ecard .k{font-size:calc(var(--u) * 34);font-weight:900;color:#4a5a5e;white-space:nowrap}
+.pk-fw-name{font-size:calc(var(--u) * 80);font-weight:900;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-fw-chips{display:flex;gap:calc(var(--u) * 14);font-size:calc(var(--u) * 36);font-weight:900}
+.pk-fw-chips span{border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 8);padding:calc(var(--u) * 6) calc(var(--u) * 16);white-space:nowrap}
+.pk-fw-chips span[hidden]{display:none}
+.pk-fw-chips .pk-fw-chip-rarity{background:#8e9298;border-color:#8e9298;color:#fff}
+.pk-fw-chips .pk-fw-chip-rarity[data-rarity="uncommon"]{background:#3c7fd6;border-color:#3c7fd6;color:#fff}
+.pk-fw-chips .pk-fw-chip-rarity[data-rarity="rare"]{background:#e5b52a;border-color:#e5b52a;color:#102f36}
+.pk-fw-chips .pk-fw-chip-rarity[data-rarity="mystic"]{background:#9152d6;border-color:#9152d6;color:#fff}
+.pk-fw-tamed-rarity[data-rarity="common"]{border-color:#8e9298!important;color:#5f6268}
+.pk-fw-tamed-rarity[data-rarity="uncommon"]{border-color:#3c7fd6!important;color:#2b67b8}
+.pk-fw-tamed-rarity[data-rarity="rare"]{border-color:#e5b52a!important;color:#9b7710}
+.pk-fw-tamed-rarity[data-rarity="mystic"]{border-color:#9152d6!important;color:#7438b8}
+.pk-fw-ebar{grid-row:1;padding:calc(var(--u) * 12) calc(var(--u) * 26);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 12)}
+.pk-fw-ebar[data-fw-etile="taming"]{grid-column:2}
+.pk-fw-ebar[data-fw-etile="patience"]{grid-column:3}
+.pk-fw-ebar-row{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u) * 16)}
+.pk-fw-ebar .k{font-size:calc(var(--u) * 44);font-weight:900;white-space:nowrap}
+.pk-fw-ebar .v{font-size:calc(var(--u) * 64);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pk-fw-ebar .v em{font-style:normal;font-size:calc(var(--u) * 32);margin-left:calc(var(--u) * 4)}
+.pk-fw-meter{height:calc(var(--u) * 36);border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 8);overflow:hidden}
+.pk-fw-meter span{display:block;height:100%;width:0;transition:width .2s linear}
+.pk-fw-meter-tame{background:#6aad38}
+.pk-fw-meter-patience{background:#dcb35b}
+.pk-fw-gauge{grid-column:2 / 4;grid-row:2;padding:calc(var(--u) * 10) calc(var(--u) * 26);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 10)}
+.pk-fw-gauge-labels{position:relative;height:calc(var(--u) * 36)}
+.pk-fw-gauge-labels em{position:absolute;top:0;font-style:normal;font-size:calc(var(--u) * 36);font-weight:900;transform:translateX(-50%);white-space:nowrap;line-height:1}
+.pk-fw-track{position:relative;height:calc(var(--u) * 52);box-sizing:border-box;border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 8);display:flex}
+.pk-fw-track i{display:block;height:100%;transition:width .2s linear}
+.pk-fw-zone-low{background:#dcb35b}.pk-fw-zone-in{background:#6bc983}.pk-fw-zone-high{background:#c96958}
+.pk-fw-mark{position:absolute;top:calc(var(--u) * -12);bottom:calc(var(--u) * -12);width:calc(var(--u) * 12);margin-left:calc(var(--u) * -6);
+ background:#102f36;box-shadow:0 0 0 calc(var(--u) * 4) #fcf0d6;border-radius:calc(var(--u) * 4);transition:left .2s linear}
+.pk-fw-mark[hidden]{display:none}
+/* TAMED card over the scene, with Keep / Stow (Zwift Click + / − also work) */
+/* Left of the creature (which stands at the centre) so the new friend stays in view. */
+.pk-fw-tamed{position:absolute;z-index:8;left:calc(var(--u) * 370);top:calc(var(--u) * 380);transform:translate(-50%,-50%);
+ min-width:calc(var(--u) * 640);box-sizing:border-box;padding:calc(var(--u) * 26) calc(var(--u) * 40);text-align:center;
+ background:#fcf0d6;border:calc(var(--u) * 7) solid #102f36;box-shadow:0 calc(var(--u) * 12) 0 rgba(16,47,54,.35);pointer-events:auto}
+.pk-fw-tamed[hidden]{display:none}
+.pk-fw-tamed-title{font-size:calc(var(--u) * 64);font-weight:900;color:#2f7a43;line-height:1}
+.pk-fw-tamed-name{font-size:calc(var(--u) * 40);font-weight:900;margin-top:calc(var(--u) * 8)}
+.pk-fw-tamed-rarity{display:inline-block;margin-top:calc(var(--u) * 8);font-size:calc(var(--u) * 20);border:calc(var(--u) * 3) solid #102f36;padding:calc(var(--u) * 2) calc(var(--u) * 10)}
+.pk-fw-tamed-rarity[hidden]{display:none}
+.pk-fw-tamed-status{font-size:calc(var(--u) * 22);margin-top:calc(var(--u) * 10)}
+.pk-fw-tamed-choice{margin-top:calc(var(--u) * 18);padding-top:calc(var(--u) * 16);border-top:calc(var(--u) * 4) dashed #102f36}
+.pk-fw-tamed-choice[hidden]{display:none}
+.pk-fw-tamed-question{font-size:calc(var(--u) * 28);font-weight:900}
+.pk-fw-tamed-buttons{display:flex;gap:calc(var(--u) * 18);justify-content:center;margin-top:calc(var(--u) * 14)}
+body.pk-riding .pk-ride-host .pk-fw-tamed-buttons button{font:inherit;font-size:calc(var(--u) * 26);font-weight:900;cursor:pointer;
+ padding:calc(var(--u) * 12) calc(var(--u) * 24);border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 8);color:#102f36;min-height:44px}
+body.pk-riding .pk-ride-host .pk-fw-tamed-buttons button[data-fw-tame-keep="true"]{background:#9eca96}
+body.pk-riding .pk-ride-host .pk-fw-tamed-buttons button[data-fw-tame-keep="false"]{background:#f6d58c}
+body.pk-riding .pk-ride-host .pk-fw-tamed-buttons button:focus-visible{outline:calc(var(--u) * 5) solid #f4554f;outline-offset:calc(var(--u) * 3)}
+.pk-fw-tamed-hint{font-size:calc(var(--u) * 16);margin-top:calc(var(--u) * 12)}
+/* Egg discovery / hatching announcements stay on top of both scenes. */
+.pk-fw-overlays{position:absolute;inset:0;z-index:9;pointer-events:none}
+.pk-fw-overlays>svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* Tabs and Game Controls: tucked away, revealed on hover or keyboard focus. */
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-ride-nav{position:fixed!important;left:0;right:0;top:0;opacity:0;transition:opacity .25s}
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-ride-nav:hover,
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-ride-nav:focus-within{opacity:1}
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar{opacity:0;transition:opacity .25s}
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:hover,
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:focus-within,
+body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:has(details[open]){opacity:1}
+@media(prefers-reduced-motion:reduce){
+ .pk-fw-band,.pk-fw-scene,.pk-fw-banner{transition:none}
+ .pk-fw-creature.pk-fw-pop{animation:none}
+ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-ride-nav,
+ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar{transition:none}
+}
+
+/* Readout picker: click a tile, pick what it shows (saved for the next ride). */
+.pk-fw-picker{position:absolute;left:calc(var(--u) * 24);right:calc(var(--u) * 598);top:calc(var(--u) * 18);height:calc(var(--u) * 196);z-index:3;
+ box-sizing:border-box;background:#102f36;border:calc(var(--u) * 6) solid #fcf0d6;border-radius:calc(var(--u) * 10);
+ padding:calc(var(--u) * 10) calc(var(--u) * 18);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 8);pointer-events:auto}
+.pk-fw-picker[hidden]{display:none}
+.pk-fw-picker-k{color:#fcf0d6;font-size:calc(var(--u) * 26);font-weight:900}
+.pk-fw-picker-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u) * 10)}
+.pk-fw-picker-row button{font:inherit;font-size:calc(var(--u) * 32);font-weight:900;color:#102f36;background:#fcf0d6;cursor:pointer;
+ border:calc(var(--u) * 5) solid #fcf0d6;border-radius:calc(var(--u) * 8);padding:calc(var(--u) * 6) 0;white-space:nowrap}
+.pk-fw-picker-row button.on{border-color:#e9a865;background:#f6d58c}
+.pk-fw-picker-row button:hover{background:#9eca96}
+.pk-fw-picker-x{position:absolute;right:calc(var(--u) * 14);top:calc(var(--u) * 10);font:inherit;font-size:calc(var(--u) * 30);
+ background:none;border:0;color:#fcf0d6;cursor:pointer}
+
+/* Explore band options (Dec 17, for the owner to choose; ?exploreBand=):
+   "profile"          the menu takes the route map's place under the grade box,
+                      and the route profile fills the wide middle box.
+   "profile-prompts"  the same, with the prompt kept at the left of the middle
+                      box beside the route profile.
+   The PAUSED box keeps its title and hint; its buttons now live in the band. */
+.pk-fw[data-explore-band] .pk-fw-side .pk-fw-menu{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;
+ gap:calc(var(--u) * 10);align-items:stretch;font-size:calc(var(--u) * 30)}
+.pk-fw[data-explore-band] .pk-fw-side .pk-fw-slot{display:flex;align-items:center;justify-content:center;padding:0 calc(var(--u) * 10);
+ background:#fcf0d6;min-width:0;overflow:hidden}
+/* Readout row ~15% shorter (owner, Dec 17): 194 u -> 165 u, and the lower
+   row (grade, prompt, route profile) gets the room: 108 u -> 137 u. */
+.pk-fw[data-explore-band] .pk-fw-explore-band{grid-template-rows:1fr calc(var(--u) * 137)}
+.pk-fw[data-explore-band] .pk-fw-msgbar>.pk-fw-grade{flex:0 0 calc(var(--u) * 430)}
+.pk-fw[data-explore-band] .pk-fw-side>.pk-fw-bud{flex:0 0 calc(var(--u) * 96)}
+.pk-fw-routebox{position:relative;flex:1 1 0;min-width:0}
+.pk-fw-routebox>.pk-fw-mini{position:absolute;inset:0;width:100%;height:100%;border-radius:calc(var(--u) * 10)}
+.pk-fw[data-explore-band="profile"] .pk-fw-msg{display:none}
+/* "route" (owner, Dec 20; the default): no prompt and no grade | ascent box;
+   the route profile fills the lower row from the left edge. */
+.pk-fw[data-explore-band="route"] .pk-fw-msg,.pk-fw[data-explore-band="route"] .pk-fw-msgbar>.pk-fw-grade{display:none}
+.pk-fw[data-explore-band="profile-prompts"] .pk-fw-msg{flex:0 0 calc(var(--u) * 340);padding:0 calc(var(--u) * 18)}
+.pk-fw[data-explore-band="profile-prompts"] .pk-fw-msg-text{font-size:calc(var(--u) * 60)}
+
+/* "trail" band (owner, Dec 24; the default). Same tiles, colours and type;
+   only the layout changes: POWER and HR big with a bar, CADENCE | GEAR and
+   TIME | DISTANCE stacked beside them, the route profile (miles, grade)
+   under them, Buddy and a 2x2 menu at the right, the biome name in the title
+   pill and the camera switch at the top right. */
+.pk-fw:not([data-explore-band="trail"]) [data-fw-slot="5"]{display:none}
+.pk-fw-tbar{display:none}
+.pk-fw[data-explore-band="trail"] .pk-fw-tiles{grid-template-columns:1.55fr 1.55fr 1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);row-gap:calc(var(--u) * 10);min-height:0}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"]{grid-column:1;grid-row:1 / 3}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{grid-column:2;grid-row:1 / 3}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"]{grid-column:3;grid-row:1}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{grid-column:3;grid-row:2}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]{grid-column:4;grid-row:1}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="5"]{grid-column:4;grid-row:2}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"],.pk-fw[data-explore-band="trail"] [data-fw-slot="3"],
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"],.pk-fw[data-explore-band="trail"] [data-fw-slot="5"]{
+ padding:calc(var(--u) * 4) calc(var(--u) * 14);justify-content:center;gap:calc(var(--u) * 2);min-height:0}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .k,
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="5"] .k{font-size:calc(var(--u) * 22)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .v,
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="5"] .v{font-size:calc(var(--u) * 32)}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile[data-bar="power"] .pk-fw-tbar,
+.pk-fw[data-explore-band="trail"] .pk-fw-tile[data-bar="heart"] .pk-fw-tbar{display:block;height:calc(var(--u) * 16);background:#3d5c61;border-radius:calc(var(--u) * 4);overflow:hidden}
+.pk-fw-tbar>i{display:block;height:100%;width:0;background:#e9a865}
+.pk-fw-tile[data-bar="heart"] .pk-fw-tbar>i{background:#f4554f}
+/* Lower row: the route profile, as in the "route" band. */
+.pk-fw[data-explore-band="trail"] .pk-fw-msg,.pk-fw[data-explore-band="trail"] .pk-fw-msgbar>.pk-fw-grade{display:none}
+/* Title pill names the biome; the camera switch moves to the top right. */
+.pk-fw[data-explore-band="trail"] .pk-fw-logo{font-size:calc(var(--u) * 44);border-radius:calc(var(--u) * 12);padding:calc(var(--u) * 12) calc(var(--u) * 30) calc(var(--u) * 4)}
+.pk-fw[data-explore-band="trail"] .pk-fw-view{top:max(calc(var(--u) * 26),58px);right:calc(var(--u) * 30);padding:calc(var(--u) * 16) calc(var(--u) * 20) calc(var(--u) * 10)}
+/* The camera switch sits at the top right, under the hidden tab bar (52 px),
+   where the hidden Game Controls tab was, so in the trail band that tab drops
+   just below it. */
+body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar{
+ top:calc((100dvh - min(100vw * 9 / 16, 100dvh)) / 2 + 68px + min(100vw, 100dvh * 16 / 9) / 1920 * 70)!important}
+
+/* ---- Dec 24, owner approved "C3": the trail band in wooden pixel frames ----
+   Same game font. TIME | RPM | GEAR share one box at the left, POWER and HEART RATE
+   sit at the centre of the screen (numbers only), then Buddy and a 2x2 menu; the
+   parchment trail map runs underneath. Level and XP in a box at the top left with
+   the coins floating under it; the biome name and the camera and settings buttons
+   in wooden boxes across the top. */
+.pk-fw-wood{border:calc(var(--u) * 22) solid transparent!important;border-radius:0!important;background:none!important;
+ border-image:url("/pedalkin/ui/frame-wood.png") 8 fill / calc(var(--u) * 22) stretch!important;image-rendering:pixelated;box-sizing:border-box}
+.pk-fw[data-explore-band="trail"]{--wood-ink:#3a2416}
+.pk-fw[data-explore-band="trail"] .rb-level-ring{display:none!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-explore-band{
+ grid-template-columns:calc(var(--u) * 300) calc(var(--u) * 160) calc(var(--u) * 160) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) minmax(0,1fr) calc(var(--u) * 14) calc(var(--u) * 233);
+ grid-template-rows:minmax(0,1fr) minmax(0,1fr);column-gap:0;row-gap:calc(var(--u) * 14)}
+.pk-fw[data-explore-band="trail"] .pk-fw-tiles,.pk-fw[data-explore-band="trail"] .pk-fw-side{display:contents}
+.pk-fw[data-explore-band="trail"] .pk-fw-lower{grid-column:1 / -1;grid-row:2}
+.pk-fw[data-explore-band="trail"] .pk-fw-statframe{grid-column:1 / 4;grid-row:1}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile{color:var(--wood-ink);text-align:center;align-items:center;justify-content:center;min-height:0;position:relative}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"],.pk-fw[data-explore-band="trail"] [data-fw-slot="2"],.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{
+ grid-row:1;z-index:1;background:none!important;border:0!important;border-radius:0;padding:calc(var(--u) * 22) calc(var(--u) * 6)!important;gap:calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]{grid-column:1}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"]{grid-column:2}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{grid-column:3}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]::after{content:"";position:absolute;right:0;top:28%;bottom:28%;width:calc(var(--u) * 5);background:var(--wood-ink)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="5"]{display:none}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .k{font-size:calc(var(--u) * 22)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"] .v{font-size:calc(var(--u) * 58)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="3"] .v{font-size:calc(var(--u) * 42)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"],.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{grid-row:1;padding:0 calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"]{grid-column:5}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{grid-column:7}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .k{position:absolute;left:0;right:0;top:calc(var(--u) * 0);font-size:calc(var(--u) * 22)}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .v{font-size:calc(var(--u) * 84);margin-top:calc(var(--u) * 16)}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile .v em{display:none}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile .pk-fw-tbar{display:none!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-tile.on{padding:0 calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-side>.pk-fw-bud{grid-column:9;grid-row:1;flex:none;color:var(--wood-ink);align-items:center;text-align:center;padding:0 calc(var(--u) * 8)!important}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud-line{justify-content:center}
+.pk-fw[data-explore-band="trail"] .pk-fw-xp{align-self:stretch;border-color:var(--wood-ink)}
+.pk-fw[data-explore-band="trail"] .pk-fw-xp span{background:#e8b04a}
+.pk-fw[data-explore-band="trail"] .pk-fw-side .pk-fw-menu{grid-column:11;grid-row:1;gap:0;color:var(--wood-ink);font-size:calc(var(--u) * 19);column-gap:calc(var(--u) * 10)}
+.pk-fw[data-explore-band="trail"] .pk-fw-side .pk-fw-slot{border:0;border-radius:0;background:none!important;padding:0;color:var(--wood-ink);font:inherit;cursor:pointer;pointer-events:auto}
+.pk-fw[data-explore-band="trail"] .pk-fw-msgbar{gap:0}
+.pk-fw[data-explore-band="trail"] .pk-fw-msgbar>.pk-fw-routebox{margin:0}
+.pk-fw[data-explore-band="trail"] .pk-fw-routebox>.pk-fw-mini{border-radius:0}
+/* top row */
+.pk-fw[data-explore-band="trail"] .pk-fw-logo{color:var(--wood-ink);display:flex;align-items:center;justify-content:center;text-align:center;
+ height:calc(var(--u) * 92);padding:calc(var(--u) * 9) calc(var(--u) * 34) 0!important;top:calc(var(--u) * 26);font-size:calc(var(--u) * 40);line-height:1}
+.pk-fw[data-explore-band="trail"] .pk-fw-view{color:var(--wood-ink);right:calc(var(--u) * 126);top:max(calc(var(--u) * 26),58px);height:calc(var(--u) * 84);
+ display:flex;align-items:center;justify-content:center;padding:calc(var(--u) * 4) calc(var(--u) * 14) 0!important;font-size:calc(var(--u) * 24)}
+.pk-fw[data-explore-band="trail"] .pk-fw-view:hover,.pk-fw[data-explore-band="trail"] .pk-fw-view:focus-visible{filter:brightness(1.08)}
+.pk-fw-cog{display:none}
+.pk-fw[data-explore-band="trail"] .pk-fw-cog{display:grid;place-items:center;position:absolute;z-index:5;right:calc(var(--u) * 30);top:max(calc(var(--u) * 26),58px);
+ width:calc(var(--u) * 84);height:calc(var(--u) * 84);padding:0!important;color:var(--wood-ink);cursor:pointer;pointer-events:auto}
+.pk-fw-cog svg{width:calc(var(--u) * 32);height:calc(var(--u) * 32)}
+.pk-fw[data-scene="encounter"] .pk-fw-cog,.pk-fw[data-scene="encounter"] .pk-fw-lvhud{opacity:0;pointer-events:none}
+.pk-fw-lvhud{position:absolute;z-index:5;left:calc(var(--u) * 30);top:calc(var(--u) * 26);display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 10);pointer-events:none}
+.pk-fw-lvhud[hidden]{display:none}
+.pk-fw-lvbox{display:flex;align-items:center;justify-content:center;gap:calc(var(--u) * 22);width:calc(var(--u) * 420);height:calc(var(--u) * 92);
+ padding:calc(var(--u) * 4) calc(var(--u) * 18) 0;color:#3a2416}
+.pk-fw-lv{font-size:calc(var(--u) * 42);line-height:1;white-space:nowrap}
+.pk-fw-lvbar{flex:0 0 calc(var(--u) * 224);height:calc(var(--u) * 22);background:#3a2416;box-shadow:0 0 0 calc(var(--u) * 4) #3a2416;overflow:hidden;margin-bottom:calc(var(--u) * 4)}
+.pk-fw-lvbar>i{display:block;height:100%;width:0;background:#6cc36a;box-shadow:inset 0 calc(var(--u) * 4) 0 rgba(255,255,255,.35);transition:width .6s}
+.pk-fw-coins{display:flex;align-items:center;gap:calc(var(--u) * 14);padding:0 calc(var(--u) * 6);color:#fff6dc;font-size:calc(var(--u) * 42);line-height:1;
+ text-shadow:3px 3px 0 #3a2416,-3px 3px 0 #3a2416,3px -3px 0 #3a2416,-3px -3px 0 #3a2416}
+.pk-fw-coins .rb-coin{width:calc(var(--u) * 44);height:calc(var(--u) * 44)}
+/* MENU opens the PAUSED box, which now holds SAVE & CLOSE */
+.pk-fw[data-explore-band="trail"] .pk-fw-pause>.pk-fw-save{pointer-events:auto;font-size:calc(var(--u) * 36);font-weight:900;background:#fcf0d6}
+/* The Buddy box keeps its rarity colour as an inner line inside the wooden frame. */
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="common"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #8e9298}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="uncommon"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #3c7fd6}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="rare"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #e5b52a}
+.pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="mystic"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #9152d6}

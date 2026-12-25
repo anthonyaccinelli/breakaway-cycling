@@ -1,0 +1,67 @@
+// Shared Spokebound character (patch spec). Spindlkin is the rest-day game: every finished
+// ride pays XP (training stress x 10) and coins (a flat 0.5 a second ridden) into the one
+// character that Classic, Pedalborn and Chainring Dungeons also use. Spindlkin ignores gear. Rides only
+// ever raise the auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
+import './ride-character.js';
+
+type Point={t:number;power?:number};
+type Award={xp:number;coins?:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};
+type RideCharacterApi={
+  summary():{label:string;ftp:number|null};
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;elapsed?:number;meters?:number;ascent?:number}):Award;
+};
+
+/** One watt value per second since the first trackpoint; seconds with no point count as 0 W. */
+export function rideWattsPerSecond(points:Point[]):number[]{
+  if(!points.length)return [];
+  const t0=points[0].t,out:number[]=[];
+  for(const p of points){
+    const i=Math.max(0,Math.floor((p.t-t0)/1000));
+    if(i>6*3600)break;
+    while(out.length<=i)out.push(0);
+    out[i]=Math.max(0,Number(p.power)||0);
+  }
+  return out;
+}
+
+const character=()=>(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter||null;
+
+/** The one FTP shared by every Spokebound game (set in Coach, raised by rides), or null. */
+export function sharedFtp():number|null{return character()?.summary().ftp??null;}
+
+/** Pays the ride into the shared character. Returns null if the character script is missing. */
+export function awardSpindlkinRide(points:Point[],trip?:{seconds:number;meters:number;climbingFeet:number}):(Award&{label:string})|null{
+  const RC=character();
+  if(!RC||!points.length)return null;
+  const watts=rideWattsPerSecond(points);
+  // A ride with power is judged on its power, even before the rider has an FTP: the shared
+  // character estimates one from the ride. Coins pay for the time ridden either way.
+  const hasPower=points.some(p=>(Number(p.power)||0)>0);
+  // Speed/cadence-only rides: count as easy endurance (IF 0.6 = 36 TSS an hour).
+  // Time Played: the archived ride's time, distance and climbing (feet to metres).
+  const t=trip?{elapsed:Math.max(0,trip.seconds||0),meters:Math.max(0,trip.meters||0),ascent:Math.max(0,(trip.climbingFeet||0)*0.3048)}:{};
+  const res=hasPower?RC.awardRide({game:'spindlkin',samples:watts,...t}):RC.awardRide({game:'spindlkin',tss:watts.length/3600*36,seconds:watts.length,...t});
+  return {...res,label:RC.summary().label};
+}
+
+// Every finished ride goes to Coach (Spokebound's ride history) through the shared outbox;
+// Spokebound adds it to the ride history.
+import './ride-outbox.js';
+type Outbox={add(ride:Record<string,unknown>):Promise<void>};
+export type CoachRide={id:string;start:string;end:string;name:string;mode:'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
+
+/** The ride record Coach stores, from Spindlkin's validated TCX and trackpoints. */
+export function coachRide(o:{tcx:string;points:Point[];seconds:number;meters:number;climbingFeet:number}):CoachRide|null{
+  if(!o.tcx||o.points.length<2)return null;
+  const watts=rideWattsPerSecond(o.points),powered=o.points.some(p=>(Number(p.power)||0)>0);
+  const start=new Date(o.points[0].t).toISOString(),end=new Date(o.points[o.points.length-1].t).toISOString();
+  const kj=watts.reduce((a,w)=>a+w,0)/1000;
+  return {id:'spindlkin:'+start,start,end,name:'Spindlkin ride',mode:'spindlkin',meters:Math.max(0,o.meters||0),elapsed:Math.max(0,Math.round(o.seconds||0)),
+    kcal:Math.round(kj),gain:Math.max(0,o.climbingFeet||0),avgPower:powered&&watts.length?watts.reduce((a,w)=>a+w,0)/watts.length:null,tcx:o.tcx};
+}
+/** Hands the ride to Coach. Resolves true once it is waiting in the outbox. */
+export async function sendSpindlkinRideToCoach(o:{tcx:string;points:Point[];seconds:number;meters:number;climbingFeet:number}):Promise<boolean>{
+  const box=(globalThis as unknown as {RideOutbox?:Outbox}).RideOutbox,ride=coachRide(o);
+  if(!box||!ride)return false;
+  await box.add(ride);return true;
+}
