@@ -26,10 +26,11 @@ test('brightness scales everything and values stay in range', () => {
   const full = createLightMix().color(ride(1, { grade: 20, watts: 400 })), half = createLightMix().color(ride(1, { grade: 20, watts: 400, level: .5 }));
   assert.ok(full.every(v => v >= 0 && v <= 255)); assert.ok(Math.abs(full[0] / 2 - half[0]) <= 1);
 });
-test('a boss attack pulses red and a fall goes dark red', () => {
+test('a boss attack loops yellow to orange and a fall goes dark red', () => {
   const m = createLightMix(); m.color(ride(1)); m.hear({ kind: 'state', game: 'pedalborn', value: 'warn' }, 1000);
-  const reds = []; for (let t = 1000; t < 6000; t += 110) reds.push(m.color(ride(t)));
-  const late = reds.slice(12); assert.ok(late.every(c => c[0] > c[1] * 4)); assert.ok(Math.max(...late.map(c => c[0])) > Math.min(...late.map(c => c[0])) * 1.8);
+  const seen = []; for (let t = 1000; t < 6000; t += 110) seen.push(m.color(ride(t)));
+  const late = seen.slice(12), green = late.map(c => c[1]);
+  assert.ok(late.every(c => c[0] > 240 && c[2] < 10)); assert.ok(Math.max(...green) > 160 && Math.min(...green) < 75);
   m.hear({ kind: 'state', game: 'pedalborn', value: 'down' }, 6000);
   let c; for (let t = 6000; t < 12000; t += 110) c = m.color(ride(t));
   assert.ok(c[0] < 90 && c[1] < 5 && c[2] < 5);
