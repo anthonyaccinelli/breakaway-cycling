@@ -195,7 +195,7 @@ import {
   HANDHELD_CSS,
   handheldWindowSize,
   overlayLayout,
-  profileWindow,
+  RIDER_LINE,
   setOverlayLayout,
   handheldMini,
   setHandheldMini,
@@ -6544,10 +6544,11 @@ function handheldProfile() {
   const offset = s.route.windowStart || 0,
     at = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - offset),
     step = HANDHELD_AHEAD / HANDHELD_STEPS,
-    from = profileWindow(at, offset, rr.shape.totalMeters, HANDHELD_AHEAD),
-    rider = Math.min(1, (at - from) / HANDHELD_AHEAD),
+    // The rider's line stays a third of the way across and the road scrolls past it (owner, Dec 25).
+    // Before the start and past the finish the road reads as level.
+    from = at - HANDHELD_AHEAD * RIDER_LINE,
     elevations = Array.from({ length: HANDHELD_STEPS }, (_, i) =>
-      elevationAt(rr.shape, Math.min(rr.shape.totalMeters, from + i * step))
+      elevationAt(rr.shape, Math.max(0, Math.min(rr.shape.totalMeters, from + i * step)))
     );
   const focus = categorizedClimbInFocus(rr.climbs, at, HANDHELD_AHEAD);
   let climb = null,
@@ -6560,7 +6561,7 @@ function handheldProfile() {
       ? cat + ' \xB7 ' + Math.max(0, (c.endMeters - at) / METERS_PER_MILE).toFixed(1) + ' MI TO TOP'
       : cat + ' IN ' + ((c.startMeters - at) / METERS_PER_MILE).toFixed(1) + ' MI';
   }
-  return { elevations, climb, label, rider, key: Math.round(at / 16) + '|' + Math.round(from) + '|' + label };
+  return { elevations, climb, label, key: Math.round(at / 16) + '|' + label };
 }
 function handheldModel(session, L, remaining) {
   const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,

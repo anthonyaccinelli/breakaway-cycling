@@ -155,14 +155,8 @@ export const HANDHELD_MARKUP =
   tile('stamina', 'STAMINA', '<div class="pb-hh-bar"><i data-hh-bar="stamina"></i></div>') +
   `</div></div></div>`;
 
-// Where the profile's window starts, in route meters. It holds still while the rider's line crosses
-// it (owner, Dec 25), then moves on four fifths of a window, so there is always road ahead to see.
-// `offset` is where an endless route's kept stretch begins; the last window stops at the finish.
-export function profileWindow(at, offset, total, length) {
-  const page = length * 0.8,
-    from = Math.floor((at + offset) / page + 1e-9) * page - offset;
-  return Math.max(0, Math.min(from, total - length));
-}
+// How far across the profile the rider's line stands: a third (owner, Dec 25).
+export const RIDER_LINE = 1 / 3;
 // Draws this stretch's elevation: a pixel column per step, the climb in gold, the road already
 // ridden darker, and the rider's place as a gold line.
 export function drawProfile(canvas, profile, mini) {
@@ -179,7 +173,7 @@ export function drawProfile(canvas, profile, mini) {
     top = 18,
     room = h - top - (mini ? 16 : 2),
     step = w / e.length,
-    x = Math.max(0, Math.min(w - 2, Math.round((profile.rider || 0) * w)));
+    x = Math.round(RIDER_LINE * w);
   for (let i = 0; i < e.length; i++) {
     const y = Math.round(top + room - ((e[i] - lo) / span) * room),
       climb = profile.climb && i >= profile.climb[0] && i <= profile.climb[1];
