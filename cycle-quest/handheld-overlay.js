@@ -67,6 +67,7 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh[data-scene='road'] .pb-hh-banner:empty{display:none}
 .pb-hh:not([data-scene='road']) .pb-hh-tag,.pb-hh[data-banner] .pb-hh-tag{display:none}
 .pb-hh-story{position:absolute;left:0;right:0;bottom:0;background:#070e2be0;padding:5px 8px 6px;font-size:16px;line-height:1.05;text-align:center;color:#fff}
+.pb-hh[data-fell] .pb-hh-sprites{display:none}.pb-hh[data-fell] .pb-hh-road{filter:brightness(.38) saturate(.75) hue-rotate(18deg)}.pb-hh[data-fell] .pb-hh-banner{color:#ff7a6b}
 .pb-hh-story:empty,.pb-hh:not([data-scene='road']) .pb-hh-story{display:none}
 .pb-hh-strip{position:relative;height:46px;background:#0d1955;border-radius:3px 3px 18px 3px;overflow:hidden}
 .pb-hh[data-mini] .pb-hh-strip{height:74px}
@@ -224,6 +225,7 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
       fit();
     }
     el.dataset.scene = m.scene;
+    el.toggleAttribute('data-fell', !!m.fell);
     const toggle = q('[data-hh-toggle]');
     const label = mini ? 'Show the road' : 'Minimize to the profile and readouts';
     if (toggle.getAttribute('aria-label') !== label) {

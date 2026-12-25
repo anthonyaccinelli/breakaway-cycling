@@ -2289,6 +2289,116 @@
   color: #5cf08a;
   animation: cq-fld-blink 0.5s 2.2s steps(1) infinite both;
 }
+/* You fell: the battlefield goes dark and the card sits in the middle of the scene, 10% larger
+   than the victory card. No rider. */
+#cq-preview .cq-fell {
+  --fp: var(--field-fp, min(calc(100cqw / 320), calc(100cqh / 120)));
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  font-family: 'Silkscreen', 'VT323', monospace;
+  color: #fff;
+}
+#cq-preview .cq-fell::before,
+#cq-preview .cq-fell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+#cq-preview .cq-fell::before {
+  background: #0b1246;
+  mix-blend-mode: multiply;
+  opacity: 0.86;
+}
+#cq-preview .cq-fell::after {
+  background: linear-gradient(#3a1040aa, transparent 60%);
+}
+#cq-preview .cq-fell-card {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: calc(207 * var(--fp));
+  min-height: min(calc(119 * var(--fp)), 92%);
+  max-height: 96%;
+  padding: calc(6 * var(--fp)) calc(11 * var(--fp));
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--fp));
+  background: linear-gradient(#24398f, #0f1d5a);
+  border: calc(0.8 * var(--fp)) solid #e6ecff;
+  border-radius: calc(2 * var(--fp));
+  box-shadow: inset 0 0 0 calc(0.8 * var(--fp)) #0a1640;
+}
+#cq-preview .cq-fell-card h3 {
+  margin: 0;
+  font-size: calc(15.4 * var(--fp));
+  font-weight: 400;
+  line-height: 1;
+  color: #ff7a6b;
+  text-align: center;
+}
+#cq-preview .cq-fell-card dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.9 * var(--fp));
+  font-size: calc(8.8 * var(--fp));
+  line-height: 1.05;
+}
+#cq-preview .cq-fell-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--fp));
+}
+#cq-preview .cq-fell-card dt {
+  color: #c9d5f5;
+}
+#cq-preview .cq-fell-card dd {
+  margin: 0;
+  text-align: right;
+}
+#cq-preview .cq-fell-card dd.gold {
+  color: #ffe777;
+}
+#cq-preview .cq-rise,
+#cq-preview .cq-hud .cq-rise {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 2px solid #e6ecff;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #2f9e4f var(--rise), #0a1640 var(--rise));
+  color: #fff;
+  font-family: inherit;
+}
+#cq-preview .cq-hud .cq-fell-card .cq-rise {
+  margin-top: auto;
+  height: calc(14 * var(--fp));
+  font-size: calc(8.8 * var(--fp));
+}
+#cq-preview .cq-mini-battle.cq-mini-fell {
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  line-height: 1;
+}
+#cq-preview .cq-mini-fell .cq-rise {
+  flex: none;
+  height: 28px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+  background: linear-gradient(90deg, #2f9e4f var(--rise), #0a1640 var(--rise)) !important;
+}
+#cq-preview .cq-mini-fell b {
+  color: #ff7a6b;
+  font-size: 24px;
+  font-weight: 400;
+}
 #cq-preview .cq-fld-bonus {
   margin-top: auto;
   display: flex;

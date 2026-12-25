@@ -48,6 +48,8 @@ function fixture(state = {}) {
     parentSend() {},
     shareCard() {},
     noteDefeats: () => [],
+    fell: null,
+    fellStats: new Function(fn('fellStats').split('\nconst ')[0] + '\nreturn fellStats;')(),
     render() {},
     saved: null,
     save() {
@@ -157,6 +159,7 @@ test('a loss gives no XP and leaves half HP', () => {
   assert.equal(lost.s.xp, 0);
   assert.equal(lost.s.hp, Math.round((lost.maxHP() * HEALING.lossHPPercent) / 100));
   assert.equal(lost.s.reward, false);
+  assert.equal(JSON.stringify(lost.fell.rows), JSON.stringify([['YOU LIMP ON AT', HEALING.lossHPPercent + '% HP']]));
   const boss = fixture({ hp: 1, battle: { kind: 'boss', reward: 1000 }, boss: { name: 'guardian' } });
   vm.runInContext('finish(false)', boss);
   assert.equal(boss.s.bossLosses, 1);
@@ -276,7 +279,7 @@ test('roadside rests come every 4–8 miles and heal 25%', () => {
 });
 test('roadside rolls only occur in the active pedaling exploration branch; the shop is gone', () => {
   const block = game.slice(
-    game.indexOf('if (!s.battle && !s.reward && !levelUp && running) {'),
+    game.indexOf('if (!s.battle && !s.reward && !fell && !levelUp && running) {'),
     game.indexOf('let remaining = dt;')
   );
   assert(block.includes('roadsideFind('));
@@ -330,6 +333,9 @@ test('falling in Adventure wakes you at the last inn, rested, with the miles to 
   assert.equal(c.s.xp, xp, 'no XP from the lost fight');
   assert.equal(JSON.stringify(c.sent.at(-1)), JSON.stringify({ type: 'route-seek', miles: 20 }));
   assert.match(c.message, /SALTWIND HOUSE, 4\.6 miles back/);
+  // The YOU FELL card says the same.
+  assert.equal(JSON.stringify(c.fell.rows), JSON.stringify([['YOU WAKE AT', 'SALTWIND HOUSE'], ['MILES TO RIDE AGAIN', '4.6']]));
+  assert.equal(c.fell.left, 50);
   // A chapter boss waits; a loss counts toward its tries.
   const boss = fixture({
     mode: 'adventure',

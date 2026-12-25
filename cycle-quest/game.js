@@ -487,6 +487,10 @@ root.addEventListener(
   { capture: true }
 );
 
+// The YOU FELL screen after a lost fight (owner, Dec 24). Everything it shows has already happened
+// and is saved; five seconds of pedaling (or a Click press) closes it, so it is never saved itself.
+const RISE_SECONDS = 5;
+let fell = null;
 let rewardChoice = null,
   warmupSeconds = 0;
 let persistedSave = null,
@@ -737,7 +741,7 @@ const spireButton = document.createElement('button');
 spireButton.textContent = 'The Spire';
 characterMenu().append(spireButton);
 spireButton.onclick = () => {
-  if (s.battle || s.reward || levelUp) {
+  if (s.battle || s.reward || fell || levelUp) {
     notice('Finish your fight first.', 4000);
     return render();
   }
@@ -1846,7 +1850,7 @@ function encounter(kind, forcedCount = null) {
     render();
     return;
   }
-  if (s.battle || s.reward || levelUp) {
+  if (s.battle || s.reward || fell || levelUp) {
     message = 'Finish your current encounter first.';
     return;
   }
@@ -2023,6 +2027,11 @@ function spireTimeUp() {
     out = failSpire(s, run, 'time');
   if (s.battle?.spire) {
     music.endBattle('death');
+    fell = {
+      ...fellStats(s.battle, fightSeconds()),
+      title: "TIME'S UP",
+      rows: [['THE SPIRE', 'FLOOR ' + out.floor + ' STAYS OPEN']]
+    };
     s.battle = null;
   }
   endSpire(
@@ -2069,6 +2078,7 @@ function finish(win) {
     xpBefore = s.xp,
     levelBefore = level();
   music.endBattle(win ? 'victory' : 'death');
+  const down = win ? null : fellStats(b, fightTime);
   const fresh = noteDefeats(b, win);
   s.battle = null;
   s.reward = false;
@@ -2213,6 +2223,7 @@ function finish(win) {
     s.hp = maxHP();
     healParty(1, { revive: true });
     endSpire('You fall on floor ' + out.floor + '. The run ends; floor ' + out.floor + ' stays open.');
+    down.rows = [['THE SPIRE', 'FLOOR ' + out.floor + ' STAYS OPEN']];
   } else if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
     // Adventure: you wake at the last inn, rested, with the miles since then to ride again.
     // The mini-boss or chapter boss waits where it was.
@@ -2226,6 +2237,10 @@ function finish(win) {
       s.minis[s.chapter] = mini;
     } else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
     seekRoute(back);
+    down.rows = [
+      ['YOU WAKE AT', innName(s.chapter, back).toUpperCase()],
+      ['MILES TO RIDE AGAIN', lost.toFixed(1)]
+    ];
     message =
       'You fall. You wake at ' +
       innName(s.chapter, back).toUpperCase() +
@@ -2239,6 +2254,9 @@ function finish(win) {
       s.minis[s.chapter] = { ...mini, next: s.miles + MINI_REMATCH_MILES };
     } else if (b.gate) loseGate(s);
     else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
+    down.rows = [['YOU LIMP ON AT', HEALING.lossHPPercent + '% HP']];
+    if (b.gate) down.rows.push(['THE GUARDIAN WAITS', TIER.gateRetryMiles + ' MILES ON']);
+    else if (b.mini) down.rows.push(['IT WAITS', MINI_REMATCH_MILES + ' MILES ON']);
     message =
       'Battle lost. No XP. You limp on at ' +
       HEALING.lossHPPercent +
@@ -2252,7 +2270,71 @@ function finish(win) {
             : 'Grind a few levels in Freeroam for more HP and stamina, then try again.');
   }
   if (fresh.length) message += ' NEW IN THE BESTIARY: ' + fresh.join(', ') + '.';
+  fell = down;
   save();
+}
+// What beat you: every enemy still standing, and how much HP they had left between them.
+function fellStats(b, seconds) {
+  const foes = Array.isArray(b.enemies) && b.enemies.length ? b.enemies : [b],
+    up = foes.filter(e => (Number(e.hp) || 0) > 0),
+    max = foes.reduce((n, e) => n + (Number(e.max) || 0), 0),
+    left = foes.reduce((n, e) => n + Math.max(0, Number(e.hp) || 0), 0),
+    one = up[0] || b;
+  return {
+    title: 'YOU FELL',
+    foe:
+      up.length > 1
+        ? up.length + ' ENEMIES'
+        : String(one.name || b.name || 'ENEMY').toUpperCase() + ' LV ' + (one.level || b.level || 1),
+    left: max > 0 ? Math.max(1, Math.round((left / max) * 100)) : 0,
+    seconds: Math.round(seconds),
+    rows: [],
+    risen: 0
+  };
+}
+const fellShare = () => (fell ? Math.min(1, fell.risen / RISE_SECONDS) : 1);
+// While you are down the HP bar fills with the get-up bar, from empty to what you wake with.
+const shownHP = () => s.hp * fellShare();
+function getUp() {
+  if (!fell) return;
+  fell = null;
+  clickArmed = false;
+  render();
+}
+function hudFellField(f) {
+  const bg = BATTLE_BACKGROUNDS[battleChapter()];
+  const row = (label, value, gold) =>
+    '<div><dt>' +
+    safeText(label) +
+    '</dt><dd' +
+    (gold ? ' class="gold"' : '') +
+    '>' +
+    safeText(value) +
+    '</dd></div>';
+  return (
+    (bg
+      ? '<div class="cq-fld cq-fld-art"' +
+        fieldArtStyle(bg) +
+        '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div></div>'
+      : '<div class="cq-fld"><div class="cq-fld-sky"></div></div>') +
+    '<div class="cq-fell"><section class="cq-fell-card"><h3>' +
+    safeText(f.title) +
+    '</h3><dl>' +
+    row(f.foe, f.left + '% HP LEFT') +
+    row('BATTLE TIME', phaseClock(f.seconds)) +
+    row('COINS KEPT', fmt(s.coins || 0), true) +
+    f.rows.map((r, i) => row(r[0], r[1], !i)).join('') +
+    '</dl>' +
+    riseButton() +
+    '</section></div>'
+  );
+}
+function riseButton() {
+  return (
+    '<button type="button" class="cq-rise" data-rise="1" style="--rise:' +
+    Math.round(fellShare() * 100) +
+    '%"><span>PEDAL TO GET UP</span></button>'
+  );
 }
 // ---- Items (market.js) ----------------------------------------------------------------
 // The party uses potions, tonics and revives on its own: anyone under 30% HP (you first), a
@@ -2592,7 +2674,7 @@ menuDialog.addEventListener('close', () => {
 // press already shifted up one gear, so the app is asked to shift back (click-hold).
 let holdShownFor = false;
 function canHoldMenu() {
-  return !menu && !s.reward && !tipView && !introView && !externalSaveChanged;
+  return !menu && !s.reward && !fell && !tipView && !introView && !externalSaveChanged;
 }
 function startHold() {
   if (holdStart || !canHoldMenu()) return;
@@ -3347,7 +3429,7 @@ function step(dt) {
   partyTick(dt);
   // The Spire's clock runs on ride time: fights and victory screens included.
   if (liveSpire() && !tipView && spireTick(s.spireRun, dt, power)) spireTimeUp();
-  if (s.reward || introView || tipView) return;
+  if (s.reward || fell || introView || tipView) return;
   // A guest rides the host's story: no scenes, bosses or fights of their own.
   if (partyGuest()) return;
   if (warmupSeconds > 0) {
@@ -3817,7 +3899,7 @@ function storyTick(dt) {
   }
   if (s.mode !== 'adventure' || s.chapter > CHAPTER_COUNT + 1) return;
   const st = storyFor(s);
-  if (s.reward || levelUp) return;
+  if (s.reward || fell || levelUp) return;
   // Queued scenes (after a boss, the ending) come first, then road scenes, then the boss's.
   if (st.queue?.length && !s.battle) return openScene(sceneById(st.queue.shift()));
   if (s.chapter > CHAPTER_COUNT || s.battle) return;
@@ -4357,7 +4439,7 @@ function draw() {
     // A quiet-stretch or downhill line (or a roadside find): centered in the overlay, with the
     // current grade kept in its corner.
     const overlayLine = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
-    if (el.classList.contains('cq-smallprofile') && overlayLine && !storyScene && !s.battle && !s.reward) {
+    if (el.classList.contains('cq-smallprofile') && overlayLine && !storyScene && !s.battle && !s.reward && !fell) {
       el._cqProfileKey = null;
       el.setAttribute('role', 'status');
       el.setAttribute('aria-label', overlayLine);
@@ -4388,6 +4470,21 @@ function draw() {
         );
         return;
       }
+    }
+    if (el.classList.contains('cq-smallprofile') && fell) {
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', fell.title);
+      patchMarkup(
+        el,
+        '<div class="cq-mini-battle cq-mini-reward cq-mini-fell"><b>' +
+          safeText(fell.title) +
+          '</b><span>' +
+          safeText((fell.rows[0] || []).join(' ')) +
+          '</span>' +
+          riseButton() +
+          '</div>'
+      );
+      return;
     }
     if (el.classList.contains('cq-smallprofile') && (s.battle || s.reward)) {
       el.setAttribute('role', 'group');
@@ -4619,7 +4716,7 @@ function renderStamina() {
   all('.cq-stamina-fill').forEach(el => (el.style.width = value + '%'));
   all('.cq-stamina-value').forEach(el => setText(el, value + '%'));
   all('[data-stamina]').forEach(el => el.classList.toggle('cq-exhausted', exhausted));
-  const hpPct = Math.max(0, Math.min(100, (s.hp / maxHP()) * 100));
+  const hpPct = Math.max(0, Math.min(100, (shownHP() / maxHP()) * 100));
   all('.cq-hp-fill-mini').forEach(el => (el.style.width = hpPct + '%'));
 }
 function battleLevelLabel(b) {
@@ -4682,6 +4779,14 @@ function eventMarkup(compact = false) {
       ' HP LOST / SEC</span><p class="cq-sub">' +
       (running ? 'Keep pedaling!' : 'Start pedaling to continue the battle.') +
       '</p>';
+  } else if (fell) {
+    html =
+      '<h3>' +
+      safeText(fell.title) +
+      '</h3><p>' +
+      safeText(fell.rows.map(r => r[0] + ' ' + r[1]).join(' \xB7 ')) +
+      '</p>' +
+      riseButton();
   } else if (s.reward) {
     html =
       '<h3>VICTORY!</h3><p>' +
@@ -4727,7 +4832,7 @@ function render() {
     };
   }
   if (!s.reward) rewardChoice = null;
-  levelUp = levelUps.update(performance.now(), !!s.battle || s.reward || view === 'character');
+  levelUp = levelUps.update(performance.now(), !!s.battle || s.reward || !!fell || view === 'character');
   music.sync({
     battle: !!s.battle,
     rest: summaryDialog.open && !!s.session?.completed,
@@ -4738,7 +4843,7 @@ function render() {
   });
   syncBossGrade();
   syncWorkoutTrainer();
-  const holding = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || !!introView;
+  const holding = !!s.battle || s.reward || !!fell || !!levelUp || warmupSeconds > 0 || !!introView;
   // While held the rider stops on the route: the grade locks where the fight began, and a
   // summit boss (with its reward) is ridden flat.
   // Mini-bosses are fought mid-route, held flat too (their own grade comes as boss-grade).
@@ -4749,11 +4854,11 @@ function render() {
   if (lastHold !== holdKey) {
     if (lastHold === null || (lastHold === 'free') === holding) clickArmed = false;
     lastHold = holdKey;
-    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || !!tipView });
+    parentSend({ type: 'hold', hold: holding, flat, reward: !!s.reward || !!fell || !!tipView });
   }
   if (!holding) lastFightKind = '';
   // While a reward or tip is open the Click's −/+ answer it instead of shifting.
-  const choosing = !!s.reward || !!tipView || !!menu;
+  const choosing = !!s.reward || !!fell || !!tipView || !!menu;
   if (lastRewardState !== choosing) {
     lastRewardState = choosing;
     parentSend({ type: 'reward-state', reward: choosing });
@@ -4795,6 +4900,7 @@ function render() {
   const inBattle =
     !!s.battle ||
     s.reward ||
+    !!fell ||
     !!levelUp ||
     warmupSeconds > 0 ||
     (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT);
@@ -4811,12 +4917,12 @@ function render() {
   $('.cq-character').hidden = view !== 'character';
   all('.cq-hpnumber').forEach(e =>
     e.closest('.cq-overlaystats')
-      ? setHTML(e, fmt(s.hp) + '<em> / ' + fmt(hp) + '</em>')
-      : setText(e, fmt(s.hp) + ' / ' + hp)
+      ? setHTML(e, fmt(shownHP()) + '<em> / ' + fmt(hp) + '</em>')
+      : setText(e, fmt(shownHP()) + ' / ' + hp)
   );
   all('.cq-totalxp').forEach(e => setText(e, fmt(s.xp)));
   all('.cq-nextxp').forEach(e => setText(e, fmt(remaining) + ' XP'));
-  $('.cq-hpfill').style.width = Math.max(0, (s.hp / hp) * 100) + '%';
+  $('.cq-hpfill').style.width = Math.max(0, (shownHP() / hp) * 100) + '%';
   $('.cq-xpmeter i').style.width = ((s.xp - threshold(L)) / cost(L)) * 100 + '%';
   setText($('.cq-player .cq-windowtitle .cq-gold'), 'LV ' + L);
   setStat('attack', '+' + staminaBonusPercent(L) + '%');
@@ -6111,7 +6217,7 @@ function renderHud(session, L, remaining) {
     adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
     hr = Number(live.heartRate) > 0 ? safeText(live.heartRate) : '\u2014',
     bossWaiting = s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
-    encounter = !!s.battle || s.reward || !!levelUp || warmupSeconds > 0 || bossWaiting;
+    encounter = !!s.battle || s.reward || !!fell || !!levelUp || warmupSeconds > 0 || bossWaiting;
   const text = {
     power: unit(watts, 'W'),
     'power-sub': effortPct + '% FTP',
@@ -6125,7 +6231,7 @@ function renderHud(session, L, remaining) {
       adventure && s.miles < chapterLength()
         ? 'BOSS IN ' + (chapterLength() - s.miles).toFixed(1) + ' MI'
         : endgameGoal(),
-    'cq-hud-hp-value': fmt(s.hp) + '<em> / ' + fmt(hpMax) + '</em>',
+    'cq-hud-hp-value': fmt(shownHP()) + '<em> / ' + fmt(hpMax) + '</em>',
     'cq-hud-hp-label': 'HP',
     'cq-hud-stamina-value': stamina + '<em> %</em>',
     'cq-hud-stamina-label': exhausted ? 'EXHAUSTED' : 'STAMINA',
@@ -6164,12 +6270,12 @@ function renderHud(session, L, remaining) {
     text,
     fill: {
       xp: ((s.xp - threshold(L)) / cost(L)) * 100,
-      'cq-hud-hp': (s.hp / hpMax) * 100,
+      'cq-hud-hp': (shownHP() / hpMax) * 100,
       'cq-hud-stamina': stamina
     },
     aria: {
       xp: compactNumber(remaining) + ' XP to level ' + (L + 1),
-      'cq-hud-hp': 'Health ' + fmt(s.hp) + ' of ' + fmt(hpMax),
+      'cq-hud-hp': 'Health ' + fmt(shownHP()) + ' of ' + fmt(hpMax),
       'cq-hud-stamina': 'Stamina ' + stamina + ' percent' + (exhausted ? ', exhausted' : '')
     },
     classes: {
@@ -6222,9 +6328,11 @@ function renderHud(session, L, remaining) {
         model.classes['power-tile'] = ok ? 'brace-ok' : p.grace ? '' : 'brace-high';
       } else if (p?.windup) text.target = 'BRACE SOON \xB7 GEAR ' + safeText(live.gear);
     } else {
-      text.kind = s.reward
-        ? 'VICTORY'
-        : levelUp
+      text.kind = fell
+        ? fell.title
+        : s.reward
+          ? 'VICTORY'
+          : levelUp
           ? 'LEVEL UP'
           : warmupSeconds > 0
             ? 'BOSS WARMUP'
@@ -6246,6 +6354,13 @@ function renderHud(session, L, remaining) {
           : 'CLICK \u2212 HEAL \xB7 + COINS \xB7 STOP PEDALING FOR ' +
             (rewardChoice?.pedal === 'heal' ? 'COINS' : 'HEAL');
         text.countdown = left + 's';
+        model.classes.prompt = '';
+      } else if (fell) {
+        text.title = '';
+        model.blocks.field = hudFellField(fell);
+        text['prompt-big'] = running ? 'GETTING UP' : 'YOU ARE DOWN';
+        text['prompt-small'] = running ? 'KEEP PEDALING' : 'START PEDALING TO GET UP';
+        text.countdown = '';
         model.classes.prompt = '';
       } else model.blocks.event = eventMarkup(true);
     }
@@ -6425,8 +6540,8 @@ function handheldModel(session, L, remaining) {
       grade: currentGrade().replace('%', '<small>%</small>'),
       cadence: String(Math.round(Number(live.cadence) || 0)),
       heart: Number(live.heartRate) > 0 ? String(Math.round(Number(live.heartRate))) : '—',
-      hp: fmt(s.hp) + ' / ' + fmt(hpMax),
-      hpPct: (s.hp / Math.max(1, hpMax)) * 100,
+      hp: fmt(shownHP()) + ' / ' + fmt(hpMax),
+      hpPct: (shownHP() / Math.max(1, hpMax)) * 100,
       stamina: stamina + '%',
       staminaPct: stamina
     },
@@ -6444,6 +6559,10 @@ function handheldModel(session, L, remaining) {
       hp: fmt(foe.hp) + ' / ' + fmt(foe.max),
       pct: (foe.hp / foe.max) * 100
     };
+  } else if (fell) {
+    model.fell = true;
+    model.banner = safeText(fell.title);
+    model.story = 'PEDAL TO GET UP \xB7 ' + safeText((fell.rows[0] || []).join(' '));
   } else if (s.reward) {
     // Victory: heal or coins, with the pick the game would take highlighted.
     const pick = rewardChoice?.selected || '',
@@ -6634,8 +6753,9 @@ async function openFloating() {
       floating.requestAnimationFrame(handheldFrame);
     } else
       host.addEventListener('click', e => {
-        const b = e.target.closest('[data-reward]');
-        if (b) choose(b.dataset.reward);
+        const b = e.target.closest('[data-reward],[data-rise]');
+        if (b?.dataset.rise) getUp();
+        else if (b) choose(b.dataset.reward);
       });
     floating.addEventListener('resize', () => {
       floatingMarkup = '';
@@ -6737,7 +6857,7 @@ function canPlan() {
     render();
     return false;
   }
-  if (s.battle || s.reward || levelUp) {
+  if (s.battle || s.reward || fell || levelUp) {
     message = 'Finish your encounter or level-up celebration before changing routes.';
     render();
     return false;
@@ -7254,6 +7374,7 @@ root.addEventListener('click', e => {
       render();
     }
   }
+  if (b.dataset.rise) return getUp();
   if (b.dataset.reward) choose(b.dataset.reward);
   if (b.dataset.storyClose !== undefined) closeScene();
 });
@@ -7368,6 +7489,7 @@ if (globalThis.LevelRing)
       !introView &&
       !s.battle &&
       !s.reward &&
+      !fell &&
       !document.fullscreenElement?.matches?.('.cq-overlay'),
     coins: () => s.coins || 0,
     xp: () => s.xp
@@ -7730,7 +7852,7 @@ window.addEventListener('message', e => {
       if (m.running && next !== undefined && !s.pendingSummit)
         s.pendingSummit = { end: next, category: 'SUMMIT' };
       const pending = s.pendingSummit;
-      if (pending && !s.battle && !s.reward && !levelUp && !storyScene && hpReadyForBattle() && m.connected) {
+      if (pending && !s.battle && !s.reward && !fell && !levelUp && !storyScene && hpReadyForBattle() && m.connected) {
         encounter('summit');
         if (s.battle?.kind === 'summit') {
           s.battle.category = pending.category;
@@ -7753,6 +7875,7 @@ window.addEventListener('message', e => {
           !summitSeen.has(id) &&
           !s.battle &&
           !s.reward &&
+          !fell &&
           !levelUp
         ) {
           summitSeen.add(id);
@@ -7789,7 +7912,7 @@ window.addEventListener('message', e => {
         s.miles = chapterLength();
       s.routeMiles = m.distanceM / METERS_PER_MILE;
     }
-    if (!s.battle && !s.reward && !levelUp && running) {
+    if (!s.battle && !s.reward && !fell && !levelUp && running) {
       if (s.miles >= chapterLength() && s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
         // Chapter boss reached: wait for the rider to pick a warmup or fight now.
       } else if (power > 0 && m.cadence > 0 && warmupSeconds <= 0) {
@@ -7906,6 +8029,8 @@ window.addEventListener('message', e => {
       // + closes the tip; − does nothing, so a reward under it is never picked by accident.
       clickArmed = false;
       if (m.plus) tipView.close();
+    } else if (fell && clickArmed) {
+      getUp();
     } else if (s.reward && clickArmed) {
       clickArmed = false;
       choose(m.plus ? 'coins' : 'heal');
@@ -7926,7 +8051,10 @@ function rewardKey(e) {
     e.preventDefault();
     return openMenu('market');
   }
-  if (s.reward && ['-', '+', '='].includes(e.key)) {
+  if (fell && ['-', '+', '='].includes(e.key)) {
+    e.preventDefault();
+    getUp();
+  } else if (s.reward && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     choose(e.key === '-' ? 'heal' : 'coins');
   } else if (canNudgeWorkout() && ['-', '+', '='].includes(e.key)) {
@@ -7960,7 +8088,15 @@ setInterval(() => {
   // A tip over the reward screen holds the reward's countdown.
   const now = performance.now();
   if (tipView && rewardChoice) rewardChoice.end += now - rewardTickAt;
+  const tickSeconds = Math.min(1, (now - rewardTickAt) / 1000);
   rewardTickAt = now;
+  if (fell && s.session?.completed) return getUp();
+  if (fell && !tipView && !menu) {
+    if (running && (power >= 10 || live.cadence > 0)) fell.risen += tickSeconds;
+    if (fell.risen >= RISE_SECONDS + 0.2) return getUp();
+    render();
+    return;
+  }
   if (s.reward && rewardChoice) {
     const stopped = running && !(power >= 10) && !(live.cadence > 0);
     if (stopped) rewardChoice.stopSince ??= now;
