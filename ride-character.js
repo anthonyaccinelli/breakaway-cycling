@@ -1,6 +1,6 @@
-/* Ride Breakaway shared character (patch spec, preview build).
+/* Spokebound shared character (patch spec, preview build).
  *
- * One character for every Ride Breakaway game: Classic, Spindlkin, Pedalborn and Wattbound.
+ * One character for every Spokebound game: Classic, Spindlkin, Pedalborn and Chainring Dungeons.
  * Stored in the browser under ridebreakaway.com, which every game is served from, so all
  * games see the same character. A real server ledger replaces this later.
  *
@@ -415,7 +415,7 @@
     return { ok: true, price: price };
   }
 
-  /* ---------- Wattbound dungeon record ---------- */
+  /* ---------- Chainring Dungeons dungeon record ---------- */
   function clearDungeon(level, title) {
     var c = load();
     level = Math.round(Number(level) || 0);
@@ -428,7 +428,7 @@
     return { newTitle: newTitle ? title : null };
   }
 
-  /* Wattbound: one finished run's numbers for the rider's class (tank, healer or dps). */
+  /* Chainring Dungeons: one finished run's numbers for the rider's class (tank, healer or dps). */
   function recordWattbound(cls, o) {
     var c = load(),
       w = c.stats.wb[cls];

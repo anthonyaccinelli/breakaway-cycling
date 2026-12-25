@@ -1,8 +1,8 @@
-/* Zwift Click, Click v2, Play and Ride over Web Bluetooth. Ported from Ride Breakaway (src/zwift-controller.ts). */
+/* Zwift Click, Click v2, Play and Ride over Web Bluetooth. Ported from Spokebound (src/zwift-controller.ts). */
 (function(){
 /**
  * Zwift handlebar controllers over Web Bluetooth: original Click (v1), Click v2
- * (two halves), Play and Ride. Shared by Ride Breakaway, Cycle Quest and Spindlkin.
+ * (two halves), Play and Ride. Shared by Spokebound, Cycle Quest and Spindlkin.
  *
  * Everything downstream keeps using the original {plus, minus} Click state, so
  * game gestures (reward choice, hold − to select, virtual gears) work unchanged.

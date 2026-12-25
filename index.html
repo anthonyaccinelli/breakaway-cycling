@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wattbound</title>
+<title>Chainring Dungeons</title>
 <style>
 @font-face{font-family:Rajdhani;font-weight:500;font-display:swap;src:url(fonts/rajdhani-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:Rajdhani;font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-600-normal.woff2) format('woff2')}
@@ -421,11 +421,11 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </style>
 <link rel="stylesheet" href="theme.css?v=17">
 </head>
-<body><main id="app"><div id="smallscr" role="note">Wattbound is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
+<body><main id="app"><div id="smallscr" role="note">Chainring Dungeons is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
 
 <section id="pick" aria-label="Choose your class">
   <div class="pk-sky"></div><div class="pk-ground"></div><div class="pk-emb" id="pkEmb"></div>
-  <header class="pk-top"><h1>WATTBOUND</h1><p>Pick a class. Your role decides your job in the raid; your class decides how you fight.</p></header>
+  <header class="pk-top"><h1>CHAINRING DUNGEONS</h1><p>Pick a class. Your role decides your job in the raid; your class decides how you fight.</p></header>
   <div class="pk-line" id="pkLine"></div>
   <div class="pk-foot"><div class="pk-banner">Select class</div></div>
   <button class="pk-cont" id="pkCont" hidden></button>
@@ -436,8 +436,8 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </section>
 
 <section id="lobby" class="band" hidden>
-  <a class="homebtn" id="homeA" href="/">⌂ Ride Breakaway home</a>
-  <header class="brand"><h1>Wattbound</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
+  <a class="homebtn" id="homeA" href="/">⌂ Spokebound home</a>
+  <header class="brand"><h1>Chainring Dungeons</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
   <div class="lb">
     <div class="lb-dev">
       <div class="dv" id="dvTr"><button id="bt">Connect trainer</button><span id="btst">Required · a smart trainer or power meter over Bluetooth</span></div>
@@ -535,7 +535,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
   <div class="rwd" id="rwd" hidden></div>
   <div class="nxd" id="nxd" hidden></div>
   <div class="fitrow"><button id="fitdl" class="go">Download ride (.FIT)</button><span id="fitnote"></span></div>
-  <p><button id="again" class="go" style="max-width:320px">Back to lobby</button> <a class="go" id="homeB" href="/" style="max-width:320px;display:inline-block;text-align:center;text-decoration:none;background:#2b3a3d">Ride Breakaway home</a></p>
+  <p><button id="again" class="go" style="max-width:320px">Back to lobby</button> <a class="go" id="homeB" href="/" style="max-width:320px;display:inline-block;text-align:center;text-decoration:none;background:#2b3a3d">Spokebound home</a></p>
 </section>
 
 <div id="hredge" aria-hidden="true"></div>
@@ -688,7 +688,7 @@ try{Object.assign(me,JSON.parse(localStorage.getItem('raid-me')||'{}'))}catch(e)
 /* patch spec: one route shape for every dungeon; the dungeon level sets how hard it is */
 me.diff='medium';me.dl=clamp(Math.round(+me.dl||1),1,150);
 const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){}if(window.wbNetSave)window.wbNetSave()};
-/* ---------- shared Ride Breakaway character (ride-character.js) ---------- */
+/* ---------- shared Spokebound character (ride-character.js) ---------- */
 const RCH=window.RideCharacter||null;
 /* No simulator mode for players: you need a trainer. The ?demo=1 test panel keeps simulated watts for automated tests only. */
 const TEST_SIM=/[?&]demo\b/.test(location.search);
@@ -723,14 +723,14 @@ const elOn=k=>curEl()===k||(G&&G.el2===k&&G.mode==='fight');
 const KILL_XP={S:900,A:650,B:450,C:300};
 const BOT_FAIL=.15;/* bots miss about 15% of their jobs, like real riders (tune from the job log) */
 function chSum(){return RCH?RCH.summary():{level:1,paragon:0,label:'Level 1',pct:0,into:0,need:630,atk:1,hp:1,taken:1,ftp:null,ftpSource:null,titles:[],dungeon:{cleared:[],best:0},effectiveLevel:1}}
-function chSync(){/* the character owns FTP and name; Wattbound's old settings seed it once */
+function chSync(){/* the character owns FTP and name; Chainring Dungeons's old settings seed it once */
   if(!RCH)return;let c=chSum();
   if(!c.ftp&&me.ftp>=80&&localStorage.getItem('raid-me')){RCH.adoptLegacyFtp(me.ftp);c=chSum()}
   if(c.ftp)me.ftp=c.ftp;
   if(!c.name&&me.name)RCH.setName(me.name);else if(c.name&&!me.name)me.name=c.name}
 chSync();
 const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,saddle:clamp(+((c.gear||{}).saddle)||0,0,60),helmet:clamp(+((c.gear||{}).helmet)||0,0,60),bars:clamp(+((c.gear||{}).handlebars)||0,0,30),lv:c.level,par:c.paragon,eff:c.effectiveLevel,pet:myPet()}};
-/* buddies: a Spindlkin creature the rider picked on Ride Breakaway home (ride-pets.js). Its temperament gives a passive
+/* buddies: a Spindlkin creature the rider picked on Spokebound home (ride-pets.js). Its temperament gives a passive
    boon all fight and one move per boss phase; rarity and Spindlkin buddy level scale the passive boon. Humans only. */
 function myPet(){try{const p=window.RidePets&&RidePets.current();return p?{id:p.id,boon:p.boon}:null}catch(e){return null}}
 function cleanPet(p){const P=window.RidePets;if(!P||!p||typeof p!=='object')return null;const i=P.info(String(p.id||''),0);if(!i)return null;
@@ -744,7 +744,7 @@ if(TEST_SIM)window.__petHit=()=>{const r=meR();r.down=false;r.hp=r.max;r.sad=0;c
 if(TEST_SIM)window.__petCheck=()=>{const r=meR();return{pet:r.pet&&r.pet.name,t:r.pet&&r.pet.t,uses:r.petN||0,hud:!!document.querySelector('#mcw .mypet img'),tags:document.querySelectorAll('.ti.pet').length}};
 /* Pedalborn saddle: a slight shield at the start of every fight, half the saddle's percent of max health (5% saddle = 2.5%, 30% = 15%) */
 const SADDLE_SHIELD=.5;
-const HOME_URL=/^\/wattbound/.test(location.pathname)?'/':'https://ridebreakaway.com/';
+const HOME_URL=/^\/(wattbound|chainring-dungeons)/.test(location.pathname)?'/':'https://ridebreakaway.com/';
 /* job log: every job attempt, human or bot, to tune bot fail rates against real riders */
 function jobLog(type,r,ok){try{const k='wattbound-job-log-v1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push({t:Date.now(),m:type,c:r.cls,ok:!!ok,bot:!!r.bot,w:WK});localStorage.setItem(k,JSON.stringify(a.slice(-2000)))}catch(e){}}
 
@@ -890,7 +890,7 @@ function curWatts(){return pw.live?(Date.now()-pw.at>3000?0:pw.w):pw.sim}
 /* ---------- lobby ---------- */
 function lobbyChar(){
   const c=chSum();chSync();
-  $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best dungeon '+c.dungeon.best:'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Ride Breakaway game</small>';
+  $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best dungeon '+c.dungeon.best:'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Spokebound game</small>';
   $('ftpv').textContent=c.ftp?c.ftp+' W':'not set';
   $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'Set in Coach · rides raise it':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
   const est=!c.ftp||c.ftpSource==='estimate';$('ftpest').style.display=est?'':'none';
@@ -1030,7 +1030,7 @@ $('nm').addEventListener('input',e=>{me.name=e.target.value.trim();if(RCH)RCH.se
 $('bt').addEventListener('click',connect);
 $('hrbt').addEventListener('click',connectHR);
 $('zcbt').addEventListener('click',connectClick);
-/* Connect once (owner, Dec 24): opened from Ride Breakaway, take the trainer, heart rate and shifters
+/* Connect once (owner, Dec 24): opened from Spokebound, take the trainer, heart rate and shifters
    already connected there through the same connect buttons (no picker). */
 if(window.RideDeviceBridge&&RideDeviceBridge.embedded)setTimeout(()=>{const b={trainer:'bt',hr:'hrbt',click:'zcbt'};for(const r of RideDeviceBridge.roles())if(b[r])$(b[r]).click()},300);
 $('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
@@ -2366,16 +2366,16 @@ function award(win){
   try{const m=meR();if(m&&RCH.recordWattbound)RCH.recordWattbound(m.cls,{seconds:secs,blocked:m.mit||0,healed:m.heal||0,dmg:m.dmg||0})}catch(e){}
   let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
   chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl}}
-/* every real ride goes to Ride Breakaway's ride history */
+/* every real ride goes to Spokebound's ride history */
 let coachNote='';
 if(TEST_SIM)window.__vgShifters=n=>{zcHub=n?{connectedCount:n,devices:()=>[]}:null;return {on:vgOn(),mode:VG.mode,gear:VG.gear}};
 if(TEST_SIM)window.__coachHandoff=()=>{sendToCoach(true,1,false);return REC.s.length};
 function sendToCoach(win,dl,sim){coachNote='';
   if(sim||!window.RideOutbox||REC.s.length<60)return;
-  try{const ride=RideOutbox.rideFromSamples(REC.s,{mode:'wattbound',name:'Wattbound · dungeon level '+dl+' · '+(win?'boss down':'raid ended')});
-    coachNote='Sent to Ride Breakaway. It joins your ride history the next time you open Ride Breakaway home.';
-    RideOutbox.add(ride).catch(e=>{coachNote='Could not send this ride to Ride Breakaway: '+e.message+' Download the .FIT file instead.';fitInfo()})}
-  catch(e){coachNote='Could not send this ride to Ride Breakaway: '+e.message}}
+  try{const ride=RideOutbox.rideFromSamples(REC.s,{mode:'wattbound',name:'Chainring Dungeons · dungeon level '+dl+' · '+(win?'boss down':'raid ended')});
+    coachNote='Sent to Spokebound. It joins your ride history the next time you open Spokebound home.';
+    RideOutbox.add(ride).catch(e=>{coachNote='Could not send this ride to Spokebound: '+e.message+' Download the .FIT file instead.';fitInfo()})}
+  catch(e){coachNote='Could not send this ride to Spokebound: '+e.message}}
 function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden=false;const r=A.res,c=chSum();
   el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
    +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')

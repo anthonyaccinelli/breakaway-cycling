@@ -12,7 +12,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 for (const cls of ['tank', 'dps', 'healer']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', e => errors.push(cls + ': ' + e.message));
-  // buddies: each class rides with a different temperament (Spindlkin captures + the pet chosen on Ride Breakaway home)
+  // buddies: each class rides with a different temperament (Spindlkin captures + the pet chosen on Spokebound home)
   const PET = { tank: 'shroomble', dps: 'krablegs', healer: 'dear' }[cls];
   await page.addInitScript(id => { localStorage.setItem('spokemon-caught-v1', JSON.stringify([{ id, count: 1, xp: 1200 }])); localStorage.setItem('ride-breakaway.pet.v1', id); }, PET);
   await page.addInitScript(c => localStorage.setItem('raid-me', JSON.stringify({ cls: c, name: 'CI', ftp: 250, maxhr: 185, world: c === 'dps' ? 'crypts' : 'random', diff: 'medium', dl: 1, warm: 'quick', subs: { tank: 'guardian', dps: 'rogue', healer: 'necro' }, picked: true })), cls);

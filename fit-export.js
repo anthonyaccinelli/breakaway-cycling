@@ -1,4 +1,4 @@
-/* Wattbound ride file: encodes 1-second samples as a Garmin .FIT activity (virtual cycling).
+/* Chainring Dungeons ride file: encodes 1-second samples as a Garmin .FIT activity (virtual cycling).
    WBFIT.encode(samples, {start}) -> Uint8Array
    samples: [{t: unix seconds, w: watts|null, c: rpm|null, hr: bpm|null}] */
 (function (root) {

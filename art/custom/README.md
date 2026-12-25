@@ -1,4 +1,4 @@
-# Your own art for Wattbound
+# Your own art for Chainring Dungeons
 
 Drop transparent PNGs in this folder and list them in `manifest.json`. Anything not listed keeps the current art.
 

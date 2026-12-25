@@ -1,7 +1,7 @@
-/* Ride Breakaway device bridge: connect once, ride every game.
+/* Spokebound device bridge: connect once, ride every game.
  *
- * Ride Breakaway (the home page) connects the trainer, heart-rate strap and shifters once and
- * keeps them. Spindlkin and Wattbound open inside it (same origin, an iframe) and use those
+ * Spokebound (the home page) connects the trainer, heart-rate strap and shifters once and
+ * keeps them. Spindlkin and Chainring Dungeons open inside it (same origin, an iframe) and use those
  * same connections, so the rider never pairs again when switching games.
  *
  * Two halves in one plain script. Keep the copies in every repo identical.
@@ -18,7 +18,7 @@
  *              with the device (services, characteristics, notifications, writes and the FTMS
  *              acknowledgements it waits for) goes to the real device unchanged, so each game's
  *              own trainer-safety rules still apply exactly as before.
- *              RideDeviceBridge.embedded       true inside Ride Breakaway with the hub present
+ *              RideDeviceBridge.embedded       true inside Spokebound with the hub present
  *              RideDeviceBridge.roles()        e.g. ['trainer','hr'] already connected at home
  *
  * The bridge never disconnects the real devices: a game's gatt.disconnect() only lets go of
@@ -236,7 +236,7 @@
         const found = lease.match(options);
         if (found) return Promise.resolve(lease.wrap(found));
         if (real && real.requestDevice) return real.requestDevice(options);
-        return Promise.reject(new DOMException('Connect this device on the Ride Breakaway devices screen first.', 'NotFoundError'));
+        return Promise.reject(new DOMException('Connect this device on the Spokebound devices screen first.', 'NotFoundError'));
       },
       // The home page's devices come through requestDevice(); this lists only the game's own.
       getDevices: () => (real && real.getDevices ? real.getDevices() : Promise.resolve([])),

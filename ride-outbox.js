@@ -1,8 +1,8 @@
-/* Ride Breakaway ride outbox.
+/* Spokebound ride outbox.
  *
- * Every game hands its finished ride to Ride Breakaway through this outbox. Games served under
- * ridebreakaway.com (Wattbound at /wattbound/, Spindlkin at /spindlkin/) add the ride here;
- * the Ride Breakaway app empties it the next time it opens: each ride joins the ride
+ * Every game hands its finished ride to Spokebound through this outbox. Games served under
+ * ridebreakaway.com (Chainring Dungeons at /wattbound/, Spindlkin at /spindlkin/) add the ride here;
+ * the Spokebound app empties it the next time it opens: each ride joins the ride
  * history.
  *
  * Plain script: defines globalThis.RideOutbox. Keep the copies in every repo identical.
@@ -75,7 +75,7 @@
         '</Trackpoint>';
     }).join('');
     return '<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">' +
-      '<Activities><Activity Sport="Biking"><Id>' + start + '</Id><Notes>' + esc(meta.name || 'Ride Breakaway ride') + '</Notes><Lap StartTime="' + start + '">' +
+      '<Activities><Activity Sport="Biking"><Id>' + start + '</Id><Notes>' + esc(meta.name || 'Spokebound ride') + '</Notes><Lap StartTime="' + start + '">' +
       '<TotalTimeSeconds>' + secs + '</TotalTimeSeconds><DistanceMeters>0</DistanceMeters><Calories>' + Math.round(kj) + '</Calories>' +
       (hrN ? '<AverageHeartRateBpm><Value>' + Math.round(hrSum / hrN) + '</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>' + Math.round(hrMax) + '</Value></MaximumHeartRateBpm>' : '') +
       '<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>' + pts + '</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
@@ -93,7 +93,7 @@
     var start = new Date(t0 * 1000).toISOString();
     return {
       id: (meta.mode || 'ride') + ':' + start, start: start, end: new Date(t1 * 1000).toISOString(),
-      name: meta.name || 'Ride Breakaway ride', mode: meta.mode || 'classic', meters: 0, elapsed: t1 - t0,
+      name: meta.name || 'Spokebound ride', mode: meta.mode || 'classic', meters: 0, elapsed: t1 - t0,
       kcal: Math.round(kj), gain: 0, avgPower: wN ? wSum / wN : null, tcx: tcx
     };
   }
