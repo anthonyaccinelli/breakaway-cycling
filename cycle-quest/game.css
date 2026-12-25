@@ -3435,3 +3435,20 @@ body {
 #cq-preview .cq-fld-bonus .cq-reward-rpm {
   display: none;
 }
+
+/* The overlay picker (owner, Dec 25). */
+.cq-overlay-picker{max-width:900px}
+#cq-preview .cq-overlay-picker p{margin:0 0 16px;color:#e1eaff;font-size:22px!important}
+.cq-overlay-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cq-overlay-picker .cq-overlay-choices button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;text-align:center;border-radius:7px;white-space:normal}
+.cq-overlay-picker .cq-overlay-choices button.cq-on{border:2px solid #ffe777;padding:13px}
+.cq-overlay-picker .cq-overlay-choices button:hover{background:#1d3585}
+#cq-preview .cq-overlay-picker .cq-overlay-choices b{font-weight:400;font-size:27px!important;color:#ffe777}
+#cq-preview .cq-overlay-picker .cq-overlay-choices small{font-size:21px!important;line-height:1.15;color:#e1eaff}
+#cq-preview .cq-overlay-picker .cq-overlay-choices em{font-style:normal;font-size:20px!important;color:#ffe777!important;min-height:20px;margin-top:auto}
+.cq-ovp{position:relative;display:block;width:100%;max-width:210px;aspect-ratio:16/10;background:#07112c;border:2px solid #a7b2d1;border-radius:5px}
+.cq-ovp i{position:absolute;background:#2848b8;border:2px solid #ffe777;border-radius:3px;box-sizing:border-box}
+.cq-ovp[data-kind=handheld] i{right:6%;bottom:8%;width:22%;height:62%;background:linear-gradient(#5fb4e8 0 24%,#3f8a45 24% 42%,#1d2d78 42%)}
+.cq-ovp[data-kind=mini] i{right:6%;bottom:8%;width:22%;height:38%;background:#1d2d78}
+.cq-ovp[data-kind=bar] i{left:8%;right:8%;bottom:8%;height:20%;background:linear-gradient(90deg,#1d2d78 0 24%,#5fb4e8 24% 76%,#1d2d78 76%)}
+@media (max-width:640px){.cq-overlay-choices{grid-template-columns:1fr}}

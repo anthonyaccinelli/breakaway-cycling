@@ -35,6 +35,9 @@ test('the game opens the handheld and keeps the bar as an option', async () => {
   assert.match(assets, /'handheld-overlay'/);
   assert.match(game, /mountHandheld\(floating, host/);
   assert.match(game, /Overlay style: /);
+  // Every Overlay button asks which one first (owner, Dec 25); only a choice opens the window.
+  assert.equal((game.match(/openFloating\(\)/g) || []).length, 2);
+  assert.doesNotMatch(game, /(onclick = |openOverlay: )openFloating/);
   // The road and cyclist draw on the overlay window's own frames.
   assert.match(game, /floating\.requestAnimationFrame\(handheldFrame\)/);
 });

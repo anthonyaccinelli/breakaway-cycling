@@ -607,7 +607,6 @@ const bagButton = document.createElement('button');
 bagButton.textContent = 'Bag';
 characterMenu().append(bagButton);
 bagButton.onclick = () => openMenu('bag');
-// Overlay style: the handheld in the corner (default) or the wide bar along the bottom.
 // The Journal: the full text of every scene reached so far, to read off the bike.
 const journalButton = document.createElement('button');
 journalButton.textContent = 'Journal';
@@ -730,12 +729,64 @@ const overlayStyleLabel = () =>
   'Overlay style: ' + (overlayLayout(handheldStore()) === 'bar' ? 'BAR' : 'HANDHELD');
 overlayStyleButton.textContent = overlayStyleLabel();
 characterMenu().append(overlayStyleButton);
-overlayStyleButton.onclick = () => {
-  setOverlayLayout(handheldStore(), overlayLayout(handheldStore()) === 'bar' ? 'handheld' : 'bar');
+overlayStyleButton.onclick = () => openOverlayPicker();
+// The Overlay buttons ask which overlay first, as Classic's does (owner, Dec 25).
+const overlayPicker = document.createElement('dialog');
+overlayPicker.className = 'cq-route-dialog cq-overlay-picker';
+overlayPicker.setAttribute('aria-labelledby', 'cq-overlay-title');
+root.append(overlayPicker);
+const OVERLAY_CHOICES = [
+  ['handheld', 'HANDHELD', 'Road, fights and readouts, in the bottom-right corner.'],
+  ['mini', 'HANDHELD, SMALL', 'Readouts and elevation only. It opens up for fights.'],
+  ['bar', 'BAR', 'One wide strip along the bottom, with fights and readouts.']
+];
+function overlayChoice() {
+  const store = handheldStore();
+  return overlayLayout(store) === 'bar' ? 'bar' : handheldMini(store) ? 'mini' : 'handheld';
+}
+function openOverlayPicker() {
+  const open = !!floating && !floating.closed,
+    current = overlayChoice();
+  overlayPicker.innerHTML =
+    '<h2 id="cq-overlay-title">CHOOSE AN OVERLAY</h2>' +
+    '<p>It stays on top of your other windows while you ride.</p><div class="cq-overlay-choices">' +
+    OVERLAY_CHOICES.map(
+      ([id, name, text]) =>
+        '<button type="button" data-overlay-choice="' +
+        id +
+        '"' +
+        (id === current ? ' class="cq-on"' : '') +
+        '><span class="cq-ovp" data-kind="' +
+        id +
+        '" aria-hidden="true"><i></i></span><b>' +
+        name +
+        '</b><small>' +
+        text +
+        '</small><em>' +
+        (id !== current ? '' : open ? 'OPEN NOW' : 'LAST USED') +
+        '</em></button>'
+    ).join('') +
+    '</div><div class="cq-dialogactions">' +
+    (open ? '<button type="button" data-overlay-off>CLOSE THE OVERLAY</button>' : '') +
+    '<button type="button" data-overlay-cancel>CANCEL</button></div>';
+  if (!overlayPicker.open) overlayPicker.showModal();
+  overlayPicker.querySelector('.cq-on')?.focus();
+}
+overlayPicker.onclick = event => {
+  const id = event.target.closest('[data-overlay-choice]')?.dataset.overlayChoice;
+  const off = event.target.closest('[data-overlay-off]');
+  if (!id && !off && !event.target.closest('[data-overlay-cancel]')) return;
+  overlayPicker.close();
+  if (id || off) {
+    if (floating && !floating.closed) floating.close();
+    floating = null;
+  }
+  if (!id) return;
+  const store = handheldStore();
+  setOverlayLayout(store, id === 'bar' ? 'bar' : 'handheld');
+  if (id !== 'bar') setHandheldMini(store, id === 'mini');
   overlayStyleButton.textContent = overlayStyleLabel();
-  if (floating && !floating.closed) floating.close();
-  notice('Overlay style: ' + overlayStyleLabel().split(': ')[1] + '. Open the overlay to see it.', 4000);
-  render();
+  openFloating(); // still inside the click, so the browser allows the window
 };
 // The Spire (open from level 1, no story needed) and Renown.
 const spireButton = document.createElement('button');
@@ -5066,7 +5117,7 @@ const hud = mountRideHud(root, {
   },
   // START RIDE begins right away; without a trainer it opens the devices page instead.
   onStart: () => parentSend({ type: live.connected ? 'start' : 'toggle' }),
-  onOverlay: () => openFloating(),
+  onOverlay: () => openOverlayPicker(),
   // SAVE & QUIT ends the ride and opens the ride summary (same as the classic button).
   onQuit: () => {
     introView?.close();
@@ -6469,7 +6520,7 @@ function fitOverlayNumbers(scope) {
 }
 // ---- The handheld overlay (handheld-overlay.js, Dec 11) --------------------------------
 // The default floating overlay: a 240 × 376 handheld in the corner (240 × 293 minimized).
-// The wide bar is still there (Character menu → Overlay style).
+// The Overlay buttons offer it, a small version and the wide bar (openOverlayPicker).
 let handheld = null,
   handheldRoad = null,
   handheldRoadShown = null,
@@ -6765,7 +6816,9 @@ async function openFloating() {
       draw();
       syncFloating();
     });
+    const opened = floating;
     floating.addEventListener('pagehide', () => {
+      if (floating && floating !== opened) return; // another style has already taken its place
       floating = null;
       floatingMarkup = '';
       handheld = null;
@@ -6780,7 +6833,7 @@ async function openFloating() {
     render();
   }
 }
-$('#float-overlay').onclick = openFloating;
+$('#float-overlay').onclick = openOverlayPicker;
 const enemyStatsButton = document.createElement('button');
 enemyStatsButton.textContent = 'Enemy stats & credits';
 enemyStatsButton.className = 'cq-choice';
@@ -7338,9 +7391,9 @@ $('#gpxfile').onchange = async e => {
 root.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.float) openFloating();
+  if (b.dataset.float) openOverlayPicker();
   if (b.dataset.state === 'overlay') {
-    openFloating();
+    openOverlayPicker();
   } else if (b.dataset.state === 'ride' || b.dataset.state === 'character') {
     // Only real view buttons switch screens (other buttons may carry a data-state for styling).
     view = b.dataset.state;
@@ -7612,7 +7665,7 @@ questBaseline = mountQuestBaseline({
     view = next;
     render();
   },
-  openOverlay: openFloating,
+  openOverlay: openOverlayPicker,
   routeSVG: route => elevationSVG(route, sample, 1000, 250, 0, false),
   parentSend,
   openWorkouts: openWorkoutPicker,
