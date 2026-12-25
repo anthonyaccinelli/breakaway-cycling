@@ -104,3 +104,16 @@ The elevation profile header displays total route mileage and total elevation ga
 ## v3.4 — Endless route lifetime elevation overview
 
 The **Entire route** elevation view includes a compressed record of earlier terrain, even after full-resolution route points are discarded. Zoom In narrows the view to a minimum 5-mile window, centered on the rider or yellow inspection marker. The inspector reads archived elevation and cumulative gain/loss. The high-resolution active terrain still drives trainer resistance. Historical points are compacted as the ride grows to limit memory usage; very old hills will appear less detailed. The archive lasts for the current app session only.
+
+## All four games are in this repository
+
+| Game | Folder | Address |
+|---|---|---|
+| Classic and the home screen | `src/` | `/` |
+| Pedalborn | `cycle-quest/` | `/pedalborn` |
+| Spindlkin | `games/spindlkin/` | `/spindlkin/` |
+| Chainring Dungeons | `games/chainring-dungeons/` | `/chainring-dungeons/` (old `/wattbound/` links still work) |
+
+`npm run build` builds all of them into `dist/`. The shared files (`ride-character.js`, `ride-device-bridge.js`,
+`ride-outbox.js`, `ride-pets.js`, `level-ring.js`) have one original, in `src/`; `scripts/copy-shared.mjs` copies them
+into each game and the copies are not in git. The `pedalkin` and `wattbound` repositories are backups.

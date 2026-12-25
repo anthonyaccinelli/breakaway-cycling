@@ -2,6 +2,15 @@
 
 The product is **Spindlkin**. The GitHub repository is still `anthonyaccinelli/pedalkin`. Do not confuse it with Spokebound, Breakaway Coach, Cycle Quest, or another chat/project.
 
+> **Moved, Dec 25, 2026 (owner approved).** Spindlkin now lives in `anthonyaccinelli/breakaway-cycling` at
+> `games/spindlkin`, on the same branch as the rest of Spokebound (`preview/patch-spec` for test builds).
+> Where the rules below name the old `pedalkin` repository, its `integration/spindlkin-next` branch or its own
+> preview address, read them as this repository, `preview/patch-spec` and the Spokebound test build at `/spindlkin/`.
+> The old repository is a backup only. Every other rule still stands: saves, storage keys, trainer safety,
+> unillustrated creatures, tests, and no release to `main` without explicit approval.
+> Run the tests from the repository root: `npm run test:spindlkin`, `npm run build`, `npm run test:spindlkin:browser`.
+> `ride-*.js` and `level-ring.js` in `src/` here are copies; edit the originals in the root `src/`.
+
 ## Before editing — every chat, agent, and work session
 
 1. Read this file and [docs/INTEGRATION_WORKFLOW.md](docs/INTEGRATION_WORKFLOW.md).

@@ -14,3 +14,21 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm run test:spindlkin
+  games:
+    runs-on: ubuntu-24.04 # Playwright 1.55 supports Ubuntu 24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:spindlkin:browser
+      - name: Chainring Dungeons smoke test
+        run: |
+          (cd games/chainring-dungeons && python3 -m http.server 4442 > /dev/null 2>&1 &)
+          sleep 2
+          timeout 600 npm run test:dungeons

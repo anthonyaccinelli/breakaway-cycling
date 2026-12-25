@@ -76,36 +76,40 @@
   ],
   "rewrites": [
     {
-      "source": "/spindlkin/",
-      "destination": "https://pedalkin-preview-git-integration-s-1e93c9-anthonyaccinelli-6378.vercel.app/index.html"
+      "source": "/wattbound/",
+      "destination": "/chainring-dungeons/index.html"
     },
     {
-      "source": "/spindlkin/:path*",
-      "destination": "https://pedalkin-preview-git-integration-s-1e93c9-anthonyaccinelli-6378.vercel.app/:path*"
+      "source": "/wattbound/:path*",
+      "destination": "/chainring-dungeons/:path*"
     },
     {
       "source": "/pedalborn",
       "destination": "/index.html"
     },
     {
-      "source": "/chainring-dungeons/",
-      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/index.html"
-    },
-    {
-      "source": "/chainring-dungeons/:path*",
-      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/:path*"
-    },
-    {
-      "source": "/wattbound/",
-      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/index.html"
-    },
-    {
-      "source": "/wattbound/:path*",
-      "destination": "https://wattbound-git-preview-patch-spec-anthonyaccinelli-6378.vercel.app/:path*"
-    },
-    {
       "source": "/pedalborne",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/chainring-dungeons/art/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/wattbound/art/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     }
   ]
 }

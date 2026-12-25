@@ -1,0 +1,16 @@
+// One original, used by every game. These files live in src/; the games load them from their own
+// folders, so each build, test and dev run puts fresh copies there. The copies are not in git:
+// edit the one in src/ and run any npm script (or `node scripts/copy-shared.mjs`).
+import { copyFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const CQ = 'cycle-quest/', CD = 'games/chainring-dungeons/', SK = 'games/spindlkin/src/';
+export const SHARED = {
+  'ride-character.js': [CQ, CD, SK], // XP, level, coins, FTP, gear, outdoor rides
+  'level-ring.js': [CQ, SK], // the level ring on ride screens
+  'ride-device-bridge.js': [CD, SK], // the connect-once trainer, heart rate and shifters
+  'ride-outbox.js': [CD, SK], // finished rides, on their way to the ride history
+  'ride-pets.js': [CD] // Spindlkin buddies
+};
+const at = path => fileURLToPath(new URL('../' + path, import.meta.url));
+for (const [file, places] of Object.entries(SHARED)) for (const place of places) copyFileSync(at('src/' + file), at(place + file));
