@@ -17,6 +17,7 @@ import {awardSharedRide} from './shared-character';
 import {mountSharedFtp,sharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
 import {mountOutdoorRides} from './outdoor-ride-ui';
+import {mountRideLights} from './ride-lights-ui';
 import './style.css';
 import './route-seed.css';
 import './homepage-fit.css';
@@ -3337,6 +3338,7 @@ function openHostedGame(game:'spindlkin'|'wattbound',recordHistory=true){
  frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'Chainring Dungeons';
  frame.allow='bluetooth; fullscreen; autoplay; screen-wake-lock';
  frame.addEventListener('load',()=>{
+  if(typeof rideLights!=='undefined')rideLights.clear();
   // A game's own HOME or back link lands on this page inside the frame: close the game instead.
   let path='';try{path=frame.contentWindow?.location.pathname||'';}catch{path='';}
   if(path&&!Object.values(HOSTED_GAMES).some(p=>path.startsWith(p)))closeHostedGame(true);
@@ -3351,7 +3353,7 @@ function closeHostedGame(showHome=true){
  const frame=gameFrameHost.querySelector('iframe');
  if(frame){try{if(frame.contentWindow)deviceHub()?.releaseWindow(frame.contentWindow);}catch{}frame.remove();}
  deviceHub()?.releaseAll();
- gameFrameHost.hidden=true;delete gameFrameHost.dataset.game;
+ gameFrameHost.hidden=true;delete gameFrameHost.dataset.game;if(typeof rideLights!=='undefined')rideLights.clear();
  if(showHome){if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');void takeRidesFromGames();homeCharacter.render();}
 }
 window.addEventListener('popstate',()=>{if(!gameFrameHost.hidden&&history.state?.breakawayPage!=='game')closeHostedGame(true);});
@@ -3401,6 +3403,11 @@ const deviceStart=mountDeviceStart({
  setting:id=>(document.getElementById(id) as HTMLInputElement|null)?.value||'',
  setSetting:(id,value)=>{const field=document.getElementById(id) as HTMLInputElement|null;if(!field)return;field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));},
 });
+// Room lights follow whichever game is open; the strip stays connected here (owner, Dec 25).
+const rideLights=mountRideLights({autoConnect:()=>autoBluetoothEnabled,ride:()=>{
+ const gradient=gameFrameHost.hidden&&points.length?at(distance).grade:0;
+ return {watts:Math.max(0,power),ftp:riderFtp(),riding:connected&&realTelemetry&&(power>5||cadence>0),grade:Number.isFinite(gradient)?gradient:0};
+}});
 {
  const params=new URLSearchParams(location.search);
  const deepLink=/^\/pedalborne?\/?$/i.test(location.pathname)||['cycleQuestPreview','mode','game','skipDevices'].some(k=>params.has(k));

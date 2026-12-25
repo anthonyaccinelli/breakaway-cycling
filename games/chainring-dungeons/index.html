@@ -568,6 +568,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 <script src="ride-device-bridge.js"></script>
 <script src="ride-character.js"></script>
 <script src="ride-outbox.js"></script>
+<script src="ride-lights.js"></script>
 <script src="ride-pets.js"></script>
 <script src="zwift-click.js"></script>
 <script src="fit-export.js"></script>
@@ -1703,7 +1704,7 @@ function fightTick(){
       else r.fury=Math.min(100,r.fury+(r.e>=.9?1.2*r.e:.3*r.e)*(1+r.m.fury)*(sb==='rogue'?1.4:1)*(1+petB(r,'playful')));
       if(sb==='rogue'&&r.e>=.9)G.pois=Math.min(12,(G.pois||0)+1);
     }
-    {const cc=sb==='rogue'?(r.e>.85?.2+(r.e-.85)*1.2:0):(r.e>1?(r.e-1)*1.2:0);if(cc>0&&Math.random()<Math.min(.7,cc+r.m.crit)){m*=sb==='rogue'?2.5:2;crit=true}}
+    {const cc=sb==='rogue'?(r.e>.85?.2+(r.e-.85)*1.2:0):(r.e>1?(r.e-1)*1.2:0);if(cc>0&&Math.random()<Math.min(.7,cc+r.m.crit)){m*=sb==='rogue'?2.5:2;crit=true;if(isMe(r))RL('moment','crit')}}
     if(v&&v.st==='on'&&v.type==='grip'&&v.tgt===r)m=0;
     const add=G.adds&&G.adds.find(a=>a.hp>0);
     if(add)add.hp-=m*(r.cls==='dps'?1.5:1);
@@ -2272,7 +2273,7 @@ const FX=(()=>{
   }
   return{
     start(){if(!ctx||run||typeof requestAnimationFrame!=='function')return;run=true;last=0;resize();requestAnimationFrame(frame)},
-    ev(t,a){try{ev(t,a)}catch(e){}},num(x,c){try{num(x,c)}catch(e){}},demoHit(b){try{const p=bossAt();impact('holy',p.x,p.y-60*sc,b);num(Math.round(b?60:20),b)}catch(e){}}
+    ev(t,a){try{ev(t,a)}catch(e){}if(t==='kill')RL('moment','kill');else if(t==='hit'&&a===me.cls)RL('moment','hurt')},num(x,c){try{num(x,c)}catch(e){}},demoHit(b){try{const p=bossAt();impact('holy',p.x,p.y-60*sc,b);num(Math.round(b?60:20),b)}catch(e){}}
   };
 })();
 
@@ -2361,7 +2362,9 @@ function drawBanner(){
   if(G.breather>0){const el=curEl();bn.className='banner warn';bn.innerHTML=el?'<b style="color:'+ELEM[el].col+'">'+ELEM[el].name+'</b><p>'+ELEM[el].txt+'</p>':'<b>'+esc(S.ph[G.phase].name||S.name)+'</b><p>It hits harder now. Use this breather to recover.</p>';return}
   bn.hidden=true;
 }
-function draw(dealt,crit){drawWipe();
+/* room lights: what the party faces right now */
+const RL=(f,v)=>{if(window.RideLights)RideLights[f]('dungeons',v)};
+function draw(dealt,crit){drawWipe();RL('state',!G?'':G.mode==='regroup'?'wipe':G.mode==='dying'?'victory':G.ev&&G.ev.st==='warn'?'warn':'');
   if(!G)return;
   drawRoute();drawTop();drawBanner();drawLoot();drawRest();
   const R=meR(),e=R.e,w=Math.round(curWatts());
@@ -2412,7 +2415,7 @@ function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden
 const NXD={t:null,left:0};
 function nxdStop(){clearInterval(NXD.t);NXD.t=null;const el=$('nxd');if(el)el.hidden=true}
 function nxdGo(){nxdStop();if(NET.on){if(NET.host)netStart();return}start()}
-function nxdQuit(){nxdStop();if(NET.on&&!NET.host)netQuit();$('result').hidden=true;$('lobby').hidden=false;lobby()}
+function nxdQuit(){nxdStop();RL('state','');if(NET.on&&!NET.host)netQuit();$('result').hidden=true;$('lobby').hidden=false;lobby()}
 function nxdDraw(){if($('result').classList.contains('fail'))return failDraw();const el=$('nxd'),p=pedaling(),wait=NET.on&&!NET.host;
   el.innerHTML='<b class="t">Next dungeon?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':'next dungeon (level '+me.dl+')')+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
 function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=$('result').classList.contains('fail');nxdDraw();
@@ -2426,6 +2429,7 @@ function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=a
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   showRewards(A);
   const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why,A);
+  RL('state',win?'victory':lost?'down':'');if(A&&A.res&&A.res.levelsGained>0)RL('moment','levelup');
   G=null;drawWipe();if(win||lost)nxdStart();else nxdStop();
 }
 /* Every wipe that isn't the end of the run (owner, Dec 24): a card over the fight until the next pull. */

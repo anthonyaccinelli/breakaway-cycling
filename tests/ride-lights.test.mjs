@@ -1,0 +1,48 @@
+// Room lights (owner, Dec 25): the strip's messages, and what color the ride asks for.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSync } from 'esbuild';
+const load = async f => import('data:text/javascript;base64,' + Buffer.from(buildSync({ entryPoints: [new URL('../src/' + f, import.meta.url).pathname], bundle: true, format: 'esm', write: false }).outputFiles[0].text).toString('base64'));
+const { lightFrame, unlockReply } = await load('ride-lights-strip.ts');
+const { createLightMix, zoneRgb } = await load('ride-lights-mix.ts');
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
+const ride = (now, o = {}) => ({ now, watts: 200, ftp: 200, riding: true, grade: 0, calm: false, level: 1, ...o });
+
+test('messages match the ones the owner\'s P04F strip accepted', () => {
+  assert.equal(hex(lightFrame(0x15, [255, 0, 0])), 'a0 15 06 ff 00 00 25 c0');
+  const u = unlockReply(0x10, 0x20);
+  assert.deepEqual([...u].slice(0, 10), [0xa0, 0x01, 10, 0x43, 0x43, 0x48, 0x49, 0x50, 0x34, 0x6c]);
+});
+test('power zones have their own colors and climbing is brighter', () => {
+  assert.equal(new Set([.4, .7, .85, 1, 1.1, 1.5].map(s => zoneRgb(s).join())).size, 6);
+  const sum = g => createLightMix().color(ride(1, { grade: g })).reduce((a, b) => a + b);
+  assert.ok(sum(6) > sum(0) * 1.5);
+});
+test('brightness scales everything and values stay in range', () => {
+  const full = createLightMix().color(ride(1, { grade: 20, watts: 400 })), half = createLightMix().color(ride(1, { grade: 20, watts: 400, level: .5 }));
+  assert.ok(full.every(v => v >= 0 && v <= 255)); assert.ok(Math.abs(full[0] / 2 - half[0]) <= 1);
+});
+test('a boss attack pulses red and a fall goes dark red', () => {
+  const m = createLightMix(); m.color(ride(1)); m.hear({ kind: 'state', game: 'pedalborn', value: 'warn' }, 1000);
+  const reds = []; for (let t = 1000; t < 6000; t += 110) reds.push(m.color(ride(t)));
+  const late = reds.slice(12); assert.ok(late.every(c => c[0] > c[1] * 4)); assert.ok(Math.max(...late.map(c => c[0])) > Math.min(...late.map(c => c[0])) * 1.8);
+  m.hear({ kind: 'state', game: 'pedalborn', value: 'down' }, 6000);
+  let c; for (let t = 6000; t < 12000; t += 110) c = m.color(ride(t));
+  assert.ok(c[0] < 90 && c[1] < 5 && c[2] < 5);
+});
+// The general flash limit is three a second (WCAG 2.3.1); the lights stay well under it whatever a game sends.
+test('no more than one flash a second, however many events arrive', () => {
+  const m = createLightMix(), names = ['crit', 'hurt', 'kill', 'encounter', 'catch', 'levelup']; let i = 0; const lum = [];
+  m.hear({ kind: 'state', value: 'warn' }, 0);
+  for (let t = 1; t < 60000; t += 110) { for (let k = 0; k < 3; k++) m.hear({ kind: 'moment', value: names[i++ % 6] }, t); lum.push(m.color(ride(t)).reduce((a, b) => a + b)); }
+  let flashes = 0, low = lum[0], up = false, high = lum[0];
+  for (const v of lum) { if (up) { high = Math.max(high, v); if (v < high - 100) { up = false; low = v; } } else { low = Math.min(low, v); if (v > low + 100) { up = true; high = v; flashes++; } } }
+  assert.ok(flashes <= 60, flashes + ' in 60 s');
+});
+test('calm lights skip the quick bursts, and unknown messages are ignored', () => {
+  const a = createLightMix(), b = createLightMix();
+  for (const m of [a, b]) m.color(ride(1));
+  a.hear({ kind: 'moment', value: 'crit' }, 100); a.hear({ kind: 'moment', value: 'constructor' }, 100); a.hear({ kind: 'nope' }, 100);
+  assert.deepEqual(a.color(ride(200, { calm: true })), b.color(ride(200, { calm: true })));
+  a.hear({ kind: 'place', value: '__proto__' }, 200); assert.ok(a.color(ride(300)).every(Number.isFinite));
+});

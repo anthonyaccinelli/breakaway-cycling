@@ -9,6 +9,7 @@ export const SHARED = {
   'ride-character.js': [CQ, CD, SK], // XP, level, coins, FTP, gear, outdoor rides
   'level-ring.js': [CQ, SK], // the level ring on ride screens
   'ride-device-bridge.js': [CD, SK], // the connect-once trainer, heart rate and shifters
+  'ride-lights.js': [CQ, CD, SK], // what the room lights should show
   'ride-outbox.js': [CD, SK], // finished rides, on their way to the ride history
   'ride-pets.js': [CD] // Spindlkin buddies
 };

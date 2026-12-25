@@ -24,10 +24,12 @@ public/ocr/
 
 # One original in src/, copied into each game by scripts/copy-shared.mjs
 cycle-quest/ride-character.js
+cycle-quest/ride-lights.js
 cycle-quest/level-ring.js
 games/chainring-dungeons/ride-*.js
 games/spindlkin/src/ride-character.js
 games/spindlkin/src/ride-device-bridge.js
 games/spindlkin/src/ride-outbox.js
+games/spindlkin/src/ride-lights.js
 games/spindlkin/src/level-ring.js
 games/spindlkin/test-results/

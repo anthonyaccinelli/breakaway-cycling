@@ -14,6 +14,7 @@
  * `?layout=artboard` shows them instead, for comparison. */
 import './spindlkin-fullwidth.css';
 import './ride-character.js';
+import './ride-lights.js';
 import './level-ring.js';
 import {nextStep} from './spindlkin-frame';
 import type {CancelStep} from './spindlkin-frame';
@@ -523,6 +524,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const shown=host.dataset.pkLastShownBiome;if(isBiomeId(shown))return shown;
   return hud?.biome||'forest';
  };
+ const roomLights=()=>(globalThis as unknown as {RideLights?:{place(game:string,biome:string):void;moment(game:string,what:string):void}}).RideLights;
  type Framing={l:number;t:number;w:number;h:number};
  const exploreFraming=(a:SceneArt):Framing=>{const sc=Math.max(U/a.width,720/a.height);return {w:a.width*sc,h:a.height*sc,l:(U-a.width*sc)/2,t:(720-a.height*sc)/2};};
  const framingFor=(a:SceneArt)=>{const fr=encounterFraming(U,720,a,64);return {l:fr.imgLeft,t:fr.imgTop,w:fr.imgWidth,h:fr.imgHeight,f:fr};};
@@ -544,6 +546,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  }
  function enterEncounter(){
   const biome=sceneBiome();
+  if(root.dataset.scene!=='encounter')roomLights()?.moment('spindlkin','encounter');
   root.dataset.scene='encounter';
   creature.classList.remove('pk-fw-pop');creature.style.opacity='0';shadow.style.opacity='0';
   tamed.hidden=true;transitioning=true;root.dataset.transition='in';
@@ -656,6 +659,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    }
    banner.dataset.show='false';
   }else if(outcome==='escaped'&&lastOutcome!=='escaped')showBanner(who.toUpperCase()+' WANDERED OFF...',2400);
+  if(outcome==='captured'&&lastOutcome!=='captured')roomLights()?.moment('spindlkin','catch');
   lastOutcome=outcome;
  }
 
@@ -709,6 +713,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    if(now>=miniDue){miniDue=now+250;drawMini(f,miniDt);miniDt=0;}
    typeMessage(dt);
   }
+  roomLights()?.place('spindlkin',sceneBiome());
   raf=requestAnimationFrame(frameLoop);
  }
  const kick=()=>{if(!raf&&visible()){lastT=performance.now();raf=requestAnimationFrame(frameLoop);}};

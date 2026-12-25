@@ -3,6 +3,7 @@ import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
 // Shared Spokebound character: Pedalborn is the only place coins are earned, and its shop gear
 // carries into Chainring Dungeons. Plain script: it defines globalThis.RideCharacter.
 import '/api/cycle-quest?asset=ride-character.js';
+import '/api/cycle-quest?asset=ride-lights.js';
 import '/api/cycle-quest?asset=level-ring.js';
 import {
   MAX_XP,
@@ -1388,7 +1389,7 @@ function adoptSharedXp() {
     s.xp = Math.min(MAX_XP, xp);
     if (level() > before) {
       s.hp = maxHP();
-      levelUps.enqueue(before, level());
+      (globalThis.RideLights?.moment('pedalborn', 'levelup'), levelUps.enqueue(before, level()));
       message = 'LEVEL UP from your other rides! Level ' + level() + '.';
     }
     save();
@@ -1679,7 +1680,7 @@ function award(x) {
   if (level() > before) {
     s.hp = maxHP();
     healParty(1, { revive: true });
-    levelUps.enqueue(before, level());
+    (globalThis.RideLights?.moment('pedalborn', 'levelup'), levelUps.enqueue(before, level()));
     fxOn('you', 'levelup');
     message = 'LEVEL UP! Level ' + level() + '.';
     shareCard('LEVEL UP!', [
@@ -3661,6 +3662,7 @@ function step(dt) {
       hud.pop?.({ amount: 0, kind: 'knock', tag: 'KNOCKED BACK!' });
     } else if (out.heavy?.kind === 'hit') {
       cue('hit');
+      globalThis.RideLights?.moment('pedalborn', 'hurt');
       notice('HEAVY HIT! \u2212' + fmt(out.heavy.damage) + ' HP. Next time, surge to knock it back.', 3000);
       hud.pop?.({ amount: 0, kind: 'heavy', tag: 'HEAVY HIT \u2212' + fmt(out.heavy.damage) });
     }
@@ -4000,6 +4002,7 @@ function showDamage(opts) {
   overlayPop(opts);
   // The matching effect on the enemy: a slash for hits, a big crit burst, Spindle's claws.
   const { kind = 'hit', crit = 0 } = opts;
+  if (kind === 'crit' && crit >= 0.5) globalThis.RideLights?.moment('pedalborn', 'crit');
   if (kind === 'crit') fxOnFoe(crit >= 0.5 ? (festive() ? 'xmas-crit' : 'megacrit') : 'crit');
   else if (kind === 'dive') fxOnFoe(festive() ? 'xmas-dive' : 'dive');
   else if (kind === 'shield') fxOnFoe('shielded');
@@ -7681,7 +7684,7 @@ function claimWorkout(workout, chapterCredit) {
   persistedSave = text;
   RC()?.addXp(gain);
   if (outside) RC()?.claimOutdoor?.(outside);
-  if (after > before) levelUps.enqueue(before, after);
+  if (after > before) (globalThis.RideLights?.moment('pedalborn', 'levelup'), levelUps.enqueue(before, after));
   view = 'ride';
   message =
     'Workout recorded! +' +
@@ -8087,6 +8090,15 @@ function rewardLabel() {
   );
 }
 
+function lightState() {
+  if (fell) return 'down';
+  if (s.reward) return 'victory';
+  const b = s.battle;
+  if (!b) return '';
+  const danger =
+    b.kind === 'enemy' ? isWindingUp(staggerTarget(b)) : ['windup', 'brace'].includes(phaseTone(b));
+  return danger ? 'warn' : '';
+}
 let rewardTickAt = performance.now();
 setInterval(() => {
   if (externalSaveChanged) return;
@@ -8095,6 +8107,8 @@ setInterval(() => {
   if (tipView && rewardChoice) rewardChoice.end += now - rewardTickAt;
   const tickSeconds = Math.min(1, (now - rewardTickAt) / 1000);
   rewardTickAt = now;
+  // Room lights: down, a boss winding up, or a win.
+  globalThis.RideLights?.state('pedalborn', lightState());
   if (fell && s.session?.completed) return getUp();
   if (fell && !tipView && !menu) {
     if (running && (power >= 10 || live.cadence > 0)) fell.risen += tickSeconds;
