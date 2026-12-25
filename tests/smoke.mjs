@@ -53,8 +53,19 @@ for (const cls of ['tank', 'dps', 'healer']) {
   await page.evaluate(() => { const b = document.querySelector('#nxd [data-x=quit]'); if (b) b.click(); });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit did not return to the lobby');
+  // losing to the boss: the party has fallen, with everyone's stats, then the lobby on Save and quit
+  await page.evaluate(() => { document.getElementById('go').click(); });
+  await page.waitForTimeout(500);
+  await click('#demo [data-a=boss]'); await page.waitForTimeout(2500);
+  await page.evaluate(() => finish(false, 'The whole party is down.')); await page.waitForTimeout(500);
+  const lost = await page.evaluate(() => ({ on: !document.getElementById('fail').hidden, rows: document.querySelectorAll('#fail tbody tr').length,
+    txt: document.getElementById('fail').textContent }));
+  if (!lost.on || lost.rows !== 3 || !/Party Has Fallen/.test(lost.txt) || !/Damage dealt.*Healing.*Damage blocked.*Damage taken/.test(lost.txt) || !/% left/.test(lost.txt) || !/try again/.test(lost.txt))
+    errors.push(cls + ': fallen-party screen wrong ' + JSON.stringify(lost).slice(0, 300));
+  await click('#fail [data-x=quit]'); await page.waitForTimeout(300);
+  if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit after a loss did not return to the lobby');
   await page.close();
 }
 await browser.close();
 if (errors.length) { console.error('Smoke test failed:\n' + errors.join('\n')); process.exit(1); }
-console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-dungeon screen, 6 effects, sped-up fight, FIT encoder.');
+console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-dungeon screen, fallen-party screen, 6 effects, sped-up fight, FIT encoder.');

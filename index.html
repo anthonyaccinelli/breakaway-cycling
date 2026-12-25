@@ -406,6 +406,24 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 .nxd .nxclock{font-weight:800;font-size:clamp(44px,8vh,80px);line-height:1;color:#7cf0e0;margin:6px 0}
 .nxd .st{font-size:20px;color:#dfeae8}.nxd .st.stop{color:#ffb347}
 .nxd .row{display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap}.nxd .row button{padding:10px 18px;border-radius:10px;border:0;font-weight:700;font-size:16px;line-height:1;cursor:pointer}
+/* the party has fallen */
+.res.fail{max-width:none;width:auto;margin:0;padding:0}.res.fail>:not(#fail):not(.fitrow){display:none!important}
+#fail{position:relative;min-height:calc(100vh - 50px);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;background:#050303}#fail[hidden]{display:none}
+#fail .boss{position:absolute;left:50%;top:-5vh;transform:translateX(-50%);filter:brightness(.82) drop-shadow(0 0 60px #b8322a88)}#fail .boss.px{image-rendering:pixelated}
+#fail .glow{position:absolute;inset:0;background:radial-gradient(60% 52% at 50% 26%,#7a1a1255,transparent 70%),linear-gradient(180deg,#05030300 22%,#050303d9 44%,#050303 58%),radial-gradient(90% 90% at 50% 40%,transparent 55%,#000 100%)}
+#fail .in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:clamp(150px,29vh,420px) 20px 10px}
+#fail h1{margin:0;font:400 clamp(44px,min(6.4vw,10.4vh),104px)/1 Rajdhani,serif!important;letter-spacing:.04em;color:#e2503f!important;text-shadow:0 0 34px #b8322a99,0 4px 0 #1a0504!important}
+#fail .why{margin:-6px 0 0;font-size:18px;color:#c9b58c}
+#fail .hpw{width:min(600px,90vw)}#fail .hpw small{display:flex;justify-content:space-between;font:400 19px Rajdhani,serif;color:#c9a45c;margin-bottom:4px}
+#fail .hp{height:16px;border:2px solid #c9a45c;background:#130707}#fail .hp i{display:block;height:100%;background:linear-gradient(#e2503f,#8f1f17)}
+#fail table{width:min(1080px,94vw);font-size:18px;background:#140f0bd9;border:1px solid #5c4527}#fail th{font-size:14px;color:#ad9a77;padding:5px 14px;border-color:#5c4527}#fail td{padding:5px 14px;border-color:#3a2c1a;font:600 19px WBNum,Barlow,sans-serif}
+#fail td:first-child{font:400 16px Barlow,sans-serif;color:#ad9a77;white-space:nowrap}#fail td b{font:400 21px Rajdhani,serif;margin-right:6px}#fail tr.me td{background:#e6bb5c14}#fail td.best{color:#e6bb5c}#fail tbody tr:last-child td{border-bottom:0}
+#fail .facts{display:flex;flex-wrap:wrap;justify-content:center;border:1px solid #5c4527;background:#140f0bcc}#fail .facts div{padding:6px 22px;border-left:1px solid #5c4527}#fail .facts div:first-child{border:0}
+#fail .facts b{display:block;font:700 23px/1.1 WBNum,Barlow,sans-serif;color:#efe4cb}#fail .facts span{font-size:14px;color:#ad9a77}#fail .facts .g b{color:#e6bb5c}
+#fail .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}#fail .acts button{font:400 22px Rajdhani,serif;padding:0 32px;min-height:54px;border-radius:2px;letter-spacing:.05em}
+#fail .again{position:relative;overflow:hidden;min-width:440px;background:linear-gradient(#9c2a20,#5e1610)!important;border:1px solid #e6bb5c!important;color:#ffe9c0!important}
+#fail .again i{position:absolute;left:0;top:0;bottom:0;background:#ff8a5a38;transition:width .9s linear}#fail .again span{position:relative}#fail .leave{background:#18120d!important;border:1px solid #5c4527!important;color:#c9b58c!important}
+.res.fail .fitrow{display:flex;justify-content:center;align-items:center;gap:14px;margin:0;padding:2px 20px 8px;background:#050303}.res.fail #fitdl{width:auto;min-height:36px;font-size:14px;padding:0 18px;background:#18120d!important;border-color:#5c4527!important;box-shadow:none}
 .nxd .row .y{background:#4fe0c8;color:#062420}.nxd .row .n{background:#2b3a3d;color:#fff}
 #hrbox.hot{animation:hrflash .9s ease-in-out infinite}
 @keyframes hrflash{0%,100%{background:#0b1418cc;box-shadow:none}50%{background:#7a0d0dee;box-shadow:0 0 0 3px #ff3b3b,0 0 28px #ff3b3b}}
@@ -529,6 +547,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </section>
 
 <section id="result" class="band res" hidden>
+  <div id="fail" hidden></div>
   <h1 id="rt">Victory</h1>
   <p class="sub" id="rs"></p>
   <div class="card scroll"><table><thead><tr><th>Rider</th><th>Avg % FTP</th><th>Damage</th><th>Healing</th><th>Jobs done</th><th>Time down</th><th>Boons (this run)</th></tr></thead><tbody id="rb"></tbody></table></div>
@@ -1281,7 +1300,7 @@ const byCls=c=>G.riders.find(r=>r.cls===c);
 const seg=()=>ROUTE[G.si];
 const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
-function hurt(r,a,aura){if(r.down||a<=0)return;if(!aura&&G&&G.mode==='fight'&&a>=90*pmOf()&&petReady(r,'shy')){petUse(r,'the hit on '+(isMe(r)?'you':r.name)+' is blocked.');FX.ev('block');return}a*=((G&&G.dm)||1)*((G&&r.lvIn)||1)*(1-petB(r,'shy'));if(aura)a*=1-r.m.auraRed;if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;if(a<=0)return}r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function hurt(r,a,aura){if(r.down||a<=0)return;if(!aura&&G&&G.mode==='fight'&&a>=90*pmOf()&&petReady(r,'shy')){petUse(r,'the hit on '+(isMe(r)?'you':r.name)+' is blocked.');FX.ev('block');r.abs=(r.abs||0)+a;return}a*=((G&&G.dm)||1)*((G&&r.lvIn)||1)*(1-petB(r,'shy'));if(aura)a*=1-r.m.auraRed;if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;r.abs=(r.abs||0)+k;if(a<=0)return}r.took=(r.took||0)+Math.min(a,r.hp);r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
 function heal(r,a){if(r.down)return 0;a*=(1+petB(r,'gentle'))*(1+(r.helm||0));const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
@@ -2387,11 +2406,11 @@ const NXD={t:null,left:0};
 function nxdStop(){clearInterval(NXD.t);NXD.t=null;const el=$('nxd');if(el)el.hidden=true}
 function nxdGo(){nxdStop();if(NET.on){if(NET.host)netStart();return}start()}
 function nxdQuit(){nxdStop();if(NET.on&&!NET.host)netQuit();$('result').hidden=true;$('lobby').hidden=false;lobby()}
-function nxdDraw(){const el=$('nxd'),p=pedaling(),wait=NET.on&&!NET.host;
+function nxdDraw(){if($('result').classList.contains('fail'))return failDraw();const el=$('nxd'),p=pedaling(),wait=NET.on&&!NET.host;
   el.innerHTML='<b class="t">Next dungeon?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':'next dungeon (level '+me.dl+')')+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
-function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=false;nxdDraw();
+function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=$('result').classList.contains('fail');nxdDraw();
   NXD.t=setInterval(()=>{if(--NXD.left<=0){const p=pedaling();if(!p)return nxdQuit();if(NET.on&&!NET.host){NXD.left=0;nxdStop();return}return nxdGo()}nxdDraw()},1000)}
-$('nxd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
+for(const id of ['nxd','fail'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
 function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=award(win)}catch(e){console.warn(e)}
   clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
@@ -2399,8 +2418,32 @@ function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=a
   $('rs').textContent='Dungeon level '+(G.dl||1)+' · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   showRewards(A);
-  G=null;if(win)nxdStart();else nxdStop();
+  const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why,A);
+  G=null;if(win||lost)nxdStart();else nxdStop();
 }
+/* The party has fallen (owner, Dec 24): the boss laughs over the party's stats. Same two-minute clock as the next dungeon. */
+const FAIL={raf:0};
+function showFail(why,A){
+  const S=seg()||{},left=Math.max(1,Math.ceil(Math.max(0,G.hp)/(G.hpMax||1)*100)),name=S.name||WD().boss.name,n=v=>Math.round(v||0).toLocaleString();
+  const top=(f)=>Math.max(...G.riders.map(r=>Math.round(f(r)||0)));
+  const cols=[['Damage dealt',r=>r.dmg],['Healing',r=>r.heal],['Damage blocked',r=>(r.mit||0)+(r.abs||0)],['Damage taken',r=>r.took]].map(([t,f])=>({t,f,m:top(f)}));
+  const cell=(c,r)=>{const v=Math.round(c.f(r)||0);return '<td class="'+(v&&v===c.m&&c.t!=='Damage taken'?'best':'')+'">'+(v?n(v):'–')+'</td>'};
+  $('fail').innerHTML='<canvas class="boss" aria-hidden="true"></canvas><div class="glow"></div><div class="in"><h1>The Party Has Fallen</h1><p class="why">'+esc(why)+'</p>'
+   +'<div class="hpw"><small><span>'+esc(name)+'</span><span>'+left+'% left</span></small><div class="hp"><i style="width:'+left+'%"></i></div></div>'
+   +'<table><thead><tr><th>Party</th>'+cols.map(c=>'<th>'+c.t+'</th>').join('')+'<th>Jobs done</th><th>Avg % FTP</th><th>Time down</th></tr></thead><tbody>'
+   +G.riders.map(r=>'<tr'+(isMe(r)?' class="me"':'')+'><td><b style="color:'+CLS[r.cls].c+'">'+esc(isMe(r)?'You':r.name)+'</b> '+esc((SUB[r.sub]&&SUB[r.sub].name)||CLS[r.cls].name)+'</td>'+cols.map(c=>cell(c,r)).join('')+'<td>'+r.jobs+' of '+r.jobsT+'</td><td>'+Math.round(r.sumE/Math.max(1,r.n)*100)+'%</td><td>'+mmss(r.downT)+'</td></tr>').join('')+'</tbody></table>'
+   +'<div class="facts"><div><b>'+(G.dl||1)+'</b><span>Dungeon level</span></div><div><b>'+mmss(G.t)+'</b><span>Time in the dungeon</span></div>'+(G.retries?'<div><b>'+G.retries+'</b><span>Wipes before this</span></div>':'')
+   +(A?'<div class="g"><b>+'+A.res.xp.toLocaleString()+' XP</b><span>From your ride, kept</span></div>'+(A.res.coins?'<div class="g"><b>+'+A.res.coins.toLocaleString()+'</b><span>Coins, kept</span></div>':'')+(A.res.levelsGained>0?'<div class="g"><b>Level up!</b><span>'+esc(chSum().label)+'</span></div>':'')+(A.res.ftpUp?'<div class="g"><b>'+A.res.ftp+' W</b><span>FTP up '+A.res.ftpUp+' W</span></div>':''):'')+'</div><div class="acts"></div></div>';
+  failBoss(WD().boss.art)}
+function failBoss(k){cancelAnimationFrame(FAIL.raf);const c=$('fail').querySelector('.boss'),A=ART[k];if(!A){c.remove();return}
+  const nm=['Laugh','Belly Laugh','Roar'].find(x=>A.m.anims[x])||'Idle',a=A.m.anims[nm],im=new Image(),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;c.width=a.w;c.height=a.h;c.classList.toggle('px',!!A.px);
+  /* the wyrms carry their heads low, under a raised tail: drawn smaller so the face clears the title */
+  c.style.height=(a.h/A.m.idleH*(/^wyrm/.test(k)?43:82))+'vh';
+  im.onload=()=>{const t0=performance.now(),draw=()=>{if($('fail').hidden||!c.isConnected||$('result').hidden)return;const i=still?Math.floor(a.n*.45):Math.floor((performance.now()-t0)/(a.ms*1.25))%a.n;x.clearRect(0,0,a.w,a.h);x.drawImage(im,(i%8)*a.w,Math.floor(i/8)*a.h,a.w,a.h,0,0,a.w,a.h);if(!still)FAIL.raf=requestAnimationFrame(draw)};draw()};im.src=A.dir+a.f}
+function failDraw(){const el=$('fail').querySelector('.acts');if(!el)return;const p=pedaling(),wait=NET.on&&!NET.host;
+  if(!el.firstChild){el.innerHTML='<button class="again" data-x="go"><i></i><span></span></button><button class="leave" data-x="quit">Save and quit</button>'}
+  el.querySelector('i').style.width=(100-NXD.left/120*100)+'%';
+  el.querySelector('span').textContent=(wait?(p?'Keep pedaling to stay with the party':'Pedal to stay with the party'):(p?'Keep pedaling to try again':'Start pedaling to try again'))+' · '+mmss(NXD.left)}
 
 /* ---------- controls ---------- */
 $('sw').addEventListener('input',e=>{pw.sim=+e.target.value;$('swo').textContent=pw.sim+' W'});
