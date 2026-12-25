@@ -1,6 +1,6 @@
 # Spindlkin — non-negotiable repository instructions
 
-The product is **Spindlkin**. The GitHub repository is still `anthonyaccinelli/pedalkin`. Do not confuse it with Breakaway Cycling, Breakaway Coach, Cycle Quest, or another chat/project.
+The product is **Spindlkin**. The GitHub repository is still `anthonyaccinelli/pedalkin`. Do not confuse it with Spokebound, Breakaway Coach, Cycle Quest, or another chat/project.
 
 ## Before editing — every chat, agent, and work session
 

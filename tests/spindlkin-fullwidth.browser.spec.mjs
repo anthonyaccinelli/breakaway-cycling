@@ -626,7 +626,7 @@ test('Dec 20: however steep, the side-view road never passes the top of the scre
  expect(await page.evaluate(()=>window.__top),'highest road row at any moment').toBeGreaterThanOrEqual(0);
 });
 
-test('Dec 20: the route and devices page has a way back to the Ride Breakaway home screen',async({page})=>{
+test('Dec 20: the route and devices page has a way back to the Spokebound home screen',async({page})=>{
  await page.goto('/');
  const home=page.locator('#spindlkin-home');
  await expect(home).toBeVisible({timeout:20000});

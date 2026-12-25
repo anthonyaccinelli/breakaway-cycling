@@ -6,7 +6,7 @@ import type {SpokemonInputChoice} from './spokemon-input-mode';
 import {loadHeartRateZone,saveHeartRateZone,validHeartRateZone} from './pedalkin-heart-rate-mode';
 
 /** 02 Devices — the exact 01 Route console frame, with controls bridged
- * to Breakaway's original BLE and shifting handlers. */
+ * to Spokebound's original BLE and shifting handlers. */
 export function mountPedalkinHandheldDevices():void{
  const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T|null;
  const required=['connect','connectHr','connectClick','autoBluetooth','drivetrainMode',
@@ -144,7 +144,7 @@ export function mountPedalkinHandheldDevices():void{
   try{localStorage.setItem('pedalkin-wheel-mm',String(Math.round(mm)));}catch{}
  });
  try{const saved=Number(localStorage.getItem('pedalkin-total-mass-lb'));if(saved>=90&&saved<=550)mass.value=String(saved);}catch{}
- // One rider weight for every game: Ride Breakaway's shared weight plus the bike weight set there.
+ // One rider weight for every game: Spokebound's shared weight plus the bike weight set there.
  const sharedTotal=sharedTotalPounds();if(sharedTotal!==null)mass.value=String(sharedTotal);
  mass.addEventListener('change',()=>{const lbs=Number(mass.value);if(lbs<90||lbs>550||!Number.isFinite(lbs)){mass.value=String(sharedTotalPounds()??220);return;}try{localStorage.setItem('pedalkin-total-mass-lb',String(lbs));}catch{}shareTotalPounds(lbs);});
  const watts=q<HTMLInputElement>('[data-pk-watts]');

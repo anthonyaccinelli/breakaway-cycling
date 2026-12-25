@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 const src=f=>readFile(new URL('../src/'+f,import.meta.url),'utf8');
 
-test('the level ring is the shared Ride Breakaway file, unchanged', async()=>{
+test('the level ring is the shared Spokebound file, unchanged', async()=>{
  const ring=await src('level-ring.js');
  assert.match(ring,/root\.LevelRing = \{ mount: mount/);
  assert.match(ring,/spindlkin: \{/);

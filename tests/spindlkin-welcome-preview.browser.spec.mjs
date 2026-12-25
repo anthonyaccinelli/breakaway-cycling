@@ -4,7 +4,7 @@ test('opt-in welcome preview introduces and returns to existing Route without in
  const welcome=page.getByRole('dialog',{name:'Welcome to Spindlkin'});
  await expect(welcome).toBeVisible();
  await expect(page.locator('body')).toHaveAttribute('data-breakaway-screen','route');
- await expect(page.getByRole('link',{name:/RIDE BREAKAWAY HOME/})).toHaveAttribute('href',/ridebreakaway\.com\/$|^\/$/);
+ await expect(page.getByRole('link',{name:/SPOKEBOUND HOME/})).toHaveAttribute('href',/ridebreakaway\.com\/$|^\/$/);
  await page.getByRole('button',{name:'HOW TO PLAY'}).click();
  await expect(page.getByRole('region',{name:'How to play Spindlkin'})).toBeVisible();
  const demo=page.locator('.sw-demo');

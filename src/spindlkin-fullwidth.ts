@@ -73,7 +73,7 @@ const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',deser
 const INK='#102f36',CREAM='#fcf0d6';
 const FONT=(px:number)=>'bold '+px+'px "Pedalkin Minecraft", monospace';
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
-/** The rider's FTP from the shared Ride Breakaway character, if one is set. */
+/** The rider's FTP from the shared Spokebound character, if one is set. */
 const sharedFtp=():number|null=>{try{const rc=(globalThis as unknown as {RideCharacter?:{summary():{ftp:number|null}}}).RideCharacter;const w=rc?.summary().ftp;return finite(w)&&w>0?w:null;}catch{return null;}};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const u=(v:number)=>'calc(var(--u) * '+v.toFixed(2)+')';
@@ -180,7 +180,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  host.append(root);
  const q=<T extends Element>(s:string)=>root.querySelector<T>(s)!;
  const screen=q<HTMLElement>('[data-pk-fw-screen]');
- // Ride Breakaway level ring (shared character level, XP ring, coins), top-left while exploring.
+ // Spokebound level ring (shared character level, XP ring, coins), top-left while exploring.
  const levelRing=(globalThis as unknown as {LevelRing?:{mount:(h:HTMLElement,o:object)=>unknown}}).LevelRing;
  levelRing?.mount(screen,{
   theme:'spindlkin',left:24,top:24,

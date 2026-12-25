@@ -754,7 +754,7 @@ export function mountPedalkinRide():void {
    // The same native always-on-top command used by Classic and Survival.
    // Mobile browsers may not support Document Picture-in-Picture.
    if(!window.breakawayDesktop&&!('documentPictureInPicture' in window)){
-    popupOpen('ALWAYS-ON-TOP OVERLAY','The separate overlay requires desktop Chrome, Edge, or the Breakaway desktop app. This browser cannot open an always-on-top window.');
+    popupOpen('ALWAYS-ON-TOP OVERLAY','The separate overlay requires desktop Chrome, Edge, or the Spokebound desktop app. This browser cannot open an always-on-top window.');
     return;
    }
    (document.getElementById('nativeProfile') as HTMLButtonElement|null)?.click();

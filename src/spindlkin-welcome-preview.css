@@ -20,7 +20,7 @@
 #spindlkin-welcome-preview .sw-primary,#spindlkin-welcome-preview .sw-secondary{padding:15px 24px;border:3px solid #f6dda0;box-shadow:4px 5px 0 #091d1b;font-weight:bold;font-size:clamp(13px,1.2vw,17px)}
 #spindlkin-welcome-preview .sw-primary{background:#a2c87c;color:#14372d;min-width:250px}
 #spindlkin-welcome-preview .sw-secondary{background:#153d38;color:#fff0c2;min-width:190px}
-/* Back to the Ride Breakaway home screen, where every game lives */
+/* Back to the Spokebound home screen, where every game lives */
 #spindlkin-welcome-preview .sw-home{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-family:inherit}
 #spindlkin-welcome-preview button:hover,#spindlkin-welcome-preview button:focus-visible{background:#9eca96;color:#102b28;transform:translateY(-2px);outline:2px solid #fff4c3;outline-offset:3px}
 #spindlkin-welcome-preview .sw-primary span{margin-left:18px}

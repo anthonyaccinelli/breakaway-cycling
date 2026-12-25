@@ -76,7 +76,7 @@ export async function drawFinishedRide(canvas:HTMLCanvasElement,ride:FinishedRid
   if(suffix)label(ctx,suffix.trim(),x+cardW/2,y+size-15,14,c.newDiscovery?COLORS.green:COLORS.deep,'center');
  });
  const footerY=header+panelHeight+52;
- label(ctx,'PEDALKIN  ·  RIDE BREAKAWAY',540,footerY,29,COLORS.cream,'center');
+ label(ctx,'PEDALKIN  ·  SPOKEBOUND',540,footerY,29,COLORS.cream,'center');
  label(ctx,'EXPLORE  •  PEDAL  •  TAME',540,footerY+48,22,COLORS.mint,'center');
 }
 export function openPedalkinFinishCard(ride:FinishedRide){

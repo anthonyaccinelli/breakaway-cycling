@@ -1,6 +1,6 @@
-// Shared Ride Breakaway character (patch spec). Spindlkin is the rest-day game: every finished
+// Shared Spokebound character (patch spec). Spindlkin is the rest-day game: every finished
 // ride pays XP (training stress x 10) and coins (a flat 0.5 a second ridden) into the one
-// character that Classic, Pedalborn and Wattbound also use. Spindlkin ignores gear. Rides only
+// character that Classic, Pedalborn and Chainring Dungeons also use. Spindlkin ignores gear. Rides only
 // ever raise the auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
 import './ride-character.js';
 
@@ -26,7 +26,7 @@ export function rideWattsPerSecond(points:Point[]):number[]{
 
 const character=()=>(globalThis as unknown as {RideCharacter?:RideCharacterApi}).RideCharacter||null;
 
-/** The one FTP shared by every Ride Breakaway game (set in Coach, raised by rides), or null. */
+/** The one FTP shared by every Spokebound game (set in Coach, raised by rides), or null. */
 export function sharedFtp():number|null{return character()?.summary().ftp??null;}
 
 /** Pays the ride into the shared character. Returns null if the character script is missing. */
@@ -44,8 +44,8 @@ export function awardSpindlkinRide(points:Point[],trip?:{seconds:number;meters:n
   return {...res,label:RC.summary().label};
 }
 
-// Every finished ride goes to Coach (Ride Breakaway's ride history) through the shared outbox;
-// Ride Breakaway adds it to the ride history.
+// Every finished ride goes to Coach (Spokebound's ride history) through the shared outbox;
+// Spokebound adds it to the ride history.
 import './ride-outbox.js';
 type Outbox={add(ride:Record<string,unknown>):Promise<void>};
 export type CoachRide={id:string;start:string;end:string;name:string;mode:'spindlkin';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};

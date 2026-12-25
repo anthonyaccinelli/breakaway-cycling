@@ -1,5 +1,5 @@
-// Rider weight is shared by every Ride Breakaway game (owner, Dec 24). It lives on the shared
-// character in kg; Spindlkin's field is rider + bike, so the bike weight set in Ride Breakaway is
+// Rider weight is shared by every Spokebound game (owner, Dec 24). It lives on the shared
+// character in kg; Spindlkin's field is rider + bike, so the bike weight set in Spokebound is
 // added on the way in and taken off on the way out.
 const LB_PER_KG=2.2046226218,SETTINGS_KEY='breakaway-rider-trainer-settings-v1',DEFAULT_BIKE_LB=22;
 type Store={load():{weightKg:number|null};save(c:unknown):unknown};

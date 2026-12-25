@@ -9,7 +9,7 @@ async function catalogue(){
  return import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].contents).toString('base64'));
 }
 // Nov 18 artist roster (names and biomes as labelled on the uploads). Rarities follow the Dec 19
-// Ride Breakaway patch spec, which gives every temperament all four rarities for Wattbound pets.
+// Spokebound patch spec, which gives every temperament all four rarities for Chainring Dungeons pets.
 const ROSTER={
  forest:[['hushowl','Hushowl','rare'],['lanternmoth','Lanternmoth','mystic'],['pebblepup','Pebblepup','common']],
  coast:[['krablegs','Krablegs','uncommon'],['pb-jelly','PB Jelly','common'],['sealine','Sealine','uncommon'],
@@ -58,7 +58,7 @@ test('encounters draw only from the rider\'s current biome, and every species ca
  assert.ok(biomeWild('unknown').length>0,'unknown biome falls back to Pine Forest');
 });
 
-test('every temperament has a common, uncommon, rare and mystic Spindlkin (Wattbound pet boons)',async()=>{
+test('every temperament has a common, uncommon, rare and mystic Spindlkin (Chainring Dungeons pet boons)',async()=>{
  const {ALL_SPINDLKIN}=await catalogue();
  for(const t of ['gentle','shy','stubborn','curious','playful'])
   for(const r of ['common','uncommon','rare','mystic'])

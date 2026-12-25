@@ -1,4 +1,4 @@
-// Connect once: inside Ride Breakaway this shares the home page's Bluetooth devices (load first).
+// Connect once: inside Spokebound this shares the home page's Bluetooth devices (load first).
 import './ride-device-bridge.js';
 import {openSpindlkinEncounterOverlay} from './spindlkin-encounter-overlay';
 import {HANDHELD_HEIGHT,HANDHELD_WIDTH,openSpindlkinHandheldOverlay,overlayLayoutPreference,saveOverlayLayout} from './spindlkin-handheld-overlay';
@@ -92,14 +92,14 @@ app.innerHTML=[
  '</section>',
  '<section id="screenRide"></section>',
  '<button type="button" id="pedalkin-history" hidden>RIDE HISTORY</button>',
- '<a id="spindlkin-home" aria-label="Ride Breakaway home" hidden>⌂ HOME</a>',
+ '<a id="spindlkin-home" aria-label="Spokebound home" hidden>⌂ HOME</a>',
  '<div id="standalone-banner" aria-live="polite"></div>'
 ].join('');
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const banner=get('standalone-banner');
 const historyButton=get<HTMLButtonElement>('pedalkin-history');
 historyButton.onclick=()=>{void openHistoricalRideList();};
-// Back to the Ride Breakaway home screen (Dec 20), where the shared character
+// Back to the Spokebound home screen (Dec 20), where the shared character
 // lives and where a finished ride is picked up for Coach. Same address rule as
 // the welcome screen: the site it is served from, or the live site on its own.
 const homeLink=get<HTMLAnchorElement>('spindlkin-home');
@@ -720,12 +720,12 @@ async function finishRide():Promise<boolean>{
    const previous=JSON.parse(progressStorage().getItem('spokemon-rides-v1')||'[]');
    progressStorage().setItem('spokemon-rides-v1',JSON.stringify([saved,...(Array.isArray(previous)?previous:[])].slice(0,100)));
   }catch(error){console.warn('Ride summary backup failed; full archive is safe',error);}
-  // Shared Ride Breakaway character: XP only, after the ride is safely archived.
+  // Shared Spokebound character: XP only, after the ride is safely archived.
   let sharedXp='';
-  try{const award=awardSpindlkinRide(samples,{seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet});if(award)sharedXp=' +'+award.xp.toLocaleString()+' Ride Breakaway XP'+(award.coins?' and +'+award.coins.toLocaleString()+' coins':'')+' ('+award.label+').';}
+  try{const award=awardSpindlkinRide(samples,{seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet});if(award)sharedXp=' +'+award.xp.toLocaleString()+' Spokebound XP'+(award.coins?' and +'+award.coins.toLocaleString()+' coins':'')+' ('+award.label+').';}
   catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
-  // Every ride goes to Ride Breakaway's ride history, after the ride is safely archived.
-  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Ride Breakaway; it joins your ride history next time you open Ride Breakaway home.';}
+  // Every ride goes to Spokebound's ride history, after the ride is safely archived.
+  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Spokebound; it joins your ride history next time you open Spokebound home.';}
   catch(error){console.warn('Sending the ride to Coach failed; the ride archive is safe',error);}
   let downloadRequested=false;
   try{
@@ -767,7 +767,7 @@ window.addEventListener('pedalkin:finish-request',(event:Event)=>{
  });
 });
 async function openOverlay(){
- // Browsers only let the top page open an always-on-top window, so inside Ride Breakaway
+ // Browsers only let the top page open an always-on-top window, so inside Spokebound
  // (connect once) the home page opens it for us.
  const bridge=(window as unknown as {RideDeviceBridge?:{embedded:boolean}}).RideDeviceBridge;
  const host=(bridge?.embedded?window.parent:window) as Window & {documentPictureInPicture?:any};
@@ -790,7 +790,7 @@ get('nativeProfile').onclick=()=>void openOverlay();
 mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
 mountCombinedRideDevices();
-// Connect once (owner, Dec 24): opened from Ride Breakaway, Spindlkin takes the trainer, heart rate and
+// Connect once (owner, Dec 24): opened from Spokebound, Spindlkin takes the trainer, heart rate and
 // shifters already connected there through the same connect buttons (no picker), so FTMS control and
 // its safety checks run exactly as when the rider pairs here.
 {
@@ -851,7 +851,7 @@ if(controls){
   }catch(e){status('Save import failed. Previous collection kept: '+String(e));}
  };
  const note=document.createElement('small');
- note.textContent='Moving from Breakaway? Export your creature collection on the old site, then import it here. Existing creature XP and buddy are preserved.';
+ note.textContent='Moving from Spokebound? Export your creature collection on the old site, then import it here. Existing creature XP and buddy are preserved.';
  // Always-on-top overlay layout: vertical handheld or the approved bar.
  const layoutButton=document.createElement('button');layoutButton.type='button';
  layoutButton.id='pk-overlay-layout-toggle';
