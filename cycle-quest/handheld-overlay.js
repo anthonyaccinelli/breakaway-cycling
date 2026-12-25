@@ -89,6 +89,13 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-bar i{display:block;height:100%;width:0;background:#e2475a}
 .pb-hh-brand{position:relative;height:24px;display:flex;align-items:center;justify-content:center}
 .pb-hh-brand span{font-family:'Cinzel','Liberation Serif',Georgia,serif;font-weight:700;font-size:17px;letter-spacing:3px;color:#ffe777}
+/* On the road the wordmark's row is HP and stamina, bars only (owner, Dec 25); a fight has them in boxes. */
+.pb-hh-vitals{display:none;gap:8px;width:100%;box-sizing:border-box;padding-right:36px}
+.pb-hh[data-scene='road'] .pb-hh-vitals{display:flex}
+.pb-hh[data-scene='road'] .pb-hh-brand>span{display:none}
+.pb-hh-vitals .pb-hh-bar{flex:1;height:16px}
+.pb-hh-vitals [data-vital='hp'] i{background:#4fbf6a}
+.pb-hh-vitals [data-vital='stamina'] i{background:#e9bf5c}
 #cq-preview .pb-hh-toggle{position:absolute;right:0;top:0;width:28px;height:24px;min-height:0;min-width:0;margin:0;padding:0;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#ffe777;font-family:'VT323',monospace;font-size:20px;line-height:1;cursor:pointer}
 .pb-hh-xp{display:flex;flex-direction:column;gap:3px}
 .pb-hh:not([data-mini]) .pb-hh-xp{display:none}
@@ -135,6 +142,8 @@ export const HANDHELD_MARKUP =
   `<div class="pb-hh-choices" data-hh-part="choices" hidden></div>` +
   `</div></div>` +
   `<div class="pb-hh-brand"><span>PEDALBORN</span>` +
+  `<div class="pb-hh-vitals"><div class="pb-hh-bar" data-vital="hp" role="img"><i data-hh-bar="vital-hp"></i></div>` +
+  `<div class="pb-hh-bar" data-vital="stamina" role="img"><i data-hh-bar="vital-stamina"></i></div></div>` +
   `<button type="button" class="pb-hh-toggle" data-hh-toggle></button></div>` +
   `<div class="pb-hh-xp"><div><span data-hh="xp-level"></span><span data-hh="xp-left"></span></div>` +
   `<div class="pb-hh-bar"><i data-hh-bar="xp"></i></div></div>` +
@@ -296,6 +305,10 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
     set('stamina-note', r.stamina ?? '');
     bar('hp', r.hpPct);
     bar('stamina', r.staminaPct);
+    bar('vital-hp', r.hpPct);
+    bar('vital-stamina', r.staminaPct);
+    q('[data-vital=hp]').setAttribute('aria-label', 'HP ' + (r.hp ?? ''));
+    q('[data-vital=stamina]').setAttribute('aria-label', 'Stamina ' + (r.stamina ?? ''));
     // Big numbers shrink to fit their tile (a 3-hour ride time, 1,000 W) instead of clipping.
     for (const node of host.querySelectorAll('.pb-hh-v')) {
       const key = node.textContent.length;

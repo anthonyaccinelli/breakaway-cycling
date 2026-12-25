@@ -76,3 +76,11 @@ test('explore and fight readouts share one layout; gear shows only with virtual 
   assert.match(game, /gear: live\.virtualGears === true \?/);
   assert.match(main, /virtualGears:drivetrainMode==='virtual'/);
 });
+
+// Owner, Dec 25: while exploring, HP and stamina bars (no numbers) stand where the wordmark is in a fight.
+test('exploring shows HP and stamina bars in the wordmark row', async () => {
+  const code = await readFile(new URL('../cycle-quest/handheld-overlay.js', import.meta.url), 'utf8');
+  assert.match(code, /\[data-scene='road'\] \.pb-hh-vitals\{display:flex\}/);
+  assert.match(code, /\[data-scene='road'\] \.pb-hh-brand>span\{display:none\}/);
+  assert.match(code, /bar\('vital-hp', r\.hpPct\);\n    bar\('vital-stamina', r\.staminaPct\);/);
+});
