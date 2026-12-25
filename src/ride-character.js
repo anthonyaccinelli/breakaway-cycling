@@ -36,11 +36,18 @@
   var POWER_STEP = 1.04;
 
   /* rider types: FTP in watts per kg for an untested starting estimate */
+  // Starting FTP in watts per kg (owner, Dec 25): the middle of each band in his benchmark chart
+  // (Coggan power profile). Racers sit above that chart. Rides raise FTP but never lower it, so
+  // these must not run high.
   var RIDER_TYPES = {
-    new: { name: 'New to riding', wkg: 2.0 },
-    casual: { name: 'Casual rider', wkg: 2.6 },
-    fit: { name: 'Fit rider', wkg: 3.2 },
-    racer: { name: 'Racer', wkg: 3.9 }
+    new: { name: 'Beginner', wkg: 1.75 }, // 1.5-2.0
+    casual: { name: 'Casual', wkg: 2.25 }, // 2.0-2.5
+    fit: { name: 'Regular', wkg: 2.75 }, // 2.5-3.0
+    racer: { name: 'Racer', wkg: 3.5 },
+    'new-w': { name: 'Beginner', wkg: 1.4 }, // 1.2-1.6
+    'casual-w': { name: 'Casual', wkg: 1.9 }, // 1.6-2.2
+    'fit-w': { name: 'Regular', wkg: 2.25 }, // 2.0-2.5
+    'racer-w': { name: 'Racer', wkg: 2.9 }
   };
 
   function today(d) {

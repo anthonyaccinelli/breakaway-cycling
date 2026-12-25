@@ -9,12 +9,33 @@ export const MIN_FTP = 50;
 export const MAX_FTP = 600;
 export const LB_PER_KG = 2.2046226218487757;
 
+// The same numbers as ride-character.js (a test keeps them equal); ids stay because saves hold them.
 export const RIDER_TYPES = Object.freeze([
-  { id: 'new', label: 'New to cycling', wattsPerKg: 1.5 },
-  { id: 'occasional', label: 'Ride occasionally', wattsPerKg: 2.0 },
-  { id: 'regular', label: 'Ride regularly', wattsPerKg: 2.7 },
-  { id: 'serious', label: 'Train seriously', wattsPerKg: 3.5 }
+  { id: 'new', label: 'Beginner · rides now and then', wattsPerKg: 1.75 },
+  { id: 'occasional', label: 'Casual · rides for fun or fitness', wattsPerKg: 2.25 },
+  { id: 'regular', label: 'Regular · 3–4 rides a week', wattsPerKg: 2.75 },
+  { id: 'serious', label: 'Racer · trains to race', wattsPerKg: 3.5 },
+  { id: 'new-w', label: 'Beginner · rides now and then', wattsPerKg: 1.4 },
+  { id: 'occasional-w', label: 'Casual · rides for fun or fitness', wattsPerKg: 1.9 },
+  { id: 'regular-w', label: 'Regular · 3–4 rides a week', wattsPerKg: 2.25 },
+  { id: 'serious-w', label: 'Racer · trains to race', wattsPerKg: 2.9 }
 ]);
+const typeOptions = () =>
+  [
+    ['Men', t => !t.id.endsWith('-w')],
+    ['Women', t => t.id.endsWith('-w')]
+  ]
+    .map(
+      ([group, mine]) =>
+        '<optgroup label="' +
+        group +
+        '">' +
+        RIDER_TYPES.filter(mine)
+          .map(t => '<option value="' + t.id + '">' + escapeHTML(t.label) + '</option>')
+          .join('') +
+        '</optgroup>'
+    )
+    .join('');
 
 const clampFTP = watts => Math.max(MIN_FTP, Math.min(MAX_FTP, Math.round(watts)));
 
@@ -102,7 +123,7 @@ export function mountRiderProfile({ root, getRider, onSave }) {
     '<fieldset><legend>Don’t know your FTP?</legend>' +
     '<label>Weight (lb)<input name="weight" type="number" min="50" max="600" step="1" inputmode="numeric"></label>' +
     '<label>Rider type<select name="type">' +
-    RIDER_TYPES.map(t => '<option value="' + t.id + '">' + escapeHTML(t.label) + '</option>').join('') +
+    typeOptions() +
     '</select></label>' +
     '<button type="button" data-estimate>Estimate my FTP</button></fieldset>' +
     '<p class="cq-sub">After each ride, Pedalborn checks your best 20 minutes and offers to raise your FTP if you rode stronger.</p>' +

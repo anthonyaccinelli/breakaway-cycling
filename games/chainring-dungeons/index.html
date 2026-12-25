@@ -474,7 +474,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
         <label>Name<input id="nm" maxlength="18" autocomplete="off"></label>
         <div class="ftpline"><span>FTP</span><b id="ftpv">–</b><small id="ftpsrc"></small></div>
         <div class="two" id="ftpest"><label>Weight (kg)<input id="wkg" type="number" min="35" max="160" inputmode="numeric"></label>
-        <label>Rider type<select id="rtype"><option value="new">New to riding</option><option value="casual">Casual rider</option><option value="fit">Fit rider</option><option value="racer">Racer</option></select></label></div>
+        <label>Rider type<select id="rtype"><optgroup label="Men"><option value="new">Beginner · rides now and then</option><option value="casual">Casual · rides for fun or fitness</option><option value="fit">Regular · 3–4 rides a week</option><option value="racer">Racer · trains to race</option></optgroup><optgroup label="Women"><option value="new-w">Beginner · rides now and then</option><option value="casual-w">Casual · rides for fun or fitness</option><option value="fit-w">Regular · 3–4 rides a week</option><option value="racer-w">Racer · trains to race</option></optgroup></select></label></div>
         <div class="two"><input id="ftp" type="hidden">
         <label>Max HR (bpm)<input id="mhr" type="number" min="120" max="230" inputmode="numeric"></label></div>
         <h3>Class</h3>

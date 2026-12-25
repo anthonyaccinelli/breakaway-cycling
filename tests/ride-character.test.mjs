@@ -61,10 +61,10 @@ test('auto FTP only rises and pays a breakthrough bonus', () => {
 test('starting estimate from weight and rider type', () => {
   mem.clear();
   RC.setStartingEstimate(80, 'fit');
-  assert.equal(RC.summary().ftp, 255);
+  assert.equal(RC.summary().ftp, 220);
   assert.equal(RC.summary().ftpSource, 'estimate');
   RC.adoptLegacyFtp(300);
-  assert.equal(RC.summary().ftp, 255);
+  assert.equal(RC.summary().ftp, 220);
 });
 
 test('Pedalborn sync stores coins and gear; dungeon clears record titles once', () => {

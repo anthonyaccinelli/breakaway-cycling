@@ -40,13 +40,15 @@ export function startCard(role:StartRole,d:StartDevice,{pending=false,tried=fals
  return {state:'idle',value:'—',unit:'Not connected',note:c.wake,action:c.pair};
 }
 const SETTINGS=[['bikeWeight','Bike weight (lb)','2','110','0.1'],['difficulty','Trainer difficulty (%)','0','100','1'],['crr','Rolling coefficient','0','0.02','0.001']] as const;
-const TYPES=[['new','New to riding'],['casual','Casual rider'],['fit','Fit rider'],['racer','Racer']] as const;
+const TYPES=[['new','Beginner · rides now and then'],['casual','Casual · rides for fun or fitness'],['fit','Regular · 3–4 rides a week'],['racer','Racer · trains to race']] as const;
+// Benchmarks differ for men and women, so the list does too (ride-character.js has the numbers).
+const typeList=[['Men',''],['Women','-w']].map(([group,end])=>`<optgroup label="${group}">${TYPES.map(([id,label])=>`<option value="${id}${end}">${label}</option>`).join('')}</optgroup>`).join('');
 // Rider Settings (owner, Dec 25): one menu. Weight and FTP must be filled in before leaving the page.
 const riderFields=()=>`<div class="ds-rider"><button type="button" class="ds-more" aria-expanded="false" aria-controls="dsSettings">Rider Settings <span class="ds-caret" aria-hidden="true">▾</span></button>
  <div class="ds-settings" id="dsSettings" role="group" aria-label="Rider Settings" hidden><p class="ds-need" id="dsNeed" hidden></p>
  <label>Rider weight (lb)<input type="number" inputmode="decimal" data-rider="weight" min="66" max="551" step="0.1" placeholder="Enter" required aria-describedby="dsNeed dsWeightNote"/></label>
  <label>FTP (watts)<input type="number" inputmode="numeric" data-rider="ftp" min="60" max="700" step="1" placeholder="Enter" required aria-describedby="dsNeed"/></label>
- <label class="ds-guess">Not sure of your FTP?<select data-rider="type"><option value="">Estimate it</option>${TYPES.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+ <label class="ds-guess">Not sure of your FTP?<select data-rider="type"><option value="">Estimate it from your weight</option>${typeList}</select></label>
  ${SETTINGS.map(([id,label,min,max,step])=>`<label>${label}<input type="number" inputmode="decimal" data-setting="${id}" min="${min}" max="${max}" step="${step}"/></label>`).join('')}<p id="dsWeightNote">Weight sets how hard climbs feel. FTP sets how hard fights and workouts are. Both are used in every game.</p></div></div>`;
 // What the rider still has to fill in, in words.
 export const riderNeed=(weight:number|null,ftp:number|null)=>weight===null&&ftp===null?'Enter your weight and FTP to continue':weight===null?'Enter your weight to continue':ftp===null?'Enter or estimate your FTP to continue':'';

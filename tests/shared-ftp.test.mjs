@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 async function load(){
  const r=await build({entryPoints:[new URL('../src/shared-ftp.ts',import.meta.url).pathname],bundle:true,platform:'node',format:'esm',write:false});
@@ -46,4 +47,18 @@ test('the stand-in 250 never becomes a new rider\'s FTP; a chosen or estimated o
  assert.equal(setKnownFtp('250'),true);assert.equal(knownFtp(),250);
  assert.equal(estimateRiderFtp('casual'),false,'an estimate needs a weight');assert.equal(knownFtp(),250);
  c.weightKg=80;assert.equal(estimateRiderFtp('casual'),true);assert.equal(knownFtp(),208);
+});
+
+// Owner's benchmark chart, Dec 25: a 172.5 lb rider (78.24 kg).
+test('estimates sit inside the benchmark band for each rider type',async()=>{
+ const items={};globalThis.localStorage={getItem:k=>items[k]??null,setItem:(k,v)=>{items[k]=String(v);},removeItem:k=>{delete items[k];}};
+ delete globalThis.RideCharacter;await import('../src/ride-character.js?estimate');const R=globalThis.RideCharacter;
+ const bands={new:[1.5,2],casual:[2,2.5],fit:[2.5,3],'new-w':[1.2,1.6],'casual-w':[1.6,2.2],'fit-w':[2,2.5]},got={};
+ for(const type of Object.keys(R.RIDER_TYPES)){
+  R.save({...R.load(),ftp:null});R.setStartingEstimate(78.24,type);const w=got[type]=R.summary().ftp;
+  if(bands[type])assert.ok(w/78.24>=bands[type][0]&&w/78.24<=bands[type][1],type+' '+w);
+ }
+ assert.equal(got.casual,175);
+ const own=[...readFileSync(new URL('../cycle-quest/rider-profile.js',import.meta.url),'utf8').matchAll(/wattsPerKg: ([\d.]+)/g)].map(m=>Number(m[1]));
+ assert.deepEqual(own,Object.values(R.RIDER_TYPES).map(t=>t.wkg),'Pedalborn estimates with the same numbers');
 });
