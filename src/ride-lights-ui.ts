@@ -26,7 +26,7 @@ export function mountRideLights(deps:Deps){
   <div class="rl-state"><span class="rl-dot"></span><b data-rl-text="name"></b><button type="button" class="od-go" data-rl="pair"></button></div><p class="rl-note" role="status"></p>
   <label class="rl-row"><span><b>Lights follow the ride</b><small>Off leaves the strip as it is</small></span><input type="checkbox" role="switch" data-set="on"></label>
   <label class="rl-row"><span><b>Brightness</b><small data-rl-text="level"></small></span><input type="range" min="10" max="100" step="5" data-set="level"></label>
-  <label class="rl-row"><span><b>Calm lights</b><small>No quick bursts on hits and kills. Boss warnings still pulse slowly.</small></span><input type="checkbox" role="switch" data-set="calm"></label>
+  <label class="rl-row"><span><b>Calm lights</b><small>No flashes on hits, kills or new fights. Boss warnings still pulse slowly.</small></span><input type="checkbox" role="switch" data-set="calm"></label>
   <footer><small>Close the DayBetter app first. The strip talks to one device at a time.</small><button type="button" class="rb-outdoor rl-test" data-rl="test">SHOW ME</button></footer>`;
  const q=<T extends HTMLElement>(s:string)=>el.querySelector<T>(s)!;
  function paint(){
@@ -60,11 +60,11 @@ export function mountRideLights(deps:Deps){
   const known=(await bluetooth().getDevices().catch(()=>[])).find((d:any)=>d.id===id);
   if(known)await connect(known,true);
  }
- const DEMO:[number,Record<string,string>|null,number][]=[[0,null,.65],[2500,null,.85],[5000,null,1],[7500,{kind:'moment',value:'crit'},1],[9500,{kind:'state',value:'warn'},1],[14000,{kind:'state',value:'victory'},.8],[19000,{kind:'state',value:'down'},.8],[23000,{kind:'state',value:''},.8]];
- const SAY=['Zone 2','Zone 3','Zone 4','Critical hit','Attack coming: get ready','Victory','You fell','Back to your ride'];
+ const DEMO:[number,Record<string,string>|null,number][]=[[0,null,.65],[2500,null,.85],[5000,null,1],[7500,{kind:'moment',value:'ambush'},1],[11500,{kind:'moment',value:'crit'},1],[13500,{kind:'state',value:'warn'},1],[18000,{kind:'state',value:'victory'},.8],[23000,{kind:'state',value:'down'},.8],[27000,{kind:'state',value:''},.8]];
+ const SAY=['Zone 2','Zone 3','Zone 4','A fight starts','Critical hit','Attack coming: get ready','Victory','You fell','Back to your ride'];
  let share=0;
  function demo(){const run=++test;mix.clear();DEMO.forEach(([at,m,z],i)=>setTimeout(()=>{if(test!==run)return;share=z;if(m)mix.hear(m,performance.now());note=SAY[i];paint();},at));
-  setTimeout(()=>{if(test!==run)return;test=0;share=0;mix.clear();note='';paint();},25000);}
+  setTimeout(()=>{if(test!==run)return;test=0;share=0;mix.clear();note='';paint();},29000);}
  function tick(){
   if(!strip||!settings.on||writing)return;
   const now=performance.now(),r=deps.ride();

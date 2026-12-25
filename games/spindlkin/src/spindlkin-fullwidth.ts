@@ -524,7 +524,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const shown=host.dataset.pkLastShownBiome;if(isBiomeId(shown))return shown;
   return hud?.biome||'forest';
  };
- const roomLights=()=>(globalThis as unknown as {RideLights?:{place(game:string,biome:string):void;moment(game:string,what:string):void}}).RideLights;
+ const roomLights=()=>(globalThis as unknown as {RideLights?:{place(game:string,biome:string):void;gauge(game:string,zone:string):void;moment(game:string,what:string):void}}).RideLights;
  type Framing={l:number;t:number;w:number;h:number};
  const exploreFraming=(a:SceneArt):Framing=>{const sc=Math.max(U/a.width,720/a.height);return {w:a.width*sc,h:a.height*sc,l:(U-a.width*sc)/2,t:(720-a.height*sc)/2};};
  const framingFor=(a:SceneArt)=>{const fr=encounterFraming(U,720,a,64);return {l:fr.imgLeft,t:fr.imgTop,w:fr.imgWidth,h:fr.imgHeight,f:fr};};
@@ -578,6 +578,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   paintEncounter();
  }
  function leaveEncounter(){
+  roomLights()?.gauge('spindlkin','');
   root.dataset.encounterHud='false';tamed.hidden=true;
   creature.classList.remove('pk-fw-pop');creature.style.opacity='0';shadow.style.opacity='0';
   banner.dataset.show='false';
@@ -636,6 +637,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   q<HTMLElement>('.pk-fw-track').setAttribute('aria-valuenow',String(Math.round(P(effort))));
   const zone=!hasTarget||s?.outcome?'none':effort<low?'below':effort>high?'above':'in';
   root.dataset.zone=zone;
+  roomLights()?.gauge('spindlkin',zone==='none'?'':zone);
   const trust=clamp(finite(s?.trust)?s!.trust:0,0,100);
   q<HTMLElement>('[data-fw-etile="taming"] .v').innerHTML=Math.floor(trust)+'<em>%</em>';
   q<HTMLElement>('.pk-fw-meter-tame').style.width=trust+'%';

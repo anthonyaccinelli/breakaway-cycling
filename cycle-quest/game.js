@@ -8099,6 +8099,7 @@ function lightState() {
     b.kind === 'enemy' ? isWindingUp(staggerTarget(b)) : ['windup', 'brace'].includes(phaseTone(b));
   return danger ? 'warn' : '';
 }
+let lightsFight = null; // null until the first look, so a fight loaded from a save doesn't flash
 let rewardTickAt = performance.now();
 setInterval(() => {
   if (externalSaveChanged) return;
@@ -8109,6 +8110,8 @@ setInterval(() => {
   rewardTickAt = now;
   // Room lights: down, a boss winding up, or a win.
   globalThis.RideLights?.state('pedalborn', lightState());
+  if (lightsFight === false && s.battle) globalThis.RideLights?.moment('pedalborn', 'ambush');
+  lightsFight = !!s.battle;
   if (fell && s.session?.completed) return getUp();
   if (fell && !tipView && !menu) {
     if (running && (power >= 10 || live.cadence > 0)) fell.risen += tickSeconds;

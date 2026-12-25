@@ -58,3 +58,20 @@ test('every Spindlkin biome has a light color', async () => {
   const ids = [...src.match(/forest:'PINE FOREST'[^\n]*/)[0].matchAll(/(\w+):'/g)].map(m => m[1]);
   assert.equal(ids.length, 4); assert.deepEqual(ids.sort(), Object.keys(PLACES).sort());
 });
+
+// Owner, Dec 25: five red-to-off flashes when a Pedalborn fight starts, under the three-a-second limit.
+test('a new fight flashes red to off five times, safely slow, and not at all in calm lights', () => {
+  const run = calm => { const m = createLightMix(), out = []; m.color(ride(1)); m.hear({ kind: 'moment', value: 'ambush' }, 1000); m.hear({ kind: 'moment', value: 'crit' }, 1300);
+    for (let t = 1000; t < 5000; t += 110) out.push([t, m.color(ride(t, { calm }))]); return out; };
+  const seen = run(false), ons = []; let on = false;
+  for (const [t, c] of seen) { if (t < 4000 && !on && c[0] > 200 && c[1] === 0) { on = true; ons.push(t); } else if (on && c[0] < 30) on = false; }
+  assert.equal(ons.length, 5);
+  for (const t of ons) assert.ok(ons.filter(x => x >= t && x < t + 1000).length <= 2);
+  assert.ok(run(true).every(([, c]) => c[1] > 20));
+});
+test('taming follows the gauge: yellow under, green in range, red over, then the biome again', () => {
+  const m = createLightMix(); m.hear({ kind: 'place', value: 'coast' }, 0); let t = 0;
+  const at = v => { m.hear({ kind: 'gauge', value: v }, t); let c; for (let i = 0; i < 60; i++) c = m.color(ride(t += 110)); return c; };
+  const [lo, ok, hi, out] = ['below', 'in', 'above', ''].map(at);
+  assert.ok(lo[0] > 200 && lo[1] > 100 && ok[1] > 200 && ok[0] < 5 && hi[0] > 200 && hi[1] < 25 && out[2] > 140);
+});
