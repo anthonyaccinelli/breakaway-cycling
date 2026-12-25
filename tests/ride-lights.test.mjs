@@ -18,6 +18,10 @@ test('power zones have their own colors and climbing is brighter', () => {
   const sum = g => createLightMix().color(ride(1, { grade: g })).reduce((a, b) => a + b);
   assert.ok(sum(6) > sum(0) * 1.5);
 });
+// Owner, Dec 25: green, then orange, red and purple; nothing below green changes.
+test('green is followed by orange, red, then purple', () => {
+  assert.deepEqual([.5, .6, .8, .95, 1.1, 1.3].map(zoneRgb), [[150, 130, 170], [0, 70, 255], [0, 255, 30], [255, 70, 0], [255, 0, 0], [150, 0, 255]]);
+});
 test('brightness scales everything and values stay in range', () => {
   const full = createLightMix().color(ride(1, { grade: 20, watts: 400 })), half = createLightMix().color(ride(1, { grade: 20, watts: 400, level: .5 }));
   assert.ok(full.every(v => v >= 0 && v <= 255)); assert.ok(Math.abs(full[0] / 2 - half[0]) <= 1);
