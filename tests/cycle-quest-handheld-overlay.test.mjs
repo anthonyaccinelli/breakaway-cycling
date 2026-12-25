@@ -54,3 +54,22 @@ test('heart rate is a readout in every state, and the minimize button stays insi
   const css = readFileSync(new URL('../cycle-quest/game.css', import.meta.url), 'utf8');
   assert.match(css, /left: auto;\n  bottom: auto;\n  width: calc\(100% - 24px\);/);
 });
+
+// Owner, Dec 25: the yellow line follows the rider instead of staying at the left edge.
+test('the rider line crosses the profile, always with road ahead until the finish', () => {
+  const mile = 1609.344, five = 5 * mile, total = 23 * mile;
+  let last = -1, moved = 0;
+  for (let m = 0; m <= 23; m += 0.1) {
+    const at = m * mile, from = hh.profileWindow(at, 0, total, five), x = (at - from) / five;
+    assert.ok(x >= -1e-9 && x <= 1 + 1e-9, m + ' ' + x);
+    if (m < 18.9) assert.ok(x <= 0.81, 'road ahead at ' + m);
+    if (x > last) moved++;
+    last = x;
+  }
+  assert.ok(moved > 220);
+  // An endless route drops old road: the line keeps its place when that happens.
+  const at = 12.3 * mile, drop = 6 * mile;
+  const a = (at - hh.profileWindow(at, 0, 40 * mile, five)) / five, b = (at - drop - hh.profileWindow(at - drop, drop, 34 * mile, five)) / five;
+  assert.ok(Math.abs(a - b) < 1e-6);
+  assert.equal(hh.profileWindow(0, 0, 2 * mile, five), 0);
+});

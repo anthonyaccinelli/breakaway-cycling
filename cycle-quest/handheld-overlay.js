@@ -133,8 +133,8 @@ export const HANDHELD_MARKUP =
   `<span class="pb-hh-tag l" data-hh="chip"></span><span class="pb-hh-tag r" data-hh="boss-in"></span>` +
   `<div class="pb-hh-banner" data-hh="banner"></div><div class="pb-hh-story" data-hh="story"></div></div>` +
   `<div class="pb-hh-strip">` +
-  `<div data-hh-part="profile"><canvas class="pb-hh-profile" width="252" height="74" role="img" aria-label="Next 5 miles"></canvas>` +
-  `<span class="pb-hh-plabel l">NEXT 5 MI</span><span class="pb-hh-plabel r" data-hh="climb"></span>` +
+  `<div data-hh-part="profile"><canvas class="pb-hh-profile" width="252" height="74" role="img" aria-label="Elevation of this 5-mile stretch, with your place on it"></canvas>` +
+  `<span class="pb-hh-plabel l">5 MI VIEW</span><span class="pb-hh-plabel r" data-hh="climb"></span>` +
   `<span class="pb-hh-plabel b" data-hh="mini-note"></span></div>` +
   `<div class="pb-hh-foes" data-hh-part="foes" hidden><div><span data-hh="foes-name"></span><span data-hh="foes-hp"></span></div>` +
   `<div class="pb-hh-bar"><i data-hh-bar="foes"></i></div></div>` +
@@ -155,8 +155,16 @@ export const HANDHELD_MARKUP =
   tile('stamina', 'STAMINA', '<div class="pb-hh-bar"><i data-hh-bar="stamina"></i></div>') +
   `</div></div></div>`;
 
-// Draws the next miles' elevation: a pixel column per step, the climb in gold, the rider's
-// place as a gold line at the left.
+// Where the profile's window starts, in route meters. It holds still while the rider's line crosses
+// it (owner, Dec 25), then moves on four fifths of a window, so there is always road ahead to see.
+// `offset` is where an endless route's kept stretch begins; the last window stops at the finish.
+export function profileWindow(at, offset, total, length) {
+  const page = length * 0.8,
+    from = Math.floor((at + offset) / page + 1e-9) * page - offset;
+  return Math.max(0, Math.min(from, total - length));
+}
+// Draws this stretch's elevation: a pixel column per step, the climb in gold, the road already
+// ridden darker, and the rider's place as a gold line.
 export function drawProfile(canvas, profile, mini) {
   const g = canvas.getContext('2d'),
     w = canvas.width,
@@ -170,15 +178,17 @@ export function drawProfile(canvas, profile, mini) {
     span = Math.max(30, hi - lo),
     top = 18,
     room = h - top - (mini ? 16 : 2),
-    step = w / e.length;
+    step = w / e.length,
+    x = Math.max(0, Math.min(w - 2, Math.round((profile.rider || 0) * w)));
   for (let i = 0; i < e.length; i++) {
     const y = Math.round(top + room - ((e[i] - lo) / span) * room),
       climb = profile.climb && i >= profile.climb[0] && i <= profile.climb[1];
-    g.fillStyle = climb ? '#d9a441' : '#5d6fb4';
+    const ridden = (i + 1) * step <= x;
+    g.fillStyle = climb ? (ridden ? '#8a6a33' : '#d9a441') : ridden ? '#36447c' : '#5d6fb4';
     g.fillRect(Math.floor(i * step), y, Math.ceil(step), h - y);
   }
   g.fillStyle = '#ffe777';
-  g.fillRect(Math.round(step / 2), top - 8, 2, h - top + 8);
+  g.fillRect(x, top - 1, 2, h - top + 1); // under the labels, never through them
 }
 
 export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () => {} } = {}) {

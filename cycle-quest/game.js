@@ -195,6 +195,7 @@ import {
   HANDHELD_CSS,
   handheldWindowSize,
   overlayLayout,
+  profileWindow,
   setOverlayLayout,
   handheldMini,
   setHandheldMini,
@@ -6543,8 +6544,10 @@ function handheldProfile() {
   const offset = s.route.windowStart || 0,
     at = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - offset),
     step = HANDHELD_AHEAD / HANDHELD_STEPS,
+    from = profileWindow(at, offset, rr.shape.totalMeters, HANDHELD_AHEAD),
+    rider = Math.min(1, (at - from) / HANDHELD_AHEAD),
     elevations = Array.from({ length: HANDHELD_STEPS }, (_, i) =>
-      elevationAt(rr.shape, Math.min(rr.shape.totalMeters, at + i * step))
+      elevationAt(rr.shape, Math.min(rr.shape.totalMeters, from + i * step))
     );
   const focus = categorizedClimbInFocus(rr.climbs, at, HANDHELD_AHEAD);
   let climb = null,
@@ -6552,12 +6555,12 @@ function handheldProfile() {
   if (focus) {
     const c = focus.climb,
       cat = focus.category === 'HC' ? 'HC' : 'CAT ' + focus.category;
-    climb = [Math.max(0, Math.floor((c.startMeters - at) / step)), Math.floor((c.endMeters - at) / step)];
+    climb = [Math.max(0, Math.floor((c.startMeters - from) / step)), Math.floor((c.endMeters - from) / step)];
     label = focus.onClimb
       ? cat + ' \xB7 ' + Math.max(0, (c.endMeters - at) / METERS_PER_MILE).toFixed(1) + ' MI TO TOP'
       : cat + ' IN ' + ((c.startMeters - at) / METERS_PER_MILE).toFixed(1) + ' MI';
   }
-  return { elevations, climb, label, key: Math.round(at / 40) + '|' + label };
+  return { elevations, climb, label, rider, key: Math.round(at / 16) + '|' + Math.round(from) + '|' + label };
 }
 function handheldModel(session, L, remaining) {
   const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
