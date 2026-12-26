@@ -2803,3 +2803,7 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 .rl-row input[type=range]{width:220px!important;accent-color:#ffd84a}.rl-row input[type=checkbox]{appearance:none!important;flex:none!important;position:relative!important;width:46px!important;height:26px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:13px!important;background:#4a5aa8!important;cursor:pointer}
 .rl-row input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#060b2e;transition:transform .15s}.rl-row input[type=checkbox]:checked{background:#ffd84a!important}.rl-row input[type=checkbox]:checked::after{transform:translateX(20px)}
 .rl-row input:focus-visible{outline:3px solid #fff!important;outline-offset:3px}.rl .rl-test{width:auto!important;min-width:130px}.rl .rl-test:disabled{opacity:.45}
+
+/* Move my progress (owner, Dec 26) */
+#deviceStart .ds-move{color:#c3cbe6!important;font-size:14px!important;text-decoration:underline!important;text-underline-offset:3px!important}
+#deviceStart .ds-move:hover{color:#fff!important}#deviceStart .ds-move:focus-visible{outline:3px solid #ffd84a!important;outline-offset:4px!important}

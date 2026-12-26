@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Move my progress · Spokebound</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0e1a5c,#060b2e) fixed;color:#fff;font:400 17px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(20px,5vh,40px) clamp(18px,4.4vw,60px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-size:23px;font-weight:900;letter-spacing:.08em}
+a.back{color:#fff;font-size:15px;font-weight:700}
+h1{margin:26px 0 10px;font:900 clamp(32px,4vw,54px)/1.05 Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.lead{margin:0 0 28px;max-width:62ch;color:#c3cbe6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,28px)}
+section{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:26px;border:2px solid #c9d1e8;border-radius:18px;background:linear-gradient(180deg,#2848b8,#13226e);box-shadow:inset 0 6px 0 var(--edge)}
+section p{margin:0;color:#dfe4f5}
+h2{margin:0;font-size:24px;font-weight:900;line-height:1.2}
+button{min-height:48px;padding:8px 22px;border:0;border-radius:10px;background:#ffd84a;color:#2a2000;font:900 16px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+button.quiet{border:1px solid #c9d1e8;background:transparent;color:#fff}
+button:disabled{opacity:.55;cursor:default}
+:is(a,button):focus-visible{outline:3px solid #ffd84a;outline-offset:4px}
+.facts{align-self:stretch;margin:0;padding:14px 16px;border-radius:10px;background:#0a1450}
+.facts b{display:block;font-size:20px}
+.facts small{font-size:14px;color:#c3cbe6}
+.swap{align-self:stretch;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.warn{color:#ffb3c4!important}
+[role=status]:empty{display:none}
+#say{margin:22px 0 0;padding:16px 20px;border:2px solid #ffd84a;border-radius:12px;background:#0a1450;font-weight:700}
+#say[data-bad]{border-color:#ff7a9a}
+[hidden]{display:none!important}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="top"><span class="brand">SPOKEBOUND</span><a class="back" href="/">← Back to Spokebound</a></div>
+<h1>Move my progress</h1>
+<p class="lead">Your browser saves progress separately for each web address and each computer. To bring it with you, save a file where you’ve been riding, then load it in the new place. It holds your level, coins, gear, buddies, every game’s save and your ride history.</p>
+<div class="two">
+<section style="--edge:#ffd84a"><h2>1. Save from here</h2><p class="facts" id="here">Looking…</p><p class="warn" id="unfinished" hidden>You have an unfinished ride. It won’t be in the file, so finish it first.</p><button type="button" id="save" disabled>Save my progress</button><p>Keep the file private: anyone who has it can load your progress.</p></section>
+<section style="--edge:#7fe6ff"><h2>2. Load it in the new place</h2><p id="how">Open this page at the new address and choose the file you saved.</p><input type="file" id="file" accept=".spokebound" hidden><button type="button" id="pick" class="quiet" disabled>Choose file</button>
+<div class="swap" id="swap" hidden><p class="facts" id="there"></p><p class="warn" id="over"></p><div class="row"><button type="button" id="load">Load this progress</button><button type="button" id="cancel" class="quiet">Cancel</button></div></div></section>
+</div>
+<div id="say" role="status"></div><p class="row" id="after" hidden><button type="button" id="ride">Go to Spokebound</button><button type="button" id="undo" class="quiet">Undo</button></p>
+</main>
+<script src="/chainring-dungeons/ride-character.js"></script>
+<script type="module">
+import {checkFile,exportProgress,importProgress,Problem,summary,unfinishedRide} from './progress-file.js';
+const $=id=>document.getElementById(id),n=v=>Number(v||0).toLocaleString();
+const say=(text,bad)=>{$('say').textContent=text;$('say').toggleAttribute('data-bad',!!bad);};
+const level=s=>{const L=globalThis.RideCharacter?.levelInfo(Number(s.xp)||0);return L?(L.paragon?'Paragon '+L.paragon:'Level '+L.level):n(s.xp)+' XP';};
+const facts=(el,s,note)=>{const b=document.createElement('b'),i=document.createElement('small');b.textContent=(s.name?s.name+' · ':'')+level(s);i.textContent=n(s.coins)+' coins · '+n(s.rides)+(Number(s.rides)===1?' saved ride':' saved rides')+(note?' · '+note:'');el.replaceChildren(b,i);};
+const buttons=['save','pick','load','cancel','undo'];
+let here=null,file=null,undo=null;
+const busy=on=>{for(const id of buttons)$(id).disabled=on;if(!on)$('save').disabled=!here?.keys;};
+const failed=e=>{console.warn('[Move]',e);say(e instanceof Problem?e.message:'That didn’t work. Please try again.',true);};
+async function look(){here=await summary();facts($('here'),here,'at '+location.host);$('unfinished').hidden=!(await unfinishedRide());busy(false);}
+$('save').onclick=async()=>{busy(true);say('Saving…');
+ try{const url=URL.createObjectURL(await exportProgress()),a=document.createElement('a');a.href=url;a.download='Spokebound progress '+new Date().toLocaleDateString('en-CA')+'.spokebound';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  say('Saved to your downloads. Now open this page at the new address and choose that file. Your progress here stays as it is.');}catch(e){failed(e);}busy(false);};
+$('pick').onclick=()=>$('file').click();
+const put=()=>{file=null;$('swap').hidden=true;$('pick').hidden=false;$('how').hidden=false;};
+$('cancel').onclick=()=>{put();say('');$('pick').focus();};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;busy(true);say('Checking the file…');
+ try{const head=await checkFile(f),s=head.summary||{};file=f;here=await summary();
+  facts($('there'),s,'saved '+new Date(head.made).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}));
+  $('over').hidden=!(here.xp||here.rides);$('over').textContent='This replaces the '+level(here).toLowerCase()+' rider and '+n(here.rides)+(here.rides===1?' ride':' rides')+' saved at '+location.host+'.'+(here.xp>(Number(s.xp)||0)?' That rider has more XP than the file.':'');
+  $('swap').hidden=false;$('pick').hidden=true;$('how').hidden=true;say('');busy(false);$('load').focus();}catch(e){failed(e);busy(false);}};
+$('load').onclick=async()=>{busy(true);say('Loading… keep this page open.');
+ try{undo=await importProgress(file);put();await look();$('after').hidden=false;say('Your progress is here. Pair your trainer and heart rate strap once at this address, then ride.');$('ride').focus();}catch(e){failed(e);busy(false);}};
+$('undo').onclick=async()=>{busy(true);try{await undo();$('after').hidden=true;await look();say('Undone. What was here before is back.');}catch(e){failed(e);busy(false);}};
+$('ride').onclick=()=>location.assign('/');
+addEventListener('beforeunload',e=>{if($('load').disabled&&/…/.test($('say').textContent))e.preventDefault();});
+if(!('CompressionStream' in window)||!indexedDB.databases)say('This page needs an up-to-date Chrome or Edge on a computer.',true);
+else look().catch(failed);
+</script></body></html>

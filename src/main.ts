@@ -3746,4 +3746,6 @@ if(['route','ride','overlay','devices'].includes(cycleQuestReview||'')){
  launchCycleQuest(false);if(cycleQuestReview==='devices')showBreakawayScreen('setup');
 }
 
+// Back from Move my progress: the browser may show this page as it was, with the old saves in memory.
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 })().catch(error=>{console.error('[Breakaway] App initialization failed',error);});
