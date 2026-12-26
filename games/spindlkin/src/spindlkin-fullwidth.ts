@@ -232,9 +232,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  // ---- explore band layout options (Dec 17; ?exploreBand=) ----
  const bandParam=new URLSearchParams(location.search).get('exploreBand');
  // Dec 20: the owner took out the prompt and the grade | ascent box, so the
- // route profile fills the whole lower row ("route", the default). In the side
- // view the profile shows the gradient itself; in first person it is on the
- // bike computer. ?exploreBand=profile-prompts shows the Dec 17 band,
+ // route profile fills the whole lower row ("route", the default). The
+ // profile shows the gradient itself. ?exploreBand=profile-prompts shows the Dec 17 band,
  // ?exploreBand=profile that band without its prompt, ?exploreBand=classic Nov 25.
  // Dec 24: the owner's "trail" band is the default: POWER and HR big with a
  // bar each, CADENCE | GEAR and TIME | DISTANCE stacked beside them, the route

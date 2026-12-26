@@ -106,11 +106,10 @@ const DRESS = {
 // The rider eases between these as the grade changes. Flat is the drawing as it is.
 //   size, drop: the bike, larger when the rider leans over it, smaller when the rider is behind it.
 //     Arms go with the bike; elbow and shoulder then add [outward, down] in sprite pixels.
-//   tire: width of the front tire (its length follows the grade, see TIRE). eye: metres the rider's eyes move.
+//   eye: metres the rider's eyes move.
 const POSES = {
-  flat: { tire: 1 },
-  up: { size: 0.1, drop: 7, elbow: [5, 5], shoulder: [2, 4], eye: 0.1, tire: 1.1 }, // leaning in over the bars
-  down: { size: -0.21, drop: -11, elbow: [27, 5], shoulder: [40, 0], eye: -0.55, tire: 0.66 } // low, well behind the stem, elbows bent
+  up: { size: 0.1, drop: 7, elbow: [5, 5], shoulder: [2, 4], eye: 0.1 }, // leaning in over the bars
+  down: { size: -0.21, drop: -11, elbow: [27, 5], shoulder: [40, 0], eye: -0.55 } // low, well behind the stem, elbows bent
 };
 const POSE_UP = [1.2, 5]; // the grade where leaning in starts, and where it is complete
 const POSE_DOWN = [1.2, 5]; // the same for descents
@@ -134,14 +133,6 @@ const JOINTS = {
     ],
     hold: [206, 98]
   }
-};
-// Front tire showing past the head unit, in pixels. Seen from the rider's chest, as on a chest
-// camera, the bars hide it on the flat and on descents. On a climb a little comes into view:
-// from `from` % it eases in, longer with the grade, up to `most`. Below zero is fully hidden.
-const TIRE = { from: 1, full: 4, start: 2.1, grow: 1.21, most: 14 };
-const tireShown = g => {
-  const t = clamp((g - TIRE.from) / (TIRE.full - TIRE.from), 0, 1);
-  return -3 + (Math.min(TIRE.most, TIRE.start * TIRE.grow ** g) + 3) * t * t * (3 - 2 * t);
 };
 const LEAN = 0.38; // radians, about 22 degrees: the most the bike leans in a bend
 const OUTSIDE_IN = 0.45; // how far the outside shoulder comes in with a full lean (0.4 = turns exactly with the bike)
@@ -400,21 +391,6 @@ const SPRITES = {
 };
 
 // ---- Handlebars -------------------------------------------------------------------------------
-const DIGITS = {
-  0: 'f99999f',
-  1: '2622227',
-  2: 'f11f88f',
-  3: 'f11711f',
-  4: '999f111',
-  5: 'f88f11f',
-  6: 'f88f99f',
-  7: 'f112244',
-  8: 'f99f99f',
-  9: 'f99f11f',
-  '-': '000f000',
-  '.': '0000066',
-  '%': '9922499'
-};
 
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
@@ -428,14 +404,12 @@ export class FirstPersonRoad {
     this.seed = 1;
     this.time =
       this.crank =
-      this.wheel =
       this.pan =
       this.lean =
       this.slope =
       this.yaw =
       this.pose =
       this.poseSpeed =
-      this.tireGrade =
         0;
     this.lastV = null;
     this.lastBackdrop = { from: 'forest', to: 'forest', t: 0 };
@@ -639,7 +613,6 @@ export class FirstPersonRoad {
       dt = f.dt;
     this.time += dt;
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * dt;
-    this.wheel += (Math.max(0, f.speedMps) * scale * dt) / 0.34;
     const reach = (SLICES * STEP) / scale,
       here = biomeAt(route, m),
       ahead = biomeAt(route, Math.min(total, m + reach));
@@ -691,7 +664,6 @@ export class FirstPersonRoad {
       this.poseSpeed += ((want - this.pose) * 7 - this.poseSpeed * 4.2) * h;
       this.pose += this.poseSpeed * h;
     }
-    this.tireGrade += (gradeNow - this.tireGrade) * ease(3);
     const leanIn = Math.max(0, this.pose),
       tuck = Math.max(0, -this.pose);
     const camY = CAMERA_HEIGHT + bob + leanIn * POSES.up.eye + tuck * POSES.down.eye,
@@ -1341,7 +1313,8 @@ export class FirstPersonRoad {
       ); // thumb
     }
   }
-  // The rider's own view of the bike: tyre, bars, hands on the hoods, head unit with the grade.
+  // The rider's own view of the bike: bars, and hands on the hoods. No front wheel and no bike
+  // computer (owner, Dec 26): the grade is in the ride readouts.
   // Redrawn each frame from points, so leaning never smears the pixels.
   bars(f, grade) {
     const g = this.ctx,
@@ -1397,94 +1370,8 @@ export class FirstPersonRoad {
       KIT = ['#123f25', '#2f9a5a', '#4dbb76'],
       ALLOY = [INK, '#c7cdd6', '#ffffff'];
     const own = this.rider; // drawn art, from setRider
-    // Front tire, its tread running toward the rider. The bars and head unit hide it except on
-    // climbs. It stays on the stem's centre line: wheel, stem and bars lean as one piece.
-    const wide = 1 + leanIn * (POSES.up.tire - 1) + tuck * (POSES.down.tire - 1);
-    const unitTop = own ? -47 - 9 / size : -62,
-      long = tireShown(this.tireGrade);
-    const tip = unitTop - long + 5 * wide;
-    if (long > 0) {
-      tube(
-        [
-          [0, tip, 5 * wide],
-          [0, -47, 6 * wide]
-        ],
-        [INK, '#24262d', '#3b3e49']
-      );
-      g.fillStyle = '#5a5e6b';
-      for (let k = 0, gap = 4.2, roll = mod(this.wheel * 11, gap * 2); ; k++) {
-        const v = -46 - k * gap + roll;
-        if (v < tip - 3 * wide) break;
-        if (v > -47) continue;
-        const [x, y] = at(0, v),
-          w = Math.max(1, Math.round(3 * wide));
-        g.fillRect(Math.round(k & 1 ? x - 1.3 * w : x + 0.6 * w), Math.round(y), w, 1);
-      }
-    }
-    // The head unit's mount, reaching forward from the stem.
-    if (own)
-      tube(
-        [
-          [0, -47, 2.2],
-          [0, -30, 2.2]
-        ],
-        TAPE
-      );
     if (own) {
       this.drawRider(own, at, leanIn, tuck);
     } else this.standIn(tube, TAPE, ALLOY, SKIN, KIT);
-    // head unit, tilted with the bike: the grade right now, on its grade colour
-    if (!this.unit) {
-      this.unit = this.doc.createElement('canvas');
-      this.unit.width = 41;
-      this.unit.height = 19;
-    }
-    const [hx, hy] = at(0, own ? -47 : -54),
-      u = this.unit.getContext('2d');
-    const text = (Math.abs(grade) < 0.05 ? 0 : grade).toFixed(1) + '%';
-    if (!own)
-      tube(
-        [
-          [0, -48, 2.5],
-          [0, -38, 2.5]
-        ],
-        TAPE
-      );
-    u.fillStyle = INK;
-    u.fillRect(1, 0, 39, 19);
-    u.fillRect(0, 1, 41, 17);
-    u.fillStyle = '#4a505e';
-    u.fillRect(2, 0, 37, 1);
-    u.fillStyle = '#f4efdc';
-    u.fillRect(2, 2, 37, 15);
-    u.fillStyle = roadGradeColor(biomeAt(f.route, f.riderMeters), grade);
-    u.fillRect(2, 14, 37, 3);
-    u.fillStyle = INK;
-    let tx = 2 + Math.round((37 - [...text].reduce((n, c) => n + (c === '.' ? 3 : 5), -1)) / 2);
-    for (const ch of text) {
-      if (ch === '.') {
-        u.fillRect(tx, 10, 2, 2);
-        tx += 3;
-        continue;
-      }
-      [...DIGITS[ch]].forEach((r, j) => {
-        for (let i = 0; i < 4; i++) if (parseInt(r, 16) & (8 >> i)) u.fillRect(tx + i, 5 + j, 1, 1);
-      });
-      tx += 5;
-    }
-    // Turned with the bike by sliding rows, then columns, whole pixels each time, so the digits
-    // stay readable.
-    if (!this.turned) {
-      this.turned = this.doc.createElement('canvas');
-      this.turned.width = 61;
-      this.turned.height = 19;
-    }
-    const t = this.turned.getContext('2d'),
-      left = Math.round(hx) - 30;
-    t.clearRect(0, 0, 61, 19);
-    for (let j = 0; j < 19; j++)
-      t.drawImage(this.unit, 0, j, 41, 1, 10 - Math.round((j - 9) * sin * cos), j, 41, 1);
-    for (let i = 0; i < 61; i++)
-      g.drawImage(this.turned, i, 0, 1, 19, left + i, Math.round(hy - 9 + ((i - 30) * sin) / cos), 1, 19);
   }
 }

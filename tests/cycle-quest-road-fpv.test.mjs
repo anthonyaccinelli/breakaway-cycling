@@ -26,3 +26,12 @@ test('the ride HUD switches between side view and first person; the choice stays
   // presentation only: the view is not part of the save
   assert.doesNotMatch(read('save-state.js'), /roadView/);
 });
+
+// Owner, Dec 26: no bike computer and no front wheel in first person, in either game.
+test('first person draws the bars and arms only', () => {
+  for (const f of ['../cycle-quest/road-fpv.js', '../games/spindlkin/src/spindlkin-road-fpv.ts']) {
+    const code = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.doesNotMatch(code, /tireShown|DIGITS|this\.unit\b|toFixed\(1\) \+ '%'/);
+    assert.match(code, /this\.drawRider\(own, at, leanIn, tuck\);/);
+  }
+});
