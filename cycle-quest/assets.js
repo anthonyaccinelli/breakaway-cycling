@@ -50,6 +50,7 @@ export const QUEST_ASSETS = Object.freeze({
       'readouts',
       'handheld-overlay',
       'enemy-lineup',
+      'fight-prompt',
       'party-transport',
       'party-net',
       'endgame',

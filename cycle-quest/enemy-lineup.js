@@ -45,38 +45,55 @@ const meter = (f, cls = '', side = 'width') =>
   side +
   ':' +
   share(f).toFixed(1) +
-  '%"></i></div>';
+  '%;background:' +
+  healthStage(share(f)) +
+  '"></i></div>';
+// Enemy health in three solid stages (owner, Dec 25): red, orange from 66%, yellow from 33%.
+export const healthStage = pct => (pct > 66 ? '#d11f2d' : pct > 33 ? '#ee8512' : '#f5c518');
+// The health left as a number on the draining bar.
+export const healthNumber = f =>
+  '<i style="width:' +
+  share(f).toFixed(1) +
+  '%;background:' +
+  healthStage(share(f)) +
+  '"></i><b>' +
+  num(f.hp) +
+  '<small> / ' +
+  num(f.max) +
+  '</small></b>';
 const activeIndex = foes => foes.findIndex(f => f.hp > 0);
 
-// The bar. room = px between the side readouts; phase = { text, tone } for bosses, else null.
-export function lineupMarkup(foes, { bg = null, phase = null, room = 740 } = {}) {
+// The bar. room = px between the side readouts; prompt = the big line under it (fight-prompt.js's markup),
+// which the enemies make room for, else empty.
+export function lineupMarkup(foes, { bg = null, prompt = '', room = 740 } = {}) {
   if (!foes.length) return '';
   const on = activeIndex(foes),
-    tone = phase ? ' data-tone="' + esc(phase.tone) + '"' : '',
-    // What a boss is doing: over the enemy being hit, or in a line above a big pack.
-    sign = phase?.text ? '<em class="pb-lu-phase">' + esc(phase.text) + '</em>' : '',
+    sign = prompt || '',
     across = foes.length > 3;
   if (foes.length === 1) {
     const f = foes[0],
-      artW = Math.min(330, room * 0.44);
+      artW = Math.min(330, room * 0.44),
+      // The number is as big as its half allows: VT323 is 0.4 em a letter, the total two thirds of that.
+      ems = 0.4 * (num(f.hp).length + 0.66 * (num(f.max).length + 3)),
+      size = Math.floor(Math.min(prompt ? 58 : 72, (room - artW - 20) / ems));
     return (
-      '<div class="pb-lu pb-lu-one"' +
-      tone +
-      '><div class="pb-lu-info"><strong>' +
+      '<div class="pb-lu pb-lu-one"><div class="pb-lu-info" role="img" aria-label="' +
       esc(f.label) +
-      '</strong>' +
-      meter(f) +
-      '<div class="pb-lu-foot"><span>LV ' +
+      ' health ' +
+      Math.round(share(f)) +
+      ' percent" style="--hp:' +
+      size +
+      'px">' +
+      healthNumber(f) +
+      '<strong>' +
+      esc(f.label) +
+      '<small> LV ' +
       esc(f.level) +
-      '</span><span>' +
-      num(f.hp) +
-      ' / ' +
-      num(f.max) +
-      ' HP</span><span></span></div></div><div class="pb-lu-art" data-on>' +
+      '</small></strong></div><div class="pb-lu-art" data-on>' +
       backdrop(bg) +
-      sprite(f, artW - 6, 130) +
-      sign +
-      '</div></div>'
+      sprite(f, artW - 6, prompt ? 78 : 130) +
+      '</div></div>' +
+      sign
     );
   }
   const cellW = (room - 8 * (foes.length - 1)) / foes.length - 6;
@@ -84,11 +101,7 @@ export function lineupMarkup(foes, { bg = null, phase = null, room = 740 } = {})
   // the top edge down to it (owner, Dec 24).
   if (across)
     return (
-      '<div class="pb-lu pb-lu-pack"' +
-      tone +
-      '>' +
-      sign +
-      '<div class="pb-lu-many" style="--n:' +
+      '<div class="pb-lu pb-lu-pack"><div class="pb-lu-many" style="--n:' +
       foes.length +
       '">' +
       foes
@@ -99,16 +112,15 @@ export function lineupMarkup(foes, { bg = null, phase = null, room = 740 } = {})
             '><div class="pb-lu-art">' +
             backdrop(bg) +
             meter(f, ' pb-lu-col', 'height') +
-            sprite(f, cellW, sign ? 70 : 90) +
+            sprite(f, cellW, prompt ? 48 : 90) +
             '</div></div>'
         )
         .join('') +
-      '</div></div>'
+      '</div></div>' +
+      sign
     );
   return (
-    '<div class="pb-lu pb-lu-many"' +
-    tone +
-    ' style="--n:' +
+    '<div class="pb-lu pb-lu-many" style="--n:' +
     foes.length +
     '">' +
     foes
@@ -119,8 +131,7 @@ export function lineupMarkup(foes, { bg = null, phase = null, room = 740 } = {})
           (dead ? ' data-dead' : i === on ? ' data-on' : '') +
           '><div class="pb-lu-art">' +
           backdrop(bg) +
-          sprite(f, cellW, 97) +
-          (i === on ? sign : '') +
+          sprite(f, cellW, prompt ? 42 : 97) +
           '</div><div class="pb-lu-name"><span>' +
           esc(f.label) +
           '</span><span>' +
@@ -131,7 +142,8 @@ export function lineupMarkup(foes, { bg = null, phase = null, room = 740 } = {})
         );
       })
       .join('') +
-    '</div>'
+    '</div>' +
+    sign
   );
 }
 
@@ -197,7 +209,6 @@ const SHARED_CSS = `
 .pb-lu-bg{position:absolute;inset:0;background-size:640px 240px;background-position:50% 82%;background-repeat:repeat-x;image-rendering:pixelated}
 .pb-lu-plain{background:linear-gradient(#6db3e8 55%,#5a9a4a 55%)}
 .pb-noart{display:grid;place-items:center;background:#070e2b;color:#c9d5f5;font-size:28px;font-weight:400}
-@keyframes pb-tone{50%{outline-color:transparent}}
 `;
 const FRAME = `box-sizing:border-box!important;border:16px solid transparent!important;border-image:url(${SILVER_FRAME}) 16 fill / 32px / 0 round!important;border-radius:0!important;image-rendering:pixelated;background:none!important`;
 
@@ -222,7 +233,7 @@ export const LINEUP_CSS =
 .pb-lu-art{position:relative;overflow:hidden;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1px}
 .pb-lu-art>img,.pb-lu-art>.pb-noart{position:relative;flex:none;image-rendering:pixelated;max-width:none}
 .pb-lu-bar{height:11px;background:#2a1030;border:2px solid #a7b2d1}
-.pb-lu-bar i{display:block;height:100%;background:#e2475a}
+.pb-lu-bar i{display:block;height:100%}
 .pb-lu-many{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
 .pb-lu-cell{container-type:inline-size;background:#070e2b;border:2px solid #a7b2d1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .pb-lu-cell>.pb-lu-art{flex:1}
@@ -237,21 +248,28 @@ export const LINEUP_CSS =
 @container (max-width:70px){.pb-lu-name{display:none}.pb-lu-cell>.pb-lu-bar{margin-top:4px}}
 .pb-lu-pack{display:flex;flex-direction:column;gap:3px}
 .pb-lu-pack>.pb-lu-many{flex:1;min-height:0}
-#cq-preview .pb-lu.pb-lu-pack>em.pb-lu-phase{position:static;background:none;padding:0;font-size:18px;line-height:16px}
 .pb-lu-pack .pb-lu-art{flex-direction:column;align-items:center;justify-content:flex-end;padding:0}
 .pb-lu-col{position:relative;flex:1 1 0;min-height:0;width:14px;display:flex;align-items:flex-end;border-top:0;margin-bottom:2px}
 .pb-lu-bar.pb-lu-col i{width:100%}
 .pb-lu-one{display:grid;grid-template-columns:minmax(0,1fr) min(330px,44%);background:#070e2b;border:2px solid #a7b2d1;overflow:hidden}
 .pb-lu-one>.pb-lu-art{border-left:2px solid #a7b2d1}
-.pb-lu-info{display:flex;flex-direction:column;justify-content:center;gap:9px;padding:0 clamp(8px,2vw,24px);text-align:center;min-width:0}
-.pb-lu-info strong{font-family:'VT323',monospace;font-weight:400;font-size:clamp(20px,2.6vw,32px);line-height:1;color:#ffe777;letter-spacing:0;overflow-wrap:anywhere}
-.pb-lu-info .pb-lu-bar{height:16px}
-.pb-lu-foot{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;font-size:18px;line-height:1;color:#c9d5f5;white-space:nowrap}
-.pb-lu-foot span:first-child{text-align:left}
-#cq-preview .pb-lu em.pb-lu-phase{position:absolute;left:0;right:0;top:0;padding:2px 4px;background:#070e2be0;color:#ffe777;font-style:normal;font-size:16px;line-height:1.1;text-align:center;white-space:nowrap}
-.pb-lu[data-tone='brace'] [data-on]{outline:3px solid #ff4d4d;outline-offset:-3px;animation:pb-tone .5s steps(2) infinite}
-#cq-preview .pb-lu[data-tone='brace'] em.pb-lu-phase{color:#ff8f8f}
-@container (max-width:760px){.pb-lu-foot span:first-child{display:none}.pb-lu-foot{grid-template-columns:auto auto;justify-content:space-between;font-size:15px}}
+.pb-lu-info{position:relative;display:grid;place-items:center;overflow:hidden;background:#2a1030;padding-top:14px;min-width:0}
+.pb-lu-info>i{position:absolute;left:0;top:0;bottom:0;transition:width .3s linear}
+.pb-lu-info>b{position:relative;font-weight:400;font-size:var(--hp);line-height:.95;white-space:nowrap;-webkit-text-stroke:.6px currentColor;text-shadow:-2px -2px 0 #14060c,2px -2px 0 #14060c,-2px 2px 0 #14060c,2px 2px 0 #14060c,0 4px 0 #14060c}
+#cq-preview .pb-lu-info>b>small{display:inline;font-size:.66em;letter-spacing:0;margin:0;color:inherit;-webkit-text-stroke:0}
+.pb-lu-info strong{position:absolute;left:0;top:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;background:#070e2be0;padding:2px 8px 3px;font-family:'VT323',monospace;font-weight:400;font-size:19px;line-height:1;color:#ffe777;letter-spacing:0;white-space:nowrap}
+#cq-preview .pb-lu-info strong small{display:inline;font-size:1em;color:#c9d5f5;margin:0;letter-spacing:0}
+/* The big prompt runs along the bottom, across the whole bar; everything else moves up over it. */
+#cq-preview .cq-overlay{position:relative}
+#cq-preview .cq-overlay .cq-smallprofile>.pb-prompt{position:absolute;left:4px;right:4px;bottom:0;height:46px}
+#cq-preview .cq-overlay:has(.pb-prompt){grid-template-rows:0 86px!important;row-gap:0!important;align-content:start!important}
+#cq-preview .cq-overlay:has(.pb-prompt) :is(.cq-overlayhead>span,.cq-elapsed){display:none!important}
+#cq-preview .cq-overlay:has(.pb-prompt) .cq-smallprofile{position:static!important;height:86px!important}
+#cq-preview .cq-overlay:has(.pb-prompt) .pb-lu{height:86px}
+.cq-smallprofile>.pb-prompt>div{display:flex;align-items:center;gap:22px}
+.cq-smallprofile>.pb-prompt b{font-size:42px}
+.cq-smallprofile>.pb-prompt span{font-size:25px;margin:0}
+@container (max-width:850px){.cq-smallprofile>.pb-prompt b{font-size:36px}.cq-smallprofile>.pb-prompt span{font-size:20px}.cq-smallprofile>.pb-prompt>div{gap:14px}}
 `;
 
 export const CARDS_CSS =
@@ -274,8 +292,6 @@ export const CARDS_CSS =
 .pb-stag i{display:block;height:100%;background:#e9bf5c}
 .pb-stag[data-on] i{background:#fff2b8}
 .pb-cards[data-tone]::after{content:'';position:absolute;inset:0;z-index:31;pointer-events:none;outline:4px solid transparent;outline-offset:-4px}
-.pb-cards[data-tone='brace']::after,.pb-cards[data-tone='windup']::after{outline-color:#ff4d4d;animation:pb-tone .5s steps(2) infinite}
-.pb-cards[data-tone='enrage']::after{outline-color:#ff9a3c;animation:pb-tone .8s steps(2) infinite}
-.pb-cards[data-tone='counter']::after,.pb-cards[data-tone='staggered']::after{outline-color:#ffe777}
+.pb-cards[data-tone='staggered']::after{outline-color:#ffe777}
 @media (prefers-reduced-motion:reduce){.pb-card,.pb-card>*{animation:none!important;transition:none!important}}
 `;

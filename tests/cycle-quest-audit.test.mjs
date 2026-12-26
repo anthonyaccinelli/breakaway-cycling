@@ -216,9 +216,10 @@ test('enemy levels reject markup and the overlay lineup escapes even unvalidated
     })
   );
   const { lineupMarkup, cardsMarkup } = await import('../cycle-quest/enemy-lineup.js');
+  const { fightPrompt, promptMarkup } = await import('../cycle-quest/fight-prompt.js');
   const bad = '<img onerror=bad>',
     foe = { label: bad, level: bad, hp: 1, max: 1, url: '"' + bad, width: 32, height: 32 };
-  for (const html of [lineupMarkup([foe]), lineupMarkup([foe, foe], { phase: { text: bad, tone: bad } }), cardsMarkup([foe])])
+  for (const html of [lineupMarkup([foe]), lineupMarkup([foe, foe], { prompt: promptMarkup(fightPrompt(bad, bad, bad)) }), cardsMarkup([foe])])
     assert.doesNotMatch(html, /<img onerror/);
   assert.match(lineupMarkup([foe]), /&lt;img onerror=bad&gt;/);
 });

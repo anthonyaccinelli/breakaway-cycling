@@ -138,6 +138,7 @@ import {
   advanceChapterBoss,
   bossFactors,
   bossGrade,
+  chapterBossPrompt,
   chapterBossView,
   BOSS_RULES
 } from '/api/cycle-quest?asset=boss-mechanics.js';
@@ -202,7 +203,8 @@ import {
   handheldShowsMini,
   mountHandheld
 } from '/api/cycle-quest?asset=handheld-overlay.js';
-import { LINEUP_CSS, CARDS_CSS, lineupMarkup, cardsMarkup } from '/api/cycle-quest?asset=enemy-lineup.js';
+import { PROMPT_CSS, fightPrompt, heavyPrompt, promptMarkup, summitPrompt } from '/api/cycle-quest?asset=fight-prompt.js';
+import { LINEUP_CSS, CARDS_CSS, healthNumber, lineupMarkup, cardsMarkup } from '/api/cycle-quest?asset=enemy-lineup.js';
 import {
   createLevelUpQueue,
   levelUpMarkup,
@@ -4333,18 +4335,26 @@ function battleKind(b) {
   if (b.mini) return 'MINI-BOSS';
   return { enemy: 'RANDOM ENCOUNTER', summit: 'SUMMIT BOSS', boss: 'CHAPTER BOSS' }[b.kind];
 }
-// The boss's phase in the overlays: beside its health on the bar, over the picture on the handheld.
-function compactPhaseLabel(b) {
-  if (b.kind === 'boss') return chapterBossView(b, riderFTP(s)).label;
-  const p = bossPhase(b);
-  if (b.kind === 'summit' && p.phase !== 'brace' && b.stopped)
-    return 'ESCAPE IN ' + Math.ceil(BALANCE.summitEscapeSeconds - b.stopped) + 's';
-  if (p.phase === 'brace')
-    return p.grace ? 'BRACE NOW' : 'BRACE <' + braceWatts() + 'W ' + phaseClock(p.secondsLeft);
-  if (p.phase === 'counter')
-    return (p.counterLanded ? 'COUNTER \xD72 ' : 'NO OPENING ') + phaseClock(p.secondsLeft);
-  if (p.phase === 'enrage') return 'ENRAGED';
-  return p.windup ? 'BRACE IN ' + Math.ceil(p.secondsLeft) : 'ATTACK ' + phaseClock(p.secondsLeft);
+// The big prompt at the bottom of the overlays (fight-prompt.js): bosses all the time, a big enemy
+// only while it winds up a heavy hit. Null when there is nothing to do but ride.
+function overlayPrompt(b) {
+  if (b.rescue || (partyOn() && b.youDown)) {
+    const h = hudPrompt(b);
+    return fightPrompt('plain', (h.big + ' ' + h.countdown).trim(), b.rescue ? h.small.split(' \xB7 ')[0] : 'THE PARTY FIGHTS ON');
+  }
+  const foe = staggerTarget(b);
+  if (isWindingUp(foe))
+    return heavyPrompt(
+      foe.heavy.warn,
+      heavyWatts(),
+      effortShare(displayedPower(), riderFTP(s)) >= HEAVY.breakEffort
+    );
+  if (b.kind === 'enemy') return null;
+  if (b.kind === 'boss') return chapterBossPrompt(b, riderFTP(s));
+  return summitPrompt(bossPhase(b), {
+    brace: braceWatts(),
+    escape: b.kind === 'summit' && b.stopped ? BALANCE.summitEscapeSeconds - b.stopped : null
+  });
 }
 // What the overlays draw for a fight (enemy-lineup.js): every enemy in its original order, beaten
 // ones included, twins lettered, with its art and size.
@@ -4563,7 +4573,7 @@ function draw() {
           lineupMarkup(overlayFoes(b), {
             bg: overlayBackdrop(),
             room: lineupRoom(),
-            phase: b.kind === 'enemy' ? null : { text: compactPhaseLabel(b), tone: phaseTone(b) }
+            prompt: promptMarkup(overlayPrompt(b))
           })
         );
       }
@@ -6611,15 +6621,16 @@ function handheldModel(session, L, remaining) {
     foes: null
   };
   if (b) {
-    // Bosses say what they are doing over the picture; the strip is the enemy up front.
-    model.banner = b.kind === 'enemy' ? '' : safeText(compactPhaseLabel(b));
+    // The enemy up front: its name over the picture, its health on the strip. The prompt says what to do.
     const foes = overlayFoes(b),
       at = Math.max(0, foes.findIndex(f => f.hp > 0)),
       foe = foes[at];
+    model.banner = safeText(foe.label) + (foes.length > 1 ? ' \xB7 ' + (at + 1) + ' OF ' + foes.length : '');
+    model.prompt = promptMarkup(overlayPrompt(b));
     model.foes = {
-      name: safeText(foe.label) + (foes.length > 1 ? ' \xB7 ' + (at + 1) + ' OF ' + foes.length : ''),
-      hp: fmt(foe.hp) + ' / ' + fmt(foe.max),
-      pct: (foe.hp / foe.max) * 100
+      html: healthNumber(foe),
+      label: foe.label + ' health ' + Math.round((foe.hp / foe.max) * 100) + ' percent',
+      long: fmt(foe.hp).length + fmt(foe.max).length > 12
     };
   } else if (levelUp) {
     const sheet = levelSheet(levelUp, levelGains());
@@ -6660,7 +6671,7 @@ function handheldModel(session, L, remaining) {
   }
   return model;
 }
-// The outline and stagger bar over the enemy up front: a boss's phase, a wind-up, a stagger.
+// The stagger bar over the enemy up front, and the outline while it's staggered.
 function handheldSigns(b) {
   const foe = (Array.isArray(b.enemies) && b.enemies.find(e => e.hp > 0)) || b,
     stag = foe.stagger || { bar: 100, left: 0 },
@@ -6669,11 +6680,7 @@ function handheldSigns(b) {
     tone:
       canStagger && stag.left > 0
         ? 'staggered'
-        : canStagger && isWindingUp(foe)
-          ? 'windup'
-          : b.kind === 'enemy'
-            ? ''
-            : phaseTone(b),
+        : '',
     stagger: canStagger
       ? { pct: stag.left > 0 ? (stag.left / STAGGER.seconds) * 100 : stag.bar, on: stag.left > 0 }
       : null
@@ -6795,8 +6802,8 @@ async function openFloating() {
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => doc.head.append(e.cloneNode(true)));
     const style = doc.createElement('style');
     style.textContent = useHandheld
-      ? HANDHELD_CSS + CARDS_CSS + LEVEL_CSS
-      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}' + LINEUP_CSS + LEVEL_CSS;
+      ? PROMPT_CSS + HANDHELD_CSS + CARDS_CSS + LEVEL_CSS
+      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}' + PROMPT_CSS + LINEUP_CSS + LEVEL_CSS;
     doc.head.append(style);
     doc.body.replaceChildren();
     const host = doc.createElement('div');
@@ -6809,7 +6816,8 @@ async function openFloating() {
       host.style.cssText = 'position:absolute;inset:0;max-width:none;height:100%';
       handheld = mountHandheld(floating, host, {
         onToggle: toggleHandheldMini,
-        onChoice: (kind, id) => choose(id)
+        onChoice: (kind, id) => choose(id),
+        patch: patchMarkup
       });
       handheldRoad = new RoadRenderer(handheld.road, handheld.sprites, roadAssetUrl);
       handheldRoadShown = null;

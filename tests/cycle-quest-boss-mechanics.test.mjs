@@ -158,3 +158,29 @@ test('every chapter boss enrages after 20 minutes and has screen text', () => {
     assert.match(m.chapterBossView(late, 250).label, /^ENRAGED/);
   }
 });
+
+// Owner, Dec 25: the overlays' big prompt. Blue is only for easing off, and only blue fills.
+test('every chapter boss moment has a short prompt in the right colour', () => {
+  const at = (rule, extra) => m.chapterBossPrompt(boss(rule, extra), 280);
+  const look = p => [p.tone, p.text];
+  assert.deepEqual(look(at(1, { t: 50, gap: 62 })), ['push', 'CATCH HIM 62%']);
+  assert.deepEqual(look(at(2, { t: 96, sprinted: 5 })), ['push', 'SPRINT 9']);
+  assert.equal(at(2, { t: 96, sprinted: 5 }).hint, 'OVER 420 W \xB7 5 OF 8 s');
+  assert.deepEqual(look(at(4, { t: 10, cracked: 14 })), ['bonus', 'SHIELD DOWN 14']);
+  assert.deepEqual(look(at(4, { t: 10, surge: 4 })), ['push', 'CRACK IT 6']);
+  assert.deepEqual(look(at(6, { t: 45 })), ['ease', 'SPIN EASY 45']);
+  assert.equal(at(6, { t: 45 }).fill, 0.5);
+  assert.deepEqual(look(at(6, { t: 97 })), ['push', 'CLIMB 38']);
+  assert.deepEqual(look(at(7, { t: 31, call: 30 })), ['ease', 'DUCK 4']);
+  assert.deepEqual(look(at(10, { t: 60, staggered: 12 })), ['bonus', '2X DAMAGE 12']);
+  assert.deepEqual(look(at(10, { t: 150, since: 100, phase: 'exhausted', window: true })), ['bonus', 'SPRINT 10']);
+  for (let rule = 1; rule <= 10; rule++)
+    for (let t = 0; t < 1500; t += 7) {
+      const p = at(rule, { t });
+      assert.ok(['push', 'ease', 'bonus'].includes(p.tone));
+      assert.equal(p.fill !== null, p.tone === 'ease');
+      assert.ok(p.text.length <= 15 && p.hint.length <= 34, p.text + ' / ' + p.hint);
+      assert.doesNotMatch(p.text + p.hint, /NaN|undefined|null/);
+      if (t >= R.enrageAfter) assert.match(p.hint, /^ENRAGED/);
+    }
+});

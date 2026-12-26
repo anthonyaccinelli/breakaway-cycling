@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as lu from '../cycle-quest/enemy-lineup.js';
+import { fightPrompt, promptMarkup, summitPrompt, heavyPrompt } from '../cycle-quest/fight-prompt.js';
 
 const foe = (label, hp, extra = {}) => ({ label, hp, max: 100, level: 1, url: 'x.png', width: 32, height: 32, ...extra });
 const count = (html, re) => (html.match(re) || []).length;
@@ -24,16 +25,16 @@ test('a lone enemy has its health on the left and its art on the right', () => {
   const html = lu.lineupMarkup([foe('SHARK', 60)]);
   assert.match(html, /pb-lu-one/);
   assert.ok(html.indexOf('pb-lu-info') < html.indexOf('pb-lu-art'));
-  assert.match(html, /60 \/ 100 HP/);
+  assert.match(html, /60<small> \/ 100<\/small>/);
   assert.equal(lu.lineupMarkup([]), '');
 });
 
 test('boss signs show once, for a lone boss, a group and a big pack', () => {
-  const phase = { text: 'BRACE NOW', tone: 'brace' };
+  const prompt = promptMarkup(fightPrompt('ease', 'BRACE', 'UNDER 210 W', { left: 24, fill: 0.64 }));
   for (const n of [1, 3, 8]) {
-    const html = lu.lineupMarkup(Array.from({ length: n }, (_, i) => foe('F' + i, 50)), { phase });
-    assert.equal(count(html, /BRACE NOW/g), 1);
-    assert.match(html, /data-tone="brace"/);
+    const html = lu.lineupMarkup(Array.from({ length: n }, (_, i) => foe('F' + i, 50)), { prompt });
+    assert.equal(count(html, /BRACE 24/g), 1);
+    assert.match(html, /data-tone="ease"/);
   }
 });
 
@@ -64,8 +65,42 @@ test('both windows use the lineup and the Silver inlay border, and the module is
   const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
   const assets = await readFile(new URL('../cycle-quest/assets.js', import.meta.url), 'utf8');
   assert.match(assets, /'enemy-lineup'/);
-  assert.match(game, /HANDHELD_CSS \+ CARDS_CSS/);
-  assert.match(game, /' \+ LINEUP_CSS \+ LEVEL_CSS;/);
+  assert.match(assets, /'fight-prompt'/);
+  assert.match(game, /PROMPT_CSS \+ HANDHELD_CSS \+ CARDS_CSS/);
+  assert.match(game, /' \+ PROMPT_CSS \+ LINEUP_CSS \+ LEVEL_CSS;/);
   for (const css of [lu.LINEUP_CSS, lu.CARDS_CSS]) assert.ok(css.includes(lu.SILVER_FRAME));
   assert.doesNotMatch(game, /enemyCards\(/);
+});
+
+// Owner, Dec 25: enemy health in three solid stages, the number on the bar.
+test('enemy health is red, then orange at 66%, then yellow at 33%', () => {
+  const color = hp => lu.healthNumber(foe('A', hp)).match(/background:(#\w+)/)[1];
+  assert.deepEqual([100, 67, 66, 34, 33, 1].map(color), ['#d11f2d', '#d11f2d', '#ee8512', '#ee8512', '#f5c518', '#f5c518']);
+  for (const n of [1, 3, 5]) {
+    const html = lu.lineupMarkup(Array.from({ length: n }, () => foe('A', 20)));
+    assert.equal(count(html, /background:#f5c518/g), n);
+  }
+});
+
+// Owner, Dec 25: the big prompt. Only Brace moves, and it fills; the rest is a number that counts down.
+test('summit prompts: red ATTACK, blue BRACE that fills, yellow 2X DAMAGE, no other fills', () => {
+  const at = (phase, extra = {}, opts = {}) =>
+    summitPrompt({ phase, secondsLeft: 24, windup: false, grace: false, braceShare: 0.64, counterLanded: true, ...extra }, { brace: 210, ...opts });
+  const attack = at('attack', { secondsLeft: 102 });
+  assert.deepEqual([attack.tone, attack.text, attack.hint, attack.fill], ['push', 'ATTACK 1:42', 'HIT HARD', null]);
+  const brace = at('brace');
+  assert.deepEqual([brace.tone, brace.text, brace.hint, brace.fill, brace.notch], ['ease', 'BRACE 24', 'UNDER 210 W \xB7 64%', 0.64, true]);
+  assert.deepEqual([at('attack', { windup: true, secondsLeft: 8 }).text, at('attack', { windup: true }).fill], ['BRACE IN 8', 0]);
+  const counter = at('counter');
+  assert.deepEqual([counter.tone, counter.text, counter.hint, counter.fill], ['bonus', '2X DAMAGE 24', 'COUNTER', null]);
+  assert.equal(at('counter', { counterLanded: false }).tone, 'plain');
+  assert.equal(at('attack', {}, { escape: 9 }).text, 'ESCAPES IN 9');
+  assert.equal(at('brace', {}, { escape: 9 }).text, 'BRACE 24');
+  // The last 5 seconds pulse, never on the bar that fills.
+  assert.deepEqual([6, 5].map(n => at('counter', { secondsLeft: n }).soon), [false, true]);
+  assert.equal(at('brace', { secondsLeft: 3 }).soon, false);
+  assert.equal(heavyPrompt(2.4, 308, false).text, 'SURGE 3');
+  assert.match(promptMarkup(brace), /width:64\.0%/);
+  assert.doesNotMatch(promptMarkup(attack), /<i /);
+  assert.equal(promptMarkup(null), '');
 });

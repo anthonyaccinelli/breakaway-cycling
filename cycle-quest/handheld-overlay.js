@@ -76,8 +76,13 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-plabel.l{left:6px}.pb-hh-plabel.r{right:6px;color:#ffe777}
 .pb-hh-plabel.b{left:6px;top:auto;bottom:2px;color:#fff;background:#0d1955cc;padding:0 3px}
 .pb-hh:not([data-mini]) .pb-hh-plabel.b{display:none}
-.pb-hh-foes{position:absolute;inset:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:4px}
-.pb-hh-foes>div:first-child{display:flex;justify-content:space-between;font-size:13px;color:#c9d5f5}
+.pb-hh-foes{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;background:#2a1030;border:3px solid #a7b2d1;border-radius:4px}
+.pb-hh-foes>i{position:absolute;left:0;top:0;bottom:0;transition:width .3s linear}
+.pb-hh-foes>b{position:relative;font-weight:400;font-size:44px;line-height:.95;white-space:nowrap;-webkit-text-stroke:.6px currentColor;text-shadow:-2px -2px 0 #14060c,2px -2px 0 #14060c,-2px 2px 0 #14060c,2px 2px 0 #14060c,0 4px 0 #14060c}
+.pb-hh-foes[data-long]>b{font-size:36px}
+#cq-preview .pb-hh-foes small{display:inline;font-size:.65em;letter-spacing:0;margin:0;color:inherit;-webkit-text-stroke:0}
+/* In a fight the enemy's name is a tag in the picture's corner. */
+.pb-hh[data-scene='field'] .pb-hh-banner{right:auto;max-width:100%;box-sizing:border-box;z-index:40;font-size:19px;line-height:1;padding:4px 9px 5px;text-align:left}
 .pb-hh-choices{position:absolute;inset:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #cq-preview .pb-hh-choices button{display:block;min-width:0;font:inherit;font-size:14px;line-height:1;white-space:normal;text-align:center;padding:2px 4px;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#fff;cursor:pointer;overflow:hidden}
 #cq-preview .pb-hh-choices button[aria-pressed='true']{border-color:#ffe777;color:#ffe777;background:#66531a;box-shadow:inset 0 0 0 1px #ffe777}
@@ -89,6 +94,16 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-bar i{display:block;height:100%;width:0;background:#e2475a}
 .pb-hh-brand{position:relative;height:24px;display:flex;align-items:center;justify-content:center}
 .pb-hh-brand span{font-family:'Cinzel','Liberation Serif',Georgia,serif;font-weight:700;font-size:17px;letter-spacing:3px;color:#ffe777}
+/* The big prompt takes the bottom quarter: HP and stamina go to the thin bars, as on the road. */
+.pb-hh-prompt{display:none}
+.pb-hh[data-prompt] .pb-hh-prompt{display:block;margin:0 -5px -4px}
+.pb-hh-prompt>.pb-prompt{height:118px}
+.pb-hh[data-prompt] .pb-hh-vitals{display:flex;padding-right:0}
+.pb-hh[data-prompt] .pb-hh-brand{height:16px}
+.pb-hh[data-prompt] :is(.pb-hh-brand>span,.pb-hh-toggle,.pb-hh-tile[data-tile='hp'],.pb-hh-tile[data-tile='stamina']){display:none!important}
+.pb-hh[data-prompt] .pb-hh-tiles{grid-template-rows:minmax(0,1fr)}
+.pb-hh[data-prompt] .pb-hh-tile{padding:2px 7px}
+.pb-hh[data-prompt] .pb-hh-v{font-size:30px}
 /* On the road the wordmark's row is HP and stamina, bars only (owner, Dec 25); a fight has them in boxes. */
 .pb-hh-vitals{display:none;gap:8px;width:100%;box-sizing:border-box;padding-right:36px}
 .pb-hh[data-scene='road'] .pb-hh-vitals{display:flex}
@@ -137,8 +152,7 @@ export const HANDHELD_MARKUP =
   `<div data-hh-part="profile"><canvas class="pb-hh-profile" width="252" height="74" role="img" aria-label="Elevation of this 5-mile stretch, with your place on it"></canvas>` +
   `<span class="pb-hh-plabel l">5 MI VIEW</span><span class="pb-hh-plabel r" data-hh="climb"></span>` +
   `<span class="pb-hh-plabel b" data-hh="mini-note"></span></div>` +
-  `<div class="pb-hh-foes" data-hh-part="foes" hidden><div><span data-hh="foes-name"></span><span data-hh="foes-hp"></span></div>` +
-  `<div class="pb-hh-bar"><i data-hh-bar="foes"></i></div></div>` +
+  `<div class="pb-hh-foes" data-hh-part="foes" role="img" hidden></div>` +
   `<div class="pb-hh-choices" data-hh-part="choices" hidden></div>` +
   `</div></div>` +
   `<div class="pb-hh-brand"><span>PEDALBORN</span>` +
@@ -156,7 +170,7 @@ export const HANDHELD_MARKUP =
   tile('distance', 'DISTANCE') +
   tile('hp', 'HP', '<div class="pb-hh-bar"><i data-hh-bar="hp"></i></div>') +
   tile('stamina', 'STAMINA', '<div class="pb-hh-bar"><i data-hh-bar="stamina"></i></div>') +
-  `</div><div class="pb-hh-level"><div data-hh="level" role="status"></div><div class="pb-hh-foot">` +
+  `</div><div class="pb-hh-prompt" role="group" aria-label="What to do now"></div><div class="pb-hh-level"><div data-hh="level" role="status"></div><div class="pb-hh-foot">` +
   `<div class="pb-hh-restored"><span>HP RESTORED</span><span data-hh="level-seconds"></span></div>` +
   `<div class="pb-lv-count"><i data-hh-bar="level"></i></div>` +
   `<div class="pb-hh-live"><span>POWER</span><b data-hh="level-power"></b><span>HEART</span><b class="heart" data-hh="level-heart"></b></div>` +
@@ -192,13 +206,14 @@ export function drawProfile(canvas, profile, mini) {
   g.fillRect(x, top - 1, 2, h - top + 1); // under the labels, never through them
 }
 
-export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () => {} } = {}) {
+export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () => {}, patch = (node, html) => void (node.innerHTML = html) } = {}) {
   const doc = win.document;
   host.innerHTML = HANDHELD_MARKUP;
   const q = sel => host.querySelector(sel);
   const el = q('.pb-hh'),
     stage = q('.pb-hh-stage'),
     profileCanvas = q('.pb-hh-profile'),
+    foes = q('[data-hh-part="foes"]'),
     choices = q('[data-hh-part="choices"]');
   const shown = new Map();
   const set = (key, value) => {
@@ -268,10 +283,12 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
     for (const part of ['profile', 'foes', 'choices'])
       q('[data-hh-part="' + part + '"]').hidden = part !== strip;
     if (strip === 'foes') {
-      set('foes-name', m.foes.name);
-      set('foes-hp', m.foes.hp);
-      bar('foes', m.foes.pct);
+      patch(foes, m.foes.html);
+      foes.setAttribute('aria-label', m.foes.label);
+      foes.toggleAttribute('data-long', !!m.foes.long);
     }
+    el.toggleAttribute('data-prompt', !!m.prompt);
+    patch(q('.pb-hh-prompt'), m.prompt || '');
     const ck = JSON.stringify(m.choices || []);
     if (ck !== choiceKey) {
       choiceKey = ck;
@@ -324,7 +341,7 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
     q('[data-vital=stamina]').setAttribute('aria-label', 'Stamina ' + (r.stamina ?? ''));
     // Big numbers shrink to fit their tile (a 3-hour ride time, 1,000 W) instead of clipping.
     for (const node of host.querySelectorAll('.pb-hh-v')) {
-      const key = node.textContent.length;
+      const key = node.textContent.length + (m.prompt ? 100 : 0);
       if (fitted.get(node) === key || !node.clientWidth) continue;
       fitted.set(node, key);
       node.style.fontSize = '';

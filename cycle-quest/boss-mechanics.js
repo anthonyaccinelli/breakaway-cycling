@@ -9,6 +9,7 @@
 // deterministic (no random rolls), so the same ride always plays out the same way.
 
 import { CHAPTER_COUNT, chapterInfo } from '/api/cycle-quest?asset=chapters.js';
+import { fightPrompt } from '/api/cycle-quest?asset=fight-prompt.js';
 
 export const BOSS_RULES = Object.freeze({
   // Every chapter boss enrages after this long: its steady attack grows so fights end.
@@ -710,6 +711,110 @@ export function chapterBossView(battle, ftp = 250) {
     v.label = 'ENRAGED \xB7 ' + v.label;
   }
   return v;
+}
+
+// The same moment as the overlays' big prompt (fight-prompt.js): a word or two, a timer, one line.
+export function chapterBossPrompt(battle, ftp = 250) {
+  const m = battle?.mech || { rule: 4, t: 0 },
+    W = share => Math.round(share * ftp) + ' W',
+    until = (first, every) => (m.t < first ? first - m.t : every - cycleTime(m.t, first, every));
+  let p = null;
+  switch (m.rule) {
+    case 1:
+      p =
+        m.gap > 0
+          ? fightPrompt('push', 'CATCH HIM ' + Math.round(m.gap) + '%', 'OVER ' + W(R.chase.fastEffort))
+          : fightPrompt('push', 'ATTACK', 'THEN HE BOLTS', { left: (m.next ?? R.chase.first) - m.t });
+      break;
+    case 2: {
+      const c = R.charge,
+        pos = cycleTime(m.t, c.first, c.every);
+      if (pos >= 0 && pos < c.warn)
+        p = fightPrompt('push', 'SPRINT IN', 'OVER ' + W(c.effort), { left: c.warn - pos });
+      else if (pos >= c.warn && pos < c.warn + c.window)
+        p = fightPrompt('push', 'SPRINT', 'OVER ' + W(c.effort) + ' \xB7 ' + Math.floor(m.sprinted || 0) + ' OF ' + c.need + ' s', {
+          left: c.warn + c.window - pos
+        });
+      else p = fightPrompt('push', 'ATTACK', 'THEN SPRINT OVER ' + W(c.effort), { left: until(c.first, c.every) });
+      break;
+    }
+    case 3:
+      p = fightPrompt('push', 'ATTACK', 'DON’T STOP \xB7 SHE HEALS');
+      break;
+    case 4: {
+      const c = R.shield;
+      if (m.cracked > 0) p = fightPrompt('bonus', 'SHIELD DOWN', 'EMPTY THE TANK', { left: m.cracked });
+      else if ((m.surge || 0) > 0)
+        p = fightPrompt('push', 'CRACK IT', 'HOLD OVER ' + W(c.crackEffort), { left: c.crackSeconds - m.surge });
+      else p = fightPrompt('push', 'SHIELD UP', 'HOLD ' + W(c.crackEffort) + ' ' + c.crackSeconds + ' s TO CRACK');
+      break;
+    }
+    case 5: {
+      const c = R.crew,
+        pos = cycleTime(m.t, c.first, c.on + c.off);
+      if (pos >= 0 && pos < c.on)
+        p =
+          m.answered === true || m.answered === 'missed'
+            ? fightPrompt('push', 'ATTACK', m.answered === true ? 'WAVE ANSWERED' : 'BANDITS ON YOU', { left: c.on - pos })
+            : fightPrompt('push', 'SURGE', 'BANDITS! OVER ' + W(c.effort), { left: c.answerWithin + c.holdSeconds - pos });
+      else p = fightPrompt('push', 'ATTACK', 'THEN SURGE OVER ' + W(c.effort), { left: until(c.first, c.on + c.off) });
+      break;
+    }
+    case 6: {
+      const w = wallState(m.t);
+      p = w.onWall
+        ? fightPrompt('push', 'CLIMB', 'HURT HIM HERE \xB7 CRITS OVER ' + W(R.walls.critFrom), { left: w.left })
+        : fightPrompt('ease', 'SPIN EASY', 'WALL COMING', { left: w.left, fill: 1 - w.left / R.walls.flat });
+      break;
+    }
+    case 7: {
+      const c = R.shards,
+        powerOnly = (m.noCadence || 0) >= c.noCadenceAfter,
+        left = m.call == null ? 0 : m.call + c.warn - m.t;
+      if (m.call != null)
+        p = fightPrompt('ease', 'DUCK', 'UNDER ' + W(c.duckEffort), { left, fill: 1 - left / c.warn });
+      else
+        p = powerOnly
+          ? fightPrompt('push', 'RIDE STEADY', 'DUCK EACH VOLLEY')
+          : fightPrompt('push', 'SPIN ' + c.fullCadence + '+', 'RPM \xB7 DUCK EACH VOLLEY');
+      break;
+    }
+    case 8: {
+      const c = R.boulder,
+        steps = Math.min(c.maxSteps, Math.floor((m.streak || 0) / c.step)),
+        next = steps >= c.maxSteps ? null : c.step - ((m.streak || 0) % c.step);
+      p = fightPrompt(
+        steps ? 'bonus' : 'push',
+        steps ? '+' + Math.round(steps * c.stepBonus * 100) + '% DAMAGE' : 'DON’T STOP',
+        next ? 'MORE DAMAGE IN ' + clock(next) : 'DON’T STOP'
+      );
+      break;
+    }
+    case 10: {
+      const c = R.storm,
+        phase = m.phase || 'rising',
+        left = m.call == null ? 0 : m.call + c.strikeWarn - m.t;
+      if (m.call != null)
+        p = fightPrompt('ease', 'DUCK', 'UNDER ' + W(0.5), { left, fill: 1 - left / c.strikeWarn });
+      else if (phase === 'exhausted' && m.window)
+        p = fightPrompt('bonus', 'SPRINT', 'OVER ' + W(c.sprintEffort) + ' \xB7 ' + c.sprintMultiplier + 'X DAMAGE', {
+          left: c.sprintEvery - ((m.t - (m.since ?? m.t)) % c.sprintEvery)
+        });
+      else if (m.staggered > 0) p = fightPrompt('bonus', '2X DAMAGE', 'STAGGERED', { left: m.staggered });
+      else if (phase === 'rising')
+        p = fightPrompt('push', 'CLIMB', 'OVER ' + W(c.risingEffort) + ' \xB7 SURGE TWICE');
+      else if (phase === 'lightning') p = fightPrompt('push', 'ATTACK', 'DUCK EACH STRIKE');
+      else
+        p = fightPrompt('push', 'ATTACK', 'THEN SPRINT', {
+          left: c.sprintEvery - c.sprintWindow - ((m.t - (m.since ?? m.t)) % c.sprintEvery)
+        });
+      break;
+    }
+    default:
+      p = fightPrompt('push', 'ATTACK', 'HIT HARD');
+  }
+  if (m.t >= R.enrageAfter) p.hint = 'ENRAGED \xB7 ' + p.hint.split(' \xB7 ')[0];
+  return p;
 }
 
 // What a rider who follows the mechanic would ride now (for the balance simulator and tests).
