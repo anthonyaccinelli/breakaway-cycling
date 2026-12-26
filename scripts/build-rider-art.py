@@ -9,12 +9,14 @@ import base64, io, os
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+# The jersey is drawn in yellow; the game wears the side view's green (road-view.js: jersey), light then shade.
+JERSEY = {(255, 238, 25): (0x2F, 0x9A, 0x5A), (165, 154, 16): (0x1F, 0x6E, 0x40)}
 SIZE, PIVOT = (600, 342), (300, 310)  # the bike leans around PIVOT
 
 
 def piece(name):
     im = Image.open(os.path.join(ROOT, 'art/rider-fpv', name + '.png')).convert('RGBA')
-    im.putdata([(r, g, b, 255) if a >= 128 else (0, 0, 0, 0) for r, g, b, a in im.getdata()])
+    im.putdata([(*JERSEY.get((r, g, b), (r, g, b)), 255) if a >= 128 else (0, 0, 0, 0) for r, g, b, a in im.getdata()])
     return im
 
 
