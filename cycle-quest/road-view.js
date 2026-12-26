@@ -350,7 +350,7 @@ export function drawCyclist(
   canvas,
   crank = 0,
   wheel = 0,
-  jersey = ['#2f9a5a', '#1f6e40', '#f4d17d'],
+  jersey = ['#9f7355', '#543a27', '#f4d17d'],
   pack = false,
   tire = '#1b1d22'
 ) {
@@ -423,7 +423,10 @@ export function drawCyclist(
   line(P, 12, G - 17, sh[0], sh[1] - 1, jersey[0]);
   line(P, 13, G - 15, sh[0] - 1, sh[1] + 1, jersey[1]);
   line(P, 12, G - 18, sh[0] - 1, sh[1] - 2, jersey[0]);
-  line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, skin.arm);
+  // A long sleeve, its pale cuff and a dark glove, as in first person (owner, Dec 26).
+  line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, jersey[1]);
+  P(ht[0] + 1, ht[1] - 2, '#dcc0ae');
+  P(ht[0] + 2, ht[1] - 1, '#3c2e24');
   P(sh[0] + 1, sh[1], jersey[1]);
   // Two jersey pixels the diagonal lines skip, so the back reads solid (owner, Dec 24).
   P(19, G - 22, jersey[0]);
@@ -975,7 +978,7 @@ export class RoadRenderer {
         sp.restore();
       }
     });
-    this.drawRider(f.jersey || ['#2f9a5a', '#1f6e40', '#f4d17d'], f.tire);
+    this.drawRider(f.jersey || ['#9f7355', '#543a27', '#f4d17d'], f.tire);
     const rgy = (ry[RX] + 7) * S;
     sp.save();
     sp.translate(RX * S, rgy);

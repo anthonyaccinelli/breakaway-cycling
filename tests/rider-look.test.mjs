@@ -15,13 +15,13 @@ test('six of each, every colour different, and the usual look until the rider ch
     assert.equal(new Set(RC.LOOKS[kind].map(o => o.c.join())).size, 6);
     for (const o of RC.LOOKS[kind]) for (const c of o.c) assert.match(c, /^#[0-9a-f]{6}$/);
   }
-  assert.deepEqual(RC.look(), { skin: 'golden', jersey: 'green', helmet: 'gold' });
-  assert.deepEqual(RC.kit().slice(0, 3), ['#2f9a5a', '#1f6e40', '#f4d17d']);
+  assert.deepEqual(RC.look(), { skin: 'golden', jersey: 'brown', helmet: 'gold' });
+  assert.deepEqual(RC.kit().slice(0, 3), ['#9f7355', '#543a27', '#f4d17d']);
 });
 test('a choice is kept with the character, one kind at a time, and only real choices are taken', () => {
-  assert.ok(RC.setLook('skin', 'deep') && RC.setLook('jersey', 'red'));
-  assert.deepEqual(RC.look(), { skin: 'deep', jersey: 'red', helmet: 'gold' });
-  assert.equal(RC.kit()[0], '#dc3b3b', 'shown at once');
+  assert.ok(RC.setLook('skin', 'deep') && RC.setLook('jersey', 'maroon'));
+  assert.deepEqual(RC.look(), { skin: 'deep', jersey: 'maroon', helmet: 'gold' });
+  assert.equal(RC.kit()[0], '#a0434c', 'shown at once');
   assert.equal(RC.kit()[3].light, '#694433');
   for (const [k, v] of [['skin', 'nope'], ['__proto__', 'x'], ['shoes', 'red'], ['jersey', undefined]]) assert.equal(RC.setLook(k, v), false);
   const c = RC.load();
@@ -30,7 +30,15 @@ test('a choice is kept with the character, one kind at a time, and only real cho
   assert.equal(RC.look().skin, 'deep', 'survives other saves');
   c.look = { skin: '<b>', jersey: 5 };
   RC.save(c);
-  assert.deepEqual(RC.look(), { skin: 'golden', jersey: 'green', helmet: 'gold' }, 'damaged choices fall back');
+  assert.deepEqual(RC.look(), { skin: 'golden', jersey: 'brown', helmet: 'gold' }, 'damaged choices fall back');
+});
+test('a jersey picked before the earth tones becomes the nearest one', () => {
+  const c = RC.load();
+  for (const [was, now] of [['green', 'forest'], ['red', 'maroon'], ['yellow', 'ochre'], ['constructor', 'brown']]) {
+    c.look = { jersey: was };
+    RC.save(c);
+    assert.equal(RC.look().jersey, now);
+  }
 });
 test('both games use it in both views', () => {
   const quest = read('cycle-quest/game.js');
@@ -39,5 +47,5 @@ test('both games use it in both views', () => {
   assert.match(read('games/spindlkin/src/spindlkin-fullwidth.ts'), /fpv\.wear\(riderKit\(\)\)/);
   assert.match(read('games/spindlkin/src/spindlkin-road-renderer.ts'), /this\.drawRider\(riderKit\(\)\)/);
   // The colours swapped in first person are the ones the arms are drawn in.
-  for (const f of ['cycle-quest/road-fpv.js', 'games/spindlkin/src/spindlkin-road-fpv.ts']) for (const c of ['#2f9a5a', '#1f6e40', '#eac468', '#977f43']) assert.ok(read(f).includes("'" + c + "'"));
+  for (const f of ['cycle-quest/road-fpv.js', 'games/spindlkin/src/spindlkin-road-fpv.ts']) for (const c of ['#bf977c', '#9f7355', '#6b4e39', '#543a27', '#eac468', '#977f43']) assert.ok(read(f).includes("'" + c + "'"));
 });

@@ -2894,7 +2894,7 @@ function partySegment() {
   return null;
 }
 // Jersey, helmet and skin from Rider Settings, shared with every game.
-const myKit = () => globalThis.RideCharacter?.kit?.() || ['#2f9a5a', '#1f6e40', '#f4d17d'];
+const myKit = () => globalThis.RideCharacter?.kit?.() || ['#9f7355', '#543a27', '#f4d17d'];
 function riderKit(role) {
   const base =
       role === 'you'

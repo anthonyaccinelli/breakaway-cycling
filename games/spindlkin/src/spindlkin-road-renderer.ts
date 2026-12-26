@@ -103,7 +103,7 @@ const VERGE_ROWS=6;
 
 // The rider's jersey, helmet and skin, picked in Rider Settings (ride-character.js kit()).
 export type RiderKit=[string,string,string,{light:string;shade:string;face:string;arm:string;near:string;far:string}];
-const PLAIN_KIT:RiderKit=['#2f9a5a','#1f6e40','#f4d17d',{light:'#dcaa78',shade:'#9d7049',face:'#e3ab7c',arm:'#d39a6e',near:'#e0a878',far:'#b98760'}];
+const PLAIN_KIT:RiderKit=['#9f7355','#543a27','#f4d17d',{light:'#dcaa78',shade:'#9d7049',face:'#e3ab7c',arm:'#d39a6e',near:'#e0a878',far:'#b98760'}];
 export const riderKit=():RiderKit=>(globalThis as unknown as {RideCharacter?:{kit?():RiderKit}}).RideCharacter?.kit?.()??PLAIN_KIT;
 export class SpindlkinRoadRenderer{
  readonly canvas:HTMLCanvasElement;
@@ -260,7 +260,8 @@ export class SpindlkinRoadRenderer{
   line(P,11,G-15,14,G-15,'#15161a');line(P,ht[0],ht[1]-1,ht[0]+2,ht[1]-1,'#2b2f38');P(ht[0]+2,ht[1],'#2b2f38');P(ht[0]+1,ht[1]+1,'#2b2f38');
   const sh=[20,G-21];
   line(P,12,G-16,sh[0],sh[1],jersey[0]);line(P,12,G-17,sh[0],sh[1]-1,jersey[0]);line(P,13,G-15,sh[0]-1,sh[1]+1,jersey[1]);line(P,12,G-18,sh[0]-1,sh[1]-2,jersey[0]);
-  line(P,sh[0],sh[1],ht[0]+2,ht[1]-1,skin.arm);P(sh[0]+1,sh[1],jersey[1]);
+  // A long sleeve, its pale cuff and a dark glove, as in first person (owner, Dec 26).
+  line(P,sh[0],sh[1],ht[0]+2,ht[1]-1,jersey[1]);P(ht[0]+1,ht[1]-2,'#dcc0ae');P(ht[0]+2,ht[1]-1,'#3c2e24');P(sh[0]+1,sh[1],jersey[1]);
   // Two jersey pixels the diagonal lines skip, so the back reads solid (owner, Dec 24).
   P(19,G-22,jersey[0]);P(17,G-21,jersey[0]);
   const hx=22,hy=G-23;

@@ -2,21 +2,21 @@
 
 art/rider-fpv/ holds his five pieces on one shared 340 x 210 canvas, drawn at half the size of the
 600-wide template. They are doubled with Scale2x, which only ever uses his own colours and keeps
-curves crisp at the road's pixel size. Run again after replacing any piece:
+curves crisp at the road's pixel size. The sleeves and gloves are his second
+set (Dec 26); the right side is his left mirrored. Jacket and skin colours are swapped in the games
+(DRAWN in road-fpv.js), so keep the drawn colours exact. Run again after replacing any piece:
     python3 scripts/build-rider-art.py
 """
 import base64, io, os
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-# The jersey is drawn in yellow; the game wears the side view's green (road-view.js: jersey), light then shade.
-JERSEY = {(255, 238, 25): (0x2F, 0x9A, 0x5A), (165, 154, 16): (0x1F, 0x6E, 0x40)}
 SIZE, PIVOT = (600, 342), (300, 310)  # the bike leans around PIVOT
 
 
 def piece(name):
     im = Image.open(os.path.join(ROOT, 'art/rider-fpv', name + '.png')).convert('RGBA')
-    im.putdata([(*JERSEY.get((r, g, b), (r, g, b)), 255) if a >= 128 else (0, 0, 0, 0) for r, g, b, a in im.getdata()])
+    im.putdata([(r, g, b, 255) if a >= 128 else (0, 0, 0, 0) for r, g, b, a in im.getdata()])
     return im
 
 

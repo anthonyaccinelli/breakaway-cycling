@@ -1,11 +1,11 @@
-// "Your rider" in Rider Settings (owner, Dec 26): skin tone, jersey and helmet, with the rider as the
+// "Your rider" in Rider Settings (owner, Dec 26): skin tone, jacket and helmet, with the rider as the
 // games draw them from the side and in first person. The choices live on the shared character
 // (ride-character.js), so Pedalborn and Spindlkin both use them.
 type Kind='skin'|'jersey'|'helmet';
 type Kit=[string,string,string,{light:string;shade:string}];
 type RC={LOOKS:Record<Kind,{id:string;name:string;c:string[]}[]>;look():Record<Kind,string>;setLook(kind:Kind,id:string):boolean;kit():Kit};
 type Art=Record<'bars'|'hoods',{src:string}>;
-const ROWS:[Kind,string][]=[['skin','Skin tone'],['jersey','Jersey'],['helmet','Helmet']];
+const ROWS:[Kind,string][]=[['skin','Skin tone'],['jersey','Jacket'],['helmet','Helmet']];
 const rc=()=>(globalThis as unknown as {RideCharacter?:RC}).RideCharacter||null;
 const rgb=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 
@@ -37,7 +37,8 @@ export function mountRiderLook(root:HTMLElement):{paint():void}{
   draw?.(side,.6,0,kit);
   if(arms&&bars){
    // The drawing's own colours (see DRAWN in road-fpv.js) swapped for the rider's.
-   const to=new Map<string,number[]>([['47,154,90',rgb(kit[0])],['31,110,64',rgb(kit[1])],['151,127,67',rgb(kit[3].shade)],...['234,196,104','228,191,102','221,185,98'].map(k=>[k,rgb(kit[3].light)] as [string,number[]])]);
+   const lit=rgb(kit[0]),fold=rgb(kit[1]),mix=(a:number[],b:number[],t:number)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+   const to=new Map<string,number[]>([['191,151,124',mix(lit,[255,255,255],.28)],['159,115,85',lit],['107,78,57',mix(lit,fold,.67)],['84,58,39',fold],['151,127,67',rgb(kit[3].shade)],['234,196,104',rgb(kit[3].light)]]);
    const c=document.createElement('canvas');c.width=arms.width;c.height=arms.height;const out=new ImageData(new Uint8ClampedArray(arms.data),arms.width,arms.height),d=out.data;
    for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const n=to.get(d[i]+','+d[i+1]+','+d[i+2]);if(n){d[i]=n[0];d[i+1]=n[1];d[i+2]=n[2];}}
    c.getContext('2d')!.putImageData(out,0,0);

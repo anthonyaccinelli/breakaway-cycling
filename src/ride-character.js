@@ -53,7 +53,9 @@
   /* How the rider looks, picked in Rider Settings (owner, Dec 26): the same in every game and in both
      the side and first-person views. Skin and jersey are a light and a shade; the helmet is one colour.
      LOOK_START is what every rider wears until they choose. */
-  var LOOK_START = { skin: 'golden', jersey: 'green', helmet: 'gold' };
+  var LOOK_START = { skin: 'golden', jersey: 'brown', helmet: 'gold' };
+  // The first six jerseys, on the test build for one day: each becomes the nearest earth tone.
+  var OLD_JERSEYS = { green: 'forest', red: 'maroon', blue: 'gray', yellow: 'ochre', white: 'tan', black: 'gray' };
   var LOOKS = {
     skin: [
       { id: 'fair', name: 'Fair', c: ['#f7d5bf', '#c4937b'] },
@@ -63,13 +65,14 @@
       { id: 'brown', name: 'Brown', c: ['#965f3c', '#5e3a26'] },
       { id: 'deep', name: 'Deep', c: ['#694433', '#3f281f'] }
     ],
+    // The sleeved jacket (owner, Dec 26: earth tones): [lit side, folds]. Brown is as he drew it.
     jersey: [
-      { id: 'green', name: 'Green', c: ['#2f9a5a', '#1f6e40'] },
-      { id: 'red', name: 'Red', c: ['#dc3b3b', '#97212e'] },
-      { id: 'blue', name: 'Blue', c: ['#2f7be0', '#1d4f9c'] },
-      { id: 'yellow', name: 'Yellow', c: ['#ffd633', '#c4941a'] },
-      { id: 'white', name: 'White', c: ['#f4f6fa', '#b4bccb'] },
-      { id: 'black', name: 'Black', c: ['#434957', '#23262f'] }
+      { id: 'brown', name: 'Brown', c: ['#9f7355', '#543a27'] },
+      { id: 'tan', name: 'Tan', c: ['#d2b588', '#8a6b42'] },
+      { id: 'gray', name: 'Gray', c: ['#a0a09a', '#4c4d4b'] },
+      { id: 'forest', name: 'Forest green', c: ['#4f7f4f', '#1f3a24'] },
+      { id: 'maroon', name: 'Maroon', c: ['#a0434c', '#481820'] },
+      { id: 'ochre', name: 'Ochre', c: ['#d99f38', '#7d5317'] }
     ],
     helmet: [
       { id: 'gold', name: 'Gold', c: ['#f4d17d'] },
@@ -91,7 +94,7 @@
   /* The rider's choices, by id. */
   function look() {
     var l = load().look || {};
-    return { skin: pickLook('skin', l.skin).id, jersey: pickLook('jersey', l.jersey).id, helmet: pickLook('helmet', l.helmet).id };
+    return { skin: pickLook('skin', l.skin).id, jersey: pickLook('jersey', Object.prototype.hasOwnProperty.call(OLD_JERSEYS, l.jersey) ? OLD_JERSEYS[l.jersey] : l.jersey).id, helmet: pickLook('helmet', l.helmet).id };
   }
   function setLook(kind, id) {
     if (!Object.prototype.hasOwnProperty.call(LOOKS, kind) || pickLook(kind, id).id !== id) return false;

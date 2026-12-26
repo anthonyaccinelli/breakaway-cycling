@@ -394,9 +394,8 @@ const SPRITES = {
 
 // The colours the arms are drawn in (rider-fpv-art), swapped for the rider's own by wear().
 const DRAWN = {
-  jersey: ['#2f9a5a'],
-  jerseyShade: ['#1f6e40'],
-  skin: ['#eac468', '#e4bf66', '#ddb962'],
+  cloth: ['#bf977c', '#9f7355', '#6b4e39', '#543a27'], // edge light, lit side, base, folds
+  skin: ['#eac468'],
   skinShade: ['#977f43']
 };
 export class FirstPersonRoad {
@@ -1065,8 +1064,14 @@ export class FirstPersonRoad {
     if (!this.kit) return;
     const [jersey, jerseyShade, , skin] = this.kit,
       to = new Map();
-    for (const c of DRAWN.jersey) to.set(hex(c), hex(jersey));
-    for (const c of DRAWN.jerseyShade) to.set(hex(c), hex(jerseyShade));
+    // The cuff and gloves keep the colours they are drawn in.
+    const cloth = [
+      mix(hex(jersey), [255, 255, 255], 0.28),
+      hex(jersey),
+      mix(hex(jersey), rgb(jerseyShade), 0.67),
+      hex(jerseyShade)
+    ];
+    DRAWN.cloth.forEach((c, i) => to.set(hex(c), cloth[i]));
     for (const c of DRAWN.skin) to.set(hex(c), hex(skin.light));
     for (const c of DRAWN.skinShade) to.set(hex(c), hex(skin.shade));
     art.raw ||= art.d;
