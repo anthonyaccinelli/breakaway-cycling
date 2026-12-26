@@ -152,51 +152,6 @@ body {
   line-height: 1;
   flex-shrink: 0;
 }
-#cq-preview .cq-profile .cq-levelup-mini {
-  padding: 3px 7px;
-  gap: 2px;
-}
-#cq-preview .cq-levelup-mini header {
-  padding: 0 2px;
-  gap: 6px;
-  height: 23px;
-}
-#cq-preview .cq-levelup-mini header > strong {
-  font-size: 25px;
-  letter-spacing: 1px;
-}
-#cq-preview .cq-levelup-mini header > span {
-  font-size: 17px;
-}
-#cq-preview .cq-levelup-mini .cq-levelup-gains {
-  gap: 7px;
-}
-#cq-preview .cq-levelup-mini .cq-levelup-gains > div {
-  padding: 1px 5px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: 1fr 1fr;
-  text-align: left;
-  column-gap: 7px;
-}
-#cq-preview .cq-levelup-mini .cq-levelup-gains > div > span {
-  font-size: 17px;
-  letter-spacing: 0;
-}
-#cq-preview .cq-levelup-mini .cq-levelup-gains > div > strong {
-  font-size: 36px;
-  grid-column: 2;
-  grid-row: 1/3;
-}
-#cq-preview .cq-levelup-mini .cq-levelup-gains small {
-  font-size: 16px;
-  grid-column: 1;
-}
-#cq-preview .cq-levelup-mini footer {
-  font-size: 12px;
-  margin: 0;
-  padding: 2px 2px 0;
-}
 #cq-preview .cq-route > .cq-event:not(:has(.cq-levelup)) {
   justify-content: center;
   gap: 12px;
@@ -244,20 +199,6 @@ body {
     font-size: 14px;
     padding-top: 5px;
     margin-top: 5px;
-  }
-  #cq-preview .cq-levelup-mini header > strong {
-    font-size: 25px;
-  }
-  #cq-preview .cq-levelup-mini .cq-levelup-gains > div > strong {
-    font-size: 36px;
-  }
-  #cq-preview .cq-levelup-mini .cq-levelup-gains small {
-    font-size: 16px;
-  }
-  #cq-preview .cq-levelup-mini footer {
-    font-size: 12px;
-    padding-top: 2px;
-    margin: 0;
   }
 }
 #cq-preview .cq-enemymeter i {

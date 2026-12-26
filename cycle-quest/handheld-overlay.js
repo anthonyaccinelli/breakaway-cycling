@@ -156,7 +156,11 @@ export const HANDHELD_MARKUP =
   tile('distance', 'DISTANCE') +
   tile('hp', 'HP', '<div class="pb-hh-bar"><i data-hh-bar="hp"></i></div>') +
   tile('stamina', 'STAMINA', '<div class="pb-hh-bar"><i data-hh-bar="stamina"></i></div>') +
-  `</div></div></div>`;
+  `</div><div class="pb-hh-level"><div data-hh="level" role="status"></div><div class="pb-hh-foot">` +
+  `<div class="pb-hh-restored"><span>HP RESTORED</span><span data-hh="level-seconds"></span></div>` +
+  `<div class="pb-lv-count"><i data-hh-bar="level"></i></div>` +
+  `<div class="pb-hh-live"><span>POWER</span><b data-hh="level-power"></b><span>HEART</span><b class="heart" data-hh="level-heart"></b></div>` +
+  `</div></div></div></div>`;
 
 // How far across the profile the rider's line stands: a third (owner, Dec 25).
 export const RIDER_LINE = 1 / 3;
@@ -233,6 +237,15 @@ export function mountHandheld(win, host, { onToggle = () => {}, onChoice = () =>
     }
     el.dataset.scene = m.scene;
     el.toggleAttribute('data-fell', !!m.fell);
+    // A level-up takes the whole face for its ten seconds, big or small, over live power and heart rate.
+    el.toggleAttribute('data-level', !!m.level);
+    if (m.level) {
+      set('level', m.level.html);
+      set('level-seconds', String(m.level.seconds));
+      bar('level', m.level.pct);
+      set('level-power', m.readouts?.power ?? '—');
+      set('level-heart', m.readouts?.heart ?? '—');
+    }
     const toggle = q('[data-hh-toggle]');
     const label = mini ? 'Show the road' : 'Minimize to the profile and readouts';
     if (toggle.getAttribute('aria-label') !== label) {

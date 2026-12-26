@@ -203,7 +203,14 @@ import {
   mountHandheld
 } from '/api/cycle-quest?asset=handheld-overlay.js';
 import { LINEUP_CSS, CARDS_CSS, lineupMarkup, cardsMarkup } from '/api/cycle-quest?asset=enemy-lineup.js';
-import { createLevelUpQueue, levelUpMarkup } from '/api/cycle-quest?asset=level-up.js';
+import {
+  createLevelUpQueue,
+  levelUpMarkup,
+  levelSheet,
+  levelSheetTall,
+  levelSheetWide,
+  LEVEL_CSS
+} from '/api/cycle-quest?asset=level-up.js';
 import {
   READOUTS,
   readoutsFor,
@@ -4484,11 +4491,7 @@ function draw() {
     if (el.classList.contains('cq-smallprofile') && levelUp) {
       el.setAttribute('role', 'group');
       el.setAttribute('aria-label', 'Level up celebration');
-      el.innerHTML = levelUpMarkup(
-        levelUp,
-        { hp: maxHP, stamina: staminaBonusPercent, techs: newTechs },
-        true
-      );
+      patchMarkup(el, levelSheetWide(levelSheet(levelUp, levelGains())));
       return;
     }
     // A quiet-stretch or downhill line (or a roadside find): centered in the overlay, with the
@@ -4783,7 +4786,7 @@ function battleLevelLabel(b) {
 function eventMarkup(compact = false) {
   let html = '';
   if (levelUp) {
-    html = levelUpMarkup(levelUp, { hp: maxHP, stamina: staminaBonusPercent, techs: newTechs });
+    html = levelUpMarkup(levelUp, levelGains());
   } else if (s.battle) {
     const b = s.battle;
     html =
@@ -6563,6 +6566,7 @@ function handheldProfile() {
   }
   return { elevations, climb, label, key: Math.round(at / 16) + '|' + label };
 }
+const levelGains = () => ({ hp: maxHP, stamina: staminaBonusPercent, techs: newTechs });
 function handheldModel(session, L, remaining) {
   const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
     watts = displayedPower(),
@@ -6617,6 +6621,9 @@ function handheldModel(session, L, remaining) {
       hp: fmt(foe.hp) + ' / ' + fmt(foe.max),
       pct: (foe.hp / foe.max) * 100
     };
+  } else if (levelUp) {
+    const sheet = levelSheet(levelUp, levelGains());
+    model.level = { html: levelSheetTall(sheet), seconds: sheet.seconds, pct: sheet.pct };
   } else if (fell) {
     model.fell = true;
     model.banner = safeText(fell.title);
@@ -6788,8 +6795,8 @@ async function openFloating() {
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => doc.head.append(e.cloneNode(true)));
     const style = doc.createElement('style');
     style.textContent = useHandheld
-      ? HANDHELD_CSS + CARDS_CSS
-      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}' + LINEUP_CSS;
+      ? HANDHELD_CSS + CARDS_CSS + LEVEL_CSS
+      : 'html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important;background:#07112c}#cq-preview{height:auto!important;max-width:none!important;width:100%!important;display:block!important}#cq-preview .cq-overlay{margin:0!important;border-radius:0!important;box-shadow:none!important}' + LINEUP_CSS + LEVEL_CSS;
     doc.head.append(style);
     doc.body.replaceChildren();
     const host = doc.createElement('div');

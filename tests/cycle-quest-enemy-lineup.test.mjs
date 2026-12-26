@@ -65,7 +65,7 @@ test('both windows use the lineup and the Silver inlay border, and the module is
   const assets = await readFile(new URL('../cycle-quest/assets.js', import.meta.url), 'utf8');
   assert.match(assets, /'enemy-lineup'/);
   assert.match(game, /HANDHELD_CSS \+ CARDS_CSS/);
-  assert.match(game, /' \+ LINEUP_CSS;/);
+  assert.match(game, /' \+ LINEUP_CSS \+ LEVEL_CSS;/);
   for (const css of [lu.LINEUP_CSS, lu.CARDS_CSS]) assert.ok(css.includes(lu.SILVER_FRAME));
   assert.doesNotMatch(game, /enemyCards\(/);
 });
