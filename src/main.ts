@@ -3748,4 +3748,4 @@ if(['route','ride','overlay','devices'].includes(cycleQuestReview||'')){
 
 // Back from Move my progress: the browser may show this page as it was, with the old saves in memory.
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-})().catch(error=>{console.error('[Breakaway] App initialization failed',error);});
+})().catch(error=>{document.documentElement.dataset.bootFailed='';console.error('[Breakaway] App initialization failed',error);});
