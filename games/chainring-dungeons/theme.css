@@ -206,3 +206,16 @@ input{background:#0e0a07!important;border:1px solid var(--brz)!important;border-
 @media(max-height:820px){#lobby .brand p{font-size:14px}.lt .myclass img{height:52px!important}.lt .two input,.lt #nm{min-height:32px!important}.lt label{margin:0!important}.rband{padding:6px 18px 6px}.rb-top{margin:0}.lb{gap:10px!important}.lt{padding:10px 16px 12px!important}.lt .slots li{padding:4px 10px!important}}
 @media(max-height:930px){.lb{gap:12px!important}#lobby .brand p{margin:0!important}}
 #lobby .brand{text-align:center}
+/* Victory (owner, Dec 26): rewards and the Next chainring timer sit side by side, so the timer and its
+   buttons are on screen without scrolling. */
+@media(min-width:900px){
+#result:not([hidden]):not(.fail){display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;align-items:stretch;align-content:start;padding-top:18px;padding-bottom:12px}
+#result:not(.fail)>*{margin:0!important;grid-column:1/-1}
+#result:not(.fail)>#rwd,#result:not(.fail)>#nxd{max-width:none;width:auto;box-sizing:border-box;align-content:center}
+#result:not(.fail):has(>#nxd:not([hidden])):has(>#rwd:not([hidden]))>#rwd{grid-column:1}
+#result:not(.fail):has(>#nxd:not([hidden])):has(>#rwd:not([hidden]))>#nxd{grid-column:2}
+#result:not(.fail)>.fitrow{grid-column:1}#result:not(.fail)>.fitrow+p{grid-column:2;display:flex;gap:10px;justify-content:flex-end}
+#result:not(.fail)>.fitrow+p>.go,#result:not(.fail)>.fitrow>.go{width:auto;min-height:42px;font-size:15px;padding:8px 20px;display:inline-flex;align-items:center}
+#result:not(.fail) .nxd .nxclock{font-size:clamp(40px,7vh,70px)}
+#result:not(.fail) td,#result:not(.fail) th{padding-top:8px;padding-bottom:8px}
+}
