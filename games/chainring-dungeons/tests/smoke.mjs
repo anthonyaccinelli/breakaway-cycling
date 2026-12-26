@@ -55,6 +55,10 @@ for (const cls of ['tank', 'dps', 'healer']) {
   await page.evaluate(() => { const b = document.querySelector('#nxd [data-x=quit]'); if (b) b.click(); });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit did not return to the lobby');
+  // a win moves up one chainring; an earlier one can be picked again in the lobby; a loss stays put
+  const step = await page.evaluate(() => { const s = document.getElementById('dlv'), up = [s.value, JSON.parse(localStorage.getItem('raid-me')).dl, s.options[0].disabled, s.disabled];
+    s.value = '1'; s.dispatchEvent(new Event('change')); return up.concat(s.value, JSON.parse(localStorage.getItem('raid-me')).dl); });
+  if (JSON.stringify(step) !== '["2",2,false,false,"1",1]') errors.push(cls + ': wrong chainring after a win ' + JSON.stringify(step));
   // a wipe before the boss: the Wiped card, then the next pull clears it
   await page.evaluate(() => { document.getElementById('go').click(); });
   await page.waitForTimeout(600);
@@ -74,6 +78,7 @@ for (const cls of ['tank', 'dps', 'healer']) {
   if (!lost.on || lost.rows !== 3 || !/Party Has Fallen/.test(lost.txt) || !/Damage dealt.*Healing.*Damage blocked.*Damage taken/.test(lost.txt) || !/% left/.test(lost.txt) || !/try again/.test(lost.txt))
     errors.push(cls + ': fallen-party screen wrong ' + JSON.stringify(lost).slice(0, 300));
   await click('#fail [data-x=quit]'); await page.waitForTimeout(300);
+  if (await page.evaluate(() => document.getElementById('dlv').value) !== '1') errors.push(cls + ': a loss changed the chainring');
   if (await page.evaluate(() => document.getElementById('lobby').hidden)) errors.push(cls + ': save and quit after a loss did not return to the lobby');
   await page.close();
 }

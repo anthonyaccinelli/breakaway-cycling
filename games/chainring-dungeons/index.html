@@ -2424,11 +2424,13 @@ function nxdStop(){clearInterval(NXD.t);NXD.t=null;const el=$('nxd');if(el)el.hi
 function nxdGo(){nxdStop();if(NET.on){if(NET.host)netStart();return}start()}
 function nxdQuit(){nxdStop();RL('state','');if(NET.on&&!NET.host)netQuit();$('result').hidden=true;$('lobby').hidden=false;lobby()}
 function nxdDraw(){if($('result').classList.contains('fail'))return failDraw();const el=$('nxd'),p=pedaling(),wait=NET.on&&!NET.host;
-  el.innerHTML='<b class="t">Next chainring?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':'next chainring ('+teeth(me.dl)+')')+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
+  el.innerHTML='<b class="t">Next chainring?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':(me.dl>=DL_MAX?teeth(me.dl)+' again':'next chainring ('+teeth(me.dl)+')'))+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
 function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=$('result').classList.contains('fail');nxdDraw();
   NXD.t=setInterval(()=>{if(--NXD.left<=0){const p=pedaling();if(!p)return nxdQuit();if(NET.on&&!NET.host){NXD.left=0;nxdStop();return}return nxdGo()}nxdDraw()},1000)}
 for(const id of ['nxd','fail'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
 function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=award(win)}catch(e){console.warn(e)}
+  /* a win moves you up one chainring, a loss doesn't (owner, Dec 26). Any chainring can still be picked in the lobby. In a party the leader's choice counts. */
+  if(win&&G&&(!NET.on||NET.host)){me.dl=clamp((G.dl||1)+1,1,DL_MAX);save()}
   clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
