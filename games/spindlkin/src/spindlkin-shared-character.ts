@@ -1,6 +1,6 @@
 // Shared Spokebound character (patch spec). Spindlkin is the rest-day game: every finished
 // ride pays XP (training stress x 10) and coins (a flat 0.5 a second ridden) into the one
-// character that Classic, Pedalborn and Chainring Dungeons also use. Spindlkin ignores gear. Rides only
+// character that Classic, Pedalborn and The Chainrings also use. Spindlkin ignores gear. Rides only
 // ever raise the auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
 import './ride-character.js';
 

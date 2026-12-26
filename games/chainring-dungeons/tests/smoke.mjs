@@ -33,7 +33,7 @@ for (const cls of ['tank', 'dps', 'healer']) {
   else if (!pet.hud) errors.push(cls + ': buddy not shown on the HUD');
   else if (!(pet.uses > 0)) errors.push(cls + ': buddy move never fired (' + pet.t + ')');
   await click('#demo [data-a=kill]'); await page.waitForTimeout(9000);
-  // patch spec: the win pays XP into the shared character and opens the 2-minute next-dungeon screen
+  // patch spec: the win pays XP into the shared character and opens the 2-minute next-chainring screen
   const after = await page.evaluate(() => ({
     res: !document.getElementById('result').hidden,
     nxd: !document.getElementById('nxd').hidden,
@@ -41,14 +41,16 @@ for (const cls of ['tank', 'dps', 'healer']) {
     ch: JSON.parse(localStorage.getItem('ride-breakaway.character.v1') || '{}')
   }));
   if (!after.res) errors.push(cls + ': result screen not shown after the boss died');
-  if (!after.nxd) errors.push(cls + ': next-dungeon screen not shown after a win');
+  if (!after.nxd) errors.push(cls + ': next-chainring screen not shown after a win');
   if (!/XP/.test(after.rwd)) errors.push(cls + ': no XP shown on the result screen');
   if (!(after.ch.xp > 0)) errors.push(cls + ': shared character got no XP');
-  if (!(after.ch.dungeon && after.ch.dungeon.cleared.includes(1))) errors.push(cls + ': dungeon level 1 not recorded as cleared');
+  if (!(after.ch.dungeon && after.ch.dungeon.cleared.includes(1))) errors.push(cls + ': 1T not recorded as cleared');
   // a real (non-test) ride is handed to Coach through the shared outbox
   const sent = await page.evaluate(async () => { const n = window.__coachHandoff(); await new Promise(r => setTimeout(r, 300));
     const l = await RideOutbox.list(); return { n, l: l.length, tcx: l[0] && /<Trackpoint>/.test(l[0].tcx), mode: l[0] && l[0].mode }; });
   if (sent.n >= 60 && !(sent.l === 1 && sent.tcx && sent.mode === 'wattbound')) errors.push(cls + ': ride not handed to Coach ' + JSON.stringify(sent));
+  const trip = await page.evaluate(async () => ({ m: (await RideOutbox.list())[0].meters, rs: document.getElementById('rs').textContent, title: document.title, opt: document.querySelector('#dlv').options.length + document.querySelector('#dlv').options[149].textContent }));
+  if (!(trip.m > 100) || !/^1T chainring/.test(trip.rs) || trip.title !== 'The Chainrings' || !/^150150T · Legend/.test(trip.opt)) errors.push(cls + ': distance or tier labels wrong ' + JSON.stringify(trip));
   if (sent.n < 60) errors.push(cls + ': fight too short to test the Coach handoff (' + sent.n + ' samples)');
   await page.evaluate(() => { const b = document.querySelector('#nxd [data-x=quit]'); if (b) b.click(); });
   await page.waitForTimeout(300);
@@ -77,4 +79,4 @@ for (const cls of ['tank', 'dps', 'healer']) {
 }
 await browser.close();
 if (errors.length) { console.error('Smoke test failed:\n' + errors.join('\n')); process.exit(1); }
-console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-dungeon screen, wiped card, fallen-party screen, 6 effects, sped-up fight, FIT encoder.');
+console.log('Smoke test passed: 3 classes, 11 attacks, shared XP, buddies, Coach handoff, next-chainring screen, wiped card, fallen-party screen, 6 effects, sped-up fight, FIT encoder.');

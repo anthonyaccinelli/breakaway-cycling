@@ -1,7 +1,7 @@
 import { createQuestMusic } from '/api/cycle-quest?asset=music.js';
 import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
 // Shared Spokebound character: Pedalborn is the only place coins are earned, and its shop gear
-// carries into Chainring Dungeons. Plain script: it defines globalThis.RideCharacter.
+// carries into The Chainrings. Plain script: it defines globalThis.RideCharacter.
 import '/api/cycle-quest?asset=ride-character.js';
 import '/api/cycle-quest?asset=ride-lights.js';
 import '/api/cycle-quest?asset=level-ring.js';
@@ -1403,7 +1403,7 @@ let s = fresh(),
   message = 'The road ahead is yours.',
   power = 0;
 // One level everywhere: Pedalborn's level IS the shared Spokebound character's level, on its
-// curve, and s.xp mirrors the shared XP. Spindlkin, Chainring Dungeons, Classic and Coach rides level you
+// curve, and s.xp mirrors the shared XP. Spindlkin, The Chainrings, Classic and Coach rides level you
 // up here too. Pedalborn's own XP (fights, finds, riding) is converted at the current level
 // (sharedXp) so a level takes the same Pedalborn riding it always did; progression.js and the
 // balance sim keep Pedalborn's own units. Without the shared script it falls back to its own curve.

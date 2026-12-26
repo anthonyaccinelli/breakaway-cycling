@@ -57,7 +57,7 @@ export const PARTS = Object.freeze({
     values: [4, 8, 12, 17, 22],
     party: true
   },
-  // Helmet: more healing (Pedalborn's regeneration and roadside finds; Chainring Dungeons heals).
+  // Helmet: more healing (Pedalborn's regeneration and roadside finds; The Chainrings heals).
   helmet: {
     name: 'HELMET',
     plural: 'HELMETS',
@@ -66,7 +66,7 @@ export const PARTS = Object.freeze({
     values: [4, 8, 12, 17, 22],
     party: false
   },
-  // Handlebars: critical hits. In Chainring Dungeons, +X% crit chance; in Pedalborn, crits above FTP
+  // Handlebars: critical hits. In The Chainrings, +X% crit chance; in Pedalborn, crits above FTP
   // hit 5X% harder (10% handlebars = +50% crit damage).
   handlebars: {
     name: 'HANDLEBARS',

@@ -11,8 +11,10 @@ export type Best={w?:StatRide['w'];h?:StatRide['h'];e?:StatRide['e']};
 type SourceRide={id:string;start:string;end:string;mode?:string;meters:number;elapsed:number;gain:number;tcx:string};
 type LogRide={id?:string;start?:number;end?:number;elapsed?:number;mode?:string;meters?:number;ascent?:number}&Best;
 
+import {advanceRoadSpeed} from './virtual-drivetrain';
+
 export const STATS_KEY='spokebound.ride-stats.v1';
-const VERSION=1,FT=0.3048,DAY=86400000;
+const VERSION=2,FT=0.3048,DAY=86400000;
 export const POWER_TIMES=[5,15,30,60,120,300,480,600,1200,1800,3600,7200];
 export const HEART_TIMES=[5,60,300,600,1200,1800,3600];
 const MAX_WATTS=2500,HOLD=10,EFF_WARMUP=600,EFF_WINDOW=1200;
@@ -81,11 +83,23 @@ export function readTcxPoints(tcx:string):{t:number;w:number|null;h:number|null}
   }
   return out;
 }
+/** Flat-road distance from watts, as The Chainrings works it out (ride-outbox.js roadStep). */
+export function flatMeters(w:Float64Array,massKg:number,crr=.004):number{
+  let v=0,d=0;const road={massKg,gradePercent:0,crr};
+  for(const watts of w){const next=advanceRoadSpeed(v,watts,1,road);d+=(v+next)/2;v=next;}
+  return d;
+}
+/** Rider and bike, for Chainrings rides saved before the game kept distance (Dec 26). */
+function massNow():number{
+  try{const kg=Number(JSON.parse(localStorage.getItem('ride-breakaway.character.v1')||'{}').weightKg);return (kg>=30&&kg<=250?kg:75)+10;}catch{return 85;}
+}
 export function statFromHistory(r:SourceRide):StatRide|null{
   const start=Date.parse(r.start),end=Date.parse(r.end);
   if(!Number.isFinite(start))return null;
+  const series=toSeries(readTcxPoints(r.tcx||''));
+  const meters=num(r.meters)||(r.mode==='wattbound'&&series.w?flatMeters(series.w,massNow()):0);
   return {id:r.id,src:'history',start,end:Number.isFinite(end)?Math.max(start,end):start+num(r.elapsed)*1000,sec:Math.round(num(r.elapsed)),
-    meters:Math.round(num(r.meters)),ascent:Math.round(num(r.gain)*FT),mode:r.mode||'classic',...bestsOf(toSeries(readTcxPoints(r.tcx||'')))};
+    meters:Math.round(meters),ascent:Math.round(num(r.gain)*FT),mode:r.mode||'classic',...bestsOf(series)};
 }
 function statFromLog(r:LogRide):StatRide|null{
   const start=Number(r.start),sec=Math.round(num(r.elapsed));

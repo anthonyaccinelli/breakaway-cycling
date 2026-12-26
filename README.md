@@ -112,7 +112,7 @@ The **Entire route** elevation view includes a compressed record of earlier terr
 | Classic and the home screen | `src/` | `/` |
 | Pedalborn | `cycle-quest/` | `/pedalborn` |
 | Spindlkin | `games/spindlkin/` | `/spindlkin/` |
-| Chainring Dungeons | `games/chainring-dungeons/` | `/chainring-dungeons/` (old `/wattbound/` links still work) |
+| The Chainrings | `games/chainring-dungeons/` | `/chainring-dungeons/` (old `/wattbound/` links still work) |
 
 `npm run build` builds all of them into `dist/`. The shared files (`ride-character.js`, `ride-device-bridge.js`,
 `ride-outbox.js`, `ride-pets.js`, `level-ring.js`) have one original, in `src/`; `scripts/copy-shared.mjs` copies them

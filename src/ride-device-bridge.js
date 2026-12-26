@@ -1,7 +1,7 @@
 /* Spokebound device bridge: connect once, ride every game.
  *
  * Spokebound (the home page) connects the trainer, heart-rate strap and shifters once and
- * keeps them. Spindlkin and Chainring Dungeons open inside it (same origin, an iframe) and use those
+ * keeps them. Spindlkin and The Chainrings open inside it (same origin, an iframe) and use those
  * same connections, so the rider never pairs again when switching games.
  *
  * Two halves in one plain script. Keep the copies in every repo identical.

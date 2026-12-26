@@ -36,7 +36,7 @@ function trackedKey(key:string):boolean{
  return key.startsWith('breakaway')||key.startsWith('cycle-quest-')||key.startsWith('ride-breakaway.');
 }
 /*
- * Keys that games outside this page also write. Spindlkin (/spindlkin/) and Chainring Dungeons (/wattbound/)
+ * Keys that games outside this page also write. Spindlkin (/spindlkin/) and The Chainrings (/wattbound/)
  * award XP and log rides while Spokebound is closed, so at sign-in neither copy may simply win:
  * they are merged, and the result is saved to the account.
  */
@@ -135,7 +135,7 @@ export async function prepareAccountSettings(client:SupabaseClient,userId:string
  if(adoptLegacy||sameAccount){
   for(const [key,value] of original){
    if(!cloud.has(key))carry.set(key,value);
-   // Written by Spindlkin or Chainring Dungeons since the last sync: merge rather than let the cloud copy win.
+   // Written by Spindlkin or The Chainrings since the last sync: merge rather than let the cloud copy win.
    else if(key in MERGE){
     const merged=mergeSetting(key,value,cloud.get(key)!);
     if(merged!==cloud.get(key)){cloud.set(key,merged);carry.set(key,merged);}

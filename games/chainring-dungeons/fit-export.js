@@ -1,6 +1,6 @@
-/* Chainring Dungeons ride file: encodes 1-second samples as a Garmin .FIT activity (virtual cycling).
+/* The Chainrings ride file: encodes 1-second samples as a Garmin .FIT activity (virtual cycling).
    WBFIT.encode(samples, {start}) -> Uint8Array
-   samples: [{t: unix seconds, w: watts|null, c: rpm|null, hr: bpm|null}] */
+   samples: [{t: unix seconds, w: watts|null, c: rpm|null, hr: bpm|null, d: meters so far}] */
 (function (root) {
   const FIT_EPOCH = 631065600; // 1989-12-31T00:00:00Z
   const CRC_T = [0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400];
@@ -43,11 +43,12 @@
     const work = W.reduce((p, q) => p + q, 0); // joules at 1 s samples
     msg(0, 'file_id', [[0, 'enum', 4], [1, 'u16', 255], [2, 'u16', 0], [3, 'u32z', Math.floor(t0) % 4294967295 || 1], [4, 'u32', fit(t0)]]);
     msg(21, 'event', [[253, 'u32', fit(t0)], [0, 'enum', 0], [1, 'enum', 0]]);
-    for (const x of s) msg(20, 'record', [[253, 'u32', fit(x.t)], [3, 'u8', x.hr], [4, 'u8', x.c], [7, 'u16', x.w]]);
+    for (const x of s) msg(20, 'record', [[253, 'u32', fit(x.t)], [3, 'u8', x.hr], [4, 'u8', x.c], [5, 'u32', x.d == null ? null : x.d * 100], [7, 'u16', x.w]]);
     msg(21, 'event', [[253, 'u32', fit(t1)], [0, 'enum', 0], [1, 'enum', 4]]);
-    const sums = [[19, 'u16', avg(W)], [20, 'u16', max(W)], [15, 'u8', avg(H)], [16, 'u8', max(H)], [17, 'u8', avg(C)]];
+    const dist = s[s.length - 1].d == null ? null : s[s.length - 1].d * 100; // centimeters
+    const sums = [[9, 'u32', dist], [19, 'u16', avg(W)], [20, 'u16', max(W)], [15, 'u8', avg(H)], [16, 'u8', max(H)], [17, 'u8', avg(C)]];
     msg(19, 'lap', [[253, 'u32', fit(t1)], [2, 'u32', fit(t0)], [7, 'u32', dur * 1000], [8, 'u32', dur * 1000], [0, 'enum', 9], [1, 'enum', 1], [25, 'enum', 2], [39, 'enum', 58]].concat(sums));
-    msg(18, 'session', [[253, 'u32', fit(t1)], [2, 'u32', fit(t0)], [7, 'u32', dur * 1000], [8, 'u32', dur * 1000], [0, 'enum', 8], [1, 'enum', 1], [5, 'enum', 2], [6, 'enum', 58],
+    msg(18, 'session', [[253, 'u32', fit(t1)], [2, 'u32', fit(t0)], [7, 'u32', dur * 1000], [8, 'u32', dur * 1000], [0, 'enum', 8], [1, 'enum', 1], [5, 'enum', 2], [6, 'enum', 58], [9, 'u32', dist],
       [20, 'u16', avg(W)], [21, 'u16', max(W)], [16, 'u8', avg(H)], [17, 'u8', max(H)], [18, 'u8', avg(C)], [34, 'u16', np], [48, 'u32', work], [25, 'u16', 0], [26, 'u16', 1]]);
     const tzOff = meta.tzOffsetSec != null ? meta.tzOffsetSec : -new Date(t1 * 1000).getTimezoneOffset() * 60;
     msg(34, 'activity', [[253, 'u32', fit(t1)], [0, 'u32', dur * 1000], [1, 'u16', 1], [2, 'enum', 0], [3, 'enum', 26], [4, 'enum', 1], [5, 'u32', fit(t1) + tzOff]]);

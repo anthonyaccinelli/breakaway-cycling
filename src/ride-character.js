@@ -1,6 +1,6 @@
 /* Spokebound shared character (patch spec, preview build).
  *
- * One character for every Spokebound game: Classic, Spindlkin, Pedalborn and Chainring Dungeons.
+ * One character for every Spokebound game: Classic, Spindlkin, Pedalborn and The Chainrings.
  * Stored in the browser under ridebreakaway.com, which every game is served from, so all
  * games see the same character. A real server ledger replaces this later.
  *
@@ -479,7 +479,7 @@
     return { ok: true, price: price };
   }
 
-  /* ---------- Chainring Dungeons dungeon record ---------- */
+  /* ---------- The Chainrings record ---------- */
   function clearDungeon(level, title) {
     var c = load();
     level = Math.round(Number(level) || 0);
@@ -492,7 +492,7 @@
     return { newTitle: newTitle ? title : null };
   }
 
-  /* Chainring Dungeons: one finished run's numbers for the rider's class (tank, healer or dps). */
+  /* The Chainrings: one finished run's numbers for the rider's class (tank, healer or dps). */
   function recordWattbound(cls, o) {
     var c = load(),
       w = c.stats.wb[cls];

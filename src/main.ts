@@ -474,7 +474,7 @@ async function renderRideHistory(){
 /* Shared ride log. Every ride with real trainer power is written here once a
  * minute while riding (and when leaving a mode, hiding the tab, closing the page or finishing), so
  * unfinished rides are kept too (e.g. leaving Pedalborn with HOME). Other games on this site,
- * such as Chainring Dungeons at /wattbound/, write to the same log. Entries older than 60 days are dropped. */
+ * such as The Chainrings at /wattbound/, write to the same log. Entries older than 60 days are dropped. */
 const RIDE_LOG_KEY='breakaway.ride-log.v1';let rideLogWrittenAt=0;
 function logRideProgress(){
  if(!rideStart||avgPowerDuration<60||activeRideMs<60000)return;
@@ -3207,8 +3207,8 @@ modeLanding.innerHTML = `
     <button type="button" id="chooseCycleQuest" class="mode-nav-link" aria-label="Pedalborn — a retro cycling RPG">
       <span class="mode-nav-number" aria-hidden="true">03</span><span class="mode-nav-copy"><strong class="mode-nav-title">Pedalborn<span class="mode-nav-zone"> - Z3</span></strong><span class="mode-nav-description">A 16-bit-inspired RPG adventure, powered by your ride.</span><span class="mode-nav-note">Earns the most coins</span></span><span class="mode-nav-shot" style="background-image:url(/home/pedalborn.jpg)" role="img" aria-label="A Pedalborn battle"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
-    <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="Chainring Dungeons — a boss raid powered by your watts">
-      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">Chainring Dungeons<span class="mode-nav-zone"> - Z4</span></strong><span class="mode-nav-description">Tank, DPS or healer. Raid dungeon bosses with your watts.</span><span class="mode-nav-note" id="rbDungeonNote">Dungeon ladder · 150 levels</span></span><span class="mode-nav-shot" style="background-image:url(/home/wattbound.jpg)" role="img" aria-label="Chainring Dungeons: the Skeleton King fight"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
+    <button type="button" id="chooseWattbound" class="mode-nav-link" aria-label="The Chainrings — a boss raid powered by your watts">
+      <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">The Chainrings<span class="mode-nav-zone"> - Z4</span></strong><span class="mode-nav-description">Tank, DPS or healer. Raid bosses with your watts.</span><span class="mode-nav-note" id="rbDungeonNote">150 chainrings · 1T to 150T</span></span><span class="mode-nav-shot" style="background-image:url(/home/wattbound.jpg)" role="img" aria-label="The Chainrings: the Skeleton King fight"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
   </nav>
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
@@ -3224,7 +3224,7 @@ const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalTh
 // Rides from outside: read from a Garmin/GPS file, paid into the shared character and kept in the ride history.
 const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();homeCharacter.ridesChanged();void renderRideHistory();}});
 const homeCharacter=mountHomeCharacter(modeLanding,riderWeight,()=>outdoorRides.open(),{keys:rideKeys,get:rideById});
-// Rides from Chainring Dungeons and Spindlkin arrive through the shared outbox: they join the
+// Rides from The Chainrings and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
 async function takeRidesFromGames(){
  if(running||(rideStart&&!rideEnd))return;
@@ -3237,7 +3237,7 @@ async function takeRidesFromGames(){
 setTimeout(()=>void takeRidesFromGames(),1500);
 window.addEventListener('focus',()=>void takeRidesFromGames());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void takeRidesFromGames();});
-{const note=()=>{const best=(globalThis as unknown as {RideCharacter?:{summary():{dungeon:{best:number}}}}).RideCharacter?.summary().dungeon.best||0;const el=document.getElementById('rbDungeonNote');if(el&&best)el.textContent='Best dungeon: level '+best;};note();window.addEventListener('focus',note);}
+{const note=()=>{const best=(globalThis as unknown as {RideCharacter?:{summary():{dungeon:{best:number}}}}).RideCharacter?.summary().dungeon.best||0;const el=document.getElementById('rbDungeonNote');if(el&&best)el.textContent='Best chainring: '+best+'T';};note();window.addEventListener('focus',note);}
 const modeHomeButton=document.createElement('button');
 modeHomeButton.type='button';modeHomeButton.id='modeHomeButton';modeHomeButton.textContent='← CHANGE MODE';
 document.body.append(modeHomeButton);
@@ -3332,7 +3332,7 @@ function openModeLanding(){
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
 // Pedalkin now ships independently. Keep the legacy engine temporarily as a
 // rollback path while the standalone launch and hardware are validated.
-// Connect once (owner, Dec 24): Spindlkin and Chainring Dungeons open inside this page, so the trainer,
+// Connect once (owner, Dec 24): Spindlkin and The Chainrings open inside this page, so the trainer,
 // heart-rate strap and shifters connected here stay connected and each game uses them at once.
 // ?standalone=1 on the home page opens them in their own tab, the way they opened before.
 const gameFrameHost=document.createElement('div');gameFrameHost.id='gameFrameHost';gameFrameHost.hidden=true;document.body.append(gameFrameHost);
@@ -3341,7 +3341,7 @@ function openHostedGame(game:'spindlkin'|'wattbound',recordHistory=true){
  if(new URLSearchParams(location.search).has('standalone')){window.location.assign(HOSTED_GAMES[game]);return;}
  closeHostedGame(false);
  const frame=document.createElement('iframe');
- frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'Chainring Dungeons';
+ frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'The Chainrings';
  frame.allow='bluetooth; fullscreen; autoplay; screen-wake-lock';
  frame.addEventListener('load',()=>{
   if(typeof rideLights!=='undefined')rideLights.clear();

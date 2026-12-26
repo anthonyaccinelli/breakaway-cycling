@@ -51,7 +51,7 @@ export function drainRideInbox(deps:InboxDeps):Promise<InboxResult>{
   return running;
 }
 
-const GAME_NAME={wattbound:'Chainring Dungeons',spindlkin:'Spindlkin'};
+const GAME_NAME={wattbound:'The Chainrings',spindlkin:'Spindlkin'};
 /** One line for the home screen about what just arrived. */
 export function inboxMessage(r:InboxResult):string{
   if(!r.added.length)return '';

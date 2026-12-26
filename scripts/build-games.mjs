@@ -1,4 +1,4 @@
-// Puts Spindlkin and Chainring Dungeons into dist/ beside the main site, at /spindlkin/ and
+// Puts Spindlkin and The Chainrings into dist/ beside the main site, at /spindlkin/ and
 // /chainring-dungeons/. Runs after the main Vite build, which empties dist/ first.
 import { cpSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';

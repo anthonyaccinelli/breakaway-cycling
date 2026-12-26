@@ -16,7 +16,7 @@ export function knownFtp():number|null{
   const s=rc()?.summary();
   return s?.ftp&&!(s.ftpSource==='legacy'&&s.ftp===STAND_IN_FTP)?s.ftp:null;
 }
-/** A starting FTP from weight and rider type, the same estimate Chainring Dungeons uses. */
+/** A starting FTP from weight and rider type, the same estimate The Chainrings uses. */
 export function estimateRiderFtp(type:string):boolean{
   const R=rc(),c=R?.load();if(!R||!c?.weightKg)return false;
   R.save({...c,ftp:null});R.setStartingEstimate(c.weightKg,type);return knownFtp()!==null;

@@ -6,7 +6,7 @@ export type Metric='sec'|'meters'|'ascent';
 export type TotalsView={range:Range;back:number;metric:Metric};
 const esc=(t:unknown)=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));
 const MI=1609.344,FT=0.3048,DAY=86400000;
-const GAME:Record<string,string>={classic:'Classic',survival:'Classic',cyclequest:'Pedalborn',pedalkin:'Spindlkin',spindlkin:'Spindlkin',wattbound:'Chainring Dungeons',outdoor:'Outdoor'};
+const GAME:Record<string,string>={classic:'Classic',survival:'Classic',cyclequest:'Pedalborn',pedalkin:'Spindlkin',spindlkin:'Spindlkin',wattbound:'The Chainrings',outdoor:'Outdoor'};
 export const clock=(s:number)=>{const m=Math.round((s||0)/60),h=Math.floor(m/60);return h?h.toLocaleString()+'h '+String(m%60).padStart(2,'0')+'m':m+'m';};
 const show:Record<Metric,(v:number)=>string>={sec:clock,meters:v=>(v/MI).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})+' mi',ascent:v=>Math.round(v/FT).toLocaleString()+' ft'};
 const NAME:Record<Metric,string>={sec:'Time',meters:'Distance',ascent:'Climbing'};
@@ -45,7 +45,7 @@ export function totalsHtml(rides:StatRide[],view:TotalsView,now:number):string{
       '<small>'+cur.rides+(cur.rides===1?' ride':' rides')+(old?' · compared with '+(live?'the same point '+(one?'last '+prevName:'in the '+prevName+' before'):'the '+prevName+' before'):'')+'</small></span>'+
     '<span class="tp-cards">'+(['sec','meters','ascent'] as Metric[]).map(card).join('')+'</span>'+chart+
     '<table class="tp-table"><thead><tr><th scope="col"></th><th scope="col">Rides</th><th scope="col">Time</th><th scope="col">Distance</th><th scope="col">Climbing</th></tr></thead><tbody>'+RANGES.map(row).join('')+'</tbody></table>'+
-    '<small class="rb-pnote">From every ride saved on this computer, with outdoor rides you added. Weeks start on Monday. Chainring Dungeons rides count time only: they have no distance or climbing.</small>';
+    '<small class="rb-pnote">From every ride saved on this computer, with outdoor rides you added. Weeks start on Monday. Distance in The Chainrings is worked out from your watts on a flat road, so it has no climbing.</small>';
 }
 
 type Point=[number,number];

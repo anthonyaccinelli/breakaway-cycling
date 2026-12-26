@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chainring Dungeons</title>
+<title>The Chainrings</title>
 <style>
 @font-face{font-family:Rajdhani;font-weight:500;font-display:swap;src:url(fonts/rajdhani-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:Rajdhani;font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-600-normal.woff2) format('woff2')}
@@ -445,11 +445,11 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 </style>
 <link rel="stylesheet" href="theme.css?v=17">
 </head>
-<body><main id="app"><div id="smallscr" role="note">Chainring Dungeons is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
+<body><main id="app"><div id="smallscr" role="note">The Chainrings is built for a laptop, desktop or tablet in landscape. On a phone some parts will overlap. <button type="button" onclick="this.parentNode.remove()">OK</button></div>
 
 <section id="pick" aria-label="Choose your class">
   <div class="pk-sky"></div><div class="pk-ground"></div><div class="pk-emb" id="pkEmb"></div>
-  <header class="pk-top"><h1>CHAINRING DUNGEONS</h1><p>Pick a class. Your role decides your job in the raid; your class decides how you fight.</p></header>
+  <header class="pk-top"><h1>THE CHAINRINGS</h1><p>Pick a class. Your role decides your job in the raid; your class decides how you fight.</p></header>
   <div class="pk-line" id="pkLine"></div>
   <div class="pk-foot"><div class="pk-banner">Select class</div></div>
   <button class="pk-cont" id="pkCont" hidden></button>
@@ -461,7 +461,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 
 <section id="lobby" class="band" hidden>
   <a class="homebtn" id="homeA" href="/">⌂ Spokebound home</a>
-  <header class="brand"><h1>Chainring Dungeons</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
+  <header class="brand"><h1>The Chainrings</h1><p>Three riders, enemies, a mini-boss and a boss. Everyone's effort counts as a share of their own FTP.</p></header>
   <div class="lb">
     <div class="lb-dev">
       <div class="dv" id="dvTr"><button id="bt">Connect trainer</button><span id="btst">Required · a smart trainer or power meter over Bluetooth</span></div>
@@ -483,9 +483,9 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
         <div class="tgts" id="tgts"></div>
       
       </div>
-      <div class="lt" data-p="dun"><h2>Dungeon options</h2>
-        <h3>Dungeon level</h3>
-        <div class="dif"><select id="dlv" aria-label="Dungeon level"></select>
+      <div class="lt" data-p="dun"><h2>Chainring options</h2>
+        <h3>Chainring</h3>
+        <div class="dif"><select id="dlv" aria-label="Chainring"></select>
         <p class="dnow"><b id="dn"></b> <span id="dt"></span></p><p class="note" id="db"></p></div>
         <h3>Warmup</h3>
         <div class="seg" id="wu"><button data-v="full">10 min · full briefing</button><button data-v="short">5 min</button><button data-v="quick">2 min · I know this</button></div>
@@ -525,7 +525,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
     <div class="bossbar"><b id="bn">Ride in</b></div>
     <div class="sgb" id="sgb" hidden><div class="sgw"><i id="sgf"></i><em id="sgt"></em></div></div>
     <div class="bfl" id="bfl"><div class="bhp" role="meter" aria-label="Enemy health or travel progress"><i id="bhpf" style="width:100%"></i><span id="bmk"></span><em id="bhpt"></em></div></div>
-    <div class="clock"><div class="sbox"><span id="ph"></span><span id="press" class="press" hidden></span><span id="clk">0:00</span><small id="enr"></small></div>
+    <div class="clock"><div class="sbox"><span id="ph"></span><span id="press" class="press" hidden></span><span id="clk">0:00</span><small id="dmi"></small><small id="enr"></small></div>
       <div class="tools">
         <div class="ctl" id="simctl"><span class="k">Sim</span><input id="sw" type="range" min="0" max="600" step="5" aria-label="Simulated watts"><output id="swo">0 W</output><input id="sc" type="range" min="40" max="130" step="1" aria-label="Simulated cadence"><output id="sco">88 rpm</output></div>
         <div class="ctl" id="simps"><button data-p=".5">Coast</button><button data-p=".65">Easy</button><button data-p=".85">Tempo</button><button data-p="1">FTP</button><button data-p="1.25">Surge</button></div>
@@ -721,6 +721,8 @@ const RCH=window.RideCharacter||null;
 const TEST_SIM=/[?&]demo\b/.test(location.search);
 const DL_MAX=150,DL_STEP=1.04,dlScale=d=>Math.pow(DL_STEP,clamp(d,1,DL_MAX)-1);
 const BANDS=['Initiate','Squire','Outrider','Vanguard','Veteran','Warden','Champion','Paladin','Warlord','Hero','Exalted','Mythic','Ascendant','Eternal','Legend'];
+/* tiers are chainrings, named by their teeth: 1T to 150T (owner, Dec 26) */
+const teeth=d=>clamp(Math.round(+d||1),1,DL_MAX)+'T';
 const bandOf=d=>BANDS[Math.min(BANDS.length-1,Math.floor((clamp(d,1,DL_MAX)-1)/10))];
 /* boss variants (Dec 22 approval): every band past Initiate changes its bosses. The band's name goes in
    front of the boss ("Haunted Skeleton King"), the boss takes the band's colours when no element is on it,
@@ -750,7 +752,7 @@ const elOn=k=>curEl()===k||(G&&G.el2===k&&G.mode==='fight');
 const KILL_XP={S:900,A:650,B:450,C:300};
 const BOT_FAIL=.15;/* bots miss about 15% of their jobs, like real riders (tune from the job log) */
 function chSum(){return RCH?RCH.summary():{level:1,paragon:0,label:'Level 1',pct:0,into:0,need:630,atk:1,hp:1,taken:1,ftp:null,ftpSource:null,titles:[],dungeon:{cleared:[],best:0},effectiveLevel:1}}
-function chSync(){/* the character owns FTP and name; Chainring Dungeons's old settings seed it once */
+function chSync(){/* the character owns FTP and name; this game's old settings seed it once */
   if(!RCH)return;let c=chSum();
   if(!c.ftp&&me.ftp>=80&&me.ftp!==250&&localStorage.getItem('raid-me')){RCH.adoptLegacyFtp(me.ftp);c=chSum()}
   if(c.ftp)me.ftp=c.ftp;
@@ -917,7 +919,7 @@ function curWatts(){return pw.live?(Date.now()-pw.at>3000?0:pw.w):pw.sim}
 /* ---------- lobby ---------- */
 function lobbyChar(){
   const c=chSum();chSync();
-  $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best dungeon '+c.dungeon.best:'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Spokebound game</small>';
+  $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best chainring '+teeth(c.dungeon.best):'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Spokebound game</small>';
   $('ftpv').textContent=c.ftp?c.ftp+' W':'not set';
   $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'Set in Coach · rides raise it':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
   const est=!c.ftp||c.ftpSource==='estimate';$('ftpest').style.display=est?'':'none';
@@ -925,7 +927,7 @@ function lobbyChar(){
 }
 function dlOptions(){
   const c=chSum(),done=new Set((c.dungeon&&c.dungeon.cleared)||[]),sel=$('dlv');
-  sel.innerHTML=Array.from({length:DL_MAX},(_,i)=>i+1).map(d=>`<option value="${d}"${done.has(d)?' class="done"':''}>Level ${d} · ${BANDS[Math.floor((d-1)/10)]}${variantOf(d)?' · '+variantOf(d).name+' bosses':''}${done.has(d)?' · cleared':''}${d===Math.min(100,c.level)&&!c.paragon?' · your level':''}</option>`).join('');
+  sel.innerHTML=Array.from({length:DL_MAX},(_,i)=>i+1).map(d=>`<option value="${d}"${done.has(d)?' class="done"':''}>${d}T · ${BANDS[Math.floor((d-1)/10)]}${variantOf(d)?' · '+variantOf(d).name+' bosses':''}${done.has(d)?' · cleared':''}${d===Math.min(100,c.level)&&!c.paragon?' · your level':''}</option>`).join('');
   sel.value=String(me.dl);
 }
 function lobby(){
@@ -935,8 +937,8 @@ function lobby(){
   {const k=me.subs[me.cls]||SUBS[me.cls][0];$('myclass').className='myclass';$('myclass').style.setProperty('--c',CLS[me.cls].c);
    $('myclass').innerHTML=`<img src="${pkSrc(k)}" alt=""><div><b>${SUB[k].name}</b><span>${CLS[me.cls].name}</span><small>${TAG[k]}</small></div><button type="button">Change class</button>`}
   {dlOptions();const c=chSum(),d=DIFF.medium,w=Math.round((WARM[me.warm]||WARM.full).dur/60),ratio=(myPow().atk)/dlScale(me.dl),mins=t=>Math.max(6,Math.round(t*(.35+.65/Math.max(.05,ratio))));
-   $('dn').textContent='Level '+me.dl+' · '+bandOf(me.dl);$('dt').textContent='about '+(mins(d.mins[0])+w)+'–'+(mins(d.mins[1])+w)+' min with warmup';
-   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+' Cleared levels stay greyed out but you can always ride them again.'}
+   $('dn').textContent=teeth(me.dl)+' · '+bandOf(me.dl);$('dt').textContent='about '+(mins(d.mins[0])+w)+'–'+(mins(d.mins[1])+w)+' min with warmup';
+   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+' Cleared chainrings stay greyed out but you can always ride them again.'}
   {const wv=WARM[me.warm]?me.warm:'full';for(const b of $('wu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===wv);$('wunote').textContent=WARM[wv].note}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Enemies are random every run.';
@@ -1096,9 +1098,14 @@ const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])
 let G=null,timer=null,speed=1,evId=0;
 /* game clock: a Web Worker pings every 200 ms (hidden tabs barely throttle workers) and the game catches up any missed seconds */
 /* ride recording for the .FIT file: one sample per game second for this rider */
-const REC={s:[],t0:0,lastT:-1};
-function recReset(){REC.s=[];REC.t0=Math.floor(Date.now()/1000);REC.lastT=-1}
-function recSample(){if(!G||G.t===REC.lastT)return;REC.lastT=G.t;const hr=pw.hr&&Date.now()-(pw.hrAt||0)<5000?pw.hr:null;REC.s.push({t:REC.t0+G.t,w:Math.round(curWatts()),c:myCad(),hr})}
+const REC={s:[],t0:0,lastT:-1,v:0,d:0};
+function recReset(){REC.s=[];REC.t0=Math.floor(Date.now()/1000);REC.lastT=-1;REC.v=0;REC.d=0;REC.road=recRoad()}
+/* distance (owner, Dec 26): your watts on a flat road, with the rider weight, bike weight and rolling resistance from Rider Settings */
+function recRoad(){let o={};try{o=JSON.parse(localStorage.getItem('breakaway-rider-trainer-settings-v1')||'{}')||{}}catch(e){}
+  return RideOutbox.flatRoad(chSum().weightKg,o.bikeWeight,o.crr)}
+const recMiles=()=>(REC.d/1609.344).toFixed(1)+' mi'
+function recSample(){if(!G||G.t===REC.lastT)return;const dt=REC.lastT<0?1:clamp(G.t-REC.lastT,0,5);REC.lastT=G.t;const hr=pw.hr&&Date.now()-(pw.hrAt||0)<5000?pw.hr:null;const w=Math.round(curWatts()),v0=REC.v;REC.v=RideOutbox.roadStep(v0,w,dt,REC.road||(REC.road=recRoad()));REC.d+=(v0+REC.v)/2*dt;
+  REC.s.push({t:REC.t0+G.t,w,c:myCad(),hr,d:Math.round(REC.d*10)/10})}
 const CLK={w:null,iv:0,fn:null,last:0,step:1000};
 function clockPump(){if(!CLK.fn)return;const now=performance.now();let n=Math.floor((now-CLK.last)/CLK.step);if(n<=0)return;if(n>900){CLK.last=now-900*CLK.step;n=900}
   const f=CLK.fn;for(let i=0;i<n&&CLK.fn===f;i++){CLK.last+=CLK.step;try{f()}catch(e){console.error(e)}}}
@@ -1140,7 +1147,7 @@ function netLobbyUI(){
   lbReady();
 }
 /* ---------- lobby tiles: devices, three option panels, Leeeeeroy ---------- */
-const LP={char:'Character',dun:'Dungeon',raid:'Raid'};
+const LP={char:'Character',dun:'Chainring',raid:'Raid'};
 function lbOk(){const fr=NET.on||me.mode==='friends';
   return{char:!!(me.name&&me.ftp>=80&&me.cls&&(!RCH||chSum().ftp)),dun:!!(DIFF[me.diff]&&WARM[me.warm||'full']),raid:!fr||NET.on}}
 function lbTargets(){const f=me.ftp||250;$('tgts').innerHTML=[[.9,'Ride 90%'],[1,'FTP 100%'],[1.2,'Surge 120%','s']].map(([k,l,c])=>`<div class="${c||''}"><b>${Math.round(f*k)}<small>W</small></b><span>${l}</span></div>`).join('')}
@@ -1151,7 +1158,7 @@ function lbBand(){
   const d=DIFF[dk],w=Math.round((WARM[me.warm]||WARM.full).dur/60),mins=d.mins?(d.mins[0]+w)+'–'+(d.mins[1]+w)+' min':d.time;
   const W=WORLDS[wk],steps=(RB.r||[]).filter(x=>x.kind==='fight'||x.warm||x.camp).map(x=>
     x.warm?['','Warmup',w+' min']:x.camp?['c','Campfire','Choose']:x.boss?['b',rnd?'World boss':x.name.split(',')[0],'Boss']:x.id==='gate'?['g',rnd?'Gatekeeper':x.name,'Gatekeeper']:['',rnd?'Enemies':x.name,'Enemies']);
-  $('rband').innerHTML=`<div class="rb-top"><b>${rnd?'Random world':esc(W.name)}</b><span>Dungeon level ${me.dl} · ${rnd?'A world is picked when the raid starts.':esc(W.blurb.split('.')[0]+'.')}</span><em>${mins}</em></div>
+  $('rband').innerHTML=`<div class="rb-top"><b>${rnd?'Random world':esc(W.name)}</b><span>${teeth(me.dl)} chainring · ${rnd?'A world is picked when the raid starts.':esc(W.blurb.split('.')[0]+'.')}</span><em>${mins}</em></div>
    <ol class="rb-tl">${steps.map(([c,n,t])=>`<li class="${c}"><i></i>${esc(n)}<small>${t}</small></li>`).join('')}</ol>`;
 }
 function lbReady(){
@@ -2320,7 +2327,7 @@ function drawTop(){
     else{const left=tlDur(G.tlI)-G.tlT+(G.loops||0)*tlDur(0);pe.hidden=left>120;pe.textContent='Enrage in '+mmss(left);pe.className='press '+(left<=60?'on':'press')}}
   else pe.hidden=true;
   $('bmk').innerHTML=marks.map(x=>`<s style="left:${x*100}%"></s>`).join('');
-  $('clk').textContent=mmss(G.t);
+  $('clk').textContent=mmss(G.t);$('dmi').textContent=recMiles();
 }
 function drawRest(){const el=$('rest');if(!el||!el.querySelector)return;const on=G.mode==='fight'&&G.inter>0&&seg()&&seg().boss;if(el.hidden===!on&&!on)return;el.hidden=!on;
   if(on)el.querySelector('span').textContent='Ride easy · '+G.inter+'s · '+(G.inter<=6&&curEl()?'it comes back '+ELEM[curEl()].name.toUpperCase():seg().one+' is changing');}
@@ -2380,7 +2387,7 @@ function draw(dealt,crit){drawWipe();RL('state',!G?'':G.mode==='regroup'?'wipe':
 function fitInfo(){const n=REC.s.length;$('fitdl').disabled=n<30;$('fitnote').textContent=n<30?'Ride too short to save.':coachNote||(pw.live?'Upload it to Garmin Connect or TrainingPeaks as an indoor ride.':'Test ride: keep this one off Strava.')}
 function fitSave(){try{const {bytes}=WBFIT.encode(REC.s);const d=new Date(REC.t0*1000),pad=x=>String(x).padStart(2,'0');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.ant.fit'}));
-  a.download='wattbound-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.fit';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('fitnote').textContent='Could not build the ride file: '+e.message}}
+  a.download='the-chainrings-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.fit';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('fitnote').textContent='Could not build the ride file: '+e.message}}
 /* rewards: ride XP from training stress, plus kill XP graded against the party's expected time */
 function gradeFor(){const base=(DIFF.medium.mins[0]+DIFF.medium.mins[1])/2*60,exp=base*(.35+.65*(G.lvHp||1)),warm=(ROUTE[0]&&ROUTE[0].warm?ROUTE[0].dur:0),act=Math.max(1,G.t-warm);
   const jt=G.riders.reduce((a,r)=>a+r.jobsT,0),jd=G.riders.reduce((a,r)=>a+r.jobs,0),mech=jt?jd/jt:1;
@@ -2390,7 +2397,7 @@ function award(win){
   const watts=REC.s.map(x=>x.w),sim=!pw.live,dl=G.dl||1;
   let gr=null,kill=0;if(win){gr=gradeFor();kill=Math.round(KILL_XP[gr.g]*(1+.02*(dl-1)))}
   const secs=Math.max(REC.s.length,Math.round(G.t||0));
-  const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill,elapsed:secs});
+  const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill,elapsed:secs,meters:sim?0:REC.d});
   /* Time Played: this run's numbers for my class (blocked for tanks, healing for healers, damage for DPS) */
   try{const m=meR();if(m&&RCH.recordWattbound)RCH.recordWattbound(m.cls,{seconds:secs,blocked:m.mit||0,healed:m.heal||0,dmg:m.dmg||0})}catch(e){}
   let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
@@ -2401,7 +2408,7 @@ if(TEST_SIM)window.__vgShifters=n=>{zcHub=n?{connectedCount:n,devices:()=>[]}:nu
 if(TEST_SIM)window.__coachHandoff=()=>{sendToCoach(true,1,false);return REC.s.length};
 function sendToCoach(win,dl,sim){coachNote='';
   if(sim||!window.RideOutbox||REC.s.length<60)return;
-  try{const ride=RideOutbox.rideFromSamples(REC.s,{mode:'wattbound',name:'Chainring Dungeons · dungeon level '+dl+' · '+(win?'boss down':'raid ended')});
+  try{const ride=RideOutbox.rideFromSamples(REC.s,{mode:'wattbound',name:'The Chainrings · '+teeth(dl)+' · '+(win?'boss down':'raid ended')});
     coachNote='Sent to Spokebound. It joins your ride history the next time you open Spokebound home.';
     RideOutbox.add(ride).catch(e=>{coachNote='Could not send this ride to Spokebound: '+e.message+' Download the .FIT file instead.';fitInfo()})}
   catch(e){coachNote='Could not send this ride to Spokebound: '+e.message}}
@@ -2417,7 +2424,7 @@ function nxdStop(){clearInterval(NXD.t);NXD.t=null;const el=$('nxd');if(el)el.hi
 function nxdGo(){nxdStop();if(NET.on){if(NET.host)netStart();return}start()}
 function nxdQuit(){nxdStop();RL('state','');if(NET.on&&!NET.host)netQuit();$('result').hidden=true;$('lobby').hidden=false;lobby()}
 function nxdDraw(){if($('result').classList.contains('fail'))return failDraw();const el=$('nxd'),p=pedaling(),wait=NET.on&&!NET.host;
-  el.innerHTML='<b class="t">Next dungeon?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':'next dungeon (level '+me.dl+')')+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
+  el.innerHTML='<b class="t">Next chainring?</b><div class="nxclock">'+mmss(NXD.left)+'</div><div class="st'+(p?'':' stop')+'">'+(p?'Pedaling: '+(wait?'you stay with the party':'next chainring ('+teeth(me.dl)+')')+' when the timer ends':'Stopped: save and quit when the timer ends')+'</div><div class="row"><button class="y" data-x="go">'+(wait?'Stay with the party':'Start now')+'</button><button class="n" data-x="quit">Save and quit</button></div><small>'+(wait?'The party leader starts the next one.':'Zwift Click: press + to start now.')+'</small>'}
 function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=$('result').classList.contains('fail');nxdDraw();
   NXD.t=setInterval(()=>{if(--NXD.left<=0){const p=pedaling();if(!p)return nxdQuit();if(NET.on&&!NET.host){NXD.left=0;nxdStop();return}return nxdGo()}nxdDraw()},1000)}
 for(const id of ['nxd','fail'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
@@ -2425,7 +2432,7 @@ function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=a
   clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
-  $('rs').textContent='Dungeon level '+(G.dl||1)+' · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
+  $('rs').textContent=teeth(G.dl)+' chainring · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+(REC.d>=160?' · '+recMiles()+' ridden':'')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   showRewards(A);
   const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why,A);
@@ -2448,7 +2455,7 @@ function showFail(why,A){
    +'<div class="hpw"><small><span>'+esc(name)+'</span><span>'+left+'% left</span></small><div class="hp"><i style="width:'+left+'%"></i></div></div>'
    +'<table><thead><tr><th>Party</th>'+cols.map(c=>'<th>'+c.t+'</th>').join('')+'<th>Jobs done</th><th>Avg % FTP</th><th>Time down</th></tr></thead><tbody>'
    +G.riders.map(r=>'<tr'+(isMe(r)?' class="me"':'')+'><td><b style="color:'+CLS[r.cls].c+'">'+esc(isMe(r)?'You':r.name)+'</b> '+esc((SUB[r.sub]&&SUB[r.sub].name)||CLS[r.cls].name)+'</td>'+cols.map(c=>cell(c,r)).join('')+'<td>'+r.jobs+' of '+r.jobsT+'</td><td>'+Math.round(r.sumE/Math.max(1,r.n)*100)+'%</td><td>'+mmss(r.downT)+'</td></tr>').join('')+'</tbody></table>'
-   +'<div class="facts"><div><b>'+(G.dl||1)+'</b><span>Dungeon level</span></div><div><b>'+mmss(G.t)+'</b><span>Time in the dungeon</span></div>'+(G.retries?'<div><b>'+G.retries+'</b><span>Wipes before this</span></div>':'')
+   +'<div class="facts"><div><b>'+teeth(G.dl)+'</b><span>Chainring</span></div><div><b>'+mmss(G.t)+'</b><span>Time in the raid</span></div>'+(REC.d>=160?'<div><b>'+recMiles()+'</b><span>Distance ridden</span></div>':'')+(G.retries?'<div><b>'+G.retries+'</b><span>Wipes before this</span></div>':'')
    +(A?'<div class="g"><b>+'+A.res.xp.toLocaleString()+' XP</b><span>From your ride, kept</span></div>'+(A.res.coins?'<div class="g"><b>+'+A.res.coins.toLocaleString()+'</b><span>Coins, kept</span></div>':'')+(A.res.levelsGained>0?'<div class="g"><b>Level up!</b><span>'+esc(chSum().label)+'</span></div>':'')+(A.res.ftpUp?'<div class="g"><b>'+A.res.ftp+' W</b><span>FTP up '+A.res.ftpUp+' W</span></div>':''):'')+'</div><div class="acts"></div></div>';
   failBoss(WD().boss.art)}
 function failBoss(k){cancelAnimationFrame(FAIL.raf);const c=$('fail').querySelector('.boss'),A=ART[k];if(!A){c.remove();return}

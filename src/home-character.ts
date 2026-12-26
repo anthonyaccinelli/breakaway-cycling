@@ -45,9 +45,9 @@ function pedalborneSave():{gear?:{you?:Record<string,number>};coins?:number}|nul
 /** What a part does in the games, from its percent. */
 export function gearEffect(part:string,pct:number):string{
   if(!(pct>0))return 'Not fitted';
-  return part==='frame'?'+'+pct+'% health':part==='saddle'?'−'+pct+'% stamina drain · '+(pct/2)+'% shield in Chainring Dungeons':
+  return part==='frame'?'+'+pct+'% health':part==='saddle'?'−'+pct+'% stamina drain · '+(pct/2)+'% shield in The Chainrings':
     part==='wheels'?'+'+pct+'% attack':part==='tires'?'−'+pct+'% damage taken':
-    part==='helmet'?'+'+pct+'% healing':'+'+pct+'% crit chance in Chainring Dungeons · '+(pct*5)+'% bigger crits in Pedalborn';
+    part==='helmet'?'+'+pct+'% healing':'+'+pct+'% crit chance in The Chainrings · '+(pct*5)+'% bigger crits in Pedalborn';
 }
 const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',helmet:'HE',handlebars:'CR'};
 const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars'};
@@ -99,7 +99,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     const c=R.summary(),rides=R.load().rides||0,title=c.titles[c.titles.length-1]||'New rider';
     return '<span class="rb-who">'+badge(c,'big')+'<span><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(title)+' · power ×'+c.atk.toFixed(2)+'</small></span></span>'+
       '<span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small class="rb-xpt">'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small>'+
-      '<span class="rb-stats2">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(String(rides),'Rides')+'</span>'+
+      '<span class="rb-stats2">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(c.dungeon.best?c.dungeon.best+'T':'–','Best chainring')+stat(String(rides),'Rides')+'</span>'+
       '<span class="rb-gearlist"><small>EQUIPPED GEAR</small>'+gear().map(g=>'<span><span>'+NAME[g.part]+'</span><span>'+tierName(g.tier)+'</span></span>').join('')+
       '<span><span>Buddy</span><span>'+esc(pets()?.current()?.name||'None')+'</span></span></span>'+
       '<button type="button" class="rb-open" data-rb="open">OPEN CHARACTER &amp; SHOP</button>'+(openOutdoor?'<button type="button" class="rb-outdoor" data-rb="outdoor">ADD OUTDOOR RIDE</button>':'');
@@ -132,12 +132,12 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     return '<header class="rb-chead"><button type="button" class="rb-back" data-rb="close">← Home</button><h2>CHARACTER</h2><span></span></header>'+
       '<div class="rb-cbody"><section class="rb-left">'+
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
-        '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?String(c.dungeon.best):'–','Best dungeon')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
+        '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?c.dungeon.best+'T':'–','Best chainring')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
         weightHtml()+
         '<button type="button" class="rb-played-btn'+(panel==='played'?' on':'')+'" data-rb="panel" data-p="played"><span class="rb-played-ic" aria-hidden="true">⏱</span><span><b>TIME PLAYED</b><small>'+esc(playedTime(R.stats?R.stats().stats.seconds:0))+' ridden · your ride history</small></span><span aria-hidden="true">›</span></button>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
       '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
-        '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and Chainring Dungeons</small></span>'+
+        '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and The Chainrings</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
         '<span class="rb-items">'+shopCards()+'</span>')+'</section></div>';
   }
@@ -152,9 +152,9 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     const chipP=(id:string,label:string)=>'<button type="button" class="rb-chip'+(petFilter===id?' on':'')+'" data-rb="petfilter" data-f="'+id+'" aria-pressed="'+(petFilter===id)+'">'+label+'</button>';
     const top=cur?'<span class="rb-buddy">'+petArt(cur,'big')+'<span class="rb-buddytext"><small>YOUR BUDDY</small><b>'+esc(cur.name)+'</b>'+
         '<span class="rb-petmeta"><i class="rb-rarity '+cur.rarity+'">'+cap(cur.rarity.toUpperCase())+'</i> '+esc(cur.temperamentName)+' · buddy level '+cur.level+' · best with '+esc(cur.role.toLowerCase())+'</span>'+
-        '<span class="rb-boon"><b>'+esc(cur.boonLabel)+'</b> in Chainring Dungeons</span><span class="rb-move"><b>'+esc(cur.move)+'</b> once per boss phase: '+esc(cur.moveText)+'</span>'+
+        '<span class="rb-boon"><b>'+esc(cur.boonLabel)+'</b> in The Chainrings</span><span class="rb-move"><b>'+esc(cur.move)+'</b> once per boss phase: '+esc(cur.moveText)+'</span>'+
         '<button type="button" class="rb-clear" data-rb="pet" data-id="">Leave buddy at home</button></span></span>'
-      :'<span class="rb-buddy none"><span class="rb-buddytext"><small>YOUR BUDDY</small><b>No buddy yet</b><span class="rb-petmeta">'+(have?'Pick one of the creatures you caught in Spindlkin. It rides with you in Chainring Dungeons.':'Catch creatures in Spindlkin, then pick one here to ride with you in Chainring Dungeons.')+'</span></span></span>';
+      :'<span class="rb-buddy none"><span class="rb-buddytext"><small>YOUR BUDDY</small><b>No buddy yet</b><span class="rb-petmeta">'+(have?'Pick one of the creatures you caught in Spindlkin. It rides with you in The Chainrings.':'Catch creatures in Spindlkin, then pick one here to ride with you in The Chainrings.')+'</span></span></span>';
     const list=all.filter(p=>petFilter==='all'||p.temperament===petFilter).map(p=>{
       const on=cur?.id===p.id;
       return '<button type="button" class="rb-pet'+(on?' on':'')+(p.caught?'':' locked')+'" data-rb="pet" data-id="'+esc(p.id)+'"'+(p.caught?'':' disabled')+' aria-pressed="'+on+'" title="'+esc(p.caught?p.move+': '+p.moveText:'Not caught yet: find it in Spindlkin')+'">'+
@@ -188,9 +188,9 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
         big(fmt(P.xp),'Experience earned')+big(fmt(t.coins),'Coins earned')+big(String(P.rides),'Rides')+'</span>'+
       '<small class="rb-label">SPINDLKIN &amp; PEDALBORN</small><span class="rb-pgrid">'+
         big(caught+' / '+roster.length,'Spindlkin collected')+big(kills?fmt(kills.enemies):'…','Pedalborn enemies killed')+big(kills?fmt(kills.bosses):'…','Pedalborn bosses beaten')+'</span>'+
-      '<span class="rb-plabel"><small class="rb-label">CHAINRING DUNGEONS</small><span class="rb-pchip"><b>'+fmt(w.clears)+'</b> dungeons cleared</span><span class="rb-pchip"><b>'+(P.dungeon.best?P.dungeon.best:'–')+'</b> highest dungeon cleared</span></span><span class="rb-proles">'+
+      '<span class="rb-plabel"><small class="rb-label">THE CHAINRINGS</small><span class="rb-pchip"><b>'+fmt(w.clears)+'</b> chainrings cleared</span><span class="rb-pchip"><b>'+(P.dungeon.best?P.dungeon.best+'T':'–')+'</b> biggest chainring cleared</span></span><span class="rb-proles">'+
         role('tank','TANK',w.tank.blocked,'Damage blocked',w.tank.seconds)+role('healer','HEALER',w.healer.healed,'Total healing',w.healer.seconds)+role('dps','DPS',w.dps.dmg,'Damage done',w.dps.seconds)+'</span>'+
-      '<small class="rb-pnote">Time, distance, ascent, coins and Chainring Dungeons class totals count from Dec 22, 2026 on. Experience, Spindlkin, Pedalborn wins and your highest dungeon include everything before.</small>';
+      '<small class="rb-pnote">Time, distance, ascent, coins and class totals in The Chainrings count from Dec 22, 2026 on. Experience, Spindlkin, Pedalborn wins and your biggest chainring include everything before.</small>';
   }
   function render(){
     side.innerHTML=sideHtml();

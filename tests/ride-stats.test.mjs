@@ -106,3 +106,25 @@ test('records: first to set it keeps a tie, and names are escaped', () => {
   for (const html of [power, UI.recordsHtml(r, 'h', now, null), UI.totalsHtml(r, { range: 'week', back: 0, metric: 'sec' }, now), UI.totalsHtml([], { range: 'all', back: 0, metric: 'ascent' }, now), UI.recordsHtml([], 'h', now, null)]) assert.doesNotMatch(html, /NaN|undefined|Infinity|<b><\/b>/);
   assert.match(UI.recordsHtml([], 'w', now, null), /No power PRs yet/);
 });
+
+// Owner, Dec 26: The Chainrings has no road, so distance comes from watts on a flat one.
+test('The Chainrings: distance matches Classic physics, reaches the ride file, and old rides get it too', async () => {
+  await import(new URL('../src/ride-outbox.js', import.meta.url));
+  const X = globalThis.RideOutbox, road = X.flatRoad(78, '22', '0.004');
+  assert.ok(Math.abs(road.massKg - 87.98) < 0.01);
+  assert.deepEqual(X.flatRoad(null, undefined, undefined), { massKg: 75 + 22 / 2.2046226218, crr: 0.004 });
+  const watts = Array.from({ length: 3600 }, (_, i) => (i > 1000 && i < 1100 ? 0 : 200));
+  let v = 0, d = 0;
+  const samples = watts.map((w, i) => { const n = X.roadStep(v, w, 1, road); d += (v + n) / 2; v = n; return { t: 1797000000 + i, w, c: 90, hr: 140, d }; });
+  const mine = S.flatMeters(Float64Array.from(watts), road.massKg);
+  assert.ok(Math.abs(mine - d) < 1, mine + ' vs ' + d);
+  assert.ok(d / 1609.344 > 18 && d / 1609.344 < 21, '200 W for an hour: ' + d / 1609.344 + ' mi');
+  const r = X.rideFromSamples(samples, { mode: 'wattbound' });
+  assert.equal(r.meters, d);
+  assert.match(r.tcx, new RegExp('<DistanceMeters>' + d.toFixed(1) + '</DistanceMeters><Calories>'));
+  mem.set('ride-breakaway.character.v1', JSON.stringify({ weightKg: 78 }));
+  const old = X.rideFromSamples(samples.map(({ d: _, ...x }) => x), { mode: 'wattbound' });
+  assert.equal(old.meters, 0);
+  assert.ok(Math.abs(S.statFromHistory(old).meters - d) < 30);
+  assert.equal(S.statFromHistory({ ...old, mode: 'classic' }).meters, 0, 'only The Chainrings');
+});

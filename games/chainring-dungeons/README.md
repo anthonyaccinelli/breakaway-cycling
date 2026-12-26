@@ -1,4 +1,4 @@
-# Chainring Dungeons
+# The Chainrings
 
 An indoor-cycling boss raid for the browser. Tank, DPS and healer ride together; effort is scored as a share of each rider's FTP.
 

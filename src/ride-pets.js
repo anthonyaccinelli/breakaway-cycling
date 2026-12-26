@@ -1,4 +1,4 @@
-/* Spokebound pets: Spindlkin creatures as buddies in Chainring Dungeons.
+/* Spokebound pets: Spindlkin creatures as buddies in The Chainrings.
  *
  * A captured Spindlkin creature can be the rider's buddy. Its temperament sets a small passive
  * boon and one move per boss phase; rarity scales the passive boon (+10% / +20% / +30% of the
