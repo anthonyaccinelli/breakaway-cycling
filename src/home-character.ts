@@ -25,6 +25,9 @@ type Pet={id:string;name:string;rarity:string;temperament:string;temperamentName
 type Pets={roster():Pet[];current():Pet|null;choose(id:string|null):boolean;ORDER:string[];TEMPERAMENTS:Record<string,{name:string}>};
 const pets=()=>(globalThis as unknown as {RidePets?:Pets}).RidePets||null;
 
+import {loadStatRides,type RideSource,type StatRide,type Range} from './ride-stats';
+import {recordsHtml,totalsHtml,type Metric,type TotalsView} from './time-played-ui';
+
 const SAVE_KEY='cycle-quest-character-v1';
 const rc=()=>(globalThis as unknown as {RideCharacter?:RC}).RideCharacter||null;
 const esc=(t:unknown)=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));
@@ -71,12 +74,15 @@ export function playedTime(sec:number):string{
 }
 const MI=1609.344,FT=0.3048;
 
-export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|null;set(value:unknown):boolean},openOutdoor?:()=>void){
+export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|null;set(value:unknown):boolean},openOutdoor?:()=>void,rideSource?:RideSource){
   const side=home.querySelector<HTMLElement>('#rbChar')!;
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
   document.body.append(screen);
   let filter='all',notice='',panel:'shop'|'buddy'|'played'='shop',petFilter='all',keepScroll=true;
+  // Time Played: every ride boiled down, read when the panel opens.
+  let playedTab:'totals'|'power'|'heart'|'lifetime'='totals',rides:StatRide[]|null=null;const totals:TotalsView={range:'week',back:0,metric:'sec'};
+  async function loadRides(){if(!rideSource)return;const got=await loadStatRides(rideSource);rides=got;if(!screen.hidden&&panel==='played')render();}
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
@@ -165,22 +171,26 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     notice=P.choose(id)?'':'Catch that creature in Spindlkin first.';render();
   }
   function playedPanel(){
+    const tab=(id:string,label:string)=>'<button type="button" class="rb-chip'+(playedTab===id?' on':'')+'" data-rb="ptab" data-f="'+id+'" aria-pressed="'+(playedTab===id)+'">'+label+'</button>';
+    const kg=(rc()?.summary() as {weightKg?:number|null}|undefined)?.weightKg??null;
+    const body=playedTab==='lifetime'?lifetimePanel():!rides?'<p class="rb-empty" role="status">Reading your rides…</p>':playedTab==='totals'?totalsHtml(rides,totals,Date.now()):recordsHtml(rides,playedTab==='power'?'w':'h',Date.now(),kg);
+    return '<span class="tp-tabs">'+tab('totals','TOTALS')+tab('power','POWER PRs')+tab('heart','HEART RATE PRs')+tab('lifetime','GAME STATS')+(openOutdoor?'<button type="button" class="tp-add" data-rb="outdoor">+ OUTDOOR RIDE</button>':'')+'</span><span class="rb-played">'+body+'</span>';
+  }
+  function lifetimePanel(){
     const R=rc(),P=R?.stats?.();
     if(!P)return '<p class="rb-empty">Time Played could not load.</p>';
     const t=P.stats,w=t.wb,big=(v:string,l:string)=>'<span class="rb-pstat"><b>'+esc(v)+'</b><small>'+esc(l)+'</small></span>';
     const roster=pets()?.roster()||[],caught=roster.filter(p=>p.caught).length;
     const kills=pedalbornKills((pedalborneSave() as {bestiary?:Record<string,{n?:number}>}|null)?.bestiary,bestiary?bestiary.bestiaryEntries():null);
     const role=(cls:string,name:string,v:number,l:string,sec:number)=>'<span class="rb-prole '+cls+'"><small>'+name+'</small><b>'+fmt(v)+'</b><span>'+l+'</span><b>'+esc(playedTime(sec))+'</b><span>Time played</span></span>';
-    return '<span class="rb-played">'+(openOutdoor?'<button type="button" class="rb-outdoor" data-rb="outdoor">ADD OUTDOOR RIDE</button>':'')+
-      '<small class="rb-label">ALL GAMES</small><span class="rb-pgrid">'+
+    return '<small class="rb-label">ALL GAMES</small><span class="rb-pgrid">'+
         big(playedTime(t.seconds),'Time ridden')+big((t.meters/MI).toLocaleString(undefined,{maximumFractionDigits:1})+' mi','Distance ridden')+big(fmt(t.ascent/FT)+' ft','Ascent ridden')+
         big(fmt(P.xp),'Experience earned')+big(fmt(t.coins),'Coins earned')+big(String(P.rides),'Rides')+'</span>'+
       '<small class="rb-label">SPINDLKIN &amp; PEDALBORN</small><span class="rb-pgrid">'+
         big(caught+' / '+roster.length,'Spindlkin collected')+big(kills?fmt(kills.enemies):'…','Pedalborn enemies killed')+big(kills?fmt(kills.bosses):'…','Pedalborn bosses beaten')+'</span>'+
       '<span class="rb-plabel"><small class="rb-label">CHAINRING DUNGEONS</small><span class="rb-pchip"><b>'+fmt(w.clears)+'</b> dungeons cleared</span><span class="rb-pchip"><b>'+(P.dungeon.best?P.dungeon.best:'–')+'</b> highest dungeon cleared</span></span><span class="rb-proles">'+
         role('tank','TANK',w.tank.blocked,'Damage blocked',w.tank.seconds)+role('healer','HEALER',w.healer.healed,'Total healing',w.healer.seconds)+role('dps','DPS',w.dps.dmg,'Damage done',w.dps.seconds)+'</span>'+
-      '<small class="rb-pnote">Time, distance, ascent, coins and Chainring Dungeons class totals count from Dec 22, 2026 on. Experience, Spindlkin, Pedalborn wins and your highest dungeon include everything before.</small>'+
-    '</span>';
+      '<small class="rb-pnote">Time, distance, ascent, coins and Chainring Dungeons class totals count from Dec 22, 2026 on. Experience, Spindlkin, Pedalborn wins and your highest dungeon include everything before.</small>';
   }
   function render(){
     side.innerHTML=sideHtml();
@@ -190,7 +200,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     const again=screen.querySelector('.rb-pets,.rb-items,.rb-played');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
     keepScroll=true;
   }
-  function open(){screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
+  function open(){if(panel==='played')void loadRides();screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
   function close(){screen.hidden=true;render();}
   function buy(part:string,tier:number){
     const R=rc(),s=pedalborneSave();if(!R||!market)return;
@@ -214,7 +224,11 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   }
   const onClick=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-rb]');if(!b)return;
     const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';keepScroll=false;render();}
-    else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':b.dataset.p==='played'?'played':'shop';notice='';keepScroll=false;render();if(panel==='played'&&!bestiary)loadBestiary().then(render);}
+    else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':b.dataset.p==='played'?'played':'shop';notice='';keepScroll=false;render();if(panel==='played'){if(!bestiary)loadBestiary().then(render);void loadRides();}}
+    else if(a==='ptab'){playedTab=b.dataset.f as typeof playedTab;keepScroll=false;render();}
+    else if(a==='range'){totals.range=b.dataset.f as Range;totals.back=0;render();}
+    else if(a==='metric'){totals.metric=b.dataset.f as Metric;render();}
+    else if(a==='back'){totals.back=Math.max(0,totals.back+Number(b.dataset.f));render();}
     else if(a==='outdoor')openOutdoor?.();
     else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='pet')choosePet(b.dataset.id||'');
@@ -227,5 +241,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   rc()?.onChange(render);
   window.addEventListener('storage',e=>{if(e.key===SAVE_KEY||e.key==='spokemon-caught-v1')render();});
   render();loadMarket().then(render);
-  return {render,close};
+  /** A ride was added or deleted: read it if Time Played is showing. */
+  function ridesChanged(){if(!screen.hidden&&panel==='played')void loadRides();}
+  return {render,close,ridesChanged};
 }

@@ -2598,6 +2598,48 @@ body[data-breakaway-screen="home"] #modeLanding.rb-home .rb-gearlist>span{paddin
 #rbCharacter .rb-pchip{padding:4px 10px;border-radius:99px;background:#2a46a8;font-size:12px;color:#c3cbe6}#rbCharacter .rb-pchip b{font-size:15px;font-weight:900;color:#ffd84a}
 #rbCharacter .rb-pstat{padding:8px 10px}#rbCharacter .rb-pstat b{font-size:20px}
 
+/* Time Played (owner, Dec 26): totals by week, month and year, power PRs and heart rate PRs */
+#rbCharacter .tp-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#rbCharacter .tp-add{margin:0 0 0 auto!important;padding:7px 12px!important;border-radius:99px!important;border:1px solid #c9d1e8!important;background:none!important;color:#fff!important;font-size:12px;font-weight:800;cursor:pointer}
+#rbCharacter .tp-ranges{gap:6px}#rbCharacter .tp-ranges .rb-chip{min-height:32px;padding:5px 11px!important;font-size:12.5px!important}
+#rbCharacter .tp-tabs .rb-chip{min-height:36px;padding:7px 14px!important}
+#rbCharacter .tp-card,#rbCharacter .tp-add,#rbCharacter .tp-head>button{font-family:inherit}
+#rbCharacter .tp-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#rbCharacter .tp-head>b{font-size:19px;font-weight:900;color:#fff}
+#rbCharacter .tp-head>small{margin-left:auto;font-size:13px;color:#c3cbe6}
+#rbCharacter .tp-head>button{width:34px;height:34px;margin:0!important;padding:0!important;border-radius:8px!important;border:1px solid #c9d1e8!important;background:#2a46a8!important;color:#fff!important;font-size:20px;line-height:1;cursor:pointer}
+#rbCharacter .tp-head>button:disabled{opacity:.35;cursor:default}
+#rbCharacter .tp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#rbCharacter .tp-cards.two{grid-template-columns:1fr 1.4fr}
+#rbCharacter .tp-card{display:block;margin:0!important;padding:7px 12px!important;border-radius:12px!important;border:2px solid transparent!important;background:#2a46a8!important;color:#fff!important;text-align:left}
+#rbCharacter button.tp-card{cursor:pointer}#rbCharacter .tp-card.on{border-color:#ffd84a!important}
+#rbCharacter .tp-card small{display:block;font-size:13px;color:#c3cbe6}
+#rbCharacter .tp-card b{display:block;margin:1px 0;font-size:23px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+#rbCharacter .tp-card i{display:block;font-style:normal;font-weight:400;font-size:12.5px;color:#c3cbe6}#rbCharacter .tp-card i.up{color:#ffd84a}
+#rbCharacter .tp-chart{display:flex;height:142px;flex:none;padding:10px 4px 24px 0;box-sizing:border-box}
+#rbCharacter .tp-axis{position:relative;flex:none;width:50px}#rbCharacter .tp-axis i{position:absolute;right:8px;transform:translateY(50%);font-style:normal;font-size:12px;color:#c3cbe6;white-space:nowrap}
+#rbCharacter .tp-plot{position:relative;flex:1;display:flex;align-items:flex-end;min-width:0}
+#rbCharacter .tp-plot>u{position:absolute;left:0;right:0;height:1px;background:#c9d1e82e}
+#rbCharacter .tp-col{position:relative;flex:1;height:100%;min-width:0;display:flex;align-items:flex-end;justify-content:center}
+#rbCharacter .tp-col s{display:block;width:calc(100% - 2px);max-width:44px;border-radius:4px 4px 0 0;background:#ffd84a;text-decoration:none}
+#rbCharacter .tp-col em{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;color:#c3cbe6;white-space:nowrap}#rbCharacter .tp-col.now em{color:#fff;font-weight:900}
+#rbCharacter .tp-col:hover{background:#ffffff14}
+#rbCharacter .tp-tip{display:none;position:absolute;z-index:3;top:0;left:calc(50% + 10px);padding:7px 10px;border-radius:8px;border:1px solid #c9d1e8;background:#060b2e;color:#fff;font-size:12.5px;line-height:1.4;white-space:nowrap;pointer-events:none}
+#rbCharacter .tp-tip b{display:block}#rbCharacter .tp-col.right .tp-tip{left:auto;right:calc(50% + 10px)}#rbCharacter .tp-col:hover .tp-tip{display:block}
+#rbCharacter .tp-table{width:100%;border-collapse:collapse;font-size:14.5px;color:#fff;font-variant-numeric:tabular-nums}
+#rbCharacter .tp-table th,#rbCharacter .tp-table td{padding:7px 8px;border-bottom:1px solid #c9d1e82e;text-align:right;font-weight:600}
+#rbCharacter .tp-table th:first-child{text-align:left;font-weight:800;white-space:nowrap}
+#rbCharacter .tp-table thead th{padding-top:2px;font-size:12px;font-weight:700;color:#c3cbe6}
+#rbCharacter .tp-table tr.on{background:#ffd84a1f}#rbCharacter .tp-table small{font-size:12px;font-weight:400;color:#c3cbe6}
+#rbCharacter .tp-table .pr{font-size:17px;font-weight:900}#rbCharacter .tp-table td.on small{display:block}
+#rbCharacter .tp-new{padding:1px 6px;border-radius:99px;background:#ffd84a;color:#2a2000;font-size:10.5px;font-weight:900;vertical-align:2px}
+#rbCharacter .tp-sub b{font-size:12px;font-weight:900;letter-spacing:.14em;color:#c3cbe6}
+#rbCharacter .tp-legend{display:flex;gap:18px;font-size:13px;color:#fff}#rbCharacter .tp-legend span::before{content:'';display:inline-block;width:18px;height:3px;margin-right:7px;border-radius:2px;vertical-align:middle;background:#ffd84a}#rbCharacter .tp-legend .recent::before{background:#7fe6ff}
+#rbCharacter .tp-curve{display:block;width:100%;height:auto;flex:none}
+#rbCharacter .tp-curve line{stroke:#c9d1e8;stroke-opacity:.18}#rbCharacter .tp-curve text{fill:#c3cbe6;font-size:12px}
+#rbCharacter .tp-curve polyline{fill:none;stroke-width:2.5;stroke-linejoin:round}#rbCharacter .tp-curve polyline.all{stroke:#ffd84a}#rbCharacter .tp-curve polyline.recent{stroke:#7fe6ff}
+#rbCharacter .tp-curve circle{stroke:#13226e;stroke-width:2}#rbCharacter .tp-curve circle.all{fill:#ffd84a}#rbCharacter .tp-curve circle.recent{fill:#7fe6ff}
+#rbCharacter .tp-curve rect{fill:transparent}#rbCharacter .tp-curve .hit:hover rect{fill:#ffffff14}
+
 /* Materia palette (owner approved, Dec 24): FF7-style blue gradient menu windows with
    silver-white borders; materia green buttons, yellow XP and Time Played. */
 body[data-breakaway-screen="home"] #modeLanding.rb-home .mode-nav-link{--row-border:#c9d1e8;--row-title:#ffffff;--row-desc:#c3cbe6;--row-focus:#ffffff;box-shadow:inset 6px 0 0 var(--row-num)!important}

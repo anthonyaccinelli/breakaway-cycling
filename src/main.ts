@@ -16,6 +16,7 @@ import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
 import {estimateRiderFtp,knownFtp,mountSharedFtp,setKnownFtp,sharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
+import {bestsOf,toSeries} from './ride-stats';
 import {mountOutdoorRides} from './outdoor-ride-ui';
 import {mountRideLights} from './ride-lights-ui';
 import './style.css';
@@ -442,6 +443,9 @@ async function rideTransaction<T>(mode:IDBTransactionMode,work:(store:IDBObjectS
  });}
 function savedRides():Promise<SavedRide[]>{return rideTransaction('readonly',(store,done)=>{const req=store.getAll();req.onsuccess=()=>done((req.result as SavedRide[]).sort((a,b)=>b.start.localeCompare(a.start)));});}
 function saveRide(ride:SavedRide):Promise<void>{return rideTransaction('readwrite',(store,done)=>{store.put(ride);done(undefined);});}
+// Time Played reads rides one at a time: a year of them is too much to hold at once.
+function rideKeys():Promise<string[]>{return rideTransaction('readonly',(store,done)=>{const req=store.getAllKeys();req.onsuccess=()=>done(req.result.map(String));});}
+function rideById(id:string):Promise<SavedRide|undefined>{return rideTransaction('readonly',(store,done)=>{const req=store.get(id);req.onsuccess=()=>done(req.result as SavedRide|undefined);});}
 function deleteRide(id:string):Promise<void>{return rideTransaction('readwrite',(store,done)=>{store.delete(id);done(undefined);});}
 function downloadTcx(ride:SavedRide){
  const url=URL.createObjectURL(new Blob([ride.tcx],{type:'application/vnd.garmin.tcx+xml;charset=utf-8'}));
@@ -477,7 +481,9 @@ function logRideProgress(){
  try{
   const id='breakaway:'+rideStart,now=Date.now();
   const log=(JSON.parse(localStorage.getItem(RIDE_LOG_KEY)||'[]') as any[]).filter(e=>e&&e.id!==id&&Number.isFinite(e.start)&&now-e.start<60*86400000);
-  log.push({id,mode:rideExperience,name:routeName||'',start:Date.parse(rideStart),end:rideEnd?Date.parse(rideEnd):now,elapsed:Math.round(activeRideMs/1000),avgPower:Math.round(avgPowerEnergy/avgPowerDuration)});
+  log.push({id,mode:rideExperience,name:routeName||'',start:Date.parse(rideStart),end:rideEnd?Date.parse(rideEnd):now,elapsed:Math.round(activeRideMs/1000),avgPower:Math.round(avgPowerEnergy/avgPowerDuration),
+   // Time Played: a ride left unfinished still counts, with its distance, climbing and bests.
+   meters:Math.round(sessionDistanceMeters()),ascent:Math.round(sessionGainFeet()/FEET_PER_METER),...bestsOf(toSeries(rideSamples.map(s=>({t:s.seconds,w:s.hasPower===false?null:s.power,h:s.heartRate}))))});
   localStorage.setItem(RIDE_LOG_KEY,JSON.stringify(log.slice(-500)));
   rideLogWrittenAt=now;
  }catch{/* storage full or blocked: the archive still has finished rides */}
@@ -3216,8 +3222,8 @@ document.body.append(modeLanding);
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
 // Rides from outside: read from a Garmin/GPS file, paid into the shared character and kept in the ride history.
-const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();void renderRideHistory();}});
-const homeCharacter=mountHomeCharacter(modeLanding,riderWeight,()=>outdoorRides.open());
+const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();homeCharacter.ridesChanged();void renderRideHistory();}});
+const homeCharacter=mountHomeCharacter(modeLanding,riderWeight,()=>outdoorRides.open(),{keys:rideKeys,get:rideById});
 // Rides from Chainring Dungeons and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
 async function takeRidesFromGames(){
@@ -3226,7 +3232,7 @@ async function takeRidesFromGames(){
   save:ride=>saveRide(ride)
  });
  const msg=inboxMessage(result);
- if(msg){status(msg);const note=document.getElementById('rbInboxNote');if(note){note.textContent=msg;note.hidden=false;}void renderRideHistory();}
+ if(msg){status(msg);const note=document.getElementById('rbInboxNote');if(note){note.textContent=msg;note.hidden=false;}void renderRideHistory();homeCharacter.ridesChanged();}
 }
 setTimeout(()=>void takeRidesFromGames(),1500);
 window.addEventListener('focus',()=>void takeRidesFromGames());
