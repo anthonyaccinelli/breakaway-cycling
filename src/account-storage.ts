@@ -1,22 +1,36 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 
-/** Account-scoped, incremental cloud mirror for Spokebound's existing browser preferences. */
+/**
+ * Every game's saves, kept with the rider's account (owner, Dec 26: sign-in required).
+ *
+ * This page does all the syncing. Spindlkin, The Chainrings and Pedalborn run inside it and write to the
+ * same browser storage, which it watches. SYNC_KEY remembers what the account last held for each save, so
+ * on the next visit it is clear which side moved on: a ride whose last save never uploaded (closed laptop,
+ * no internet) is uploaded, never replaced by the older copy.
+ */
 const OWNER_KEY='breakaway.account.owner.v1';
+export const SYNC_KEY='spokebound.sync.v1';
+const CHARACTER='ride-breakaway.character.v1';
 const MAX_SETTING_BYTES=1024*1024;
+const SETTLE_MS=4000,UPLOAD_EVERY_MS=20000;
 const IGNORE=new Set([
- 'breakaway-remembered-ble-v1', // Browser-specific BLE IDs aren't portable.
- 'cycle-quest-share-cards-v1' // Generated PNG data URLs are not preferences.
+ OWNER_KEY,SYNC_KEY,
+ 'breakaway-remembered-ble-v1','spokemon-remembered-csc-v1','spokebound-lights-device', // this browser's own device ids
+ 'wb-uid', // the party id: two computers with one id would clash
+ 'cycle-quest-share-cards-v1', // pictures, not progress
+ 'spokebound.ride-stats.v1' // worked out again from the rides on each computer
 ]);
 let accountId='';
 let accountClient:SupabaseClient|null=null;
-let synced=new Map<string,string>();
+let isReady=false;
+let offline=false;
+let watching=false;
+let lastUpload=0;
 let pendingTimer:number|undefined;
 let retryTimer:number|undefined;
 let writing:Promise<void>|null=null;
-let isReady=false;
 let statusCallback:((message:string,error?:boolean)=>void)|null=null;
 
-// Keep existing account-scoped history accessible after removing the login gate.
 export function localHistoryDatabase(base:string):string{
  let owner=accountId;
  try{owner ||= localStorage.getItem(OWNER_KEY)||'';}catch{}
@@ -25,15 +39,15 @@ export function localHistoryDatabase(base:string):string{
 export function getAccountUserId():string{return accountId;}
 export function setSyncStatusListener(callback:(message:string,error?:boolean)=>void):void{
  statusCallback=callback;
- if(isReady)callback('Saved to your account');
+ if(isReady)callback(offline?OFFLINE:'Saved to your account',offline);
 }
+const OFFLINE='No connection. Progress is saved on this computer and goes to your account next time.';
 function status(message:string,error=false):void{statusCallback?.(message,error);}
-function trackedKey(key:string):boolean{
- if(key===OWNER_KEY||IGNORE.has(key))return false;
- if(key.startsWith('breakaway-ride-recovery'))return false; // Large, device-bound crash checkpoint.
- if(key.startsWith('sb-'))return false; // Never copy authentication tokens into settings.
- // ride-breakaway.*: the shared character (XP, level, coins) and its XP log, used by every game.
- return key.startsWith('breakaway')||key.startsWith('cycle-quest-')||key.startsWith('ride-breakaway.');
+export function trackedKey(key:string):boolean{
+ if(!key||key.length>160||IGNORE.has(key))return false;
+ // A ride in progress belongs to this computer; sign-in tokens never leave it; backups are local.
+ if(/^(sb-|breakaway-ride-recovery)/.test(key)||/(backup|build-id|live-recorder|recovered|preimport|biome-preview)/.test(key))return false;
+ return /^(breakaway|cycle-quest-|ride-breakaway\.|pedalkin|spindlkin-|spokemon-|spokebound[.-]|wattbound-)/.test(key)||key==='raid-me'||key==='wb-gear';
 }
 /*
  * Keys that games outside this page also write. Spindlkin (/spindlkin/) and The Chainrings (/wattbound/)
@@ -89,130 +103,185 @@ export function mergeSetting(key:string,local:string,cloud:string):string{
  const merge=MERGE[key];
  return merge?merge(local,cloud):cloud;
 }
+
+/* ---------- what the account last held ---------- */
+function hash(text:string):string{
+ let a=0xdeadbeef,b=0x41c6ce57;
+ for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+ a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+ return (b>>>0).toString(36)+(a>>>0).toString(36)+'.'+text.length.toString(36);
+}
+const hashes=new Map<string,{value:string;hash:string}>();
+function hashOf(key:string,value:string):string{
+ const had=hashes.get(key);if(had&&had.value===value)return had.hash;
+ const h=hash(value);hashes.set(key,{value,hash:h});return h;
+}
+// h: the hash the account holds; at: when this browser was first seen to differ from it.
+type Known=Record<string,{h:string;at?:number}>;
+function readKnown(userId:string):Known|null{
+ try{const m=JSON.parse(localStorage.getItem(SYNC_KEY)||'null');return m&&m.u===userId&&m.k&&typeof m.k==='object'?m.k:null;}catch{return null;}
+}
+function writeKnown(known:Known):void{try{localStorage.setItem(SYNC_KEY,JSON.stringify({u:accountId,k:known}));}catch{/* storage full: the next visit merges instead */}}
+
 function snapshot():Map<string,string>{
  const result=new Map<string,string>();
- try{
-  for(let i=0;i<localStorage.length;i++){
-   const key=localStorage.key(i);
-   if(!key||!trackedKey(key)||key.length>160)continue;
-   const value=localStorage.getItem(key);
-   if(value!==null&&new Blob([value]).size<=MAX_SETTING_BYTES)result.set(key,value);
-  }
- }catch(error){console.warn('[Account] Could not read browser preferences',error);}
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(!key||!trackedKey(key))continue;
+  const value=localStorage.getItem(key);
+  if(value===null)continue;
+  if(value.length*3>MAX_SETTING_BYTES&&new Blob([value]).size>MAX_SETTING_BYTES){console.warn('[Account] Too large to sync:',key);continue;}
+  result.set(key,value);
+ }
  return result;
 }
 function clearTracked():void{
- const keys=[...snapshot().keys()];
+ const keys:string[]=[];
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&trackedKey(key))keys.push(key);}
  for(const key of keys)try{localStorage.removeItem(key);}catch{}
-}
-function dataRows(values:Map<string,string>){
- return [...values].map(([setting_key,setting_value])=>({user_id:accountId,setting_key,setting_value,updated_at:new Date().toISOString()}));
 }
 async function upload(values:Map<string,string>):Promise<void>{
  if(!accountClient||!values.size)return;
- const rows=dataRows(values);
+ const rows=[...values].map(([setting_key,setting_value])=>({user_id:accountId,setting_key,setting_value,updated_at:new Date().toISOString()}));
  for(let i=0;i<rows.length;i+=40){
   const {error}=await accountClient.from('account_settings').upsert(rows.slice(i,i+40),{onConflict:'user_id,setting_key'});
   if(error)throw error;
  }
 }
-/** Local legacy state is adopted only if it has no other account owner. */
-export async function prepareAccountSettings(client:SupabaseClient,userId:string):Promise<{adoptLegacy:boolean}>{
- accountClient=client;accountId=userId;isReady=false;
- const {data,error}=await client.from('account_settings').select('setting_key,setting_value').eq('user_id',userId).limit(400);
- if(error)throw Error('Could not load your cloud settings: '+error.message);
- const owner=localStorage.getItem(OWNER_KEY);
- const adoptLegacy=!owner;
- const sameAccount=owner===userId;
- const original=(!owner||sameAccount)?snapshot():new Map<string,string>();
- const cloud=new Map<string,string>();
+async function erase(keys:string[]):Promise<void>{
+ if(!accountClient||!keys.length)return;
+ const {error}=await accountClient.from('account_settings').delete().eq('user_id',accountId).in('setting_key',keys);
+ if(error)throw error;
+}
+
+/* ---------- signing in ---------- */
+export type RiderSummary={name:string;xp:number;coins:number};
+export type Choice='account'|'browser';
+/** A rider worth asking about: null when there is nothing but settings. */
+function riderIn(values:Map<string,string>):RiderSummary|null{
+ const c=parse(values.get(CHARACTER)||'') as {name?:unknown;xp?:unknown;coins?:unknown}|undefined;
+ const played=['cycle-quest-character-v1','spokemon-caught-v1','raid-me'].some(k=>values.has(k));
+ const xp=Number(c?.xp)||0;
+ return xp>0||played?{name:String(c?.name||''),xp,coins:Number(c?.coins)||0}:null;
+}
+/**
+ * Brings this browser and the account together. `choose` is asked when the account has a rider and this
+ * browser has a different one that belongs to nobody. changed: saves here were replaced, so the page must
+ * start again from them.
+ */
+export async function prepareAccountSettings(client:SupabaseClient,userId:string,choose?:(browser:RiderSummary,account:RiderSummary)=>Promise<Choice>):Promise<{adoptLegacy:boolean;changed:boolean}>{
+ const {data,error}=await client.from('account_settings').select('setting_key,setting_value,updated_at').eq('user_id',userId).limit(1000);
+ if(error)throw Object.assign(Error('Could not load your cloud settings: '+error.message),{cause:error});
+ const cloud=new Map<string,string>(),updated=new Map<string,number>();
  for(const row of data||[]){
-  if(row&&typeof row.setting_key==='string'&&typeof row.setting_value==='string'&&trackedKey(row.setting_key))cloud.set(row.setting_key,row.setting_value);
- }
- // Cloud is authoritative for keys already saved there. Legacy settings with no
- // previous account owner may fill missing keys once, never overwrite cloud.
- const carry=new Map<string,string>();
- if(adoptLegacy||sameAccount){
-  for(const [key,value] of original){
-   if(!cloud.has(key))carry.set(key,value);
-   // Written by Spindlkin or The Chainrings since the last sync: merge rather than let the cloud copy win.
-   else if(key in MERGE){
-    const merged=mergeSetting(key,value,cloud.get(key)!);
-    if(merged!==cloud.get(key)){cloud.set(key,merged);carry.set(key,merged);}
-   }
+  if(row&&typeof row.setting_key==='string'&&typeof row.setting_value==='string'&&trackedKey(row.setting_key)){
+   cloud.set(row.setting_key,row.setting_value);updated.set(row.setting_key,Date.parse(row.updated_at)||0);
   }
  }
- clearTracked();
- for(const [key,value] of cloud)try{localStorage.setItem(key,value);}catch{}
- for(const [key,value] of carry)try{localStorage.setItem(key,value);}catch{}
+ const owner=localStorage.getItem(OWNER_KEY),guest=!owner,local=!owner||owner===userId?snapshot():new Map<string,string>();
+ let choice:Choice|null=null;
+ if(guest&&choose){
+  const mine=riderIn(local),theirs=riderIn(cloud);
+  if(mine&&theirs&&JSON.stringify(mine)!==JSON.stringify(theirs))choice=await choose(mine,theirs);
+ }
+ accountClient=client;accountId=userId;isReady=false;offline=false;
+ // An account that is suddenly empty has lost its saves; nobody removed them all. Fill it from here.
+ const known:Known=owner===userId&&cloud.size?readKnown(userId)||{}:{};
+ const keep=new Map<string,string>(),remove:string[]=[];
+ for(const key of new Set([...cloud.keys(),...local.keys()])){
+  const l=local.get(key),c=cloud.get(key),base=known[key]?.h;
+  if(choice){const pick=choice==='browser'?l:c;if(pick!==undefined)keep.set(key,pick);else if(choice==='browser')remove.push(key);continue;}
+  if(l===undefined){
+   if(base&&base===hash(c!))remove.push(key); // removed here, and the account hasn't moved on since
+   else keep.set(key,c!);
+  }else if(c===undefined){
+   if(!base||base!==hash(l))keep.set(key,l); // new or changed here; otherwise removed on another computer
+  }else if(l===c||base===hash(l))keep.set(key,c);
+  else if(base===hash(c))keep.set(key,l); // only this computer moved on
+  else if(key in MERGE)keep.set(key,mergeSetting(key,l,c));
+  else keep.set(key,(known[key]?.at||0)>(updated.get(key)||0)?l:c); // both moved on: the later one
+ }
+ let changed=false;
+ const before=snapshot();
+ for(const key of before.keys())if(!keep.has(key)){localStorage.removeItem(key);changed=true;}
+ for(const [key,value] of keep)if(before.get(key)!==value){localStorage.setItem(key,value);changed=true;}
  localStorage.setItem(OWNER_KEY,userId);
- synced=new Map(cloud);
- if(carry.size)await upload(carry);
- synced=new Map(snapshot());
+ // Note only what the account is known to hold: anything still to upload stays marked as different.
+ const next:Known={};
+ for(const [key,value] of keep){
+  if(cloud.get(key)===value)next[key]={h:hashOf(key,value)};
+  else next[key]={h:cloud.has(key)?hash(cloud.get(key)!):'',at:known[key]?.at||Date.now()};
+ }
+ for(const key of remove)if(cloud.has(key))next[key]={h:hash(cloud.get(key)!)};
+ writeKnown(next);
  isReady=true;
  installWatchers();
- status('Saved to your account');
- return {adoptLegacy};
+ try{await syncAccountSettings();}catch{/* it tries again by itself; the saves are safe here */}
+ return {adoptLegacy:guest,changed};
+}
+/** The account can't be reached, but this browser's saves are this rider's: ride, and sync next time. */
+export function resumeOffline(client:SupabaseClient,userId:string):boolean{
+ if(localStorage.getItem(OWNER_KEY)!==userId||!readKnown(userId))return false;
+ accountClient=client;accountId=userId;isReady=true;offline=true;installWatchers();markChanges();status(OFFLINE,true);
+ return true;
+}
+
+/* ---------- while riding ---------- */
+function differences(known:Known):{changes:Map<string,string>;removals:string[]}{
+ const current=snapshot();
+ return {changes:new Map([...current].filter(([key,value])=>known[key]?.h!==hashOf(key,value))),
+  removals:Object.keys(known).filter(key=>!current.has(key)&&localStorage.getItem(key)===null)};
+}
+// Signed out in another tab, or the browser's data cleared: stop, and above all delete nothing.
+const mine=():Known|null=>isReady&&localStorage.getItem(OWNER_KEY)===accountId?readKnown(accountId):null;
+/** Notes when each save first moved on from the account's copy. True if any has. */
+function markChanges():boolean{
+ const known=mine();if(!known)return false;
+ const {changes,removals}=differences(known);let noted=false;
+ for(const key of changes.keys())if(!known[key]?.at){known[key]={h:known[key]?.h||'',at:Date.now()};noted=true;}
+ if(noted)writeKnown(known);
+ return changes.size>0||removals.length>0;
 }
 function schedule():void{
- if(!isReady||!accountId)return;
- if(pendingTimer!==undefined)clearTimeout(pendingTimer);
- pendingTimer=window.setTimeout(()=>{pendingTimer=undefined;void syncAccountSettings().catch(()=>{});},600);
- status('Saving…');
+ if(!isReady||pendingTimer!==undefined)return;
+ pendingTimer=window.setTimeout(()=>{pendingTimer=undefined;if(markChanges()&&!offline)void syncAccountSettings().catch(()=>{});},Math.max(SETTLE_MS,lastUpload+UPLOAD_EVERY_MS-Date.now()));
 }
 function installWatchers():void{
- const oldSet=Storage.prototype.setItem;
- const oldRemove=Storage.prototype.removeItem;
- Storage.prototype.setItem=function(key:string,value:string){
-  oldSet.call(this,key,value);
-  if(this===localStorage&&trackedKey(key))schedule();
- };
- Storage.prototype.removeItem=function(key:string){
-  oldRemove.call(this,key);
-  if(this===localStorage&&trackedKey(key))schedule();
- };
- // Pedalborn lives in a same-origin iframe; it writes directly to its own
- // Storage object. The parent observes those writes via the storage event.
+ if(watching)return;watching=true;
+ // The games write from their own frames, which this page hears as storage events; its own writes it finds by looking.
  window.addEventListener('storage',event=>{
   if(event.storageArea!==localStorage)return;
-  if(event.key===OWNER_KEY&&event.newValue&&event.newValue!==accountId){location.reload();return;}
+  if(event.key===OWNER_KEY&&event.newValue&&accountId&&event.newValue!==accountId){location.reload();return;}
   if(event.key===null||trackedKey(event.key))schedule();
  });
- window.addEventListener('visibilitychange',()=>{
-  if(document.hidden)void syncAccountSettings().catch(()=>{});
- });
- window.addEventListener('pagehide',()=>{void syncAccountSettings().catch(()=>{});});
- window.setInterval(()=>{if(isReady&&hasChanges())void syncAccountSettings().catch(()=>{});},4000);
-}
-function hasChanges():boolean{
- const current=snapshot();
- if(current.size!==synced.size)return true;
- return [...current].some(([key,val])=>synced.get(key)!==val);
+ const now=()=>{if(markChanges()&&!offline)void syncAccountSettings().catch(()=>{});};
+ document.addEventListener?.('visibilitychange',()=>{if(document.hidden)now();});
+ window.addEventListener('pagehide',now);
+ window.setInterval(()=>{if(isReady)schedule();},5000);
 }
 export async function syncAccountSettings():Promise<void>{
- if(!isReady||!accountClient||!accountId)return;
- if(pendingTimer!==undefined){clearTimeout(pendingTimer);pendingTimer=undefined;}
- if(writing){await writing; if(hasChanges())return syncAccountSettings();return;}
- const current=snapshot();
- const changes=new Map([...current].filter(([key,value])=>synced.get(key)!==value));
- const removals=[...synced.keys()].filter(key=>!current.has(key));
+ if(offline)throw Error(OFFLINE);
+ if(writing){await writing.catch(()=>{});}
+ const known=mine();if(!known||!accountClient)return;
+ const {changes,removals}=differences(known);
  if(!changes.size&&!removals.length){status('Saved to your account');return;}
  const work=(async()=>{
   status('Saving…');
   try{
-   if(changes.size)await upload(changes);
-   if(removals.length){
-    const {error}=await accountClient!.from('account_settings').delete().eq('user_id',accountId).in('setting_key',removals);
-    if(error)throw error;
+   lastUpload=Date.now();
+   await upload(changes);await erase(removals);
+   const latest=mine();
+   if(latest){
+    for(const [key,value] of changes)latest[key]={h:hash(value)};
+    for(const key of removals)delete latest[key];
+    writeKnown(latest);
    }
-   for(const [key,value] of changes)synced.set(key,value);
-   for(const key of removals)synced.delete(key);
-   if(!hasChanges())status('Saved to your account');
+   status('Saved to your account');
   }catch(error){
-   status('Unable to sync — retrying',true);
-   console.warn('[Account] Preference sync failed',error);
+   status('Couldn’t reach your account. Trying again…',true);
+   console.warn('[Account] Sync failed',error);
    if(retryTimer!==undefined)clearTimeout(retryTimer);
-   retryTimer=window.setTimeout(()=>{retryTimer=undefined;void syncAccountSettings().catch(()=>{});},10000);
+   retryTimer=window.setTimeout(()=>{retryTimer=undefined;void syncAccountSettings().catch(()=>{});},15000);
    throw error;
   }
  })();
@@ -223,6 +292,8 @@ export function eraseLocalAccountSettings():void{
  isReady=false;accountId='';
  if(pendingTimer!==undefined)clearTimeout(pendingTimer);
  if(retryTimer!==undefined)clearTimeout(retryTimer);
+ // First, so that another open tab stops syncing before the saves disappear.
+ localStorage.removeItem(SYNC_KEY);
  clearTracked();
  // Leave the ownership marker intact: prevents importing another person's data.
 }

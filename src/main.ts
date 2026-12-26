@@ -45,6 +45,7 @@ import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {createClient} from '@supabase/supabase-js';
 import {startRiderPresence} from './rider-presence';
+import {bootAccount,mountAccountControls} from './account';
 import {createQuestParty} from './quest-party';
 import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
@@ -52,8 +53,9 @@ import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
-// Riding opens immediately; settings and progress remain saved on this device.
+// Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
 void (async function startBreakawayApplication(){
+await bootAccount();
 
 startRiderPresence(createClient, document.getElementById('liveRidersCount'), document.getElementById('liveRiders'));
 let workoutRuntime:ReturnType<typeof mountWorkoutBuilder>|null=null;
@@ -3211,7 +3213,7 @@ modeLanding.innerHTML = `
       <span class="mode-nav-number" aria-hidden="true">04</span><span class="mode-nav-copy"><strong class="mode-nav-title">The Chainrings<span class="mode-nav-zone"> - Z4</span></strong><span class="mode-nav-description">Tank, DPS or healer. Raid bosses with your watts. Up to 3p coop.</span><span class="mode-nav-note" id="rbDungeonNote">150 chainrings · 1T to 150T</span></span><span class="mode-nav-shot" style="background-image:url(/home/wattbound.jpg)" role="img" aria-label="The Chainrings: the Skeleton King fight"></span><span class="mode-nav-arrow" aria-hidden="true">↗</span>
     </button>
   </nav>
-  <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS AND SETTINGS SAVE ON THIS DEVICE</p>
+  <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS SAVES TO YOUR ACCOUNT</p>
   </div>
 `;
 // Reuse the live badge already connected by startRiderPresence. Moving the
@@ -3219,6 +3221,7 @@ modeLanding.innerHTML = `
 const homePresenceBadge=document.getElementById('liveRiders');
 if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(homePresenceBadge);
 document.body.append(modeLanding);
+mountAccountControls();
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
 // Rides from outside: read from a Garmin/GPS file, paid into the shared character and kept in the ride history.
@@ -3334,14 +3337,16 @@ modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>choose
 // rollback path while the standalone launch and hardware are validated.
 // Connect once (owner, Dec 24): Spindlkin and The Chainrings open inside this page, so the trainer,
 // heart-rate strap and shifters connected here stay connected and each game uses them at once.
-// ?standalone=1 on the home page opens them in their own tab, the way they opened before.
+// A game's own link, or a raid invite, opened outside this page (see the guard in each game's index.html):
+// it opens here once the rider is signed in and past the devices screen.
+let askedGame:(()=>void)|null=null;
+function openAskedGame(){const open=askedGame;askedGame=null;open?.();}
 const gameFrameHost=document.createElement('div');gameFrameHost.id='gameFrameHost';gameFrameHost.hidden=true;document.body.append(gameFrameHost);
 const HOSTED_GAMES:Record<string,string>={spindlkin:'/spindlkin/',wattbound:'/chainring-dungeons/'};
-function openHostedGame(game:'spindlkin'|'wattbound',recordHistory=true){
- if(new URLSearchParams(location.search).has('standalone')){window.location.assign(HOSTED_GAMES[game]);return;}
+function openHostedGame(game:'spindlkin'|'wattbound',recordHistory=true,query=''){
  closeHostedGame(false);
  const frame=document.createElement('iframe');
- frame.src=HOSTED_GAMES[game];frame.title=game==='spindlkin'?'Spindlkin':'The Chainrings';
+ frame.src=HOSTED_GAMES[game]+query;frame.title=game==='spindlkin'?'Spindlkin':'The Chainrings';
  frame.allow='bluetooth; fullscreen; autoplay; screen-wake-lock';
  frame.addEventListener('load',()=>{
   if(typeof rideLights!=='undefined')rideLights.clear();
@@ -3403,7 +3408,7 @@ const deviceStart=mountDeviceStart({
  online:()=>{const text=(document.getElementById('liveRiders')?.textContent||'').replace(/\s+/g,' ').trim().replace(/^(\d+)(?=[A-Za-z])/,'$1 ');return /\d/.test(text)?text:'';},
  auto:()=>autoBleToggle.checked,
  setAuto:on=>{autoBleToggle.checked=on;autoBleToggle.dispatchEvent(new Event('change',{bubbles:true}));},
- done:()=>{openModeLanding();},
+ done:()=>{openModeLanding();openAskedGame();},
  weight:()=>riderWeight.get(),
  setWeight:value=>riderWeight.set(value),
  ftp:()=>knownFtp(),
@@ -3420,8 +3425,10 @@ const rideLights=mountRideLights({autoConnect:()=>autoBluetoothEnabled,ride:()=>
 {
  const params=new URLSearchParams(location.search);
  const deepLink=/^\/pedalborne?\/?$/i.test(location.pathname)||['cycleQuestPreview','mode','game','skipDevices'].some(k=>params.has(k));
+ const asked=params.get('play'),room=params.get('room');
+ if(asked==='spindlkin'||asked==='wattbound'){askedGame=()=>openHostedGame(asked,true,room&&/^\w{3,12}$/.test(room)?'?room='+room:'');history.replaceState(history.state,'','/');}
  let seen=false;try{seen=sessionStorage.getItem('rb-devices-first')==='1';sessionStorage.setItem('rb-devices-first','1');}catch{}
- if(!deepLink&&(!seen||riderWeight.get()===null||knownFtp()===null))openDeviceStart();
+ if(!deepLink&&(!seen||riderWeight.get()===null||knownFtp()===null))openDeviceStart();else openAskedGame();
  // Home's Devices button shows what is connected and reopens the devices screen.
  const devicesButton=document.createElement('button');devicesButton.type='button';devicesButton.id='rbDevicesButton';devicesButton.className='rb-devices-button';
  const paint=()=>{const list=deviceHub()?.list()||[];const names:Record<string,string>={trainer:'Trainer',hr:'Heart rate',click:'Shifters',csc:'Speed/cadence'};

@@ -26,9 +26,9 @@ export const DATABASES = {
 // A ride in progress stays where it is: moved, it could be finished and paid twice.
 export const LEFT_BEHIND_DATABASES = ['pedalkin-live-recorder-v1'];
 
-// What must not move: sign-in tokens, ids of paired devices (each address has its own), the party id
+// What must not move: sign-in tokens, what the account last held, ids of paired devices (each address has its own), the party id
 // (two copies of one rider would clash) and an unfinished ride.
-const STAYS = new Set(['breakaway-remembered-ble-v1', 'spokemon-remembered-csc-v1', 'spokebound-lights-device', 'wb-uid']);
+const STAYS = new Set(['breakaway-remembered-ble-v1', 'spokemon-remembered-csc-v1', 'spokebound-lights-device', 'wb-uid', 'spokebound.sync.v1']);
 export const moves = key =>
   !!key && !STAYS.has(key) && !/^(sb-|breakaway-ride-recovery|__|vercel)/i.test(key);
 

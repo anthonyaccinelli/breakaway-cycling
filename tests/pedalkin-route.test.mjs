@@ -13,8 +13,9 @@ test('Homepage opens independent Spindlkin at its same-origin path, inside the h
  assert.match(main,/querySelector\('#choosePedalkin'\).*addEventListener\('click',/);
  assert.match(main,/spindlkin:'\/spindlkin\/'/);
  assert.match(main,/querySelector\('#choosePedalkin'\)!\.addEventListener\('click',\(\)=>openHostedGame\('spindlkin'\)\)/);
- // ?standalone=1 still opens it in its own tab.
- assert.match(main,/has\('standalone'\)\)\{window\.location\.assign\(HOSTED_GAMES\[game\]\)/);
+ // Sign-in required (owner, Dec 26): no way to open it in a tab of its own; its own link comes back here.
+ assert.doesNotMatch(main,/has\('standalone'\)/);
+ assert.match(main,/asked==='spindlkin'\|\|asked==='wattbound'/);
  assert.match(main,/pedalkinPreview/);
  assert.match(main,/breakawayMode==='pedalkin'/);
 });

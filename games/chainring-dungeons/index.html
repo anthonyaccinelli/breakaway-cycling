@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Chainrings</title>
+<script>
+/* Sign in first (owner, Dec 26): on the real site this game opens inside the home page, which checks. */
+if(window.top===window&&!/^(localhost|127\.|\[|.*\.local$|$)/.test(location.hostname)){var r=new URLSearchParams(location.search).get('room');location.replace('/?play=wattbound'+(r?'&room='+encodeURIComponent(r):''))}
+</script>
 <style>
 @font-face{font-family:Rajdhani;font-weight:500;font-display:swap;src:url(fonts/rajdhani-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:Rajdhani;font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-600-normal.woff2) format('woff2')}
