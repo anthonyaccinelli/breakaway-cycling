@@ -114,7 +114,7 @@ export function mountManual(root) {
       '<article class="cq-man-panel cq-man-page">' +
       pageMarkup(page) +
       '</article></div>';
-    for (const c of el.querySelectorAll('.cq-man-rider')) drawCyclist(c, 0.6, 0);
+    for (const c of el.querySelectorAll('.cq-man-rider')) drawCyclist(c, 0.6, 0, globalThis.RideCharacter?.kit?.());
   }
   function go(i) {
     page = Math.max(0, Math.min(MANUAL.length - 1, i));

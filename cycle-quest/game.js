@@ -2893,13 +2893,15 @@ function partySegment() {
     };
   return null;
 }
+// Jersey, helmet and skin from Rider Settings, shared with every game.
+const myKit = () => globalThis.RideCharacter?.kit?.() || ['#2f9a5a', '#1f6e40', '#f4d17d'];
 function riderKit(role) {
   const base =
       role === 'you'
-        ? ['#2f9a5a', '#1f6e40', '#f4d17d']
+        ? myKit()
         : (MATES.find(m => m.role === role) || MATES[0]).jersey,
     won = Object.entries(partySim.jersey).find(([, who]) => who === role)?.[0];
-  return won ? [...KITS[won], base[2]] : base;
+  return won ? [...KITS[won], base[2], base[3]] : base;
 }
 const fmtGap = sec =>
   (sec >= 0 ? '+' : '−') + Math.abs(sec).toFixed(sec !== 0 && Math.abs(sec) < 10 ? 1 : 0) + ' s';
@@ -5414,7 +5416,7 @@ function fieldFrame(t) {
     canvas,
     fieldCrank,
     fieldWheel,
-    partyOn() ? riderKit('you') : undefined,
+    partyOn() ? riderKit('you') : myKit(),
     riderHasPack(),
     tireColor()
   );
@@ -5461,6 +5463,7 @@ function roadFrame(t) {
   if (roadView === 'first' && roadFpv) {
     roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
     roadFpv.still = !!roadReducedMotion?.matches;
+    roadFpv.wear(partyOn() ? riderKit('you') : myKit());
     roadHost.dataset.roadFpv = roadFpv.render({
       route: rr.shape,
       riderMeters: roadShown,
@@ -5484,7 +5487,7 @@ function roadFrame(t) {
     // The road scrolls faster than real life so riding feels quick; miles, grade and the
     // rider's place on the route stay exact (road-view.js → speedScale).
     speedScale: ROAD_SPEED_SCALE,
-    jersey: partyOn() ? riderKit('you') : undefined,
+    jersey: partyOn() ? riderKit('you') : myKit(),
     tire: tireColor(),
     tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null,
     // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.

@@ -2,9 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
-const source = await readFile(new URL('../src/device-start.ts', import.meta.url), 'utf8');
-const js = ts.transpileModule(source, { compilerOptions: { module: 'ESNext', target: 'ES2022' } }).outputText;
+import { buildSync } from 'esbuild';
+const js = buildSync({ entryPoints: [new URL('../src/device-start.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false, logLevel: 'silent' }).outputFiles[0].text;
 const { startCard, pairingSettled } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 const off = detail => ({ connected: false, name: '', value: '', unit: '', detail });
 

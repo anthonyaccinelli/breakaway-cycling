@@ -593,9 +593,10 @@ test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the 
  expect(box.left).toBeLessThan(edge);expect(box.right).toBeLessThan(edge);if(band!=='trail')expect(box.tile).toBeLessThan(10);
  expect(box.stretch,'map canvas is drawn at the box shape, not stretched').toBeLessThan(.1);
  await expect(map).toHaveAttribute('data-grade',/^[+-]\d+\.\d%$/);
- // First person already shows it on the bike computer.
+ // First person shows it here too: there is no bike computer (owner, Dec 26).
  await page.locator('[data-fw-view]').click();
- await expect(map).toHaveAttribute('data-grade','');
+ await expect(page.locator('.pk-fw-fpv')).toBeVisible();
+ await expect(map).toHaveAttribute('data-grade',/^[+-]\d+\.\d%$/);
  await page.locator('[data-fw-view]').click();
  await expect(map).toHaveAttribute('data-grade',/%$/);
 });

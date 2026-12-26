@@ -392,6 +392,13 @@ const SPRITES = {
 
 // ---- Handlebars -------------------------------------------------------------------------------
 
+// The colours the arms are drawn in (rider-fpv-art), swapped for the rider's own by wear().
+const DRAWN = {
+  jersey: ['#2f9a5a'],
+  jerseyShade: ['#1f6e40'],
+  skin: ['#eac468', '#e4bf66', '#ddb962'],
+  skinShade: ['#977f43']
+};
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
   constructor(target, assetUrl, size = FPV_SCREEN) {
@@ -1045,6 +1052,26 @@ export class FirstPersonRoad {
       );
     }
   }
+  // Colours the drawn arms and sleeves: kit = [jersey, jersey shade, helmet, { light, shade }].
+  // Cheap to call every frame; it repaints only when the rider has picked something new.
+  wear(kit) {
+    const key = kit?.[3] ? [kit[0], kit[1], kit[3].light, kit[3].shade].join() : '';
+    if (key === this.kitKey) return;
+    this.kit = key ? kit : null;
+    this.kitKey = key;
+    if (this.rider) this.paint(this.rider.hoods);
+  }
+  paint(art) {
+    if (!this.kit) return;
+    const [jersey, jerseyShade, , skin] = this.kit,
+      to = new Map();
+    for (const c of DRAWN.jersey) to.set(hex(c), hex(jersey));
+    for (const c of DRAWN.jerseyShade) to.set(hex(c), hex(jerseyShade));
+    for (const c of DRAWN.skin) to.set(hex(c), hex(skin.light));
+    for (const c of DRAWN.skinShade) to.set(hex(c), hex(skin.shade));
+    art.raw ||= art.d;
+    art.d = art.raw.map(c => to.get(c) ?? c);
+  }
   // Uses drawn art for the bars, arms and hands in place of the stand-in.
   // art: { bars, hoods }, each { src, pivot }.
   setRider(art) {
@@ -1071,7 +1098,10 @@ export class FirstPersonRoad {
           },
           JOINTS[name]
         );
-        if (names.every(n => layers[n])) this.rider = layers;
+        if (names.every(n => layers[n])) {
+          this.paint(layers.hoods);
+          this.rider = layers;
+        }
       };
       image.src = art[name].src;
     }

@@ -342,8 +342,10 @@ function line(P, x0, y0, x1, y1, c) {
 // Spindlkin's cyclist, 34 × 32 pixels, facing right: crank and wheel are angles (radians).
 // Also the rider on the 3/4 battlefield.
 export const CYCLIST_SIZE = Object.freeze({ width: 34, height: 32 });
+// jersey: [light, shade, helmet, skin], from the rider's choices (ride-character.js kit()).
 // pack: the courier's light-leather backpack (chapter 1 story), worn on the rider's back.
 // tire: the tire colour (game.js → tireColor shows effort with it).
+const SKIN = { face: '#e3ab7c', arm: '#d39a6e', near: '#e0a878', far: '#b98760' };
 export function drawCyclist(
   canvas,
   crank = 0,
@@ -352,7 +354,8 @@ export function drawCyclist(
   pack = false,
   tire = '#1b1d22'
 ) {
-  const rg = canvas.getContext('2d');
+  const rg = canvas.getContext('2d'),
+    skin = jersey[3] || SKIN;
   rg.clearRect(0, 0, 34, 32);
   const P = (x, y, c) => {
     rg.fillStyle = c;
@@ -401,7 +404,7 @@ export function drawCyclist(
     P(F[0] + 1, F[1], '#15161a');
     P(F[0], F[1], '#15161a');
   };
-  leg(crank + Math.PI, '#14161d', '#b98760');
+  leg(crank + Math.PI, '#14161d', skin.far);
   wheelAt(rh[0], rh[1]);
   wheelAt(fh[0], fh[1]);
   const fr = '#e9eef4';
@@ -420,7 +423,7 @@ export function drawCyclist(
   line(P, 12, G - 17, sh[0], sh[1] - 1, jersey[0]);
   line(P, 13, G - 15, sh[0] - 1, sh[1] + 1, jersey[1]);
   line(P, 12, G - 18, sh[0] - 1, sh[1] - 2, jersey[0]);
-  line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, '#d39a6e');
+  line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, skin.arm);
   P(sh[0] + 1, sh[1], jersey[1]);
   // Two jersey pixels the diagonal lines skip, so the back reads solid (owner, Dec 24).
   P(19, G - 22, jersey[0]);
@@ -442,10 +445,10 @@ export function drawCyclist(
   const hx = 22,
     hy = G - 23;
   for (const [x, y, c] of [
-    [0, 0, '#e3ab7c'],
-    [1, 0, '#e3ab7c'],
-    [0, 1, '#d39a6e'],
-    [1, 1, '#e3ab7c'],
+    [0, 0, skin.face],
+    [1, 0, skin.face],
+    [0, 1, skin.arm],
+    [1, 1, skin.face],
     [-1, -1, jersey[2]],
     [0, -1, jersey[2]],
     [1, -1, jersey[2]],
@@ -457,7 +460,7 @@ export function drawCyclist(
     [-1, -2, jersey[2]]
   ])
     P(hx + x, hy + y, c);
-  leg(crank, '#1f2230', '#e0a878');
+  leg(crank, '#1f2230', skin.near);
 }
 
 export class RoadRenderer {

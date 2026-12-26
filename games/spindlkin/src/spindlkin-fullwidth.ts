@@ -25,7 +25,7 @@ import {loadSceneArt,encounterFraming} from './spindlkin-scenes';
 import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
-import {SpindlkinRoadRenderer} from './spindlkin-road-renderer';
+import {SpindlkinRoadRenderer,riderKit} from './spindlkin-road-renderer';
 import {FirstPersonRoad} from './spindlkin-road-fpv';
 import type {RoadFpv} from './spindlkin-road-fpv';
 import {RIDER_ART} from './spindlkin-rider-art';
@@ -443,9 +443,9 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   let panel=0;
   if(wide){mg.font=FONT(30);const longest=Math.max(mg.measureText('0.0 / 00.0 MI').width,mg.measureText(miniCanvas.dataset.title||'').width);
    mg.font=FONT(36);panel=Math.min(300,Math.ceil(Math.max(longest,mg.measureText('ROUTE').width)+32));}
-  // Side view: the gradient at the top left of the profile, in a column of its
+  // Both views: the gradient at the top left of the profile, in a column of its
   // own so neither the route line nor the rider marker can run through it.
-  const gradeText=(bandOption==='route'||trail)&&roadView==='side'?(finite(f.gradePercent)?((f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%'):'—%'):'';
+  const gradeText=bandOption==='route'||trail?(finite(f.gradePercent)?((f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%'):'—%'):'';
   let gradeW=0;
   if(gradeText){mg.font=FONT(54);gradeW=Math.ceil(mg.measureText('+00.0%').width)+16;}
   const x0=panel+gradeW+16,y0=wide?16:70,w=iw-x0-16,h=ih-y0-(wide?26:22);
@@ -686,6 +686,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     if(roadView==='first'&&fpv){
      fpv.setSeed(seed);
      fpv.still=!!reducedMotion?.matches;
+     fpv.wear(riderKit());
      root.dataset.roadFpv=fpv.render({route:routeOf(f),riderMeters:shownRider,dt:Math.min(.25,roadDt),
       cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE})?'live':'loading';
      roadDt=0;

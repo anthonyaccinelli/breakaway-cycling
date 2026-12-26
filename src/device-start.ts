@@ -1,6 +1,7 @@
 // The front page (design A2, owner approved Dec 24): three big pair buttons, no icons, then
 // "Choose your game". It lies over the devices step while body[data-device-shortcut] is set
 // (style.css) and drives that step's own pairing buttons, so there is one pairing path.
+import {mountRiderLook} from './rider-look-ui';
 export type StartRole='trainer'|'hr'|'click';
 export type StartDevice={connected:boolean;name:string;value:string;unit:string;detail:string};
 export type StartDeps={
@@ -45,11 +46,11 @@ const TYPES=[['new','Beginner · rides now and then'],['casual','Casual · rides
 const typeList=[['Men',''],['Women','-w']].map(([group,end])=>`<optgroup label="${group}">${TYPES.map(([id,label])=>`<option value="${id}${end}">${label}</option>`).join('')}</optgroup>`).join('');
 // Rider Settings (owner, Dec 25): one menu. Weight and FTP must be filled in before leaving the page.
 const riderFields=()=>`<div class="ds-rider"><button type="button" class="ds-more" aria-expanded="false" aria-controls="dsSettings">Rider Settings <span class="ds-caret" aria-hidden="true">▾</span></button>
- <div class="ds-settings" id="dsSettings" role="group" aria-label="Rider Settings" hidden><p class="ds-need" id="dsNeed" hidden></p>
+ <div class="ds-settings" id="dsSettings" role="group" aria-label="Rider Settings" hidden><div class="ds-cols"><div class="ds-numbers"><p class="ds-need" id="dsNeed" hidden></p>
  <label>Rider weight (lb)<input type="number" inputmode="decimal" data-rider="weight" min="66" max="551" step="0.1" placeholder="Enter" required aria-describedby="dsNeed dsWeightNote"/></label>
  <label>FTP (watts)<input type="number" inputmode="numeric" data-rider="ftp" min="60" max="700" step="1" placeholder="Enter" required aria-describedby="dsNeed"/></label>
  <label class="ds-guess">Not sure of your FTP?<select data-rider="type"><option value="">Estimate it from your weight</option>${typeList}</select></label>
- ${SETTINGS.map(([id,label,min,max,step])=>`<label>${label}<input type="number" inputmode="decimal" data-setting="${id}" min="${min}" max="${max}" step="${step}"/></label>`).join('')}<p id="dsWeightNote">Weight sets how hard climbs feel. FTP sets how hard fights and workouts are. Both are used in every game.</p></div></div>`;
+ ${SETTINGS.map(([id,label,min,max,step])=>`<label>${label}<input type="number" inputmode="decimal" data-setting="${id}" min="${min}" max="${max}" step="${step}"/></label>`).join('')}<p id="dsWeightNote">Weight sets how hard climbs feel. FTP sets how hard fights and workouts are. Both are used in every game.</p></div><div class="ds-look"></div></div></div></div>`;
 // What the rider still has to fill in, in words.
 export const riderNeed=(weight:number|null,ftp:number|null)=>weight===null&&ftp===null?'Enter your weight and FTP to continue':weight===null?'Enter your weight to continue':ftp===null?'Enter or estimate your FTP to continue':'';
 export function mountDeviceStart(deps:StartDeps){
@@ -65,8 +66,9 @@ export function mountDeviceStart(deps:StartDeps){
   online=root.querySelector<HTMLElement>('.ds-online')!,live=root.querySelector<HTMLElement>('.ds-live')!;
  const more=root.querySelector<HTMLButtonElement>('.ds-more')!,panel=root.querySelector<HTMLElement>('.ds-settings')!,need=root.querySelector<HTMLElement>('.ds-need')!;
  const weight=panel.querySelector<HTMLInputElement>('[data-rider=weight]')!,ftp=panel.querySelector<HTMLInputElement>('[data-rider=ftp]')!,type=panel.querySelector<HTMLSelectElement>('[data-rider=type]')!;
+ const riderLook=mountRiderLook(panel.querySelector<HTMLElement>('.ds-look')!);
  let problem=''; // a value that was refused; said until the next one is accepted
- const show=(open:boolean)=>{panel.hidden=!open;more.setAttribute('aria-expanded',String(open));};
+ const show=(open:boolean)=>{panel.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)riderLook.paint();};
  const missing=()=>deps.weight()===null?weight:deps.ftp()===null?ftp:null;
  more.addEventListener('click',()=>{show(panel.hidden===true);if(!panel.hidden)(missing()||weight).focus();});
  root.addEventListener('pointerdown',e=>{if(!panel.hidden&&!(e.target as Element).closest('.ds-rider'))show(false);});
