@@ -45,7 +45,9 @@ import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {createClient} from '@supabase/supabase-js';
 import {startRiderPresence} from './rider-presence';
-import {bootAccount,mountAccountControls} from './account';
+import {accountSession,bootAccount,mountAccountControls} from './account';
+import {getAccountUserId,pullAccountSettings} from './account-storage';
+import {rideDeleted,rideSaved,syncRides} from './account-rides';
 import {createQuestParty} from './quest-party';
 import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
@@ -444,7 +446,8 @@ async function rideTransaction<T>(mode:IDBTransactionMode,work:(store:IDBObjectS
   work(tx.objectStore(RIDE_STORE),value=>{result=value;assigned=true;});
  });}
 function savedRides():Promise<SavedRide[]>{return rideTransaction('readonly',(store,done)=>{const req=store.getAll();req.onsuccess=()=>done((req.result as SavedRide[]).sort((a,b)=>b.start.localeCompare(a.start)));});}
-function saveRide(ride:SavedRide):Promise<void>{return rideTransaction('readwrite',(store,done)=>{store.put(ride);done(undefined);});}
+function putRide(ride:SavedRide):Promise<void>{return rideTransaction('readwrite',(store,done)=>{store.put(ride);done(undefined);});}
+async function saveRide(ride:SavedRide):Promise<void>{await putRide(ride);rideSaved(getAccountUserId(),ride.id);}
 // Time Played reads rides one at a time: a year of them is too much to hold at once.
 function rideKeys():Promise<string[]>{return rideTransaction('readonly',(store,done)=>{const req=store.getAllKeys();req.onsuccess=()=>done(req.result.map(String));});}
 function rideById(id:string):Promise<SavedRide|undefined>{return rideTransaction('readonly',(store,done)=>{const req=store.get(id);req.onsuccess=()=>done(req.result as SavedRide|undefined);});}
@@ -468,7 +471,7 @@ async function renderRideHistory(){
    const actions=document.createElement('div');actions.className='ride-history-actions';
    const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download TCX';download.onclick=()=>downloadTcx(ride);actions.append(download);
 
-   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this locally saved ride? This cannot be undone.'))return;try{await deleteRide(ride.id);forgetLoggedRide(ride.id);await renderRideHistory();}catch(e){alert('Could not delete ride: '+String(e));}};actions.append(remove);
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this ride from your account and all your devices? This cannot be undone.'))return;try{await deleteRide(ride.id);forgetLoggedRide(ride.id);rideDeleted(getAccountUserId(),ride.id);await renderRideHistory();void syncWithAccount(true);}catch(e){alert('Could not delete ride: '+String(e));}};actions.append(remove);
    item.append(actions);list.append(item);
   }
  }catch(e){list.textContent='Local ride history unavailable: '+String(e);}
@@ -568,7 +571,7 @@ function showRideSummary(){
  });
  const garminHelp=document.createElement('p');garminHelp.className='note';garminHelp.textContent='Downloads your .tcx ride file and opens Garmin Connect in a new tab. In Garmin Connect, use the cloud upload icon → Import Data → choose the downloaded file.';
  garminActions.append(garminDownload);garminBox.append(garminTitle,garminInfo,garminActions,garminHelp);root.append(garminBox);
- const note=document.createElement('p');note.className='note';note.textContent='Ride history and TCX files are stored in this browser, not the Spokebound cloud. Export TCX backups regularly.';root.append(note);
+ const note=document.createElement('p');note.className='note';note.textContent='Your ride history is saved with your account and follows you to every device where you sign in.';root.append(note);
  const done=document.createElement('button');done.type='button';done.textContent='Done — new ride';done.addEventListener('click',()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');setRideFocus(false);distance=0;speed=0;rideStart=null;rideEnd=null;resetRideMetrics();resetSimController();$('start').textContent='Let’s Ride!';syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');});root.append(done);
  document.body.append(root);root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';root.scrollTop=0;
 }
@@ -3227,7 +3230,7 @@ mountAccountControls();
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
 // Rides from outside: read from a Garmin/GPS file, paid into the shared character and kept in the ride history.
-const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();homeCharacter.ridesChanged();void renderRideHistory();void shareRidesWithAccount();}});
+const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();homeCharacter.ridesChanged();void renderRideHistory();void shareRidesWithAccount().then(()=>syncWithAccount(true));}});
 const homeCharacter=mountHomeCharacter(modeLanding,riderWeight,()=>outdoorRides.open(),{keys:rideKeys,get:rideById});
 // Rides from The Chainrings and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
@@ -3245,6 +3248,25 @@ async function takeRidesFromGames(){
  const msg=inboxMessage(result);
  if(msg){status(msg);const note=document.getElementById('rbInboxNote');if(note){note.textContent=msg;note.hidden=false;}void renderRideHistory();homeCharacter.ridesChanged();}
  if(result.added.length||!ridesShared){ridesShared=true;await shareRidesWithAccount();}
+ await syncWithAccount(result.added.length>0);
+}
+// Every device the rider signs in on ends up with the same saves and the same rides (owner, Dec 27). Only on
+// the home screen: a game keeps its save in memory, and nothing should compete with a ride.
+const SYNC_EVERY_MS=60000;
+let accountSyncedAt=0,accountSyncing=false;
+const atHome=()=>!modeLanding.hidden&&gameFrameHost.hidden&&!running&&!(rideStart&&!rideEnd);
+async function syncWithAccount(now=false):Promise<void>{
+ const account=accountSession();
+ if(!account||accountSyncing||!atHome()||(!now&&Date.now()-accountSyncedAt<SYNC_EVERY_MS))return;
+ accountSyncing=true;accountSyncedAt=Date.now();
+ try{
+  // Starting again would drop a paired trainer, so with devices connected this waits for the next visit.
+  if(!deviceHub()?.list().length&&await pullAccountSettings()&&atHome()){location.reload();return;}
+  const mine=()=>getAccountUserId()===account.userId&&atHome();
+  const r=await syncRides({...account,carryOn:mine,store:{keys:rideKeys,get:rideById,put:ride=>putRide(ride as SavedRide),remove:async id=>{await deleteRide(id);forgetLoggedRide(id);}}});
+  if(r.received||r.removed){void renderRideHistory();homeCharacter.ridesChanged();}
+ }catch(error){accountSyncedAt=0;console.warn('[Account] Rides will sync next time',error);}
+ finally{accountSyncing=false;}
 }
 setTimeout(()=>void takeRidesFromGames(),1500);
 window.addEventListener('focus',()=>void takeRidesFromGames());
@@ -3335,6 +3357,7 @@ function openModeLanding(){
  rideAwaitingPedaling=false;pedalSince=0;
  if(document.body.dataset.rideExperience==='cyclequest'){cycleQuestHold=false;questHoldFlat=false;}
  modeLanding.hidden=false;
+ if(typeof syncWithAccount==='function')setTimeout(()=>void syncWithAccount(true),0); // a ride just finished here goes to the other devices
  modeHomeButton.hidden=true;
  screenRoute.hidden=true;screenSetup.hidden=true;screenRide.hidden=true;
  document.body.dataset.breakawayScreen='home';

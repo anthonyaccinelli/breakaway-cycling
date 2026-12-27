@@ -1,4 +1,5 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
+import {RIDE_ROWS} from './account-rides';
 
 /**
  * Every game's saves, kept with the rider's account (owner, Dec 26: sign-in required).
@@ -18,7 +19,8 @@ const IGNORE=new Set([
  'breakaway-remembered-ble-v1','spokemon-remembered-csc-v1','spokebound-lights-device', // this browser's own device ids
  'wb-uid', // the party id: two computers with one id would clash
  'cycle-quest-share-cards-v1', // pictures, not progress
- 'spokebound.ride-stats.v1' // worked out again from the rides on each computer
+ 'spokebound.ride-stats.v1', // worked out again from the rides on each computer
+ 'spokebound.ride-queue.v1' // rides this computer still has to send (account-rides.ts)
 ]);
 let accountId='';
 let accountClient:SupabaseClient|null=null;
@@ -29,6 +31,8 @@ let lastUpload=0;
 let pendingTimer:number|undefined;
 let retryTimer:number|undefined;
 let writing:Promise<void>|null=null;
+/** When the account's copy of each save last changed, as last seen or written here. */
+let seen=new Map<string,number>();
 let statusCallback:((message:string,error?:boolean)=>void)|null=null;
 
 export function localHistoryDatabase(base:string):string{
@@ -146,12 +150,14 @@ async function upload(values:Map<string,string>):Promise<void>{
  for(let i=0;i<rows.length;i+=40){
   const {error}=await accountClient.from('account_settings').upsert(rows.slice(i,i+40),{onConflict:'user_id,setting_key'});
   if(error)throw error;
+  for(const row of rows.slice(i,i+40))seen.set(row.setting_key,Date.parse(row.updated_at));
  }
 }
 async function erase(keys:string[]):Promise<void>{
  if(!accountClient||!keys.length)return;
  const {error}=await accountClient.from('account_settings').delete().eq('user_id',accountId).in('setting_key',keys);
  if(error)throw error;
+ for(const key of keys)seen.delete(key);
 }
 
 /* ---------- signing in ---------- */
@@ -170,7 +176,7 @@ function riderIn(values:Map<string,string>):RiderSummary|null{
  * start again from them.
  */
 export async function prepareAccountSettings(client:SupabaseClient,userId:string,choose?:(browser:RiderSummary,account:RiderSummary)=>Promise<Choice>):Promise<{adoptLegacy:boolean;changed:boolean}>{
- const {data,error}=await client.from('account_settings').select('setting_key,setting_value,updated_at').eq('user_id',userId).limit(1000);
+ const {data,error}=await client.from('account_settings').select('setting_key,setting_value,updated_at').eq('user_id',userId).not('setting_key','like',RIDE_ROWS).limit(1000);
  if(error)throw Object.assign(Error('Could not load your cloud settings: '+error.message),{cause:error});
  const cloud=new Map<string,string>(),updated=new Map<string,number>();
  for(const row of data||[]){
@@ -184,7 +190,7 @@ export async function prepareAccountSettings(client:SupabaseClient,userId:string
   const mine=riderIn(local),theirs=riderIn(cloud);
   if(mine&&theirs&&JSON.stringify(mine)!==JSON.stringify(theirs))choice=await choose(mine,theirs);
  }
- accountClient=client;accountId=userId;isReady=false;offline=false;
+ accountClient=client;accountId=userId;isReady=false;offline=false;seen=updated;
  // An account that is suddenly empty has lost its saves; nobody removed them all. Fill it from here.
  const known:Known=owner===userId&&cloud.size?readKnown(userId)||{}:{};
  const keep=new Map<string,string>(),remove:string[]=[];
@@ -287,6 +293,21 @@ export async function syncAccountSettings():Promise<void>{
  })();
  writing=work;
  try{await work;}finally{writing=null;}
+}
+/**
+ * Picks up what another device saved while this page was open (owner, Dec 27). True if saves here were
+ * replaced: the page must start again from them. Only call it on the home screen: a game keeps its save in memory.
+ */
+export async function pullAccountSettings():Promise<boolean>{
+ if(!accountClient||!mine())return false;
+ if(writing)await writing.catch(()=>{});
+ const client=accountClient,userId=accountId;
+ const {data,error}=await client.from('account_settings').select('setting_key,updated_at').eq('user_id',userId).not('setting_key','like',RIDE_ROWS).limit(1000);
+ if(error)throw error;
+ const rows=(data||[]).filter(r=>trackedKey(String(r.setting_key)));
+ const same=rows.length===seen.size&&rows.every(r=>seen.get(r.setting_key)===Date.parse(r.updated_at));
+ if((same&&!offline)||!mine())return false;
+ return (await prepareAccountSettings(client,userId)).changed;
 }
 export function eraseLocalAccountSettings():void{
  isReady=false;accountId='';

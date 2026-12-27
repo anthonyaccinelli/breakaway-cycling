@@ -45,7 +45,7 @@ export function totalsHtml(rides:StatRide[],view:TotalsView,now:number):string{
       '<small>'+cur.rides+(cur.rides===1?' ride':' rides')+(old?' · compared with '+(live?'the same point '+(one?'last '+prevName:'in the '+prevName+' before'):'the '+prevName+' before'):'')+'</small></span>'+
     '<span class="tp-cards">'+(['sec','meters','ascent'] as Metric[]).map(card).join('')+'</span>'+chart+
     '<table class="tp-table"><thead><tr><th scope="col"></th><th scope="col">Rides</th><th scope="col">Time</th><th scope="col">Distance</th><th scope="col">Climbing</th></tr></thead><tbody>'+RANGES.map(row).join('')+'</tbody></table>'+
-    '<small class="rb-pnote">From every ride saved on this computer, with outdoor rides you added. Weeks start on Monday. Distance in The Chainrings is worked out from your watts on a flat road, so it has no climbing.</small>';
+    '<small class="rb-pnote">From every ride in your account, with outdoor rides you added. Weeks start on Monday. Distance in The Chainrings is worked out from your watts on a flat road, so it has no climbing.</small>';
 }
 
 type Point=[number,number];

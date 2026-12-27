@@ -44,6 +44,9 @@ export function unreachable(error:unknown):boolean{
 }
 const within=<T>(work:PromiseLike<T>,ms=12000):Promise<T>=>Promise.race([Promise.resolve(work),new Promise<T>((_,reject)=>setTimeout(()=>reject(Error('timed out')),ms))]);
 
+/** The signed-in rider, for the ride recordings (account-rides.ts). */
+export function accountSession():{client:SupabaseClient;userId:string}|null{return client&&activeUser&&!signingOut?{client,userId:activeUser.id}:null;}
+
 /* ---------- the account menu ---------- */
 function updateMenu():void{
  document.querySelectorAll<HTMLElement>('.acct-email').forEach(n=>{n.textContent=activeUser?.email||'Rider';});
@@ -84,7 +87,7 @@ export function mountAccountControls():void{
  if(!activeUser||!home||home.querySelector('.acct-menu'))return;
  const menu=document.createElement('details');menu.className='acct-menu';
  menu.innerHTML='<summary>Account</summary><div class="acct-sheet"><small>Signed in as</small><b class="acct-email"></b><span class="acct-sync" role="status"></span>'+
-  '<button type="button" class="acct-out">Sign out</button><p>We keep your email, settings and game saves so they follow you between computers. They’re never sold or shared.</p>'+
+  '<button type="button" class="acct-out">Sign out</button><p>We keep your email, settings, game saves and ride recordings (time, power, heart rate, cadence) so they follow you between computers. They’re never sold or shared.</p>'+
   '<button type="button" class="acct-delete">Delete account</button></div>';
  menu.querySelector('.acct-out')!.addEventListener('click',()=>{void signOut();});
  menu.querySelector('.acct-delete')!.addEventListener('click',()=>{void deleteAccount();});

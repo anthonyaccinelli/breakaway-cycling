@@ -8,10 +8,10 @@ function fixture(initial={},rows=[]){
  class Storage{values=new Map(Object.entries(initial));get length(){return this.values.size;}key(i){return [...this.values.keys()][i]??null;}getItem(k){return this.values.get(k)??null;}setItem(k,v){this.values.set(k,String(v));}removeItem(k){this.values.delete(k);}}
  const localStorage=new Storage(),writes=[],deletes=[],timers=new Map();let id=0,loadError=null;
  const window={setTimeout(fn){timers.set(++id,fn);return id;},setInterval(){},addEventListener(){}};
- const context={exports:{},Storage,localStorage,window,document:{hidden:false},Blob,console,Date,clearTimeout:i=>timers.delete(i)};
+ const context={require:()=>({RIDE_ROWS:'ride:%'}),exports:{},Storage,localStorage,window,document:{hidden:false},Blob,console,Date,clearTimeout:i=>timers.delete(i)};
  vm.runInNewContext(source,context);
  const client={from(name){assert.equal(name,'account_settings');return {
- select(){return {eq(){return {limit:async()=>({data:rows,error:loadError})};}};},
+ select(){return {eq(){return {not(k,op,pattern){assert.deepEqual([k,op,pattern],['setting_key','like','ride:%']);return {limit:async()=>({data:rows,error:loadError})};}};}};},
  async upsert(batch){writes.push(...batch);return {error:null};},
  delete(){return {eq(k,user){return {async in(k,keys){deletes.push({user,keys});return {error:null};}};}};}
  };}};
@@ -129,4 +129,18 @@ test('nothing starts before sign-in, and a game opened by its own link goes thro
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
  assert.match(read('src/main.ts'),/startBreakawayApplication\(\)\{\nawait bootAccount\(\);/);
  for(const f of ['games/spindlkin/index.html','games/chainring-dungeons/index.html'])assert.match(read(f),/window\.top===window&&.*location\.replace\('\/\?play=/);
+});
+test('an open page picks up what another device saved, keeps its own unsent changes, and is left alone otherwise',async()=>{
+ const at=s=>new Date(Date.UTC(2026,11,27,20,0,s)).toISOString();
+ const rows=[{setting_key:'spokemon-caught-v1',setting_value:'1 creature',updated_at:at(0)},{setting_key:'breakaway-ftp',setting_value:'280',updated_at:at(0)}];
+ const f=fixture({},rows);
+ await f.api.prepareAccountSettings(f.client,'alice');
+ assert.equal(await f.api.pullAccountSettings(),false,'nothing new');
+ f.localStorage.setItem('breakaway-ftp','290'); // changed here, not sent yet
+ assert.equal(await f.api.pullAccountSettings(),false);
+ rows[0]={setting_key:'spokemon-caught-v1',setting_value:'2 creatures',updated_at:at(9)}; // caught on the computer
+ assert.equal(await f.api.pullAccountSettings(),true);
+ assert.equal(f.localStorage.getItem('spokemon-caught-v1'),'2 creatures');
+ assert.equal(f.localStorage.getItem('breakaway-ftp'),'290');
+ assert.ok(f.writes.some(w=>w.setting_key==='breakaway-ftp'&&w.setting_value==='290'));
 });
