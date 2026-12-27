@@ -2,7 +2,19 @@
 // saves then come from, and go to, their account (account-storage.ts).
 import {createClient, type SupabaseClient, type User} from '@supabase/supabase-js';
 import {prepareAccountSettings, resumeOffline, setSyncStatusListener, syncAccountSettings, eraseLocalAccountSettings, type Choice, type RiderSummary} from './account-storage';
+import classicArt from './account-art/classic.webp';
+import spindlkinArt from './account-art/spindlkin.webp';
+import pedalbornArt from './account-art/pedalborn.webp';
+import chainringsArt from './account-art/chainrings.webp';
 import './account.css';
+
+// Each game keeps its own frame and lettering inside the one box (owner, Dec 27: design F4).
+const GAMES=[
+ ['classic','Classic',classicArt,'An elevation profile with colored climbs'],
+ ['spindlkin','Spindlkin',spindlkinArt,'A spotted deer resting in a sunlit meadow'],
+ ['pedalborn','Pedalborn',pedalbornArt,'A cyclist facing a dire wolf on a beach'],
+ ['chainrings','The Chainrings',chainringsArt,'The Skeleton King, a crowned skeleton in a red hood']
+] as const;
 
 let client:SupabaseClient|null=null;
 let activeUser:User|null=null;
@@ -17,11 +29,11 @@ const OWNER_KEY='breakaway.account.owner.v1';
 
 type Screen='login'|'signup'|'forgot'|'reset'|'sent';
 const TEXT:Record<Screen,[title:string,line:string,submit:string,other:string]>={
- login:['Sign in to ride.','Your level, coins and saves follow you to any computer.','SIGN IN','New here? Create an account'],
- signup:['Create your account.','It’s free. One account for all four games.','CREATE ACCOUNT','Already have an account? Sign in'],
- forgot:['Reset your password.','We’ll email you a link to choose a new one.','SEND LINK','Back to sign in'],
- reset:['Choose a new password.','Use at least 8 characters.','SAVE PASSWORD','Back to sign in'],
- sent:['Check your email.','','','Back to sign in']
+ login:['Sign in to ride','Your level, coins and saves follow you to any computer.','SIGN IN','New here? Create an account'],
+ signup:['Create your account','It’s free. One account for all four games.','CREATE ACCOUNT','Already have an account? Sign in'],
+ forgot:['Reset your password','We’ll email you a link to choose a new one.','SEND LINK','Back to sign in'],
+ reset:['Choose a new password','Use at least 8 characters.','SAVE PASSWORD','Back to sign in'],
+ sent:['Check your email','','','Back to sign in']
 };
 /** Supabase's messages, in words that say what to do. */
 export function accountError(error:unknown):string{
@@ -113,10 +125,12 @@ export async function bootAccount():Promise<void>{
  const supabase=client;
 
  const gate=document.createElement('div');gate.id='accountGate';
- gate.innerHTML='<div class="acct-page" role="main"><div class="acct-side"><span class="acct-brand">SPOKEBOUND</span><div><h1>YOUR RIDE.<br>YOUR RULES.</h1><p>Classic, Spindlkin, Pedalborn and The Chainrings. Every ride levels up the same rider.</p></div><a href="/move/">Move progress from another address</a></div>'+
+ gate.innerHTML='<div class="acct-page" role="main"><div class="acct-top"><span class="acct-brand">SPOKEBOUND</span><a href="/move/">Move progress from another address</a></div>'+
+  '<div class="acct-box"><div class="acct-side"><h1>Four games.<br>One connected experience.</h1><div class="acct-games">'+
+  GAMES.map(([id,name,src,alt])=>'<div class="acct-game" data-game="'+id+'"><div class="acct-frame"><img src="'+src+'" alt="'+alt+'"></div><b>'+name+'</b></div>').join('')+'</div></div>'+
   '<div class="acct-card"><h2 id="acctTitle"></h2><p id="acctLine"></p><form id="acctForm"><label id="acctEmailRow">Email<input id="acctEmail" type="email" name="email" autocomplete="email" required maxlength="254"></label>'+
   '<label id="acctPasswordRow">Password<input id="acctPassword" type="password" name="password" required minlength="8" maxlength="72"></label><p id="acctSay" role="alert" hidden></p><button type="submit" id="acctGo"></button></form>'+
-  '<div class="acct-links"><button type="button" id="acctOther"></button><button type="button" id="acctForgot">Forgot your password?</button></div><div id="acctChoice" hidden></div></div></div>';
+  '<div class="acct-links"><button type="button" id="acctOther"></button><button type="button" id="acctForgot">Forgot your password?</button></div><div id="acctChoice" hidden></div></div></div></div>';
  const $=<T extends HTMLElement>(id:string)=>gate.querySelector<T>('#'+id)!;
  const form=$<HTMLFormElement>('acctForm'),email=$<HTMLInputElement>('acctEmail'),password=$<HTMLInputElement>('acctPassword'),go=$<HTMLButtonElement>('acctGo'),say=$('acctSay');
  let screen:Screen='login',busy=false,letIn:()=>void=()=>{};

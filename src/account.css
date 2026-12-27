@@ -3,30 +3,51 @@ html[data-account-gate="locked"] body{overflow:hidden!important;background:#060b
 html[data-account-gate="locked"] body>*:not(#accountGate):not(script){display:none!important}
 #accountGate{position:fixed;inset:0;z-index:2147483600;overflow:auto;background:linear-gradient(180deg,#0e1a5c,#060b2e);color:#fff;font:400 17px/1.5 Inter,system-ui,sans-serif;text-align:left}
 #accountGate *{box-sizing:border-box}#accountGate [hidden]{display:none!important}
-.acct-page{min-height:100%;max-width:1240px!important;width:auto!important;margin:0 auto!important;padding:clamp(20px,5vh,48px) clamp(18px,4.4vw,60px)!important;display:grid!important;grid-template-columns:1.1fr 1fr;gap:clamp(28px,6vw,90px);align-items:center;background:none!important;border:0!important;box-shadow:none!important}
-.acct-side,.acct-card{margin:0!important;max-width:none!important}
-.acct-side{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
-.acct-brand{font-size:23px;font-weight:900;letter-spacing:.08em}
-#accountGate h1{margin:0 0 16px;font:900 clamp(40px,5.6vw,76px)/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff}
-.acct-side p{margin:0;max-width:40ch;color:#c3cbe6;font-size:18px}
-#accountGate a{align-self:flex-start;color:#c3cbe6;font-size:14px;text-underline-offset:3px}#accountGate a:hover{color:#fff}
-.acct-card{padding:32px!important;border:2px solid #c9d1e8!important;border-radius:18px!important;background:linear-gradient(180deg,#2848b8,#13226e)!important;box-shadow:inset 0 6px 0 #ffd84a!important}
-#accountGate h2{margin:0;font:900 30px/1.15 Inter,system-ui,sans-serif;color:#fff;letter-spacing:-.01em}
-#acctLine{margin:8px 0 22px;color:#dfe4f5;font-size:17px}
-#acctForm{display:grid;gap:16px;margin:0}
-#acctForm label{display:grid;gap:6px;margin:0;font-size:15px;font-weight:700;color:#fff}
-#acctForm input{width:100%;height:50px;margin:0;padding:0 14px;border:1px solid #7c8fd6;border-radius:10px;background:#0a1450;color:#fff;font:400 17px Inter,system-ui,sans-serif}
+/* Design F4 (owner, Dec 27): one box, three quarters of the screen, with each game in its own frame.
+   --u is one pixel of the 1366x768 design, so the whole screen grows and shrinks together. */
+@font-face{font-family:"Acct Spindlkin";src:url(./account-art/pedalkin-minecraft.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Acct Pedalborn";src:url(./account-art/vt323-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Acct Chainrings";src:url(./account-art/marcellus-sc-latin-400-normal.woff2) format("woff2");font-display:swap}
+.acct-page{--u:max(.86px,min(calc(100vw/1366),calc(100vh/768)));min-height:100%;max-width:none!important;width:auto!important;margin:0!important;padding:calc(var(--u)*96) calc(var(--u)*24)!important;display:flex!important;align-items:center;justify-content:center;background:none!important;border:0!important;box-shadow:none!important}
+.acct-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:calc(var(--u)*32) calc(var(--u)*48) 0}
+.acct-brand{font-size:calc(var(--u)*22);font-weight:900;letter-spacing:.08em}
+#accountGate a{color:#c3cbe6;font-size:calc(var(--u)*13);text-underline-offset:3px}#accountGate a:hover{color:#fff}
+.acct-box{display:flex;gap:calc(var(--u)*48);width:calc(var(--u)*1024);min-height:calc(var(--u)*576);margin:0;padding:calc(var(--u)*36) calc(var(--u)*40);border:2px solid #c9d1e8;border-radius:calc(var(--u)*18);background:linear-gradient(180deg,#2848b8,#13226e);box-shadow:0 24px 60px rgba(3,6,30,.55)}
+.acct-side{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*20)}
+.acct-card{flex:none;width:calc(var(--u)*352);display:flex;flex-direction:column;justify-content:center}
+#accountGate h1{margin:0;padding:0;font:900 calc(var(--u)*39)/1.02 Inter,system-ui,sans-serif;letter-spacing:-.025em;color:#fff;text-transform:none;white-space:nowrap}
+#accountGate h2{margin:0;font:900 calc(var(--u)*28)/1.15 Inter,system-ui,sans-serif;color:#fff;letter-spacing:-.01em;text-transform:none}
+.acct-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*16) calc(var(--u)*20)}
+.acct-game{display:flex;flex-direction:column;gap:calc(var(--u)*8);min-width:0;text-align:center}
+.acct-game b{font:800 calc(var(--u)*16)/1.2 Inter,system-ui,sans-serif;color:#fff}
+.acct-frame{height:calc(var(--u)*154)}
+.acct-frame img{display:block;width:100%;height:100%;max-width:none;margin:0;object-fit:cover;image-rendering:pixelated}
+[data-game=classic] .acct-frame{padding:calc(var(--u)*6);border:1px solid #2b6361;border-radius:calc(var(--u)*12);background:#10302f}
+[data-game=classic] img{border-radius:calc(var(--u)*7);object-position:61% 60%;image-rendering:auto}
+[data-game=spindlkin] .acct-frame{border:calc(var(--u)*14) solid transparent;border-image:url(./account-art/wood.png) 8 fill/calc(var(--u)*14)/0 stretch;image-rendering:pixelated}
+[data-game=spindlkin] img{object-position:49% 100%}
+[data-game=spindlkin] b{font:700 calc(var(--u)*19)/1.2 "Acct Spindlkin",monospace}
+[data-game=pedalborn] .acct-frame{border:calc(var(--u)*16) solid transparent;border-image:url(./account-art/silver.png) 16 fill/calc(var(--u)*16)/0 round;image-rendering:pixelated}
+[data-game=pedalborn] img{object-position:50% 100%}
+[data-game=pedalborn] b{font:400 calc(var(--u)*26)/.9 "Acct Pedalborn",monospace;letter-spacing:.04em}
+[data-game=chainrings] .acct-frame{padding:calc(var(--u)*6);border:1px solid #c9a45c;border-radius:3px;background:linear-gradient(180deg,#1f1811,#140f0b);box-shadow:inset 0 0 0 3px #0b0806,inset 0 0 0 4px #4b3821}
+[data-game=chainrings] img{object-position:50% 14%}
+[data-game=chainrings] b{font:400 calc(var(--u)*18)/1.2 "Acct Chainrings",serif;letter-spacing:.04em;color:#f3d79a}
+#acctLine{margin:calc(var(--u)*6) 0 calc(var(--u)*22);color:#dfe4f5;font-size:calc(var(--u)*15);line-height:1.4}
+#acctForm{display:grid;gap:calc(var(--u)*16);margin:0}
+#acctForm label{display:grid;gap:calc(var(--u)*6);margin:0;font-size:calc(var(--u)*14);font-weight:700;color:#fff}
+#acctForm input{width:100%;height:calc(var(--u)*50);margin:0;padding:0 calc(var(--u)*14);border:1px solid #7c8fd6;border-radius:calc(var(--u)*10);background:#0a1450;color:#fff;font:400 calc(var(--u)*16) Inter,system-ui,sans-serif}
 #acctForm input::placeholder{color:#93a0d0}
-#acctGo{height:54px;width:100%;margin:4px 0 0;padding:0 20px;border:0;border-radius:10px;background:#ffd84a!important;color:#2a2000!important;font:900 17px/1 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer}
+#acctGo{height:calc(var(--u)*56);width:100%;margin:calc(var(--u)*4) 0 0;padding:0 calc(var(--u)*20);border:0!important;box-shadow:none!important;border-radius:calc(var(--u)*10);background:#ffd84a!important;color:#2a2000!important;font:900 calc(var(--u)*16)/1 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer}
 #acctGo:disabled{opacity:.65;cursor:default}
-#acctSay{margin:0;padding:12px 14px;border-radius:10px;background:#0a1450;box-shadow:inset 4px 0 0 #ff7a9a;color:#fff;font-size:15px}#acctSay[data-good]{box-shadow:inset 4px 0 0 #ffd84a}
-.acct-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;margin-top:20px}
-.acct-links button{min-height:0;width:auto;margin:0;padding:4px 0!important;border:0!important;background:none!important;box-shadow:none!important;color:#fff!important;font:700 15px/1.3 Inter,system-ui,sans-serif;text-transform:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#acctSay{margin:0;padding:calc(var(--u)*10) calc(var(--u)*14);border-radius:calc(var(--u)*10);background:#0a1450;box-shadow:inset 4px 0 0 #ff7a9a;color:#fff;font-size:calc(var(--u)*14);line-height:1.4}#acctSay[data-good]{box-shadow:inset 4px 0 0 #ffd84a}
+.acct-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:calc(var(--u)*4) calc(var(--u)*12);margin-top:calc(var(--u)*16)}
+.acct-links button{min-height:0;width:auto;margin:0;padding:4px 0!important;border:0!important;background:none!important;box-shadow:none!important;color:#fff!important;font:700 calc(var(--u)*13)/1.3 Inter,system-ui,sans-serif;text-transform:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #acctChoice{display:grid;gap:12px}
 #acctChoice button{display:grid;gap:2px;width:100%;margin:0;padding:14px 18px;border:1px solid #c9d1e8!important;border-radius:12px;background:#0a1450!important;box-shadow:none;color:#fff!important;font:400 15px/1.4 Inter,system-ui,sans-serif;text-align:left;text-transform:none;cursor:pointer}
 #acctChoice button:hover{background:#13226e!important;border-color:#ffd84a!important}#acctChoice b{font-size:20px}#acctChoice small,#acctChoice span{font-size:14px;color:#c3cbe6}
 #accountGate :is(a,button,input):focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
-@media(max-width:860px){.acct-page{grid-template-columns:1fr;align-content:start}#accountGate h1{font-size:40px}}
+@media(max-width:900px){.acct-box{flex-direction:column-reverse;width:auto}.acct-card{width:auto}}
 /* The Account button on home */
 .acct-menu{position:relative;flex:none;font-family:Inter,system-ui,sans-serif}
 .acct-menu summary{display:flex;align-items:center;height:44px;padding:0 16px;border:1px solid #c9d1e8;border-radius:10px;background:#13226e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
