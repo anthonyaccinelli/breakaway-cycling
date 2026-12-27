@@ -166,17 +166,19 @@ export function mountOverlayPicker(button:HTMLElement,open:()=>void){
  panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Always-on-top overlay');
  panel.innerHTML='<h3>Always-on-top overlay</h3><div class="overlay-picker-grid">'+OVERLAY_LAYOUTS.map(([k,name])=>
   '<button type="button" data-layout="'+k+'" aria-pressed="false"><span class="op-thumb op-'+k+'" aria-hidden="true"><span></span></span>'+name+'</button>').join('')+
-  '</div><button type="button" class="overlay-picker-open">Open overlay</button><p>Click the overlay itself to switch layouts while you ride.</p>';
+  '</div><p>Pick a layout to open the overlay. Click the overlay itself to switch layouts while you ride.</p>';
  document.body.append(panel);
  // Fixed to the page so the profile panel's clipping never cuts it off.
  let anchor:HTMLElement=button;
- const place=()=>{const b=anchor.getBoundingClientRect();panel.style.top=Math.round(b.bottom+8)+'px';panel.style.right=Math.max(8,Math.round(window.innerWidth-b.right))+'px';};
+ // Below the button, or above it when there isn't room below.
+ const place=()=>{const b=anchor.getBoundingClientRect(),h=panel.offsetHeight||330,up=b.bottom+8+h>window.innerHeight&&b.top-8-h>=0;
+  panel.style.top=Math.round(up?b.top-8-h:b.bottom+8)+'px';panel.style.right=Math.max(8,Math.round(window.innerWidth-b.right))+'px';};
  const refresh=()=>{const saved=savedOverlayLayout();panel.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layout===saved)));};
  const close=()=>{panel.hidden=true;button.setAttribute('aria-expanded','false');};
  panel.addEventListener('click',event=>{
   const pick=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-layout]');
-  if(pick){saveOverlayLayout(pick.dataset.layout as OverlayLayout);refresh();return;}
-  if((event.target as HTMLElement).closest('.overlay-picker-open')){close();open();}
+  // One click: remember the layout and open the overlay in it (the click allows the new window).
+  if(pick){saveOverlayLayout(pick.dataset.layout as OverlayLayout);refresh();close();open();}
  });
  // composedPath sees through the workout panel's shadow root, where the second Overlay button lives.
  document.addEventListener('click',event=>{const path=event.composedPath();if(!panel.hidden&&!path.includes(panel)&&!path.includes(button)&&!path.includes(anchor))close();});
@@ -185,7 +187,7 @@ export function mountOverlayPicker(button:HTMLElement,open:()=>void){
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){close();anchor.focus();}});
  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
  return {
-  toggle(from?:HTMLElement){anchor=from||button;refresh();place();panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();},
+  toggle(from?:HTMLElement){const next=from||button,moved=!panel.hidden&&next!==anchor;anchor=next;refresh();panel.hidden=moved?false:!panel.hidden;place();button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();},
   close
  };
 }

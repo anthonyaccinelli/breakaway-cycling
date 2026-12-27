@@ -662,6 +662,12 @@
  /* During a workout the route doesn't matter: the workout panel takes the elevation profile's slot. */
  body[data-ride-experience="classic"][data-breakaway-screen="ride"][data-workout="on"] #screenRide #profileSection{display:none!important}
  body[data-ride-experience="classic"][data-breakaway-screen="ride"][data-workout="on"] #screenRide #workoutHud:not([hidden]){display:block!important;flex:1 1 auto!important;min-height:360px!important}
+ /* "Overlay options" under the Ready to Ride card. */
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute button.cr-overlay-options{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:48px!important;height:auto!important;margin:14px 0 0!important;padding:0 18px!important;
+  background:var(--dp-color-ground-muted)!important;color:var(--dp-color-ink)!important;border:1px solid #31585e!important;border-radius:10px!important;font:700 16px/1.2 "Instrument Sans",system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;cursor:pointer}
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute button.cr-overlay-options:hover{background:#1d4147!important;border-color:#00e5a3!important}
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute button.cr-overlay-options:focus-visible{outline:3px solid #00e5a3!important;outline-offset:2px!important}
+ body[data-ride-experience="classic"].cr-reference-mounted #screenRoute button.cr-overlay-options[hidden]{display:none!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog{background:#0f2629!important;color:#c5d4d6!important;border:1px solid #23464b!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog h2{color:#f1f5f9!important}
  body[data-ride-experience="classic"] .stationary-ride-dialog p{color:#c5d4d6!important}

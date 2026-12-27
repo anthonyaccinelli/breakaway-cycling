@@ -87,6 +87,12 @@ export function mountClassicCockpit():void {
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-cc-step]');
   if(!button)return;
   const step=button.dataset.ccStep;
+  if(step==='overlay'&&document.body.dataset.rideExperience==='classic'){
+   // A menu of overlay layouts rather than opening one straight away.
+   button.setAttribute('aria-haspopup','dialog');
+   document.dispatchEvent(new CustomEvent('spokebound:overlay-menu',{detail:{anchor:button}}));
+   return;
+  }
   const id=step==='overlay'?'nativeProfile':step==='route'?'stepRoute':step==='setup'?'stepSetup':'stepRide';
   (get(id) as HTMLButtonElement|null)?.click();
  });

@@ -1887,6 +1887,8 @@ $('entertainmentView').addEventListener('click',event=>{
  if(document.body.dataset.rideExperience==='classic'){event.stopPropagation();overlayPicker.toggle();return;}
  ($('nativeProfile') as HTMLButtonElement).click();
 });
+// Classic's header Overlay tab and the route screen's "Overlay options" button open the same menu.
+document.addEventListener('spokebound:overlay-menu',event=>overlayPicker.toggle((event as CustomEvent<{anchor:HTMLElement}>).detail.anchor));
 $('nativeProfile').addEventListener('click',async()=>{
  if(window.breakawayDesktop){
   try{await window.breakawayDesktop.openOverlay();lastOverlayPush=0;publishDesktopOverlay();status('Native always-on-top overlay opened. Adjust true window opacity in its header.');}
