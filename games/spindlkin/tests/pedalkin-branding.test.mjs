@@ -24,7 +24,7 @@ test('visible Buddy, collection, portable save and font branding use Pedalkin',a
  const ride=await read('src/pedalkin-ride.ts');
  assert.match(ride,/openPedaldex/);
  const dex=await read('src/pedaldex.ts');
- assert.match(dex,/PEDALKIN COLLECTED/);
+ assert.match(dex,/SPINDLKIN COLLECTED/);
  assert.match(dex,/TOTAL_PINE_FOREST=40/);
  assert.match(dex,/getCollection/);
  assert.match(ride,/Choose a caught Pedalkin below/);

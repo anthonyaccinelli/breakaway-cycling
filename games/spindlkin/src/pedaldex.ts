@@ -1,4 +1,4 @@
-import {PINE_FOREST_SPOKEMON,BIOME_SPOKEMON} from './pedalkin-creatures';
+import {PINE_FOREST_SPOKEMON,BIOME_SPOKEMON,normalizedRarity} from './pedalkin-creatures';
 import type {SpindlkinBiome} from './pedalkin-creatures';
 import type {SpokemonSpecies} from './pedalkin-creatures';
 import {friendshipProgress} from './pedalkin-friendship';
@@ -7,6 +7,7 @@ import {purifiedVisual} from './spindlkin-corruption-art';
 import {CORRUPTION_EXPANSION_ENABLED} from './spindlkin-expansion-flags';
 import {addWorkingCreatureSilhouette} from './pedalkin-creature-art';
 import {pixelArtDataUri} from './pedalkin-pixel-art-loader';
+import {rarityOutlineDataUri} from './spindlkin-rarity-outline';
 import './pedaldex.css';
 
 type CollectedCreature={id:string;name:string;count:number;xp?:number;variantCount?:number;purified?:boolean;purifiedTitle?:string};
@@ -34,13 +35,13 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
  overlay.className='pk-pedaldex';
  overlay.setAttribute('role','dialog');
  overlay.setAttribute('aria-modal','true');
- overlay.setAttribute('aria-label','Pedaldex — Pine Forest');
+ overlay.setAttribute('aria-label','Spindldex — Pine Forest');
  const screen=document.createElement('div');
  screen.className='pk-pedaldex-screen';
  const close=document.createElement('button');
  close.type='button';close.className='pk-pedaldex-back';
  close.textContent='← BACK TO RIDE';
- close.setAttribute('aria-label','Close Pedaldex and return to ride');
+ close.setAttribute('aria-label','Close Spindldex and return to ride');
  const eggs=loadEggs();
  const eggButton=document.createElement('button');
  eggButton.type='button';eggButton.className='pk-pedaldex-egg-button';
@@ -51,7 +52,7 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
  eggDrawer.id='pk-pedaldex-egg-drawer';
  eggDrawer.className='pk-pedaldex-egg-drawer';
  eggDrawer.hidden=true;
- eggDrawer.setAttribute('aria-label','Saved eggs in the Pedaldex');
+ eggDrawer.setAttribute('aria-label','Saved eggs in the Spindldex');
  const title=document.createElement('h2');
  title.textContent='YOUR DISCOVERED EGGS';
  eggDrawer.append(title);
@@ -93,11 +94,16 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
    const svg=document.importNode(doc.documentElement,true) as unknown as SVGSVGElement;
    svg.classList.add('pk-pedaldex-artboard');
    svg.setAttribute('role','img');
-   svg.setAttribute('aria-label',biomeLabel+' Pedaldex with forty creature spaces');
+   svg.setAttribute('aria-label',biomeLabel+' Spindldex with forty creature spaces');
    svg.dataset.pkPedaldexBiome=PAGES[page].biome;
-   for(const t of Array.from(svg.querySelectorAll('text')))
-    if((t.textContent||'').trim().startsWith('BIOME:'))t.textContent='BIOME: '+biomeLabel;
-   overlay.setAttribute('aria-label','Pedaldex — '+biomeLabel);
+   for(const t of Array.from(svg.querySelectorAll('text'))){
+    const words=(t.textContent||'').trim();
+    if(words.startsWith('BIOME:'))t.textContent='BIOME: '+biomeLabel;
+    // The artboard file keeps its original title; the screen says SPINDLDEX
+    // (owner, Dec 27), centred in the same pill since it is a letter longer.
+    if(words==='PEDALDEX'){t.textContent='SPINDLDEX';t.dataset.dexTitle='true';t.setAttribute('text-anchor','middle');t.setAttribute('transform','translate(960 77.5)');}
+   }
+   overlay.setAttribute('aria-label','Spindldex — '+biomeLabel);
    const existing=new Map(getCollection().map(creature=>[aliases[creature.id]||creature.id,creature] as const));
    let count=0;
    for(let i=0;i<TOTAL_PINE_FOREST;i++){
@@ -124,7 +130,9 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
      if(showPurified)image.style.filter=purifiedVisual(species.id).filter;
      svg.append(image);
      // Self-contained artwork also works when Pedaldex is rendered off-DOM.
-     void pixelArtDataUri(species.artSrc).then(uri=>{
+     // Outlined in its rarity colour (owner, Dec 27).
+     const rarity=normalizedRarity(species.rarity);image.dataset.rarityOutline=rarity;
+     void pixelArtDataUri(species.artSrc).then(uri=>rarityOutlineDataUri(uri,rarity)).then(uri=>{
       image.setAttribute('href',uri);
       image.setAttributeNS('http://www.w3.org/1999/xlink','href',uri);
      }).catch(()=>image.setAttribute('data-pk-art-state','error'));
@@ -184,7 +192,7 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
     rect.appendChild(description);
    }
    const counter=svg.querySelector('[data-pedaldex-count]');
-   if(counter)counter.textContent='PEDALKIN COLLECTED '+count+' / '+TOTAL_PINE_FOREST;
+   if(counter)counter.textContent='SPINDLKIN COLLECTED '+count+' / '+TOTAL_PINE_FOREST;
    const next=document.createElement('button');
    next.className='pk-pedaldex-next';
    next.type='button';
@@ -201,6 +209,6 @@ export function openPedaldex(getCollection:()=>readonly CollectedCreature[]):voi
    render();
   }).catch(()=>{
    message.hidden=false;
-   message.textContent='Unable to load Pedaldex artwork. Please reload the game.';
+   message.textContent='Unable to load Spindldex artwork. Please reload the game.';
   });
 }

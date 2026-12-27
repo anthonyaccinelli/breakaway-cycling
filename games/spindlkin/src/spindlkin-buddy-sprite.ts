@@ -10,7 +10,6 @@
 import {levelColorArtDataUri} from './pedalkin-pixel-art-loader';
 
 export type SpriteBuddy={name:string;speciesId:string|null;artSrc:string|null;level:number;egg:boolean;golden:boolean}|null|undefined;
-
 const imagePath=(s:string)=>new URL(s.startsWith('/')?s.slice(1):s,document.baseURI).pathname;
 
 let flipList:Promise<Set<string>>|null=null;

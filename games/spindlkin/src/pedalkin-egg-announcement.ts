@@ -53,6 +53,6 @@ export function renderEggAnnouncement(svg:SVGSVGElement,event:EggAnnouncement):v
   label(doc,g,'CLICK: + INCUBATE / - STORE',618,23,'#a9dc9e');
   label(doc,g,'PEDAL 5 SEC: INCUBATE  /  STOP: STORE',653,21,'#fff0d4');
  }else if(phase==='incubating')label(doc,g,'Egg equipped as your Buddy.',631,22);
- else if(phase==='stored')label(doc,g,'Egg saved to Pedaldex.',631,22);
+ else if(phase==='stored')label(doc,g,'Egg saved to Spindldex.',631,22);
  else if(phase==='hatched')label(doc,g,'Your new Buddy is ready!',630,24);
 }

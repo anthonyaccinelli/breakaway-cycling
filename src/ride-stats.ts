@@ -117,6 +117,27 @@ export function mergeRides(history:StatRide[],log:StatRide[]):StatRide[]{
   return [...history,...extra].sort((a,b)=>a.start-b.start);
 }
 
+const RIDE_LOG='breakaway.ride-log.v1',LOG_DAYS=60*DAY;
+/**
+ * The ride history (with its full recordings) stays on the computer that was ridden on; the ride log is small
+ * and goes with the account. Classic and Pedalborn log their own rides as they go. Rides from Spindlkin, The
+ * Chainrings and GPS files only joined the history, so Time Played on another device never showed them
+ * (owner, Dec 27). This adds each one the log is missing. Returns how many.
+ */
+export function logMissingRides(history:StatRide[],now=Date.now()):number{
+  let log:(LogRide&{name?:string})[]=[];
+  try{const a=JSON.parse(localStorage.getItem(RIDE_LOG)||'[]');if(Array.isArray(a))log=a.filter(e=>e&&Number.isFinite(e.start));}catch{/* start again */}
+  const logged=log.map(statFromLog).filter((r):r is StatRide=>!!r);
+  // mergeRides keeps only the first list plus what it doesn't cover: the same ride is never logged twice.
+  const missing=mergeRides(logged,history.filter(r=>r.src==='history'&&r.sec>=60&&now-r.start<LOG_DAYS&&!log.some(l=>l.id===r.id))).filter(r=>r.src==='history');
+  if(!missing.length)return 0;
+  const add=missing.map(r=>({id:r.id,mode:r.mode,start:r.start,end:r.end,elapsed:r.sec,meters:r.meters,ascent:r.ascent,...(r.w?{w:r.w}:{}),...(r.h?{h:r.h}:{}),...(r.e?{e:r.e}:{})}));
+  try{localStorage.setItem(RIDE_LOG,JSON.stringify([...log.filter(e=>now-Number(e.start)<LOG_DAYS),...add].sort((a,b)=>Number(a.start)-Number(b.start)).slice(-500)));return add.length;}catch{return 0;/* storage full: tried again next time */}
+}
+/** A ride deleted from the history leaves the log too. */
+export function forgetLoggedRide(id:string):void{
+  try{const a=JSON.parse(localStorage.getItem(RIDE_LOG)||'[]');if(Array.isArray(a)&&a.some(e=>e?.id===id))localStorage.setItem(RIDE_LOG,JSON.stringify(a.filter(e=>e?.id!==id)));}catch{/* nothing logged */}
+}
 export type RideSource={keys():Promise<string[]>;get(id:string):Promise<SourceRide|undefined>};
 type Cache={v:number;rides:StatRide[]};
 function readCache():StatRide[]{

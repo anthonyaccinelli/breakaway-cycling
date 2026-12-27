@@ -1,6 +1,7 @@
 // Time Played (owner, Dec 26): totals by week, month and year, power PRs and heart rate PRs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildSync } from 'esbuild';
 
 const mem = new Map();
@@ -127,4 +128,36 @@ test('The Chainrings: distance matches Classic physics, reaches the ride file, a
   assert.equal(old.meters, 0);
   assert.ok(Math.abs(S.statFromHistory(old).meters - d) < 30);
   assert.equal(S.statFromHistory({ ...old, mode: 'classic' }).meters, 0, 'only The Chainrings');
+});
+
+test('regression (Dec 27): Spindlkin, Chainrings and GPS rides join the ride log that goes with the account', async () => {
+  const now = Date.now(), at = h => now - h * 3600e3;
+  const full = (id, start, sec, mode) => ({ id, start: new Date(start).toISOString(), end: new Date(start + sec * 1000).toISOString(), mode, meters: 8874, elapsed: sec, gain: 200, tcx: tcx(start, pts(sec, 140, 130)) });
+  const rides = [full('spindlkin:a', at(5), 1359, 'spindlkin'), full('wattbound:b', at(30), 1800, 'wattbound'), full('c', at(50), 3600, 'classic'), full('spindlkin:old', at(24 * 70), 1800, 'spindlkin')];
+  const src = { keys: async () => rides.map(r => r.id), get: async id => rides.find(r => r.id === id) };
+  mem.clear();
+  // Classic logged itself under its own id: it must not be added again.
+  mem.set('breakaway.ride-log.v1', JSON.stringify([{ id: 'breakaway:c', mode: 'classic', start: at(50), end: at(49), elapsed: 3600, meters: 30000 }]));
+  assert.equal(S.logMissingRides(await S.loadStatRides(src)), 2);
+  assert.equal(S.logMissingRides(await S.loadStatRides(src)), 0, 'once only');
+  const log = JSON.parse(mem.get('breakaway.ride-log.v1'));
+  assert.deepEqual(log.map(e => e.id), ['breakaway:c', 'wattbound:b', 'spindlkin:a']);
+  // Another device: the log arrives with the account, the ride history does not.
+  mem.delete(S.STATS_KEY);
+  const phone = await S.loadStatRides({ keys: async () => [], get: async () => undefined });
+  assert.deepEqual(phone.map(r => r.id), ['breakaway:c', 'wattbound:b', 'spindlkin:a']);
+  const today = phone.at(-1);
+  assert.equal(today.meters, 8874);
+  assert.equal(today.sec, 1359);
+  assert.equal(today.w[300], 140);
+  // The computer that has both still counts each ride once.
+  mem.delete(S.STATS_KEY);
+  assert.equal((await S.loadStatRides(src)).length, 4);
+  S.forgetLoggedRide('spindlkin:a');
+  assert.ok(!mem.get('breakaway.ride-log.v1').includes('spindlkin:a'));
+  mem.clear();
+});
+test('the home page shares its rides with the account at start and after each game ride', () => {
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /if\(result\.added\.length\|\|!ridesShared\)\{ridesShared=true;await shareRidesWithAccount\(\);\}/);
 });

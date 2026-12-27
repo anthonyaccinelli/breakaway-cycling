@@ -40,6 +40,17 @@ Mockup (private): https://claude.ai/artifact/XiiACjzkQRhE5jRH585eDz. Supersedes 
   - `profile-prompts`: the same, with the prompt (CRUISING / RUSTLING… / MOVEMENT! / INCOMING!) kept in a box at the left of the middle box, beside the route profile.
   - In both, the PAUSED box (30 s stopped or Esc) keeps its title and hint; its buttons now live in the band.
 
+## Dec 27 playtest (owner notes, trail / C3 band)
+- **Readouts centred in their boxes** (both camera views). TIME | RPM | GEAR start inside the wooden frame's 22 u border (GEAR "17 / 24" was cut off by it); columns TIME 300→280 u, GEAR 160→180 u. POWER and HEART RATE: title and number stacked and centred together (number 84→72 u). A value that still would not fit shrinks to fit, measured against the tile's content box.
+- **Top row on one line:** LV / XP box and biome name come down to the CAMERA and settings boxes (`max(26 u, 58 px)`). Those stay clear of the invisible 52 px tab bar that would catch their clicks.
+- **Route strip:** grade % centred in its own column; the line and marker that follow the rider are black.
+- **Endless:** the strip reads `miles / ∞ MI` (∞ drawn as pixels; the game font has none) and shows a 10-mile window, 2 behind and 8 ahead, sliding as the route keeps generating (the route itself still extends 100 miles at a time). Climb zoom still applies.
+- **Live coins:** while a real ride is riding, the counter adds what this ride has earned so far by the shared character's own rule (dry run, nothing saved). Test rides pay none. When the ride is paid the stored total catches up, so nothing counts twice.
+- **Devices in Game Controls** (settings cog): TRAINER, HEART RATE, SHIFTERS, SPEED / CADENCE. Each presses the same pairing button as the device screen, so FTMS control and its safety checks are unchanged. Shows CONNECTED / PAIRING… / DROPPED · TAP TO PAIR from that button's own state.
+- **Rarity outline (owner, revised later on Dec 27): only while taming and in the Spindldex.** The wild Spindlkin in an encounter and collected Spindlkin in the Spindldex wear a 1-art-pixel outline in the rarity colour (common grey, uncommon blue, rare yellow, mystic purple), inside the art's own bounds. The Buddy that follows the rider has none. Original files unchanged.
+- **Readouts are centred by their visible pixels** (the font sits high in its line box): the same space above the title as under the number.
+- Tests: `tests/spindlkin-explore-dec27.browser.spec.mjs`.
+
 ## Encounter
 - **Top 1920×720:** the biome's scene painting, framed with `src/spindlkin-scenes.ts` maths at 1920×720 (240×135 frame, scale 8, 512 px creature, feet on row 89).
 - **Transition:** the scene fades in over the road at whole-image framing, then a ~1.1 s camera push. The readouts swap as it starts. The creature pops in with "A WILD <NAME> APPEARS!". Exit reverses this with a 0.9 s pull-out. This replaces the Pixel Wave/Color Wipe on the full-width layout; those remain on `?layout=artboard` (and `classicWipe=1` / the transition lab).

@@ -296,7 +296,7 @@ body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host
 .pk-fw[data-explore-band="trail"]{--wood-ink:#3a2416}
 .pk-fw[data-explore-band="trail"] .rb-level-ring{display:none!important}
 .pk-fw[data-explore-band="trail"] .pk-fw-explore-band{
- grid-template-columns:calc(var(--u) * 300) calc(var(--u) * 160) calc(var(--u) * 160) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) minmax(0,1fr) calc(var(--u) * 14) calc(var(--u) * 233);
+ grid-template-columns:calc(var(--u) * 280) calc(var(--u) * 160) calc(var(--u) * 180) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) calc(var(--u) * 295) calc(var(--u) * 14) minmax(0,1fr) calc(var(--u) * 14) calc(var(--u) * 233);
  grid-template-rows:minmax(0,1fr) minmax(0,1fr);column-gap:0;row-gap:calc(var(--u) * 14)}
 .pk-fw[data-explore-band="trail"] .pk-fw-tiles,.pk-fw[data-explore-band="trail"] .pk-fw-side{display:contents}
 .pk-fw[data-explore-band="trail"] .pk-fw-lower{grid-column:1 / -1;grid-row:2}
@@ -331,7 +331,7 @@ body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host
 .pk-fw[data-explore-band="trail"] .pk-fw-routebox>.pk-fw-mini{border-radius:0}
 /* top row */
 .pk-fw[data-explore-band="trail"] .pk-fw-logo{color:var(--wood-ink);display:flex;align-items:center;justify-content:center;text-align:center;
- height:calc(var(--u) * 92);padding:calc(var(--u) * 9) calc(var(--u) * 34) 0!important;top:calc(var(--u) * 26);font-size:calc(var(--u) * 40);line-height:1}
+ height:calc(var(--u) * 92);padding:calc(var(--u) * 9) calc(var(--u) * 34) 0!important;top:max(calc(var(--u) * 26),58px);font-size:calc(var(--u) * 40);line-height:1}
 .pk-fw[data-explore-band="trail"] .pk-fw-view{color:var(--wood-ink);right:calc(var(--u) * 126);top:max(calc(var(--u) * 26),58px);height:calc(var(--u) * 84);
  display:flex;align-items:center;justify-content:center;padding:calc(var(--u) * 4) calc(var(--u) * 14) 0!important;font-size:calc(var(--u) * 24)}
 .pk-fw[data-explore-band="trail"] .pk-fw-view:hover,.pk-fw[data-explore-band="trail"] .pk-fw-view:focus-visible{filter:brightness(1.08)}
@@ -340,7 +340,10 @@ body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host
  width:calc(var(--u) * 84);height:calc(var(--u) * 84);padding:0!important;color:var(--wood-ink);cursor:pointer;pointer-events:auto}
 .pk-fw-cog svg{width:calc(var(--u) * 32);height:calc(var(--u) * 32)}
 .pk-fw[data-scene="encounter"] .pk-fw-cog,.pk-fw[data-scene="encounter"] .pk-fw-lvhud{opacity:0;pointer-events:none}
-.pk-fw-lvhud{position:absolute;z-index:5;left:calc(var(--u) * 30);top:calc(var(--u) * 26);display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 10);pointer-events:none}
+/* Same top line as the CAMERA and settings boxes (owner, Dec 27). Those stay 58 px down at
+   least, clear of the invisible tab bar that would catch their clicks, so the LV box and
+   biome name come down with them instead. */
+.pk-fw-lvhud{position:absolute;z-index:5;left:calc(var(--u) * 30);top:max(calc(var(--u) * 26),58px);display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 10);pointer-events:none}
 .pk-fw-lvhud[hidden]{display:none}
 .pk-fw-lvbox{display:flex;align-items:center;justify-content:center;gap:calc(var(--u) * 22);width:calc(var(--u) * 420);height:calc(var(--u) * 92);
  padding:calc(var(--u) * 4) calc(var(--u) * 18) 0;color:#3a2416}
@@ -357,3 +360,21 @@ body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host
 .pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="uncommon"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #3c7fd6}
 .pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="rare"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #e5b52a}
 .pk-fw[data-explore-band="trail"] .pk-fw-bud[data-rarity="mystic"]{box-shadow:inset 0 0 0 calc(var(--u) * 5) #9152d6}
+
+/* Dec 27 playtest (owner): every readout centred in its box.
+   TIME | RPM | GEAR: the wooden frame is drawn over the three tiles, so TIME and
+   GEAR start inside its 22 u border instead of under it (GEAR "17 / 24" was cut off). */
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]{padding-left:calc(var(--u) * 28)!important}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{padding-right:calc(var(--u) * 28)!important}
+/* POWER and HEART RATE: title and number stacked and centred together, not the
+   title pinned to the top edge with the number over it. */
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .k{position:relative;left:auto;right:auto}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"],.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{justify-content:center;gap:calc(var(--u) * 6)!important}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .v,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .v{font-size:calc(var(--u) * 72);margin-top:0}
+/* The pixel font sits high in its line box, so boxes that are centred look top-heavy.
+   These nudges centre the visible pixels: as much space over the title as under the number. */
+.pk-fw[data-explore-band="trail"] .pk-fw-tile .k,.pk-fw[data-explore-band="trail"] .pk-fw-tile .v{position:relative;top:calc(var(--u) * var(--ink-drop,0))}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"] .k,.pk-fw[data-explore-band="trail"] [data-fw-slot="1"] .k{top:calc(var(--u) * var(--ink-drop,0))}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="0"],.pk-fw[data-explore-band="trail"] [data-fw-slot="1"]{--ink-drop:9}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="4"]{--ink-drop:7.5}
+.pk-fw[data-explore-band="trail"] [data-fw-slot="2"],.pk-fw[data-explore-band="trail"] [data-fw-slot="3"]{--ink-drop:5.5}

@@ -53,3 +53,12 @@ body.pk-riding .pk-ride-host .pk-game-toolbar button:disabled{
 }
 
 .pk-game-toolbar [hidden]{display:none!important}
+
+/* Devices in Game Controls (Dec 27): re-pair a dropped sensor mid-ride. */
+.pk-game-devices{margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid #6aad38}
+.pk-game-devices-title{display:block;margin:0 0 6px;font-size:12px;letter-spacing:1px;color:#f6d58c}
+.pk-game-devices-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+body.pk-riding .pk-ride-host .pk-game-toolbar .pk-game-devices button{display:flex!important;flex-direction:column;align-items:center;gap:3px}
+.pk-game-toolbar .pk-game-device-state{font-size:10px;letter-spacing:.5px;color:#9a3b1f!important;opacity:1!important}
+.pk-game-toolbar .pk-game-devices button[data-state="connected"] .pk-game-device-state{color:#2f7d32!important}
+.pk-game-toolbar .pk-game-devices button[data-state="connecting"] .pk-game-device-state{color:#3c7fd6!important}

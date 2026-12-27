@@ -11,15 +11,22 @@ type RideCharacterApi={
   awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;elapsed?:number;meters?:number;ascent?:number}):Award;
 };
 
-/** One watt value per second since the first trackpoint; seconds with no point count as 0 W. */
+/** The recorder saves a point a little less than once a second (about every 1.1 s), so some
+ * seconds have none. A gap this short keeps the last watts; a longer one is a stop (0 W). */
+const HOLD_SECONDS=3;
+/** One watt value per second since the first trackpoint. */
 export function rideWattsPerSecond(points:Point[]):number[]{
   if(!points.length)return [];
   const t0=points[0].t,out:number[]=[];
+  let last=-1;
   for(const p of points){
     const i=Math.max(0,Math.floor((p.t-t0)/1000));
     if(i>6*3600)break;
-    while(out.length<=i)out.push(0);
+    // Counting the skipped seconds as 0 W cost riders about 10% of their XP, coins and watts (Dec 27).
+    const fill=last>=0&&i-last<=HOLD_SECONDS?out[last]:0;
+    while(out.length<=i)out.push(fill);
     out[i]=Math.max(0,Number(p.power)||0);
+    if(i>last)last=i;
   }
   return out;
 }

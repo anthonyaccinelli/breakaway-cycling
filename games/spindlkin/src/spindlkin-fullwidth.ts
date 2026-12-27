@@ -32,6 +32,7 @@ import {RIDER_ART} from './spindlkin-rider-art';
 import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
 import {createBuddySprite} from './spindlkin-buddy-sprite';
+import {rarityOutlineDataUri} from './spindlkin-rarity-outline';
 import {DEFAULT_GAME_MESSAGE,isAlertPrompt,shortPrompt} from './spindlkin-prompts';
 import {READOUT_KEYS,READOUT_TITLES,assignReadout,displayedReadouts,loadReadouts,saveReadouts} from './spindlkin-readouts';
 import type {ReadoutKey} from './spindlkin-readouts';
@@ -254,6 +255,29 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   box.append(miniCanvas);q<HTMLElement>('.pk-fw-msgbar').append(box);
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>sizeMini()).observe(box);
  }
+ // ---- live coins (owner, Dec 27) ----
+ // Coins are paid when the ride is saved (0.5 a second ridden, halved after
+ // 2.5 hours in a day). While riding, the counter adds what this ride has
+ // earned so far, worked out by the shared character's own rule in dry-run
+ // mode (nothing is saved). Real rides only: test rides pay no coins. When
+ // the ride is paid the stored total catches up, so it never counts twice.
+ const coinRide={last:-1,total:0,powered:0,anyPower:false,base:null as number|null};
+ function trackCoins(h:FullwidthHud){
+  const e=finite(h.frame?.elapsedSeconds)?h.frame.elapsedSeconds:0;
+  if(e<coinRide.last-1||coinRide.last<0){Object.assign(coinRide,{total:0,powered:0,anyPower:false,base:null});}
+  const dt=coinRide.last<0?0:clamp(e-coinRide.last,0,5);coinRide.last=e;
+  if(h.statusState!=='real'||h.frame?.running===false||!dt)return;
+  const w=Number(h.frame.powerWatts)||0;
+  coinRide.total+=dt;if(w>0){coinRide.powered+=dt;coinRide.anyPower=true;}
+ }
+ /** Coins to show: the stored wallet, or what it will be once this ride is paid. */
+ function liveCoins(stored:number,RC:{awardRide?:(o:object)=>{coins?:number}}):number{
+  if(coinRide.base===null)coinRide.base=stored;
+  const ridden=Math.round(coinRide.anyPower?coinRide.powered:coinRide.total);
+  if(!ridden||!RC.awardRide)return stored;
+  let pending=0;try{pending=Number(RC.awardRide({game:'spindlkin',seconds:ridden,tss:0,dry:true}).coins)||0;}catch{}
+  return Math.max(stored,coinRide.base+pending);
+ }
  // ---- Dec 24 (owner approved "C3"): wooden pixel frames; TIME | RPM | GEAR share one
  // box at the left, POWER and HEART RATE sit at the centre of the screen, then Buddy and
  // a 2x2 menu. The menu's MENU opens the PAUSED box, which holds SAVE & CLOSE.
@@ -273,12 +297,12 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    '<div class="pk-fw-coins"><i class="rb-coin" aria-hidden="true"></i><span class="pk-fw-coin-n">0</span></div>';
   screen.append(lv);
   const paintLv=()=>{
-   const RC=(globalThis as unknown as {RideCharacter?:{load():{xp?:number;coins?:number;coinsBank?:number};levelInfo(x:number):{rawLevel:number;level?:number;paragon?:number};levelCost(l:number):number;xpToReach(l:number):number}}).RideCharacter;
+   const RC=(globalThis as unknown as {RideCharacter?:{load():{xp?:number;coins?:number;coinsBank?:number};levelInfo(x:number):{rawLevel:number;level?:number;paragon?:number};levelCost(l:number):number;xpToReach(l:number):number;awardRide?:(o:object)=>{coins?:number}}}).RideCharacter;
    lv.hidden=!RC||root.hidden||root.dataset.scene!=='explore';
    if(!RC||lv.hidden)return;
    try{
     const c=RC.load(),xp=Number(c.xp)||0,info=RC.levelInfo(xp),L=info.rawLevel,need=RC.levelCost(L),into=Math.max(0,xp-RC.xpToReach(L));
-    const label=info.paragon?'P'+info.paragon:'LV '+(info.level??L),coins=Math.floor((Number(c.coins)||0)+(Number(c.coinsBank)||0)).toLocaleString('en-US');
+    const label=info.paragon?'P'+info.paragon:'LV '+(info.level??L),coins=Math.floor(liveCoins((Number(c.coins)||0)+(Number(c.coinsBank)||0),RC)).toLocaleString('en-US');
     const b=lv.querySelector<HTMLElement>('.pk-fw-lv')!;if(b.textContent!==label)b.textContent=label;
     lv.querySelector<HTMLElement>('.pk-fw-lvbar>i')!.style.width=(clamp(into/need,0,1)*100)+'%';
     const n=lv.querySelector<HTMLElement>('.pk-fw-coin-n')!;if(n.textContent!==coins)n.textContent=coins;
@@ -366,10 +390,14 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  }
  // A value that would run past its tile (a two-digit gear, a long ride's
  // clock) shrinks to fit instead of spilling (Dec 17).
+ // Measured against the tile's content box: in a grid or flex tile the value's
+ // own box grows with its text, so comparing it with itself never fires (Dec 27).
  function fitValue(v:HTMLElement){
   v.style.fontSize='';
-  if(v.clientWidth>0&&v.scrollWidth>v.clientWidth)
-   v.style.fontSize=(parseFloat(getComputedStyle(v).fontSize)*v.clientWidth/v.scrollWidth*.97)+'px';
+  const tile=v.parentElement;if(!tile)return;
+  const cs=getComputedStyle(tile),room=tile.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const range=document.createRange();range.selectNodeContents(v);const need=range.getBoundingClientRect().width;
+  if(room>0&&need>room)v.style.fontSize=(parseFloat(getComputedStyle(v).fontSize)*room/need*.97)+'px';
  }
  function paintExploreReadouts(h:FullwidthHud){
   const play:ReadoutKey|null=h.metric==='power'?'power':h.metric==='heart-rate'?'heart':h.metric==='cadence'?'cadence':h.metric==='speed'?'speed':null;
@@ -433,6 +461,19 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  // the top in big dark type (tinted on a categorized climb) over the graph.
  let climbs:Climb[]=[],climbKey='';
  let mapWin:{start:number;end:number}|null=null;
+ // The game font has no infinity sign, so it is drawn as pixels (7 x 4 cells,
+ // the font's own stroke width) between the words, centred on x.
+ const INFINITY='\u221e';
+ const INF_ROWS=['.##.##.','#..#..#','#..#..#','.##.##.'];
+ function fillTextWithInfinity(text:string,cx:number,y:number,px:number){
+  const [a,b]=text.split(INFINITY),cell=Math.max(2,Math.round(px/8)),iw=7*cell,gap=Math.round(px*.2);
+  const wa=mg.measureText(a).width,wb=mg.measureText(b).width,total=wa+gap+iw+gap+wb;
+  const left=cx-total/2,align=mg.textAlign;mg.textAlign='left';
+  mg.fillText(a,left,y);mg.fillText(b,left+wa+gap+iw+gap,y);
+  const top=Math.round(y+px*.62-4*cell);
+  INF_ROWS.forEach((row,r)=>[...row].forEach((c,i)=>{if(c==='#')mg.fillRect(Math.round(left+wa+gap)+i*cell,top+r*cell,cell,cell);}));
+  mg.textAlign=align;
+ }
  function drawMini(f:FullwidthFrame,dt:number){
   const iw=miniCanvas.width,ih=miniCanvas.height;
   // Wide strip (middle box): the title reads down a panel at the left and
@@ -456,19 +497,29 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   if(!trail){mg.fillStyle=CREAM;mg.fillRect(0,0,iw,5);mg.fillRect(0,ih-5,iw,5);mg.fillRect(0,0,5,ih);mg.fillRect(iw-5,0,5,ih);}
   mg.textBaseline='top';
   if(!ok){if(wide)mg.fillRect(0,0,panel,ih);else mg.fillRect(0,0,iw,58);mg.fillStyle=INK;mg.font=FONT(36);mg.fillText('ROUTE',16,wide?14:12);miniCanvas.dataset.zoom='route';return;}
-  if(gradeText){mg.fillStyle=trail?'#7a4a12':CREAM;mg.font=FONT(54);mg.fillText(gradeText,panel+18,14);}
+  // Centred in its own column, across and down (owner, Dec 27).
+  // Centred on the glyphs' own ink, since the pixel font sits high in its box.
+  if(gradeText){mg.fillStyle=trail?'#7a4a12':CREAM;mg.font=FONT(54);mg.textAlign='center';mg.textBaseline='alphabetic';
+   const m=mg.measureText(gradeText);
+   mg.fillText(gradeText,panel+(gradeW+16)/2,Math.round(ih/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2));mg.textAlign='left';mg.textBaseline='top';}
   miniCanvas.dataset.grade=gradeText;
+  miniCanvas.dataset.gradeColumn=gradeText?panel+','+(panel+gradeW+16):'';
   const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
   const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
   if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
   const rider=clamp(shownRider,0,L);
   const focus=categorizedClimbInFocus(climbs,rider);
-  const target=focus?climbMapWindow(focus.climb,rider,L):{start:0,end:L};
+  // Endless (owner, Dec 27): ten miles at a time, sliding with the rider (2 mi
+  // behind, 8 ahead) as the route keeps generating, not the whole 100+ miles.
+  const ENDLESS_WINDOW=10*METERS_PER_MILE;
+  const base=f.endless?(()=>{const st=Math.max(0,Math.min(L-ENDLESS_WINDOW,rider-2*METERS_PER_MILE));return {start:st,end:Math.min(L,st+ENDLESS_WINDOW)};})():{start:0,end:L};
+  const target=focus?climbMapWindow(focus.climb,rider,L):base;
   // Ease the window so the zoom reads as a camera move, not a cut.
   const k=mapWin?1-Math.exp(-dt*3):1;
   mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
   const a0=mapWin.start,a1=Math.max(a0+100,mapWin.end);
-  const zoomed=(a1-a0)<L*.95;
+  const zoomed=(a1-a0)<(base.end-base.start)*.95;
+  miniCanvas.dataset.window=Math.round(a0)+','+Math.round(a1);
   const M=(i:number)=>a0+(a1-a0)*(i+.5)/w;
   let lo=1e9,hi=-1e9;const pts:number[]=[];
   for(let i=0;i<w;i++){const v=elevationAt(route,M(i));pts.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v);}
@@ -489,20 +540,23 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    if(yp!==null&&Math.abs(y-yp)>1)mg.fillRect(x0+i,Math.min(y,yp),1,Math.abs(y-yp));yp=y;}
   // Where you are: a yellow line through the whole graph, then the marker.
   const fx=FX(rider),fy=FY(elevationAt(route,rider));
-  if(trail){mg.fillStyle='#3a2416';mg.fillRect(fx-1,y0-6,2,h+12);mg.fillRect(fx-5,fy-5,11,11);mg.fillStyle='#f7ecd2';mg.fillRect(fx-2,fy-2,5,5);}
+  // Trail band: the line that follows the rider is black (owner, Dec 27).
+  if(trail){mg.fillStyle='#000000';mg.fillRect(fx-1,y0-6,2,h+12);mg.fillRect(fx-5,fy-5,11,11);mg.fillStyle='#f7ecd2';mg.fillRect(fx-2,fy-2,5,5);}
   else{mg.fillStyle='#ffd21f';mg.fillRect(fx-2,y0-6,5,h+12);
   mg.fillStyle=INK;mg.fillRect(fx-6,fy-6,13,13);mg.fillStyle='#ffd21f';mg.fillRect(fx-3,fy-3,7,7);}
   // Title bar.
   const c=focus?.climb;
   const hot=focus&&(focus.category==='HC'||focus.category==='1');
   const right=c?(focus!.onClimb?Math.max(.1,(c.endMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI TO TOP':'IN '+Math.max(0,(c.startMeters-rider)/METERS_PER_MILE).toFixed(1)+' MI'):
-   (rider/METERS_PER_MILE).toFixed(1)+' / '+(L/METERS_PER_MILE).toFixed(1)+' MI';
+   (rider/METERS_PER_MILE).toFixed(1)+' / '+(f.endless?INFINITY:(L/METERS_PER_MILE).toFixed(1))+' MI';
+  miniCanvas.dataset.distance=right;
   mg.fillStyle=focus?(hot?'#f2a08f':'#f6d58c'):trail?'#f7ecd2':CREAM;
   const title=focus?climbCategoryLabel(focus.category).replace(' CLIMB',''):'ROUTE';
   if(wide){
    mg.fillRect(0,0,panel,ih);
    mg.fillStyle=trail?'#3a2416':INK;mg.font=FONT(36);
-   if(trail){mg.textAlign='center';mg.fillText(title,panel/2,14);mg.font=FONT(30);mg.fillText(right,panel/2,ih-14-30,panel-28);mg.textAlign='left';}
+   if(trail){mg.textAlign='center';mg.fillText(title,panel/2,14);mg.font=FONT(30);
+    if(right.includes(INFINITY))fillTextWithInfinity(right,panel/2,ih-14-30,30);else mg.fillText(right,panel/2,ih-14-30,panel-28);mg.textAlign='left';}
    else{mg.fillText(title,16,14);mg.font=FONT(30);mg.fillText(right,16,ih-14-30,panel-28);}
   }else{
    mg.fillRect(0,0,iw,58);
@@ -599,9 +653,15 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const who=s?.name||speciesShown?.name||'Spindlkin';
   const art=s?.artSrc||speciesShown?.artSrc||'';
   const src=art?imagePath(art):'';
-  if(src&&creature.dataset.src!==src){creature.dataset.src=src;creature.src=src;creature.alt=who+' original Spindlkin art';}
-  q<HTMLElement>('.pk-fw-name').textContent=who.toUpperCase();
   const rarity=s?.rarity||null;
+  // The wild Spindlkin wears a 1-pixel outline in its rarity colour (Dec 27).
+  const want=src?src+'|'+(rarity||''):'';
+  if(src&&creature.dataset.src!==want){
+   creature.dataset.src=want;creature.alt=who+' original Spindlkin art';creature.dataset.rarityOutline=rarity||'';
+   creature.src=src;
+   void rarityOutlineDataUri(src,rarity).then(u=>{if(creature.dataset.src===want)creature.src=u;});
+  }
+  q<HTMLElement>('.pk-fw-name').textContent=who.toUpperCase();
   const rChip=q<HTMLElement>('.pk-fw-chip-rarity');rChip.textContent=rarity?rarity.toUpperCase():'';rChip.dataset.rarity=rarity||'';rChip.hidden=!rarity;
   q<HTMLElement>('.pk-fw-ecard').dataset.rarity=rarity||'';
   const temperament=(s?.temperament||speciesShown?.personality||'').toUpperCase();
@@ -785,6 +845,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    const over=gb.scrollWidth-gb.clientWidth;
    if(over>0){const px=parseFloat(getComputedStyle(ascEl).fontSize);ascEl.style.fontSize=Math.max(px*.6,px*(ascEl.offsetWidth-over)/ascEl.offsetWidth)+'px';}
   }
+  trackCoins(detail);
   updatePause(detail);
   paintExploreReadouts(detail);
   buddySprite.sync(detail.buddy);

@@ -16,7 +16,7 @@ import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
 import {estimateRiderFtp,knownFtp,mountSharedFtp,setKnownFtp,sharedFtp} from './shared-ftp';
 import {mountHomeCharacter} from './home-character';
-import {bestsOf,toSeries} from './ride-stats';
+import {bestsOf,forgetLoggedRide,loadStatRides,logMissingRides,toSeries} from './ride-stats';
 import {mountOutdoorRides} from './outdoor-ride-ui';
 import {mountRideLights} from './ride-lights-ui';
 import './style.css';
@@ -468,7 +468,7 @@ async function renderRideHistory(){
    const actions=document.createElement('div');actions.className='ride-history-actions';
    const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download TCX';download.onclick=()=>downloadTcx(ride);actions.append(download);
 
-   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this locally saved ride? This cannot be undone.'))return;try{await deleteRide(ride.id);await renderRideHistory();}catch(e){alert('Could not delete ride: '+String(e));}};actions.append(remove);
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this locally saved ride? This cannot be undone.'))return;try{await deleteRide(ride.id);forgetLoggedRide(ride.id);await renderRideHistory();}catch(e){alert('Could not delete ride: '+String(e));}};actions.append(remove);
    item.append(actions);list.append(item);
   }
  }catch(e){list.textContent='Local ride history unavailable: '+String(e);}
@@ -3227,10 +3227,16 @@ mountAccountControls();
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
 const riderWeight=mountRiderWeight($('weight') as HTMLInputElement,()=>(globalThis as any).RideCharacter||null);
 // Rides from outside: read from a Garmin/GPS file, paid into the shared character and kept in the ride history.
-const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();homeCharacter.ridesChanged();void renderRideHistory();}});
+const outdoorRides=mountOutdoorRides({save:ride=>saveRide(ride),added:()=>{homeCharacter.render();homeCharacter.ridesChanged();void renderRideHistory();void shareRidesWithAccount();}});
 const homeCharacter=mountHomeCharacter(modeLanding,riderWeight,()=>outdoorRides.open(),{keys:rideKeys,get:rideById});
 // Rides from The Chainrings and Spindlkin arrive through the shared outbox: they join the
 // ride history here.
+let ridesShared=false;
+// Rides in this computer's history that the account's ride log is missing, so every device's Time Played has them.
+async function shareRidesWithAccount(){
+ try{logMissingRides(await loadStatRides({keys:rideKeys,get:rideById}));}
+ catch(error){console.warn('Could not add rides to the ride log',error);}
+}
 async function takeRidesFromGames(){
  if(running||(rideStart&&!rideEnd))return;
  const result=await drainRideInbox({
@@ -3238,6 +3244,7 @@ async function takeRidesFromGames(){
  });
  const msg=inboxMessage(result);
  if(msg){status(msg);const note=document.getElementById('rbInboxNote');if(note){note.textContent=msg;note.hidden=false;}void renderRideHistory();homeCharacter.ridesChanged();}
+ if(result.added.length||!ridesShared){ridesShared=true;await shareRidesWithAccount();}
 }
 setTimeout(()=>void takeRidesFromGames(),1500);
 window.addEventListener('focus',()=>void takeRidesFromGames());

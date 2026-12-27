@@ -9,7 +9,9 @@ async function load(){
 }
 test('Spindlkin trackpoints become one watt value per second',async()=>{
  const m=await load();
- assert.deepEqual(m.rideWattsPerSecond([{t:1000,power:100},{t:2000,power:120},{t:4000,power:90}]),[100,120,0,90]);
+ assert.deepEqual(m.rideWattsPerSecond([{t:1000,power:100},{t:2000,power:120},{t:4000,power:90}]),[100,120,120,90]);
+ // A real stop is still 0 W.
+ assert.deepEqual(m.rideWattsPerSecond([{t:0,power:100},{t:6000,power:90}]),[100,0,0,0,0,0,90]);
  assert.deepEqual(m.rideWattsPerSecond([]),[]);
 });
 test('a finished Spindlkin ride with power pays XP and shop coins (0.5 a second) into the shared character',async()=>{
@@ -26,6 +28,19 @@ test('a finished Spindlkin ride with power pays XP and shop coins (0.5 a second)
  assert.equal(c.coinsBank,r.coins); // the coins wait for the shop
  assert.equal(r.coins,1800,'an hour ridden pays 1,800 coins');
  assert.equal(c.ftp.w,250);
+});
+test('regression (Dec 27): a ride recorded every 1.1 seconds is paid for every second ridden',async()=>{
+ mem.clear();
+ const m=await load();
+ globalThis.RideCharacter.setFtpFromTest(250);
+ const pts=[];for(let t=0;t<3600;t+=1.1)pts.push({t:Math.round(t*1000),power:150});
+ const watts=m.rideWattsPerSecond(pts);
+ assert.equal(watts.filter(w=>w!==150).length,0,'no made-up zeros');
+ const r=m.awardSpindlkinRide(pts);
+ assert.ok(r.coins>=1798&&r.coins<=1800,'coins '+r.coins);
+ assert.ok(r.xp>=355&&r.xp<=365,'xp '+r.xp);
+ const tcx='<TrainingCenterDatabase>';
+ assert.equal(Math.round(m.coachRide({tcx,points:pts,seconds:3600,meters:1000,climbingFeet:0}).avgPower),150);
 });
 test('a ride without power still earns easy-endurance XP and coins for the time ridden',async()=>{
  mem.clear();

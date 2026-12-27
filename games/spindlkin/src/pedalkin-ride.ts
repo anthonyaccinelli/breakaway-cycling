@@ -98,7 +98,7 @@ export function mountPedalkinRide():void {
    ${showPlaytestControls?'<div class="pk-demo-bar"><strong>DESIGN PLAYTEST · NO TRAINER / NO RECORDED RIDE</strong><div class="pk-demo-buttons"><button type="button" data-pk-demo="explore">Exploration</button><button type="button" data-pk-demo="encounter">Encounter</button><button type="button" data-pk-demo="pedal">Pedal 15 seconds</button><button type="button" data-pk-demo="escape">Let escape</button><button type="button" data-pk-demo="reset">Reset</button></div></div>':''}
    ${showPlaytestControls?'<div class="pk-profile-bar"><button type="button" data-pk-profile="toggle">Pause preview</button><input type="range" data-pk-profile="seek" min="0" max="1000" value="0" aria-label="Preview rider position along elevation profile"/><span class="pk-profile-status">0.0 / 25.0 km · Fast-forward playtest</span></div>':''}
    <div class="pk-ride-stage"><div class="pk-svg-slot" role="region" aria-label="Pedalkin 03 Ride screen"></div>
-     <button type="button" class="pk-hitspot pk-journal" aria-label="Open Pedaldex" data-pk-action="journal"></button>
+     <button type="button" class="pk-hitspot pk-journal" aria-label="Open Spindldex" data-pk-action="journal"></button>
      <button type="button" class="pk-hitspot pk-buddy" aria-label="Choose buddy" data-pk-action="buddy"></button>
      <button type="button" class="pk-hitspot pk-buddy-art" aria-label="Select the creature in your Buddy window" data-pk-action="buddy"></button>
      <button type="button" class="pk-hitspot pk-stats" aria-label="Open ride stats" data-pk-action="stats"></button>
@@ -619,7 +619,7 @@ export function mountPedalkinRide():void {
      mountLeftMetricReorder(artboard);
     }
     if(!exactSubmittedEncounter&&!exactSubmittedTriple)child?.querySelectorAll('text,tspan').forEach(node=>{
-     if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='PEDALDEX';
+     if(node.textContent?.trim().toUpperCase()==='JOURNAL')node.textContent='SPINDLDEX';
     });
     playable?.paint();
     if(exactSubmittedTriple&&liveFrame&&svg?.localName==='svg'&&(liveFrame.connected||!playable?.isSimulating())){

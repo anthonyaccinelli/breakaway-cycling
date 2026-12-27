@@ -800,6 +800,42 @@ mountCombinedRideDevices();
 }
 mountPedalkinRide();
 mountBiomeVisualPreview();
+// Devices in the in-game settings (owner, Dec 27): the settings cog opens Game Controls, and
+// these re-pair a trainer, heart rate, shifters or speed/cadence sensor that dropped, without
+// leaving the ride. Each one presses the same hidden pairing button the device screen uses, so
+// FTMS control and its safety checks run exactly as they do there; the state shown is that
+// button's own (Connected / Disconnected / Pairing...).
+{
+ const body=document.querySelector<HTMLElement>('.pk-game-toolbar-body');
+ if(body){
+  const box=document.createElement('div');box.className='pk-game-devices';box.setAttribute('role','group');box.setAttribute('aria-label','Devices');
+  const head=document.createElement('b');head.className='pk-game-devices-title';head.textContent='DEVICES';
+  const grid=document.createElement('div');grid.className='pk-game-devices-buttons';
+  box.append(head,grid);
+  const devices:[string,string][]=[['connect','TRAINER'],['connectHr','HEART RATE'],['connectClick','SHIFTERS'],['connectSpeedCadence','SPEED / CADENCE']];
+  for(const [id,label] of devices){
+   const source=document.getElementById(id) as HTMLButtonElement|null;if(!source)continue;
+   const button=document.createElement('button');button.type='button';button.dataset.pkDevice=id;
+   const name=document.createElement('span');name.textContent=label;
+   const state=document.createElement('small');state.className='pk-game-device-state';
+   button.append(name,state);
+   // A real click inside the rider's own click, so the browser's Bluetooth picker may open.
+   button.addEventListener('click',()=>source.click());
+   const tile=source.closest<HTMLElement>('.setup-device-tile');
+   const paint=()=>{
+    const st=tile?.dataset.connectionState||'';
+    const text=tile?.querySelector('.setup-connection-indicator')?.textContent||'';
+    button.dataset.state=st;
+    state.textContent=st==='connected'?'CONNECTED':st==='connecting'?'PAIRING…':st==='disconnected'&&/disconnected/i.test(text)?'DROPPED · TAP TO PAIR':st?'TAP TO PAIR':'TAP TO PAIR';
+    button.setAttribute('aria-label',label+': '+(text||'not connected'));
+   };
+   paint();
+   if(tile)new MutationObserver(paint).observe(tile,{attributes:true,attributeFilter:['data-connection-state'],subtree:true,childList:true,characterData:true});
+   grid.append(button);
+  }
+  body.querySelector('p')?.after(box);
+ }
+}
 // Save portability controls live inside the existing Game Controls menu;
 // nothing is painted on top of the user's Illustrator artboard.
 const controls=document.querySelector<HTMLElement>('.pk-game-toolbar-buttons');

@@ -31,15 +31,15 @@ test('Pedaldex pages through all four biomes and files each catch on its own pag
   const texts=[...svg.querySelectorAll('text')].map(t=>t.textContent||'');
   return {biome:svg.dataset.pkPedaldexBiome,
    label:texts.find(t=>t.startsWith('BIOME:')),
-   count:texts.find(t=>t.startsWith('PEDALKIN COLLECTED')),
+   count:texts.find(t=>t.startsWith('SPINDLKIN COLLECTED')),
    art:[...svg.querySelectorAll('image[data-pk-art-source]')].map(i=>i.getAttribute('data-pk-art-source'))};
  });
  const expected=[
-  ['forest','BIOME: PINE FOREST','PEDALKIN COLLECTED 2 / 40',['dear','hushowl']],
-  ['coast','BIOME: COAST','PEDALKIN COLLECTED 2 / 40',['krablegs','germwhale']],
-  ['desert','BIOME: HIGH DESERT','PEDALKIN COLLECTED 1 / 40',['volcamel']],
-  ['mountain','BIOME: MOUNTAINS','PEDALKIN COLLECTED 1 / 40',['sketi']],
-  ['forest','BIOME: PINE FOREST','PEDALKIN COLLECTED 2 / 40',['dear','hushowl']]
+  ['forest','BIOME: PINE FOREST','SPINDLKIN COLLECTED 2 / 40',['dear','hushowl']],
+  ['coast','BIOME: COAST','SPINDLKIN COLLECTED 2 / 40',['krablegs','germwhale']],
+  ['desert','BIOME: HIGH DESERT','SPINDLKIN COLLECTED 1 / 40',['volcamel']],
+  ['mountain','BIOME: MOUNTAINS','SPINDLKIN COLLECTED 1 / 40',['sketi']],
+  ['forest','BIOME: PINE FOREST','SPINDLKIN COLLECTED 2 / 40',['dear','hushowl']]
  ];
  for(const [i,[biome,label,count,ids]] of expected.entries()){
   await expect(board).toHaveAttribute('data-pk-pedaldex-biome',biome);
