@@ -53,6 +53,8 @@ export function gearEffect(part:string,pct:number):string{
 }
 const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',helmet:'HE',handlebars:'CR',gloves:'GL',tunic:'TU',shoes:'SP',socks:'SO'};
 const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars',gloves:'Gloves',tunic:'Tunic',shoes:'Shoes',socks:'Socks'};
+/** Gear boxes take the color of what is fitted: bronze, silver, gold, mithral, dragonbone (owner, Dec 28). */
+const tierClass=(tier:number)=>tier>=0?' rb-tier t'+tier:'';
 const PARTS=['frame','saddle','wheels','tires','helmet','handlebars','gloves','tunic','shoes','socks'];
 
 /* ---------- Time Played ---------- */
@@ -85,7 +87,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   // Time Played: every ride boiled down, read when the panel opens.
   let playedTab:'totals'|'power'|'heart'|'lifetime'='totals',rides:StatRide[]|null=null;const totals:TotalsView={range:'week',back:0,metric:'sec'};
   async function loadRides(){if(!rideSource)return;const got=await loadStatRides(rideSource);rides=got;if(!screen.hidden&&panel==='played')render();}
-  const lootPanel:LootPanel=mountLoot(()=>render(),slot=>{const g=gear().find(x=>x.part===slot),name=slot.charAt(0).toUpperCase()+slot.slice(1);return g&&g.tier>=0?tierName(g.tier)+' '+slot:'Plain '+name.toLowerCase();});
+  const lootPanel:LootPanel=mountLoot(()=>render(),slot=>{const g=gear().find(x=>x.part===slot),name=slot.charAt(0).toUpperCase()+slot.slice(1);return g&&g.tier>=0?tierName(g.tier)+' '+slot:'Plain '+name.toLowerCase();},slot=>tierClass(gear().find(x=>x.part===slot)?.tier??-1));
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
@@ -138,7 +140,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?c.dungeon.best+'T':'–','Best chainring')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
         weightHtml()+
         '<button type="button" class="rb-played-btn'+(panel==='played'?' on':'')+'" data-rb="panel" data-p="played"><span class="rb-played-ic" aria-hidden="true">⏱</span><span><b>TIME PLAYED</b><small>'+esc(playedTime(R.stats?R.stats().stats.seconds:0))+' ridden · your ride history</small></span><span aria-hidden="true">›</span></button>'+
-        '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
+        '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g'+tierClass(g.tier)+'"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
       '</section><section class="rb-shop">'+tabs()+(panel==='loot'?lootPanel.html():panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
         '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and The Chainrings</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+

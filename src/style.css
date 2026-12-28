@@ -2866,3 +2866,16 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-lootchoice{display:flex;flex-direction:column;gap:10px;min-width:0;grid-column:2/-1}
 #rbCharacter .rb-loottest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;border:1px dashed #ffd84a}
 @media(max-width:1100px){#rbCharacter .rb-lootcards{grid-template-columns:1fr}}
+
+/* Gear boxes in the color of what is fitted (owner, Dec 28): bronze, silver, gold, mithral (silver-blue), carbon dragonbone (black) */
+#rbCharacter .rb-tier{color:var(--ink);background:linear-gradient(180deg,var(--top),var(--low));border-color:var(--edge)!important}
+#rbCharacter .rb-tier.t0{--top:#a2643a;--low:#6b3c1d;--edge:#d99a68;--ink:#ffffff;--sub:#ffe6d3;--in:#351b0c}
+#rbCharacter .rb-tier.t1{--top:#d3d9e1;--low:#98a2b0;--edge:#f4f6f9;--ink:#11161f;--sub:#232b38;--in:#262d38}
+#rbCharacter .rb-tier.t2{--top:#f3cb4f;--low:#c4931c;--edge:#ffe89a;--ink:#1f1500;--sub:#352500;--in:#382804}
+#rbCharacter .rb-tier.t3{--top:#b9d6f2;--low:#6f9ccd;--edge:#e6f3ff;--ink:#071628;--sub:#0f2540;--in:#12294a}
+#rbCharacter .rb-tier.t4{--top:#2b2b30;--low:#09090b;--edge:#85858f;--ink:#ffffff;--sub:#dcdce2;--in:#1d1d21}
+#rbCharacter .rb-tier b{color:var(--ink)}
+#rbCharacter .rb-g.rb-tier small,#rbCharacter .rb-tier>.rb-loottop small{color:var(--sub)}
+#rbCharacter .rb-g.rb-tier .rb-ic{background:var(--in);color:#ffffff}
+#rbCharacter .rb-tier .rb-space{background:var(--in)}
+#rbCharacter .rb-tier .rb-space.free{border-left-color:var(--edge);background:var(--in)}

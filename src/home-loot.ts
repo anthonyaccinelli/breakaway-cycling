@@ -26,8 +26,8 @@ const chestArt=(row:string,how:string)=>'<span class="rb-chest '+how+'" style="-
 const lightArt=(rank:number)=>'<span class="rb-light" style="--row:'+rank+'" aria-hidden="true"></span>';
 const OPENING_MS=1750;
 
-/** gearName: what is equipped in a slot, such as "Gold frame". */
-export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootPanel{
+/** gearName: what is equipped in a slot, such as "Gold frame". gearClass: the class that gives a box its color. */
+export function mountLoot(changed:()=>void,gearName:(slot:string)=>string,gearClass:(slot:string)=>string):LootPanel{
   let note='',opening:{from:string;got:Opened}|null=null,timer=0;
   const L=api();
   L?.onChange(changed);
@@ -57,7 +57,7 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
     if(!L||!L.ITEMS.length)return '<p class="rb-empty">Loot could not load. Try again in a moment.</p>';
     const d=L.load(),fit=L.fitted(),sum=L.bonuses(),used=L.SLOTS.reduce((n,s)=>n+fit[s].length,0),inHand=opening?null:L.hand()?.item.slot;
     const total=Object.entries(sum).filter(([,v])=>v).map(([e,v])=>'<li'+(v<0?' class="bad"':'')+'>'+esc((v<0&&L.EFFECTS[e].no||L.EFFECTS[e].t).replace('#',String(Math.round(Math.abs(v)*10)/10)))+'</li>').join('');
-    const cards=L.SLOTS.map(s=>'<article class="rb-lootcard'+(inHand===s?' on':'')+'"><span class="rb-loottop"><b>'+esc(L.SLOT_NAMES[s])+'</b><small class="rb-lootp">'+esc(gearName(s))+'</small></span>'+
+    const cards=L.SLOTS.map(s=>'<article class="rb-lootcard'+gearClass(s)+(inHand===s?' on':'')+'"><span class="rb-loottop"><b>'+esc(L.SLOT_NAMES[s])+'</b><small class="rb-lootp">'+esc(gearName(s))+'</small></span>'+
       Array.from({length:L.SPACES},(_,i)=>{const it=fit[s][i];return it?'<span class="rb-space '+it.rarity+'"><span class="rb-loottop">'+tag(it)+strength(it)+'</span>'+lines(it)+'</span>':'<span class="rb-space free"><small>Free space</small></span>';}).join('')+'</article>').join('');
     return '<div class="rb-loot">'+chestHtml(d)+(note?'<p class="rb-notice" role="status">'+esc(note)+'</p>':'')+
       (total?'<details class="rb-loottotal"><summary>Everything your loot does</summary><ul>'+total+'</ul><small>Two pieces with the same bonus: only the stronger counts. Loot works on top of your shop gear.</small></details>':'')+
