@@ -3,9 +3,8 @@
 // chapter's battle background), then the ride's numbers and the Bestiary count.
 //
 // data = {
-//   chapter, chapterTitle,               where the rider is ('' for Freeroam or Workout)
+//   chapter, chapterTitle,               where the rider is ('' for Freeroam)
 //   headline: { name, tag, peak } | null, the biggest win: name, 'CHAPTER BOSS' etc., peak W
-//   workout: { name, inRange } | null,   Workout mode instead of a headline win
 //   stats: [[label, value], …],          up to six, shown two per row
 //   bestiary: { found, total, fresh },   fresh = new cards this ride
 //   date                                 a Date
@@ -58,9 +57,7 @@ export function drawRideCard(canvas, data, art = {}) {
   c.fillStyle = PALE;
   const where = data.chapter
     ? 'CHAPTER ' + data.chapter + (data.chapterTitle ? ' \xB7 ' + data.chapterTitle : '')
-    : data.workout
-      ? 'WORKOUT MODE'
-      : 'FREEROAM';
+    : 'FREEROAM';
   fitText(c, where, W - 160, 44, PIXEL);
   c.fillText(where, W / 2, 172);
   // The scene: the chapter's battle background with the defeated foe.
@@ -110,9 +107,6 @@ export function drawRideCard(canvas, data, art = {}) {
     sub = [data.headline.tag, data.headline.peak ? data.headline.peak + ' W PEAK' : '']
       .filter(Boolean)
       .join(' \xB7 ');
-  } else if (data.workout) {
-    head = data.workout.name.toUpperCase();
-    sub = data.workout.inRange != null ? data.workout.inRange + '% IN RANGE' : 'WORKOUT COMPLETE';
   } else {
     head = 'THE ROAD GOES ON';
     sub = 'RIDE COMPLETE';

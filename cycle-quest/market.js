@@ -411,17 +411,6 @@ export function coinPurseFind(rider, miles, level = 1, random = Math.random) {
   return { coins, text: place + ' \xB7 +' + coins + ' coins' };
 }
 
-// Workout coins: each finished interval pays for its minutes, how hard it was (its target as
-// a share of FTP) and how much of it you held in range; finishing adds a 20% bonus.
-export const WORKOUT_COINS = Object.freeze({ perMinute: 20, perLevelPerMinute: 2, finishBonus: 0.2 });
-export function intervalCoins(segment, inRangeShare, level = 1) {
-  const minutes = Math.max(0, Number(segment?.minutes) || 0),
-    intensity = Math.max(0.3, ((segment?.low || 0) + (segment?.high || 0)) / 2),
-    share = Math.max(0, Math.min(1, Number(inRangeShare) || 0));
-  const rate = WORKOUT_COINS.perMinute + WORKOUT_COINS.perLevelPerMinute * Math.max(1, level);
-  return Math.round(minutes * rate * intensity * share);
-}
-
 // ---- Menus -----------------------------------------------------------------------------
 // The market and the bag are a stack of short lists. Each list: { title, rows: [{ id, label,
 // detail, disabled, note }] }. game.js shows them and acts on the chosen row id. Every list

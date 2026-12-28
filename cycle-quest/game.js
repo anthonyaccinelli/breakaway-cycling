@@ -39,8 +39,6 @@ import {
   buyPart,
   coinPurseFind,
   coinsForWin,
-  intervalCoins,
-  WORKOUT_COINS,
   itemById,
   marketFor,
   marketMenu,
@@ -259,21 +257,6 @@ import {
   tickSecrets
 } from '/api/cycle-quest?asset=rumors.js';
 import { chapterInns, innName, innPassed, nextInn, wakeMile } from '/api/cycle-quest?asset=inns.js';
-import {
-  advanceWorkout,
-  cleanLibrary,
-  clockText,
-  intervalChart,
-  cleanFTP,
-  nudgeText,
-  nudgeWorkout,
-  startWorkout,
-  targetRange,
-  targetState,
-  targetWatts,
-  workoutAt,
-  workoutSeconds
-} from '/api/cycle-quest?asset=quest-workout.js';
 // Battle effects (battle-fx.js): sprite animations from the effect packs on the field's effects
 // canvas. Hits, crits, heals, blocks, potions and level-ups play where they land; enemies
 // appear in a burst of magic and leave in a puff of smoke.
@@ -1218,10 +1201,10 @@ async function spriteImage(id) {
 }
 const HEADLINE_TAGS = { boss: 'CHAPTER BOSS', mini: 'MINI-BOSS', summit: 'SUMMIT BOSS' };
 // The ride card PNG (ride-card.js) for this ride.
-async function rideCardImage(q, metrics, avgPower, run) {
+async function rideCardImage(q, metrics, avgPower) {
   const book = bestiaryCount(s.bestiary),
     entries = new Map(bestiaryEntries().map(e => [e.id, e])),
-    h = run ? null : q.headline;
+    h = q.headline;
   const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
     chapter = adventure ? s.chapter : 0;
   const stats = [
@@ -1246,12 +1229,6 @@ async function rideCardImage(q, metrics, avgPower, run) {
       chapterTitle: chapter ? chapterInfo(chapter)?.title : '',
       headline: h
         ? { name: entries.get(h.id)?.name || h.id, tag: HEADLINE_TAGS[h.kind] || '', peak: h.peak }
-        : null,
-      workout: run
-        ? {
-            name: run.name,
-            inRange: run.measured ? Math.round((run.inRange / run.measured) * 100) : null
-          }
         : null,
       stats,
       bestiary: { ...book, fresh: q.fresh || 0 },
@@ -1288,19 +1265,6 @@ async function finishQuestSummary(retry = false) {
       fmt(Math.max(0, (s.coins || 0) - (q.startCoins ?? s.coins ?? 0))) +
       ')'
   ];
-  const run = s.mode === 'workout' ? s.workoutRun : null;
-  if (run)
-    lines.splice(
-      7,
-      2,
-      'WORKOUT  ' +
-        run.name.toUpperCase() +
-        ' \xB7 ' +
-        clockText(run.elapsed) +
-        ' / ' +
-        clockText(workoutSeconds(run)) +
-        (run.measured ? ' \xB7 ' + Math.round((run.inRange / run.measured) * 100) + '% IN RANGE' : '')
-    );
   const body = summaryDialog.querySelector('#cq-summary-content');
   body.replaceChildren();
   const cardImg = document.createElement('img');
@@ -1351,7 +1315,7 @@ async function finishQuestSummary(retry = false) {
   if (!summaryDialog.open) summaryDialog.showModal();
   music.sync({ battle: !!s.battle, rest: true });
   try {
-    summaryImage = await rideCardImage(q, metrics, avgPower, run);
+    summaryImage = await rideCardImage(q, metrics, avgPower);
     cardImg.src = summaryImage;
     try {
       saveShareCard('RIDE CARD', summaryImage);
@@ -1937,7 +1901,7 @@ function hpReadyForBattle() {
 function encounter(kind, forcedCount = null) {
   // A guest's fights are the host's (followFight).
   if (partyGuest()) return;
-  if (externalSaveChanged || !live.connected || introView || s.mode === 'workout') return;
+  if (externalSaveChanged || !live.connected || introView) return;
   if (!hpReadyForBattle()) {
     if (kind === 'enemy') s.nextEncounter = 30;
     message =
@@ -3383,7 +3347,7 @@ function secretsTick(dt) {
       else if (descending()) rumorNoteIn = 20; // only power rumors left: tell it off the descent
     }
   }
-  if (s.mode !== 'workout' && !s.battle && !storyScene) {
+  if (!s.battle && !storyScene) {
     if (!(r.nextSign > 0)) r.nextSign = s.rideMiles + SIGN_EVERY_MILES / 2;
     if (s.rideMiles >= r.nextSign) {
       r.nextSign = s.rideMiles + SIGN_EVERY_MILES;
@@ -3530,11 +3494,6 @@ function step(dt) {
   }
   tipTick(dt);
   autoItems(dt);
-  // Workout mode: the interval clock runs; no monsters, no finds, no story.
-  if (s.mode === 'workout') {
-    workoutTick(dt);
-    return;
-  }
   partyTick(dt);
   // The Spire's clock runs on ride time: fights and victory screens included.
   if (liveSpire() && !tipView && spireTick(s.spireRun, dt, power)) spireTimeUp();
@@ -3989,7 +3948,6 @@ function tipTick(dt) {
       reward: !!s.reward,
       staggered: isStaggered(staggerTarget(b)),
       heavy: isWindingUp(staggerTarget(b)),
-      workout: s.mode === 'workout',
       sinceLast: tipSince
     },
     tipsFor(s).seen
@@ -5003,7 +4961,6 @@ function render() {
     paused: !running
   });
   syncBossGrade();
-  syncWorkoutTrainer();
   const holding = !!s.battle || s.reward || !!fell || !!levelUp || warmupSeconds > 0 || !!introView;
   // While held the rider stops on the route: the grade locks where the fight began, and a
   // summit boss (with its reward) is ridden flat.
@@ -5145,9 +5102,7 @@ function render() {
   setText(
     $('.cq-modehint'),
     s.mode !== 'adventure'
-      ? s.mode === 'workout'
-        ? 'WORKOUT · Ride the intervals for XP. No monsters.'
-        : 'FREEROAM · Earn XP and levels without chapter progression.'
+      ? 'FREEROAM · Earn XP and levels without chapter progression.'
       : 'ADVENTURE · Complete the chapter route.'
   );
   all('[data-mode]').forEach(b => b.classList.toggle('cq-active', b.dataset.mode === s.mode));
@@ -6463,7 +6418,6 @@ function renderHud(session, L, remaining) {
     model.blocks.party = partyPanel();
     model.blocks.segment = segmentBanner();
     text.toast = '';
-    workoutHud(model, text);
     fillReadouts(model, text, watts, effortPct);
   }
   if (encounter) {
@@ -7091,18 +7045,14 @@ function useRoute(route) {
   render();
 }
 
-// ---- Workout mode (quest-workout.js) -----------------------------------------------------
-// Structured workouts in the Pedalborn world: an endless flat road, no monsters, no chapter
-// progress. Pedaling earns XP as always. The app sends the rider's own workouts from Classic's
-// Workout Builder and the ready-made ones ('workouts'); the trainer holds each target in STRUCTURED (ERG) or follows the
-// road in GUIDED (SIM) while the rider matches the target.
-let workoutLibrary = [],
-  libraryLoaded = false,
-  sharedFTPHeld = null; // a shared FTP not to adopt: the game's own change was out of its range
-// One FTP for every game: the shared one arrives with 'workouts', and FTP changes made here
-// (FTP & WEIGHT, the post-ride offer, the workout list) are sent back to the app.
-function workoutFTP() {
-  return riderFTP(s);
+// ---- Shared FTP -------------------------------------------------------------------------
+// One FTP for every game: the app sends the shared one ('shared-ftp'), and FTP changes made
+// here (FTP & WEIGHT, the post-ride offer) are sent back to the app ('rider-ftp').
+// Structured workouts live in Classic only.
+let sharedFTPHeld = null; // a shared FTP not to adopt: the game's own change was out of its range
+function cleanFTP(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n >= 50 && n <= 2000 ? n : null;
 }
 function adoptSharedFTP(watts) {
   const ftp = cleanFTP(watts);
@@ -7111,7 +7061,6 @@ function adoptSharedFTP(watts) {
     first = !s.rider;
   s.rider = { ...(s.rider || {}), ftp, source: s.rider?.source || 'manual' };
   if (first) riderProfile.closeIfEmpty();
-  if (s.workoutRun) s.workoutRun.ftp = ftp;
   if (before !== ftp) notice('FTP is now ' + ftp + ' W in every game.', 5000);
   save();
 }
@@ -7126,11 +7075,10 @@ function shareFTP(watts) {
     notice('FTP saved in Pedalborn only. Other games take 60\u2013700 W.', 8000);
   }
 }
-const workoutAdjust = () => s.workoutRun?.adjust ?? 1;
 function modeName() {
   if (liveSpire()) return 'SPIRE ' + s.spireRun.floor;
   if (activeTier(s) > 1) return tierName(activeTier(s));
-  return s.mode === 'workout' ? 'WORKOUT' : s.mode === 'training' ? 'FREEROAM' : 'ADVENTURE';
+  return s.mode === 'training' ? 'FREEROAM' : 'ADVENTURE';
 }
 // The top-right goal line after the campaign: the Spire clock, or the tier guardian.
 function endgameGoal() {
@@ -7150,308 +7098,6 @@ function endgameGoal() {
   const left = TIER.gateMiles - e.gateMiles;
   return left > 0 ? 'GUARDIAN IN ' + left.toFixed(1) + ' MI' : 'GUARDIAN NEAR';
 }
-function isWorkoutRoute() {
-  return s.route?.workout === true;
-}
-function workoutTargetText(segment, control = s.workoutRun?.control) {
-  if (segment.free) return 'FREE';
-  const ftp = workoutFTP(),
-    k = workoutAdjust();
-  if (control === 'structured') return targetWatts(ftp, segment, k) + ' W';
-  const [lo, hi] = targetRange(ftp, segment, k);
-  return lo + '–' + hi + ' W';
-}
-function chooseWorkout(workout, control = s.workoutRun?.control || 'structured') {
-  if (!canPlan()) return false;
-  let run;
-  try {
-    run = startWorkout(workout, { control, ftp: workoutFTP() });
-  } catch (e) {
-    message = e.message;
-    render();
-    return false;
-  }
-  const route = generateRoute(5, 'flat');
-  route.endless = true;
-  route.windowStart = 0;
-  route.workout = true;
-  route.name = ('Workout \xB7 ' + run.name).slice(0, 80);
-  s.workoutRun = run;
-  useRoute(route);
-  s.mode = 'workout';
-  message =
-    run.name +
-    ' ready. ' +
-    (run.control === 'structured' ? 'Your trainer holds each target.' : 'Match each target yourself.') +
-    ' Start pedaling.';
-  if (workoutDialog.open) workoutDialog.close();
-  save();
-  render();
-  return true;
-}
-function setWorkoutControl(control) {
-  if (!s.workoutRun || !['structured', 'guided'].includes(control)) return;
-  s.workoutRun.control = control;
-  message =
-    control === 'structured'
-      ? 'STRUCTURED: your trainer holds each target (ERG).'
-      : 'GUIDED: match each target yourself. The trainer follows the road (SIM).';
-  save();
-  render();
-  renderWorkoutPicker();
-}
-// Click + / − (or the + and − keys) in a structured workout: every target 5% harder or easier.
-function canNudgeWorkout() {
-  const run = s.workoutRun;
-  return s.mode === 'workout' && !!run && !run.done && run.control === 'structured';
-}
-function nudge(direction) {
-  if (!canNudgeWorkout()) return false;
-  const k = nudgeWorkout(s.workoutRun, direction),
-    at = workoutAt(s.workoutRun, s.workoutRun.elapsed);
-  notice(
-    'TARGETS ' +
-      (nudgeText(k) || 'BACK TO PLAN') +
-      ' \xB7 ' +
-      at.segment.name.toUpperCase() +
-      ' ' +
-      workoutTargetText(at.segment),
-    4000
-  );
-  save();
-  render();
-  return true;
-}
-// Workout coins (market.js): each interval pays when it ends, for the minutes ridden, how
-// hard it was and the share held in range; finishing adds a bonus.
-let intervalTrack = { index: -1, inRange: 0, measured: 0 };
-function payInterval(run, segment) {
-  const t = intervalTrack;
-  if (!(t.measured > 0)) return 0;
-  const coins = intervalCoins(
-    { ...segment, minutes: Math.min(segment.minutes, t.measured / 60) },
-    t.inRange / t.measured,
-    level()
-  );
-  s.coins = (s.coins || 0) + coins;
-  run.coins = (run.coins || 0) + coins;
-  return coins;
-}
-function workoutTick(dt) {
-  const run = s.workoutRun;
-  if (!run || run.done) return;
-  const before = workoutAt(run, run.elapsed);
-  if (intervalTrack.index !== before.index) intervalTrack = { index: before.index, inRange: 0, measured: 0 };
-  intervalTrack.measured += dt;
-  if (
-    before.segment.free
-      ? power > 0
-      : targetState(power, workoutFTP(), before.segment, workoutAdjust()) === 'in'
-  )
-    intervalTrack.inRange += dt;
-  const out = advanceWorkout(run, dt, power, workoutFTP());
-  const paid = out.segmentChanged || out.finished ? payInterval(run, before.segment) : 0;
-  const share = intervalTrack.measured
-    ? Math.round((intervalTrack.inRange / intervalTrack.measured) * 100)
-    : 0;
-  if (out.segmentChanged || out.finished) intervalTrack = { index: -1, inRange: 0, measured: 0 };
-  if (out.finished) {
-    const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0,
-      bonus = Math.round((run.coins || 0) * WORKOUT_COINS.finishBonus);
-    s.coins = (s.coins || 0) + bonus;
-    run.coins = (run.coins || 0) + bonus;
-    notice(
-      'WORKOUT COMPLETE! ' +
-        run.name +
-        ' \xB7 +' +
-        fmt(run.coins) +
-        ' coins (finish bonus +' +
-        fmt(bonus) +
-        ') \xB7 Keep riding for XP, or SAVE & QUIT.',
-      15000
-    );
-    shareCard('WORKOUT COMPLETE', [
-      run.name,
-      Math.round(workoutSeconds(run) / 60) + ' MINUTES',
-      'IN RANGE  ' + pct + '%',
-      'LEVEL ' + level()
-    ]);
-    save();
-  } else if (out.segmentChanged) {
-    const at = workoutAt(run, run.elapsed);
-    notice(
-      (paid ? 'INTERVAL DONE \xB7 ' + share + '% IN RANGE \xB7 +' + fmt(paid) + ' COINS \xB7 NEXT: ' : '') +
-        at.segment.name.toUpperCase() +
-        ' \xB7 ' +
-        workoutTargetText(at.segment),
-      7000
-    );
-  }
-}
-// STRUCTURED asks the app for ERG at the interval's target; anything else hands back SIM.
-// Resent every 10 s so a reloaded app picks it up.
-let sentWorkoutTarget,
-  sentWorkoutAt = 0;
-function syncWorkoutTrainer() {
-  const run = s.workoutRun;
-  const segment = s.mode === 'workout' && run && !run.done ? workoutAt(run, run.elapsed).segment : null;
-  const want =
-    segment && !segment.free && run.control === 'structured'
-      ? targetWatts(workoutFTP(), segment, workoutAdjust())
-      : null;
-  const now = performance.now();
-  if (want === sentWorkoutTarget && (want === null || now - sentWorkoutAt < 10000)) return;
-  sentWorkoutTarget = want;
-  sentWorkoutAt = now;
-  parentSend({ type: 'workout-target', watts: want });
-}
-// The road view's workout card (in the story box) and interval chart (in the route box).
-function workoutHud(model, text) {
-  const run = s.workoutRun;
-  if (s.mode !== 'workout' || !run) return;
-  const at = workoutAt(run, run.elapsed),
-    ftp = workoutFTP(),
-    k = workoutAdjust(),
-    watts = displayedPower(),
-    state = targetState(watts, ftp, at.segment, k);
-  text['route-label'] = 'WORKOUT';
-  text['boss-in'] = run.done ? 'WORKOUT COMPLETE' : clockText(at.left) + ' LEFT';
-  model.blocks.workout = intervalChart(run, { at: run.elapsed / (at.total || 1), current: at.index });
-  const line = performance.now() < roadsideNoticeUntil ? roadsideNotice : '';
-  if (run.done) {
-    const pct = run.measured ? Math.round((run.inRange / run.measured) * 100) : 0;
-    model.blocks.story =
-      '<div class="cq-story cq-workout-card" data-state="done"><h3>WORKOUT COMPLETE</h3><p>' +
-      safeText(run.name.toUpperCase()) +
-      (run.measured ? ' \xB7 ' + pct + '% IN RANGE' : '') +
-      '</p><p>KEEP RIDING FOR XP, OR SAVE &amp; QUIT</p></div>';
-    return;
-  }
-  text['power-sub'] = 'TARGET ' + workoutTargetText(at.segment);
-  model.classes['power-stat'] = state;
-  const cue = at.segment.free
-    ? 'FREE RIDE \xB7 NO TARGET'
-    : run.control === 'structured'
-      ? 'ERG HOLDS ' +
-        targetWatts(ftp, at.segment, k) +
-        ' W' +
-        (nudgeText(k) ? ' (' + nudgeText(k) + ')' : '')
-      : state === 'in'
-        ? 'IN RANGE ✓'
-        : state === 'low'
-          ? 'PUSH UP TO ' + workoutTargetText(at.segment)
-          : 'EASE OFF TO ' + workoutTargetText(at.segment);
-  model.blocks.story =
-    '<div class="cq-story cq-workout-card" data-state="' +
-    (run.control === 'structured' ? 'erg' : state) +
-    '"><h3>' +
-    safeText(at.segment.name.toUpperCase()) +
-    ' \xB7 ' +
-    clockText(at.remaining) +
-    '</h3><p>' +
-    safeText(line || cue) +
-    (at.next
-      ? ' \xB7 NEXT ' + safeText(at.next.name.toUpperCase()) + ' ' + workoutTargetText(at.next)
-      : ' \xB7 LAST INTERVAL') +
-    '</p></div>';
-}
-// The picker: the rider's own workouts first, then the ready-made ones.
-const workoutDialog = document.createElement('dialog');
-workoutDialog.className = 'cq-route-dialog cq-workout-dialog';
-workoutDialog.setAttribute('aria-labelledby', 'cq-workout-title');
-workoutDialog.innerHTML =
-  '<form method="dialog"><h2 id="cq-workout-title">WORKOUTS</h2>' +
-  '<p class="cq-workout-lede">No monsters: ride the intervals, earn XP and level up. Your FTP sets the targets.</p>' +
-  '<div class="cq-workout-control" role="group" aria-label="Trainer control">' +
-  '<button type="button" data-workout-control="structured">STRUCTURED \xB7 ERG</button>' +
-  '<button type="button" data-workout-control="guided">GUIDED \xB7 SIM</button></div>' +
-  '<div class="cq-workout-ftp"><label>FTP <input type="number" min="75" max="550" step="1" data-workout-ftp> W</label>' +
-  '<button type="button" data-workout-ftp-save>SAVE FTP</button><span class="cq-workout-note" data-workout-ftp-note></span></div>' +
-  '<div class="cq-workout-list"></div>' +
-  '<div class="cq-dialogactions"><button value="cancel">Close</button></div></form>';
-root.append(workoutDialog);
-let pickerControl = 'structured',
-  ftpNote = '';
-function workoutItem(w, pick) {
-  return (
-    '<button type="button" class="cq-workout-item" data-workout-pick="' +
-    safeText(pick) +
-    '"><span class="cq-workout-itemhead"><strong>' +
-    safeText(w.name) +
-    '</strong><small>' +
-    safeText((w.category || 'Workout').toUpperCase()) +
-    ' \xB7 ' +
-    Math.round(workoutSeconds(w) / 60) +
-    ' MIN</small></span>' +
-    intervalChart(w) +
-    (w.description ? '<span class="cq-workout-desc">' + safeText(w.description) + '</span>' : '') +
-    '</button>'
-  );
-}
-function renderWorkoutPicker() {
-  if (!workoutDialog.open) return;
-  const control = s.workoutRun?.control || pickerControl;
-  workoutDialog.querySelectorAll('[data-workout-control]').forEach(b => {
-    const on = b.dataset.workoutControl === control;
-    b.classList.toggle('cq-on', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-  const ftpInput = workoutDialog.querySelector('[data-workout-ftp]');
-  if (document.activeElement !== ftpInput) ftpInput.value = String(riderFTP(s));
-  workoutDialog.querySelector('[data-workout-ftp-note]').textContent =
-    ftpNote || 'One FTP for every game. Change it here, in FTP & WEIGHT or in Classic.';
-  workoutDialog.querySelector('.cq-workout-list').innerHTML = !libraryLoaded
-    ? '<p class="cq-workout-note">Loading workouts…</p>'
-    : workoutLibrary.length
-      ? workoutLibrary.map(w => workoutItem(w, w.id)).join('') +
-        '<p class="cq-workout-note">Build your own in Classic with the Workout Builder. Saved workouts show up here.</p>'
-      : '<p class="cq-workout-note">No workouts found. Open Pedalborn from Spokebound to load them.</p>';
-}
-function openWorkoutPicker() {
-  if (!canPlan()) return;
-  ftpNote = '';
-  parentSend({ type: 'workouts-request' });
-  if (!workoutDialog.open) workoutDialog.showModal();
-  renderWorkoutPicker();
-}
-workoutDialog.querySelector('[data-workout-ftp]').addEventListener('keydown', e => {
-  // Enter saves the FTP instead of closing the dialog.
-  if (e.key !== 'Enter') return;
-  e.preventDefault();
-  workoutDialog.querySelector('[data-workout-ftp-save]').click();
-});
-workoutDialog.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.hasAttribute('data-workout-ftp-save')) {
-    const watts = Math.round(Number(workoutDialog.querySelector('[data-workout-ftp]').value));
-    if (!(watts >= 75 && watts <= 550)) {
-      ftpNote = 'Enter an FTP between 75 and 550 W.';
-    } else if (externalSaveChanged) {
-      ftpNote = 'Reload Pedalborne to change your FTP.';
-    } else {
-      s.rider = { ...(s.rider || {}), ftp: watts, source: 'manual' };
-      if (s.workoutRun) s.workoutRun.ftp = watts;
-      ftpNote = 'Saved: FTP is now ' + watts + ' W.';
-      save();
-      shareFTP(watts);
-      render();
-    }
-    renderWorkoutPicker();
-    return;
-  }
-  if (b.dataset.workoutControl) {
-    pickerControl = b.dataset.workoutControl;
-    if (s.workoutRun) setWorkoutControl(pickerControl);
-    else renderWorkoutPicker();
-    return;
-  }
-  const pick = b.dataset.workoutPick;
-  if (!pick) return;
-  const w = workoutLibrary.find(x => x.id === pick);
-  if (!w) return;
-  chooseWorkout(w, s.workoutRun?.control || pickerControl);
-});
 $('#surprise-route').onclick = () => {
   if (!canPlan()) return;
   const terrain = ['flat', 'rolling', 'climbing', 'punchy'][Math.floor(Math.random() * 4)],
@@ -7520,13 +7166,6 @@ root.addEventListener('click', e => {
       if (loadStoryRoute()) {
         render();
       }
-    } else if (b.dataset.mode === 'workout') {
-      // Back to the workout already loaded, or pick one.
-      if (s.mode !== 'workout' && s.workoutRun && !s.workoutRun.done && isWorkoutRoute()) {
-        s.mode = 'workout';
-        save();
-        render();
-      } else openWorkoutPicker();
     } else {
       s.mode = 'training';
       // The setup screen's FREEROAM tab only picks the mode; RIDE starts it.
@@ -7782,8 +7421,6 @@ questBaseline = mountQuestBaseline({
   openOverlay: openOverlayPicker,
   routeSVG: route => elevationSVG(route, sample, 1000, 250, 0, false),
   parentSend,
-  openWorkouts: openWorkoutPicker,
-  setWorkoutControl,
   getCharacter: () => ({
     name: $('.cq-player h2')?.textContent || 'RIDER',
     level: level(),
@@ -7899,8 +7536,8 @@ window.addEventListener('message', e => {
   }
   if (m.type === 'quest-audio-visibility') {
     music.suspend(!m.active);
-    // Coming back to the game: pick up the shared FTP and workouts saved in Classic meanwhile.
-    if (m.active) parentSend({ type: 'workouts-request' });
+    // Coming back to the game: pick up an FTP changed in Classic meanwhile.
+    if (m.active) parentSend({ type: 'shared-ftp-request' });
     if (m.active) {
       if (localStorage.getItem(key) !== persistedSave && adoptStoredSave()) render();
       depositSharedCoins();
@@ -7918,13 +7555,10 @@ window.addEventListener('message', e => {
     render();
     return;
   }
-  if (m.type === 'workouts') {
-    workoutLibrary = cleanLibrary(m.library);
-    libraryLoaded = true;
+  if (m.type === 'shared-ftp') {
     sharedFTP = cleanFTP(m.ftp);
     if (sharedFTP && sharedFTP !== sharedFTPHeld) adoptSharedFTP(sharedFTP);
     render();
-    renderWorkoutPicker();
     return;
   }
   if (m.type === 'navigate') {
@@ -8039,7 +7673,7 @@ window.addEventListener('message', e => {
           save();
         }
       }
-    } else if (s.mode !== 'workout') {
+    } else {
       for (const c of Array.isArray(m.climbs) ? m.climbs : []) {
         const id = Math.round(c.end);
         if (!summitChoices.has(id)) summitChoices.set(id, Math.random() < 0.25);
@@ -8097,7 +7731,7 @@ window.addEventListener('message', e => {
           if (scene && !storyFor(s).seen[scene.id] && !storyFor(s).queue?.includes(scene.id))
             queueStory([scene.id]);
           else if (!storyFor(s).queue?.length) encounter('mini');
-        } else if (!s.battle && s.mode !== 'workout') {
+        } else if (!s.battle) {
           s.nextEncounter = Math.max(0, s.nextEncounter - dt);
           if (
             s.nextEncounter <= 0 &&
@@ -8197,7 +7831,7 @@ window.addEventListener('message', e => {
       clickArmed = false;
       if (m.plus) menuPick(menuDialog.querySelector('.focused')?.dataset.menuRow);
       else menuMove(1);
-    } else if (m.plus && !m.minus && clickArmed && canHoldMenu() && !canNudgeWorkout()) {
+    } else if (m.plus && !m.minus && clickArmed && canHoldMenu()) {
       // A + press while riding: hold it 3 s for the market or bag.
       startHold();
     } else if (tipView && clickArmed) {
@@ -8209,9 +7843,6 @@ window.addEventListener('message', e => {
     } else if (s.reward && clickArmed) {
       clickArmed = false;
       choose(m.plus ? 'coins' : 'heal');
-    } else if (canNudgeWorkout() && clickArmed) {
-      clickArmed = false;
-      nudge(m.plus ? 1 : -1);
     }
   }
 });
@@ -8232,9 +7863,6 @@ function rewardKey(e) {
   } else if (s.reward && ['-', '+', '='].includes(e.key)) {
     e.preventDefault();
     choose(e.key === '-' ? 'heal' : 'coins');
-  } else if (canNudgeWorkout() && ['-', '+', '='].includes(e.key)) {
-    e.preventDefault();
-    nudge(e.key === '-' ? -1 : 1);
   }
 }
 // No shifters connected: under 60 rpm picks the left reward, over 60 the right (rewards.js).

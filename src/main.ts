@@ -6,7 +6,7 @@ import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
 import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
-import {questWorkouts,workoutRouteMiles} from './workouts';
+import {workoutRouteMiles} from './workouts';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
@@ -1525,23 +1525,8 @@ for(const id of savedSettingIds){
 }
 
 // Pedalborn rides in SIM: the rider controls their own power and the trainer follows the
-// route grade. The one exception is a STRUCTURED workout in Workout mode, where the game asks
-// for ERG at each interval's target ('workout-target'). The rider's own choice comes back on leaving.
+// route grade. Structured workouts are Classic-only. The rider's own choice comes back on leaving.
 let questSavedTrainerMode:'sim'|'erg'|'target'|null=null;
-let questWorkoutTarget:number|null=null;let questSavedErgWatts:number|null=null;
-function applyQuestWorkoutTarget(raw:unknown){
- if(document.body.dataset.rideExperience!=='cyclequest')return;
- const n=Number(raw);
- const watts=raw===null||raw===undefined||!Number.isFinite(n)?null:Math.round(Math.max(30,Math.min(1000,n)));
- const next=watts===null?'sim':'target';
- if(watts===questWorkoutTarget&&trainerMode===next)return;
- if(watts!==null&&questSavedErgWatts===null)questSavedErgWatts=targetErgWatts;
- questWorkoutTarget=watts;
- if(watts!==null){targetErgWatts=watts;($('fixedErgWatts') as HTMLInputElement).value=String(watts);}
- else if(questSavedErgWatts!==null){targetErgWatts=questSavedErgWatts;($('fixedErgWatts') as HTMLInputElement).value=String(questSavedErgWatts);questSavedErgWatts=null;}
- if(trainerMode!==next){trainerMode=next;($('trainerMode') as HTMLSelectElement).value=next;($('fixedErgSettings') as HTMLElement).hidden=true;resetSimController();lastTarget=0;}
- if(connected&&controlGranted&&running){if(next==='target')void setFixedErgPower(true);else void updateSimResistance(performance.now(),true);}
-}
 function syncQuestTrainerMode(){
  const select=$('trainerMode') as HTMLSelectElement;
  const quest=document.body.dataset.rideExperience==='cyclequest';
@@ -1549,8 +1534,7 @@ function syncQuestTrainerMode(){
  if(quest&&questSavedTrainerMode===null){questSavedTrainerMode=trainerMode;if(trainerMode!=='sim')next='sim';}
  else if(!quest&&questSavedTrainerMode!==null){
   if(questSavedTrainerMode!==trainerMode)next=questSavedTrainerMode;
-  if(questSavedErgWatts!==null){targetErgWatts=questSavedErgWatts;($('fixedErgWatts') as HTMLInputElement).value=String(questSavedErgWatts);}
-  questSavedTrainerMode=null;questWorkoutTarget=null;questSavedErgWatts=null;
+  questSavedTrainerMode=null;
  }
  if(!next)return;
  trainerMode=next;select.value=next;
@@ -3606,13 +3590,13 @@ window.addEventListener('message',event=>{
    questSend({type:'navigate',page:'ride'});
   }
   void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});
-  sendQuestWorkouts();}
+  sendQuestFtp();}
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
  else if(data.type==='party'){questParty.handle(data);}
  else if(data.type==='party-boost'){const f=Number(data.factor);questBandBoost=Number.isFinite(f)?Math.max(1,Math.min(1.3,f)):1;}
- else if(data.type==='workouts-request'){sendQuestWorkouts();}
- else if(data.type==='rider-ftp'){setRiderFtp(Number(data.ftp));sendQuestWorkouts();}
- else if(data.type==='workout-target'){applyQuestWorkoutTarget(data.watts);}
+ else if(data.type==='shared-ftp-request'){sendQuestFtp();}
+ else if(data.type==='rider-ftp'){setRiderFtp(Number(data.ftp));sendQuestFtp();}
+
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;questBossActive=!!data.active;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
  else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;
@@ -3633,7 +3617,7 @@ function routeQuestClick(plus:boolean,minus:boolean){
  if(!plus&&!minus)questButtonLatch=false;
  questSend({type:'click',plus,minus});
  // A structured workout (ERG) uses Click + / − to nudge its targets, not to shift.
- if(questReward||questWorkoutTarget!==null){questButtonLatch=plus||minus;return true;}
+ if(questReward){questButtonLatch=plus||minus;return true;}
  // A reward-selection press must be released before shifting resumes.
  return questButtonLatch;
 }
@@ -3663,7 +3647,7 @@ mountPedalkinRide();
 // One FTP for every game (shared-ftp.ts keeps Classic's box and the shared character in step).
 function riderFtp(){return Math.max(50,Math.min(1000,Math.round(Number(ftpSetting.value))||250));}
 function setRiderFtp(watts:number){if(!Number.isFinite(watts))return;ftpSetting.value=String(Math.round(watts));ftpSetting.dispatchEvent(new Event('change',{bubbles:true}));}
-function sendQuestWorkouts(){questSend({type:'workouts',library:questWorkouts(localStorage,riderFtp()),ftp:sharedFtp()});}
+function sendQuestFtp(){questSend({type:'shared-ftp',ftp:sharedFtp()});}
 // Workout Builder (Classic). It uses the existing FTMS writer and never opens another BLE connection.
 workoutRuntime=mountWorkoutBuilder({
  openDevices:()=>showBreakawayScreen('setup'),

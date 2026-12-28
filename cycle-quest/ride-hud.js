@@ -25,7 +25,7 @@ const bar = (cls, label) =>
   `<span class="cq-hud-barlabel" data-h="${cls}-label">${label}</span>` +
   `<span class="cq-hud-barvalue" data-h="${cls}-value" data-h-html></span></div>`;
 // A readout box. Its label, number and the small note beside the label (power's % FTP) come
-// from the model; data-state colours it (a workout target's in / low / high).
+// from the model; data-state colours it.
 const slot = i =>
   `<button type="button" class="cq-hud-stat cq-hud-window cq-hud-slot" data-hud-readout="${i}" ` +
   `data-h-class="slot-${i}" data-h-aria="slot-${i}"><small><span data-h="slot-${i}-label"></span>` +
@@ -75,8 +75,6 @@ const MARKUP =
   bar('cq-hud-stamina', 'STAMINA') +
   // The whole route's elevation beside STAMINA, zooming in on categorized climbs.
   `<div class="cq-hud-routebox cq-hud-window"><div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
-  // Workout mode: the interval chart takes the profile's place.
-  `<div class="cq-hud-workoutchart" data-h-block="workout"></div>` +
   `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +
   `</section>` +
   // Seven readout boxes (readouts.js): click one to choose what it shows.

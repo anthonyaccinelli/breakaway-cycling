@@ -51,14 +51,6 @@ export const TIPS = Object.freeze({
       'Every level adds HP. Wins heal a little, level-ups heal fully, and HP slowly returns as you ride.'
     ]
   },
-  workout: {
-    title: 'WORKOUT MODE',
-    color: 'cyan',
-    lines: [
-      'No monsters on this road. *Ride each interval at its target* and watch the chart in the corner.',
-      'STRUCTURED lets your trainer hold the watts (*Click + and −* nudge them 5%); GUIDED leaves them to you. Pedaling still earns XP.'
-    ]
-  },
   reward: {
     title: 'VICTORY!',
     color: 'gold',
@@ -134,7 +126,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'SET UP A RIDE',
-        text: 'On 01 SETUP, connect your trainer, set your FTP and weight, and pick a route: the chapter, a workout length or a GPX file.'
+        text: 'On 01 SETUP, connect your trainer, set your FTP and weight, and pick a route: the chapter, a generated road or a GPX file.'
       },
       {
         title: 'START PEDALING',
@@ -161,33 +153,6 @@ export const MANUAL = Object.freeze([
       {
         title: 'SUMMITS AND BOSSES',
         text: 'Big climbs end in a summit boss. Chapters 3 and 4 have a mini-boss halfway. Each chapter ends with a boss you must beat to move on.'
-      }
-    ]
-  },
-  {
-    title: 'WORKOUTS',
-    lede: 'Ride structured workouts without leaving the world. No monsters, no chapter miles: just intervals, XP, levels and coins.',
-    cards: [
-      {
-        title: 'PICK A WORKOUT',
-        text: 'Pick WORKOUT on 01 SETUP. Workouts you build in Classic sit on top. Your FTP sets the targets; change it right there.'
-      },
-      {
-        title: 'STRUCTURED OR GUIDED',
-        text: 'Structured: your trainer holds each target (ERG); Click + and − make every target 5% harder or easier. Guided: you match the target.'
-      },
-      {
-        title: 'ON THE ROAD',
-        text: 'The card on the road shows the interval, time left, the target and what comes next. The chart replaces the route profile.'
-      },
-      {
-        title: 'XP AND LEVELS',
-        text: 'Every second pedaled earns XP, like any ride. Levels earned here count everywhere. Chapter progress waits in Adventure.'
-      },
-      {
-        title: 'COINS',
-        text: 'Each interval pays coins when it ends: more for longer, harder intervals held in range. Finishing adds a 20% bonus.',
-        tag: 'EVERY INTERVAL'
       }
     ]
   },

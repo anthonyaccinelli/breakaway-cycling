@@ -1,6 +1,6 @@
 /** Structured workouts: the model, the saved library and the ride clock.
  *  Pure logic (no DOM, trainer or network). The builder screen is src/workout-builder.ts;
- *  Pedalborn's Workout mode rides the same list (questWorkouts below).
+ *  Structured workouts are ridden in Classic only.
  */
 export type Segment={name:string;minutes:number;low:number;high:number;free?:boolean}; // low/high: share of FTP. free: no target, ride at any power
 /** Power is % of FTP, unless the rider typed watts (a fixed number that ignores FTP changes) or chose free. */
@@ -18,7 +18,7 @@ export const SAVED_WORKOUTS_KEY='breakaway.workouts.saved.v1';
 /** Kept from Breakaway Coach so past ramp tests still count; the Pedalborn leaderboard reads it. */
 export const FTP_TESTS_KEY='breakaway.coach.ftp-tests.v1';
 export const RAMP_ID='ramp-test';
-/** Pedalborn refuses workouts with more segments than this (cycle-quest/quest-workout.js). */
+/** Limits for a built workout. */
 export const LIMITS=Object.freeze({segments:40,minMinutes:.25,maxMinutes:240,minPct:25,maxPct:200,minWatts:30,maxWatts:1000,maxCount:20,totalMinutes:300,saved:40});
 
 const steady=(name:string,minutes:number,pct:number):SteadyBlock=>({kind:'steady',name,minutes,pct});
@@ -129,10 +129,6 @@ export function deleteWorkout(store:Store,id:string):void{
 }
 export function toRide(w:Workout,ftp:number):RideWorkout{
  return {id:w.id||'unsaved',name:text(w.name,60),description:w.description,category:w.category,segments:toSegments(w.blocks,ftp)};
-}
-/** Pedalborn's Workout mode list: the rider's own workouts first. The ramp test stays in Classic. */
-export function questWorkouts(store:Pick<Storage,'getItem'>|null,ftp:number):RideWorkout[]{
- return [...savedWorkouts(store),...READY_MADE].map(w=>toRide(w,ftp));
 }
 
 // ---- Ramp FTP test ----------------------------------------------------------------------

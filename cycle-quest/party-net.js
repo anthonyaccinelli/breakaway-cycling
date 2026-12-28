@@ -37,8 +37,7 @@ export const PLACE_KEYS = Object.freeze([
   'inn',
   'minis',
   'freeroamChapter',
-  'freeroamTier',
-  'workoutRun'
+  'freeroamTier'
 ]);
 const copy = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 export function pickPlace(state) {
