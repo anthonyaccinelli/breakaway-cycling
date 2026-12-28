@@ -153,3 +153,12 @@
  .wb-hud[data-place=over] .wb-hud-coach{font-size:clamp(18px,4.8vw,24px);padding:14px 16px}
  .wb-hud .wb-hud-coach{font-size:clamp(16px,4.2vw,20px);padding:12px 14px}
 }
+
+/* ROAD view (classic-road.ts): the workout is a strip under the road; its prompt shows on the road. */
+.wb-hud[data-view=road]{height:auto;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"power now plan" "tools tools tools";gap:10px 28px;padding:12px 20px}
+.wb-hud[data-view=road] .wb-hud-coach{display:none}
+.wb-hud[data-view=road] strong{font-size:clamp(30px,3vw,46px)}
+.wb-hud[data-view=road] .wb-hud-plan{min-height:0}
+.wb-hud[data-view=road] .wb-hud-chart{min-height:54px;flex:none;height:60px}
+.wb-hud[data-view=road] .wb-hud-tools{justify-self:start;justify-content:flex-start}
+@media(max-width:900px){.wb-hud[data-view=road]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"power now" "plan plan" "tools tools"}}

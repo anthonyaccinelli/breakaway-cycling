@@ -135,7 +135,7 @@ test('the route is longer than the workout for any indoor rider',()=>{
 });
 test('starting a workout drops a stale locked seed and hands the trainer back afterwards',()=>{
  const main=read('src/main.ts'),bridge=main.split('// Workout Builder (Classic).')[1].split('// Pedalkin preview:')[0];
- assert.match(bridge,/makeRoute:\(seconds,structured\)=>\{[\s\S]*?seedLock\.checked=false;[\s\S]*?userEnteredRouteSeed=false;[\s\S]*?workoutRouteMiles\(seconds\)/);
+ assert.match(bridge,/makeRoute:\(seconds,structured,workout\)=>\{[\s\S]*?seedLock\.checked=false;[\s\S]*?userEnteredRouteSeed=false;[\s\S]*?workoutRouteMiles\(seconds\)/);
  const ui=read('src/workout-builder.ts');
  assert.match(ui,/function clear\(\)\{if\(session\)\{session=null;renderHud\(\);\}restoreTrainer\(\);\}/);
  assert.match(main,/workoutRuntime\?\.end\(\)/);

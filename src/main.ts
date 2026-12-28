@@ -6,7 +6,9 @@ import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
 import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
-import {workoutRouteMiles} from './workouts';
+import {workoutRouteMiles,type RideWorkout} from './workouts';
+import {workoutRoad} from './workout-route';
+import {mountClassicRoad} from './classic-road';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
@@ -3639,6 +3641,8 @@ window.setInterval(()=>{
 mountSurvivalCockpit();
 mountClassicCockpit();
 mountClassicRouteReference();
+// Classic's road view: BARS (elevation profile / workout chart) or ROAD (Pedalborn's road), the rider's choice.
+mountClassicRoad({route:()=>points.length>1?{points,name:routeName}:null,distance:()=>distance,speed:()=>speed,cadence:()=>cadence,power:()=>threeSecondWatts(),ftp:()=>riderFtp(),running:()=>running});
 // Pedalkin shares the mounted Classic route reference; no duplicate route shell.
 mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
@@ -3648,14 +3652,30 @@ mountPedalkinRide();
 function riderFtp(){return Math.max(50,Math.min(1000,Math.round(Number(ftpSetting.value))||250));}
 function setRiderFtp(watts:number){if(!Number.isFinite(watts))return;ftpSetting.value=String(Math.round(watts));ftpSetting.dispatchEvent(new Event('change',{bubbles:true}));}
 function sendQuestFtp(){questSend({type:'shared-ftp',ftp:sharedFtp()});}
+// The workout as a road (workout-route.ts): climbs for the hard intervals, descents after them,
+// flat warm-up and cool-down, sized with the rider's own weight so the climbs meet the intervals.
+function loadWorkoutRoad(workout:RideWorkout):boolean{
+ if(!workout.segments?.length)return false;
+ try{
+  const road=workoutRoad(workout.segments,{ftp:riderFtp(),massKg:Math.max(35,weightKg('weight')+weightKg('bikeWeight')),crr:Math.max(0,num('crr'))});
+  if(rideStart&&!rideEnd)finishRide();
+  procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;
+  resetClimbingTotals();clearElevationEditor();
+  points=road.points.map(p=>({...p}));routeName=('Workout · '+workout.name).slice(0,80);
+  rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();svg();update();
+  requestAnimationFrame(()=>syncStudioRoutePreview());
+  return true;
+ }catch{return false;}
+}
 // Workout Builder (Classic). It uses the existing FTMS writer and never opens another BLE connection.
 workoutRuntime=mountWorkoutBuilder({
  openDevices:()=>showBreakawayScreen('setup'),
- makeRoute:(seconds,structured)=>{
+ makeRoute:(seconds,structured,workout)=>{
   // Workouts are timed. Give faster riders route headroom, but do not
   // accidentally restore a manually locked Classic seed and its old distance.
   seedLock.checked=false;
   userEnteredRouteSeed=false;
+  if(workout&&loadWorkoutRoad(workout))return;
   generatedGainIsAutoFilled=false;
   ($('generatedTerrain') as HTMLSelectElement).value=structured?'flat':'rolling';
   ($('generatedDifficulty') as HTMLSelectElement).value=structured?'0.55':'1';

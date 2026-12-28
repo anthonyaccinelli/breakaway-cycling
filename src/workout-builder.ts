@@ -8,11 +8,12 @@ import {
  LIMITS,READY_MADE,RAMP_ID,WorkoutSession,clock,deleteWorkout,newWorkout,isReadyMade,rampTest,recordFtpTest,savedWorkouts,saveWorkout,
  targetText,targetWatts,toRide,workoutProblem,workoutSeconds
 } from './workouts';
-import type {Block,Control,RepeatBlock,Segment,Workout} from './workouts';
+import type {Block,Control,RepeatBlock,RideWorkout,Segment,Workout} from './workouts';
 
 /** Workout Builder: Classic's structured workouts. Opened from the 01 Route screen. */
 export type WorkoutBridge={
- makeRoute(durationSeconds:number,structured:boolean):void;
+ /** The workout's own road: climbs for hard intervals, descents after, flat warm-up and cool-down (workout-route.ts). */
+ makeRoute(durationSeconds:number,structured:boolean,workout?:RideWorkout):void;
  getTrainer():{mode:string;watts:number};
  setMode(mode:string):void;
  setTarget(watts:number):void;
@@ -309,10 +310,12 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   '<div class="wb-hud-now"><strong data-h="left"></strong><span data-h="name"></span></div>'+
   '<div class="wb-hud-plan"><div class="wb-hud-chart" data-h="chart"></div><div class="wb-hud-next"><span data-h="next"></span><span data-h="total"></span></div></div>'+
   '<div class="wb-hud-tools"><button type="button" data-act="down" aria-label="Make targets 5% easier">−5%</button><button type="button" data-act="up" aria-label="Make targets 5% harder">+5%</button>'+
-  '<button type="button" data-act="coach" data-h="coachbtn"></button><button type="button" data-act="overlay">Overlay</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
+  '<button type="button" data-act="coach" data-h="coachbtn"></button><button type="button" data-act="view" data-h="viewbtn"></button><button type="button" data-act="overlay">Overlay</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="end">End workout</button></div>';
  const hudHost=isolate('workoutHud',hud).host;hudHost.hidden=true;document.body.append(hudHost);
  const show=(key:string,value:string)=>{const el=hud.querySelector<HTMLElement>('[data-h="'+key+'"]')!;if(el.textContent!==value)el.textContent=value;};
- let drawn='',coach:WorkoutCoach|null=null,prompt:{text:string;kind:string;until:number}|null=null;
+ let drawn='',coach:WorkoutCoach|null=null,prompt:{text:string;kind:string;until:number}|null=null,cueSent='';
+ /** Classic's road view shows the coach's prompt on the road (classic-road.ts). */
+ function sendCue(text:string,kind:string){const key=kind+'|'+text;if(key===cueSent)return;cueSent=key;document.dispatchEvent(new CustomEvent('spokebound:workout-cue',{detail:{text,kind}}));}
  /** Run the coach on the workout clock; prompts stay up for a set time on the wall clock (so a paused ride doesn't freeze one). */
  function listen(power:number|null){
   if(!session||!coach)return;
@@ -323,7 +326,10 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   hudHost.hidden=!session;
   // Classic swaps the elevation profile for the workout while one is on.
   if(session)document.body.dataset.workout='on';else delete document.body.dataset.workout;
-  if(!session)return;
+  if(!session){sendCue('','');return;}
+  // BARS or ROAD (classic-road.ts): with ROAD on, this panel is a strip under the road.
+  const road=document.body.dataset.classicView==='road';hud.dataset.view=road?'road':'bars';
+  show('viewbtn',road?'Bars':'Road view');
   hud.dataset.place='over'; // The coach's prompt sits right over the workout chart.
   const s=session,now=s.at(),over=s.done||s.ended,test=over?s.review().test:null;
   hud.classList.toggle('wb-hud-over',over);
@@ -337,7 +343,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   show('next',over?(test?'Your new FTP: '+test.ftp+' W':'Keep riding, or finish your ride.'):now.next?'Next: '+now.next.name+', '+targetText(s.ftp,now.next,s.adjust):'Last interval');
   show('total',over?'':clock(s.total-s.elapsed)+' left in workout');
   const said=coachTone!=='off'&&prompt&&performance.now()<prompt.until?prompt.text:'';
-  show('coach',said);hud.dataset.coach=said?prompt!.kind:'';
+  show('coach',said);hud.dataset.coach=said?prompt!.kind:'';sendCue(said,said?prompt!.kind:'');
   show('coachbtn','Coach: '+COACH_TONES.find(t=>t[0]===coachTone)![1]);
   hud.querySelector<HTMLElement>('[data-act=overlay]')!.hidden=!bridge.showOverlay;
   const key=s.workout.id+Math.floor(s.elapsed/s.total*800)+':'+now.index;
@@ -369,7 +375,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   session=new WorkoutSession(workout,control,bridge.getFtp());drawn='';prompt=null;
   coach=new WorkoutCoach(workout,bridge.getFtp(),()=>coachTone);readyMade=!ramp&&isReadyMade(draft);
   try{localStorage.setItem(RESTORE_KEY,JSON.stringify(bridge.getTrainer()));}catch{/* Restoring the old mode is a convenience. */}
-  bridge.makeRoute(workoutSeconds(workout),control==='structured');
+  bridge.makeRoute(workoutSeconds(workout),control==='structured',workout);
   if(control==='structured')sendTarget();else bridge.setMode('sim');
   dialog.close();renderHud();bridge.openDevices();
  }
@@ -377,12 +383,15 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
  hud.addEventListener('click',event=>{
   const act=(event.target as HTMLElement).closest('button')?.dataset.act;if(!act||!session)return;
   if(act==='overlay'){bridge.showOverlay?.((event.target as HTMLElement).closest('button')!);return;}
+  else if(act==='view')document.dispatchEvent(new CustomEvent('spokebound:classic-view'));
   else if(act==='coach'){const i=COACH_TONES.findIndex(t=>t[0]===coachTone);setCoachTone(COACH_TONES[(i+1)%COACH_TONES.length][0]);}
   else if(act==='end')stop();
   else if(act==='skip'){session.skip();if(session.done){release();record();}else sendTarget();}
   else{session.nudge(act==='up'?1:-1);sendTarget();}
   renderHud();
  });
+ // BARS / ROAD changed (classic-road.ts): redraw now, not at the next ride tick.
+ document.addEventListener('spokebound:classic-view-changed',()=>renderHud());
  restoreTrainer(); // The page was closed during a workout: give the rider their own trainer mode back.
 
  return {
