@@ -3202,7 +3202,7 @@ modeLanding.classList.add('rb-home');
 modeLanding.innerHTML = `
   <aside class="rb-side"><span class="rb-brand">SPOKEBOUND</span><div id="rbChar" class="rb-char"></div></aside>
   <div class="rb-main">
-  <div class="mode-landing-brand"><div class="mode-landing-intro"><span>YOUR RIDE. YOUR RULES.</span><h1>CHOOSE YOUR RIDE.</h1></div><div class="mode-landing-meta"></div></div>
+  <div class="mode-landing-brand"><div class="mode-landing-intro"><span>FOUR GAMES. ONE CONNECTED EXPERIENCE.</span><h1>CHOOSE YOUR RIDE.</h1></div><div class="mode-landing-meta"></div></div>
   <p class="rb-inbox-note" id="rbInboxNote" role="status" hidden></p>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic — free rides and structured workouts">
