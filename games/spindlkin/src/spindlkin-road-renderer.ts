@@ -113,7 +113,7 @@ export class SpindlkinRoadRenderer{
  private sprites:CanvasRenderingContext2D;
  private image:ImageData;
  private buf:Uint32Array;
- private alt=new Uint32Array(W*H);
+ private alt:Uint32Array;
  private ry=new Int16Array(W);
  private rT=new Int16Array(W);
  private el=new Float32Array(W);
@@ -150,14 +150,15 @@ export class SpindlkinRoadRenderer{
  private riderAngle=0;
  private buddyAngle=0;
  private layerTop=LAYER_TOP;
- constructor(target:HTMLCanvasElement,spriteLayer:HTMLCanvasElement){
+ /** rows: world rows to draw. 240 fills the road window; more shows extra ground below it. */
+ constructor(target:HTMLCanvasElement,spriteLayer:HTMLCanvasElement,private rows=H){
   this.canvas=target;
-  target.width=W;target.height=H;
+  target.width=W;target.height=rows;this.alt=new Uint32Array(W*rows);
   spriteLayer.width=ROAD_SCREEN.width;spriteLayer.height=ROAD_SCREEN.height;
   this.ctx=target.getContext('2d')!;
   this.sprites=spriteLayer.getContext('2d')!;
   this.sprites.imageSmoothingEnabled=false;
-  this.image=this.ctx.createImageData(W,H);
+  this.image=this.ctx.createImageData(W,rows);
   this.buf=new Uint32Array(this.image.data.buffer);
  }
  isReady(){return this.ready;}
@@ -193,12 +194,12 @@ export class SpindlkinRoadRenderer{
  private biomeArt(b:BiomeId):BiomeArt{return this.art[b]||this.art.forest!;}
  private blit(buf:Uint32Array,s:Pix,x:number,y:number){
   x|=0;y|=0;
-  for(let j=0;j<s.h;j++){const yy=y+j;if(yy<0||yy>=H)continue;const row=yy*W;
+  for(let j=0;j<s.h;j++){const yy=y+j;if(yy<0||yy>=this.rows)continue;const row=yy*W;
    for(let i=0;i<s.w;i++){const xx=x+i;if(xx<0||xx>=W)continue;const c=s.d[j*s.w+i];if((c>>>24)>=128)buf[row+xx]=c;}}
  }
  private layer(buf:Uint32Array,s:Pix|null,xoff:number,yoff:number,cyc?:number[]){
   if(!s)return;const w=s.w,shift=Math.floor(this.time*5);
-  for(let y=Math.max(0,(s.top||0)-yoff);y<H;y++){let sy=y+yoff;if(sy<0)continue;if(sy>=s.h)sy=s.h-1;const row=sy*w;let sx=((Math.floor(xoff)%w)+w)%w;
+  for(let y=Math.max(0,(s.top||0)-yoff);y<this.rows;y++){let sy=y+yoff;if(sy<0)continue;if(sy>=s.h)sy=s.h-1;const row=sy*w;let sx=((Math.floor(xoff)%w)+w)%w;
    for(let x=0;x<W;x++,sx++){if(sx>=w)sx=0;let c=s.d[row+sx];if((c>>>24)<128)continue;
     if(cyc){for(let i=0;i<cyc.length;i++)if(c===cyc[i]){c=cyc[(i+shift)%cyc.length];break;}}
     buf[y*W+x]=c;}}
@@ -209,8 +210,8 @@ export class SpindlkinRoadRenderer{
   if(!s)return;
   let cached=this.skyCache.get(s);
   if(!cached){
-   cached=new Uint32Array(W*H);
-   for(let y=0;y<H;y++){const sy=Math.max(0,Math.min(s.h-1,y+yoff)),row=sy*s.w;
+   cached=new Uint32Array(W*this.rows);
+   for(let y=0;y<this.rows;y++){const sy=Math.max(0,Math.min(s.h-1,y+yoff)),row=sy*s.w;
     for(let x=0;x<W;x++)cached[y*W+x]=s.d[row+(x<s.w?x:s.w-4+(x&3))];}
    this.skyCache.set(s,cached);
   }
@@ -275,7 +276,7 @@ export class SpindlkinRoadRenderer{
   this.crank+=Math.max(0,f.cadenceRpm)/60*Math.PI*2*f.dt;
   this.wheel+=Math.max(0,f.speedMps)/.34*f.dt;
   if(!this.ready||!this.manifest){
-   ctx.fillStyle='#102f36';ctx.fillRect(0,0,W,H);
+   ctx.fillStyle='#102f36';ctx.fillRect(0,0,W,this.rows);
    if(this.failed){ctx.fillStyle='#fcf0d6';ctx.font='12px monospace';ctx.fillText('ROAD ART UNAVAILABLE',20,30);}
    return;
   }
@@ -329,7 +330,7 @@ export class SpindlkinRoadRenderer{
   else if(behind!==here){a=behind;b=here;t=.5+(center-boundary(center-BLEND/2,center,here))/BLEND;}
   this.lastBackdrop=b&&b!==a?{from:a,to:b,t:Math.max(0,Math.min(1,t))}:{from:a,to:a,t:0};
   this.background(buf,a,camPx,es);
-  if(b&&b!==a){this.background(this.alt,b,camPx,es);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(bay(x,y)<t)buf[y*W+x]=this.alt[y*W+x];}
+  if(b&&b!==a){this.background(this.alt,b,camPx,es);for(let y=0;y<this.rows;y++)for(let x=0;x<W;x++)if(bay(x,y)<t)buf[y*W+x]=this.alt[y*W+x];}
   // Per-column biome, dithered over 80 m at a boundary.
   const cb:BiomeId[]=new Array(W),cbo:BiomeId[]=new Array(W),ctt=new Float32Array(W);
   for(let x=0;x<W;x++){const m=(camPx+x)*MPP;cb[x]=biomeAt(route,m);const prev=biomeAt(route,m-80);cbo[x]=prev;
@@ -338,7 +339,7 @@ export class SpindlkinRoadRenderer{
   const colB=(x:number)=>{const xc=Math.max(0,Math.min(W-1,x));return hash2(camPx+xc,0,77)<ctt[xc]?cb[xc]:cbo[xc];};
   // Back verge (6 rows above the road).
   for(let x=0;x<W;x++){const tx=(((camPx+x)%64)+64)%64,y0=ry[x];
-   for(let k=0;k<6;k++){const y=y0-6+k;if(y<0||y>=H)continue;const v=this.biomeArt(pb(x,y)).verge;buf[y*W+x]=v.d[Math.min(5,k)*v.w+tx];}}
+   for(let k=0;k<6;k++){const y=y0-6+k;if(y<0||y>=this.rows)continue;const v=this.biomeArt(pb(x,y)).verge;buf[y*W+x]=v.d[Math.min(5,k)*v.w+tx];}}
   // Props behind the road every 5 m, chosen by route seed; a marker every half mile.
   for(let k=Math.floor(camM/5)-8;k<=Math.floor((camM+W*MPP)/5)+2;k++){
    const m=k*5+hash2(k,1,this.seed)*3;if(m<0)continue;
@@ -366,7 +367,7 @@ export class SpindlkinRoadRenderer{
    const mixed=ctt[x]<1,b0=cb[x],b1=cbo[x];
    const sh0=gradeShades(ROAD_GRADE_PALETTES[b0][gg]),sh1=mixed?gradeShades(ROAD_GRADE_PALETTES[b1][gg]):sh0;
    const road0=this.biomeArt(b0).road,road1=mixed?this.biomeArt(b1).road:road0;
-   for(let y=Math.max(0,y0);y<H;y++){
+   for(let y=Math.max(0,y0);y<this.rows;y++){
     const useNew=!mixed||bay(x,y)<ctt[x],k=y-y0;let c:number;
     if(k>=10){const sh=useNew?sh0:sh1,d=k-10;c=d<2?sh[1]:edge?sh[3]:(bay(x,y)<Math.min(.6,d/260)?sh[2]:sh[0]);}
     else{const r=useNew?road0:road1;c=r.d[k*r.w+tx];}
@@ -377,13 +378,13 @@ export class SpindlkinRoadRenderer{
   // never below the top of the elevation profile so none show through it.
   const items:{sp:Pix;x:number;y:number}[]=[];
   for(let k=Math.floor(camM/4)-4;k<=Math.floor((camM+W*MPP)/4)+2;k++){
-   if(hash2(k,21,this.seed)>.34)continue;
+   if(hash2(k,21,this.seed)>.34+(this.rows>H?.2:0))continue;
    const m=k*4+hash2(k,22,this.seed)*3,x=Math.round(m/MPP)-camPx,xc=Math.max(0,Math.min(W-1,x)),bio=colB(x);
    const list=this.biomeArt(bio).back.filter(p=>GROUND[bio].includes(p.name));if(!list.length)continue;
    const tot=list.reduce((s,p)=>s+p.weight,0),q=hash2(k,23,this.seed)*tot;let acc=0,pick=list[0];
    for(const p of list){acc+=p.weight;if(q<acc){pick=p;break;}}
    const sp=pick.v[Math.floor(hash2(k,24,this.seed)*pick.v.length)];if(!sp)continue;
-   const y=ry[xc]+rT[xc]+4+Math.floor(Math.pow(hash2(k,25,this.seed),1.4)*70);
+   const y=ry[xc]+rT[xc]+4+Math.floor(Math.pow(hash2(k,25,this.seed),1.4)*(70+this.rows-H));
    let limit=1e9;
    if(f.profileTop){for(let i=Math.max(0,x-(sp.w>>1));i<=Math.min(W-1,x+(sp.w>>1));i++)
     limit=Math.min(limit,(f.profileTopOffset+Math.min(f.profileTop[2*i]??32767,f.profileTop[2*i+1]??32767))/S-1);}

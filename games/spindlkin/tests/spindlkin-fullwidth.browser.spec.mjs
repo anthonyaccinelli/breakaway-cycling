@@ -251,7 +251,7 @@ test('Zoomed road (3x pixels) and no foreground trees in front of the rider',asy
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const size=await page.locator('.pk-fw-road').evaluate(c=>({w:c.width,h:c.height}));
- expect(size).toEqual({w:640,h:240});
+ expect(size).toEqual({w:640,h:360});
  expect(await fw(page).evaluate(el=>'foregroundCount' in el.dataset||'riderHidden' in el.dataset)).toBe(false);
 });
 
@@ -566,7 +566,7 @@ test('Dec 20: the road switches to first person and back, and the choice survive
  await expect.poll(()=>data(page,'roadFpv'),{timeout:15000}).toBe('live');
  // Every road pixel is painted: no holes showing the page behind it.
  await expect.poll(()=>fpv.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let holes=0;for(let i=3;i<d.length;i+=4)if(d[i]<255)holes++;return holes;})).toBe(0);
- expect(await fpv.evaluate(c=>[c.width,c.height])).toEqual([480,180]);
+ expect(await fpv.evaluate(c=>[c.width,c.height])).toEqual([480,270]);
  expect(await saves(),'player saves are untouched').toBe(before);
  await page.reload();
  await expect(fw(page)).toBeVisible({timeout:20000});

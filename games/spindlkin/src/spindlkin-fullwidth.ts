@@ -194,7 +194,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  const creature=q<HTMLImageElement>('.pk-fw-creature'),shadow=q<HTMLElement>('.pk-fw-scene-shadow');
  const banner=q<HTMLElement>('.pk-fw-banner'),tamed=q<HTMLElement>('.pk-fw-tamed');
  const overlays=q<HTMLElement>('[data-pk-fw-overlays]');
- const road=new SpindlkinRoadRenderer(roadCanvas,q<HTMLCanvasElement>('.pk-fw-sprites'));
+ const road=new SpindlkinRoadRenderer(roadCanvas,q<HTMLCanvasElement>('.pk-fw-sprites'),360);
  void road.load();
  let roadDue=0;
  // ---- road view: from the side, or through the rider's own eyes (Dec 20) ----
@@ -208,7 +208,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const first=roadView==='first';
   // Built the first time it is needed, so side-view riders pay nothing for it.
   if(first&&!fpv){
-   fpv=new FirstPersonRoad(fpvCanvas,(path:string)=>new URL('pedalkin/biomes/side/'+path,document.baseURI).pathname) as unknown as RoadFpv;
+   fpv=new FirstPersonRoad(fpvCanvas,(path:string)=>new URL('pedalkin/biomes/side/'+path,document.baseURI).pathname,{width:480,height:270,view:180} as never) as unknown as RoadFpv;
    fpv.setRider(RIDER_ART);
   }
   fpvCanvas.hidden=!first;roadCanvas.hidden=spriteCanvas.hidden=first;

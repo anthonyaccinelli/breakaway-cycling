@@ -11,7 +11,11 @@ body.pk-riding .pk-ride-host .pk-fw{
  container-type:inline-size;--u:calc(100cqw / 1920);overflow:hidden;
 }
 .pk-fw canvas{display:block;image-rendering:pixelated;background:transparent;border:0;border-radius:0;aspect-ratio:auto}
-.pk-fw-road,.pk-fw-sprites,.pk-fw-fpv{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 720)}
+.pk-fw-sprites{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 720)}
+/* The road's ground runs on behind the readouts to the bottom of the screen (owner, Dec 27). */
+.pk-fw-road,.pk-fw-fpv{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 1080)}
+.pk-fw .pk-fw-explore-band{background:none}
+.pk-fw[data-scene="explore"] .pk-fw-seam{display:none}
 
 .pk-fw-seam{position:absolute;left:0;right:0;top:calc(var(--u) * 720);height:calc(var(--u) * 6);background:#fcf0d6;opacity:.9;z-index:4}
 

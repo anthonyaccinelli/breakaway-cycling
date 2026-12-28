@@ -527,14 +527,16 @@ export class FirstPersonRoad {
     this.hazed = new Map();
     this.resize(size);
   }
-  resize({ width, height }) {
+  // view: the rows the picture is composed for. Any extra rows below it show more of the ground.
+  resize({ width, height, view = height }) {
+    this.view = view;
     this.W = this.canvas.width = width;
     this.H = this.canvas.height = height;
     this.image = this.ctx.createImageData(width, height);
     this.buf = new Uint32Array(this.image.data.buffer);
     this.alt = new Uint32Array(width * height);
-    this.F = Math.max(width * 0.6, height * 1.2); // focal length in pixels
-    this.eye = Math.round(height * 0.46); // horizon row on flat ground
+    this.F = Math.max(width * 0.6, view * 1.2); // focal length in pixels
+    this.eye = Math.round(view * 0.46); // horizon row on flat ground
   }
   setSeed(seed) {
     this.seed = Number.isFinite(seed) ? seed | 0 : 1;
@@ -1591,7 +1593,7 @@ export class FirstPersonRoad {
   // Redrawn each frame from points, so leaning never smears the pixels.
   bars(f, grade) {
     const g = this.ctx,
-      { W, H } = this,
+      { W } = this,
       moving = this.still ? 0 : Math.min(1, f.cadenceRpm / 50);
     const climb = clamp((grade - 2) / 6, 0, 1),
       sway = Math.sin(this.crank) * moving;
@@ -1599,7 +1601,7 @@ export class FirstPersonRoad {
       cos = Math.cos(ang),
       sin = Math.sin(ang);
     const ox = W / 2 - this.lean * 45 + sway * (0.7 + climb * 4),
-      oy = H + 10 + 13 * this.trail(this.lastV || 0); // lower on the trail, so more of it shows
+      oy = this.view + 10 + 13 * this.trail(this.lastV || 0); // lower on the trail, so more of it shows
     // The bike's place for this position, with small movements of its own: a surge with each
     // pedal stroke uphill, and a buzz from the gravel at speed downhill.
     const leanIn = Math.max(0, this.pose),
