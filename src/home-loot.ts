@@ -1,5 +1,5 @@
-// The LOOT tab of the character screen: chests to open, and the two pieces of loot added to the gear in each
-// slot (ride-loot.js). Chests and items have no names yet (owner, Dec 28): slot, rarity and bonuses only.
+// The LOOT tab of the character screen: chests to open and what to do with the loot inside. The pieces already
+// on the gear show in the INVENTORY tab, which asks here for each slot's two spaces (ride-loot.js). Chests and items have no names yet (owner, Dec 28): slot, rarity and bonuses only.
 import './ride-loot-items.js';
 import './ride-loot.js';
 
@@ -13,7 +13,11 @@ type Loot={load():{chests:Chest[];sec:number};SLOTS:string[];SLOT_NAMES:Record<s
 const api=()=>(globalThis as unknown as {RideLoot?:Loot}).RideLoot;
 const esc=(t:unknown)=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));
 
-export type LootPanel={html():string;waiting():number;toChests():void;click(b:HTMLElement):boolean};
+export type LootPanel={html():string;waiting():number;
+  /** Chests still shut. */
+  unopened():number;toChests():void;click(b:HTMLElement):boolean;
+  /** The two spaces on a slot's gear: bars colored by rarity, their names for a screen reader, and the full boxes. */
+  bars(slot:string):string;says(slot:string):string;spaces(slot:string):string};
 /** The test tools show everywhere except on the live sites. */
 export const isLiveSite=(host:string):boolean=>/(^|\.)(spokebound\.com|ridebreakaway\.com)$/.test(host);
 
@@ -26,8 +30,8 @@ const chestArt=(row:string,how:string)=>'<span class="rb-chest '+how+'" style="-
 const lightArt=(rank:number)=>'<span class="rb-light" style="--row:'+rank+'" aria-hidden="true"></span>';
 const OPENING_MS=1750;
 
-/** gearName: what is equipped in a slot, such as "Gold frame". gearClass: the class that gives a box its color. */
-export function mountLoot(changed:()=>void,gearName:(slot:string)=>string,gearClass:(slot:string)=>string):LootPanel{
+/** gearName: what is equipped in a slot, such as "Gold frame". */
+export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootPanel{
   let note='',opening:{from:string;got:Opened}|null=null,timer=0;
   const L=api();
   L?.onChange(changed);
@@ -55,17 +59,19 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string,gearCl
   }
   function html():string{
     if(!L||!L.ITEMS.length)return '<p class="rb-empty">Loot could not load. Try again in a moment.</p>';
-    const d=L.load(),fit=L.fitted(),sum=L.bonuses(),used=L.SLOTS.reduce((n,s)=>n+fit[s].length,0),inHand=opening?null:L.hand()?.item.slot;
+    const d=L.load(),fit=L.fitted(),sum=L.bonuses(),used=L.SLOTS.reduce((n,s)=>n+fit[s].length,0);
     const total=Object.entries(sum).filter(([,v])=>v).map(([e,v])=>'<li'+(v<0?' class="bad"':'')+'>'+esc((v<0&&L.EFFECTS[e].no||L.EFFECTS[e].t).replace('#',String(Math.round(Math.abs(v)*10)/10)))+'</li>').join('');
-    const cards=L.SLOTS.map(s=>'<article class="rb-lootcard'+gearClass(s)+(inHand===s?' on':'')+'"><span class="rb-loottop"><b>'+esc(L.SLOT_NAMES[s])+'</b><small class="rb-lootp">'+esc(gearName(s))+'</small></span>'+
-      Array.from({length:L.SPACES},(_,i)=>{const it=fit[s][i];return it?'<span class="rb-space '+it.rarity+'"><span class="rb-loottop">'+tag(it)+strength(it)+'</span>'+lines(it)+'</span>':'<span class="rb-space free"><small>Free space</small></span>';}).join('')+'</article>').join('');
     return '<div class="rb-loot">'+chestHtml(d)+(note?'<p class="rb-notice" role="status">'+esc(note)+'</p>':'')+
       (total?'<details class="rb-loottotal"><summary>Everything your loot does</summary><ul>'+total+'</ul><small>Two pieces with the same bonus: only the stronger counts. Loot works on top of your shop gear.</small></details>':'')+
-      '<span class="rb-shophead"><small>Your gear holds two pieces of loot in each slot · '+used+' of '+L.SLOTS.length*L.SPACES+' spaces used</small></span><div class="rb-lootcards">'+cards+'</div>'+
+      '<span class="rb-shophead"><small>Your gear holds two pieces of loot in each slot · '+used+' of '+L.SLOTS.length*L.SPACES+' spaces used · see them in Inventory</small></span>'+
       (isLiveSite(location.hostname)?'':'<div class="rb-loottest"><small>TEST BUILD ONLY</small><button type="button" class="rb-chip" data-rb="loot" data-do="test">Add 10 test chests</button><button type="button" class="rb-chip" data-rb="loot" data-do="reset">Clear all loot</button></div>')+'</div>';
   }
+  const each=(slot:string,f:(it:Item|undefined)=>string)=>L?Array.from({length:L.SPACES},(_,i)=>f(L.fitted()[slot]?.[i])):[];
+  const bars=(slot:string)=>each(slot,it=>'<i class="'+(it?it.rarity:'free')+'"></i>').join('');
+  const says=(slot:string)=>'Loot: '+each(slot,it=>it?it.rarityName:'free space').join(', ');
+  const spaces=(slot:string)=>each(slot,it=>it?'<span class="rb-space '+it.rarity+'"><span class="rb-loottop">'+tag(it)+strength(it)+'</span>'+lines(it)+'</span>':'<span class="rb-space free"><small>Free space · open chests to find loot for it</small></span>').join('');
   // What is in hand from last time still needs a place, so it counts as waiting.
-  return {html,waiting:()=>L?L.load().chests.length+(L.hand()?1:0):0,toChests(){reveal();note='';},
+  return {html,bars,says,spaces,unopened:()=>L?L.load().chests.length:0,waiting:()=>L?L.load().chests.length+(L.hand()?1:0):0,toChests(){reveal();note='';},
     // Returns whether the list keeps its place.
     click(b){
       const a=b.dataset.do||'';
