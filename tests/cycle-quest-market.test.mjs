@@ -17,7 +17,18 @@ test('five tiers, all for sale from the start, and six parts (frames and tires f
     ['BRONZE', 'SILVER', 'GOLD', 'MITHRAL', 'CARBON DRAGONBONE']
   );
   assert.ok(market.TIERS.every(t => t.chapter === undefined), 'no chapter gating');
-  assert.deepEqual(market.PART_ORDER, ['frame', 'saddle', 'wheels', 'tires', 'helmet', 'handlebars']);
+  assert.deepEqual(market.PART_ORDER, [
+    'frame',
+    'saddle',
+    'wheels',
+    'tires',
+    'helmet',
+    'handlebars',
+    'gloves',
+    'tunic',
+    'shoes',
+    'socks'
+  ]);
   assert.deepEqual(market.WHO.you.parts, market.PART_ORDER);
   for (const part of market.PART_ORDER) {
     const values = market.PARTS[part].values;
@@ -145,4 +156,16 @@ test('workout intervals pay for minutes, intensity and time in range', () => {
   assert(market.intervalCoins(vo2, 1, 10) > market.intervalCoins(easy, 1, 10), 'harder pays more');
   assert.equal(market.intervalCoins(vo2, 0, 10), 0);
   assert.equal(market.WORKOUT_COINS.finishBonus, 0.2);
+});
+
+test('gloves, tunic, shoes and socks are on sale for less than bike parts', () => {
+  for (const part of ['gloves', 'tunic', 'shoes', 'socks']) {
+    const state = market.marketFor({ coins: 200 });
+    assert.equal(market.partPrice('you', 0, part), 200);
+    assert(market.buyPart(state, 'you', part, 0).ok);
+    assert.equal(state.coins, 0);
+    assert.equal(market.partBonus(state, 'you', part), market.PARTS[part].values[0]);
+    assert.equal(market.marketFor(JSON.parse(JSON.stringify(state))).gear.you[part], 0, 'survives a save');
+  }
+  assert.equal(market.partPrice('you', 4, 'wheels'), 52000);
 });

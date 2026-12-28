@@ -14,7 +14,7 @@ type Played={stats:{seconds:number;meters:number;ascent:number;coins:number;wb:{
 type RC={summary():Summary;load():{rides:number};stats?():Played;syncPedalborne(coins:number,gear:Record<string,number>):unknown;onChange(fn:()=>void):void;
   takeBank():number;takeHubGear():Record<string,number>|null;buyFromBank(part:string,tier:number,price:number,percent:number):{ok:boolean;reason?:string}};
 type Market={TIERS:{name:string}[];PARTS:Record<string,{name:string;values:number[]}>;PART_ORDER:string[];
-  partPrice(who:string,tier:number):number;partBonus(s:unknown,who:string,part:string):number;
+  partPrice(who:string,tier:number,part?:string):number;partBonus(s:unknown,who:string,part:string):number;
   buyPart(s:unknown,who:string,part:string,tier:number):{ok:boolean;reason?:string;price?:number};marketFor(s:unknown):unknown};
 
 // Buddy: a captured Spindlkin creature chosen as the rider's pet (ride-pets.js reads Spindlkin's
@@ -48,11 +48,12 @@ export function gearEffect(part:string,pct:number):string{
   if(!(pct>0))return 'Not fitted';
   return part==='frame'?'+'+pct+'% health':part==='saddle'?'−'+pct+'% stamina drain · '+(pct/2)+'% shield in The Chainrings':
     part==='wheels'?'+'+pct+'% attack':part==='tires'?'−'+pct+'% damage taken':
-    part==='helmet'?'+'+pct+'% healing':'+'+pct+'% crit chance in The Chainrings · '+(pct*5)+'% bigger crits in Pedalborn';
+    part==='helmet'?'+'+pct+'% healing':part==='gloves'?'Critical hits land '+pct+'% harder':part==='tunic'?'+'+pct+'% health':
+    part==='shoes'?'+'+pct+'% damage above 120% FTP':part==='socks'?'+'+pct+'% stamina recovery in Pedalborn · back up '+pct+'% sooner in The Chainrings':'+'+pct+'% crit chance in The Chainrings · '+(pct*5)+'% bigger crits in Pedalborn';
 }
-const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',helmet:'HE',handlebars:'CR'};
-const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars'};
-const PARTS=['frame','saddle','wheels','tires','helmet','handlebars'];
+const ICON:Record<string,string>={frame:'HP',saddle:'SH',wheels:'AT',tires:'TI',helmet:'HE',handlebars:'CR',gloves:'GL',tunic:'TU',shoes:'SP',socks:'SO'};
+const NAME:Record<string,string>={frame:'Frame',saddle:'Saddle',wheels:'Wheels',tires:'Tires',helmet:'Helmet',handlebars:'Handlebars',gloves:'Gloves',tunic:'Tunic',shoes:'Shoes',socks:'Socks'};
+const PARTS=['frame','saddle','wheels','tires','helmet','handlebars','gloves','tunic','shoes','socks'];
 
 /* ---------- Time Played ---------- */
 type Bestiary={bestiaryEntries():{id:string;kind:string}[]};
@@ -121,7 +122,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
       const P=market.PARTS[g.part];
       if(!P)continue;
       for(let t=g.tier+1;t<market.TIERS.length;t++){
-        const price=market.partPrice('you',t),ok=coins>=price;
+        const price=market.partPrice('you',t,g.part),ok=coins>=price;
         out.push('<span class="rb-item"><small>'+esc(market.TIERS[t].name+' '+P.name)+'</small><span>'+esc(gearEffect(g.part,P.values[t]))+'</span><button type="button" data-rb="buy" data-part="'+g.part+'" data-tier="'+t+'"'+(ok?'':' disabled')+'>'+fmt(price)+' coins</button></span>');
       }
     }
@@ -208,7 +209,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     const R=rc(),s=pedalborneSave();if(!R||!market)return;
     if(!s){
       // No Pedalborn character yet: buy from the coins earned in the other games.
-      const out=R.buyFromBank(part,tier,market.partPrice('you',tier),market.PARTS[part].values[tier]);
+      const out=R.buyFromBank(part,tier,market.partPrice('you',tier,part),market.PARTS[part].values[tier]);
       notice=out.ok?'Bought! '+cap(market.TIERS[tier].name)+' '+NAME[part].toLowerCase()+' fitted.':out.reason||'Could not buy that.';render();return;
     }
     // Move the coins (and any parts) waiting on the shared character into Pedalborn's wallet first.

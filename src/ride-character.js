@@ -265,7 +265,7 @@
     return {
       effectiveLevel: e,
       atk: base * (1 + (Number(g.wheels) || 0) / 100),
-      hp: base * (1 + (Number(g.frame) || 0) / 100),
+      hp: base * (1 + (Number(g.frame) || 0) / 100) * (1 + (Number(g.tunic) || 0) / 100),
       taken: 1 - (Number(g.tires) || 0) / 100
     };
   }

@@ -75,9 +75,61 @@ export const PARTS = Object.freeze({
     sign: '+',
     values: [2, 4, 6, 8, 10],
     party: false
+  },
+  // Kit (owner, Dec 28): smaller perks for KIT_PRICE_SHARE of the price. Gloves: critical hits land
+  // harder. Tunic: a little more HP. Shoes: more damage above 120% FTP. Socks: stamina comes back
+  // faster in Pedalborn, and in The Chainrings you get back up sooner after a knockdown.
+  gloves: {
+    name: 'GLOVES',
+    plural: 'GLOVES',
+    does: 'critical hit damage',
+    sign: '+',
+    values: [3, 6, 9, 12, 15],
+    party: false,
+    kit: true
+  },
+  tunic: {
+    name: 'TUNIC',
+    plural: 'TUNICS',
+    does: 'max HP',
+    sign: '+',
+    values: [2, 4, 6, 8, 10],
+    party: false,
+    kit: true
+  },
+  shoes: {
+    name: 'SHOES',
+    plural: 'SHOES',
+    does: 'sprint damage',
+    sign: '+',
+    values: [3, 6, 9, 12, 15],
+    party: false,
+    kit: true
+  },
+  socks: {
+    name: 'SOCKS',
+    plural: 'SOCKS',
+    does: 'stamina recovery',
+    sign: '+',
+    values: [5, 10, 15, 20, 25],
+    party: false,
+    kit: true
   }
 });
-export const PART_ORDER = Object.freeze(['frame', 'saddle', 'wheels', 'tires', 'helmet', 'handlebars']);
+export const PART_ORDER = Object.freeze([
+  'frame',
+  'saddle',
+  'wheels',
+  'tires',
+  'helmet',
+  'handlebars',
+  'gloves',
+  'tunic',
+  'shoes',
+  'socks'
+]);
+// Riding harder than this counts as a sprint (shoes).
+export const SPRINT_EFFORT = 1.2;
 export const WHO = Object.freeze({
   you: { name: 'YOU', parts: PART_ORDER },
   healer: { name: 'MAREN', parts: ['frame', 'tires'] },
@@ -91,6 +143,7 @@ export const WHO = Object.freeze({
 // the start for riders who save up (or earn coins in the other Spokebound games).
 export const PART_PRICES = Object.freeze([500, 5000, 15000, 30000, 52000]);
 export const PARTY_PRICE_SHARE = 0.6;
+export const KIT_PRICE_SHARE = 0.4;
 
 // Coins from a win: COINS_PER_XP of the win's XP (bosses pay more because they pay more XP).
 export const COINS_PER_XP = 0.6;
@@ -239,8 +292,30 @@ export function partBonus(state, who, part) {
 export const MASTERWORK = Object.freeze({
   ranks: 12,
   // Percent per rank, and the extra at ranks 4, 8 and 12.
-  perRank: { frame: 2, saddle: 1, wheels: 2, tires: 1, helmet: 1, handlebars: 0.5 },
-  milestone: { frame: 3, saddle: 2, wheels: 3, tires: 2, helmet: 2, handlebars: 1 },
+  perRank: {
+    frame: 2,
+    saddle: 1,
+    wheels: 2,
+    tires: 1,
+    helmet: 1,
+    handlebars: 0.5,
+    gloves: 1,
+    tunic: 0.5,
+    shoes: 1,
+    socks: 1
+  },
+  milestone: {
+    frame: 3,
+    saddle: 2,
+    wheels: 3,
+    tires: 2,
+    helmet: 2,
+    handlebars: 1,
+    gloves: 2,
+    tunic: 1,
+    shoes: 2,
+    socks: 2
+  },
   // Shards for rank r: 4 + 2r (204 for all twelve); party parts cost 60%.
   cost: r => 4 + 2 * r
 });
@@ -268,8 +343,9 @@ export function masterworkPart(state, who, part) {
   return { ok: true, rank: now + 1, milestone: (now + 1) % 4 === 0 };
 }
 
-export function partPrice(who, tier) {
-  const base = PART_PRICES[tier];
+// `part` matters for you only: kit costs less than bike parts.
+export function partPrice(who, tier, part) {
+  const base = PART_PRICES[tier] * (PARTS[part]?.kit ? KIT_PRICE_SHARE : 1);
   return who === 'you' ? base : Math.round((base * PARTY_PRICE_SHARE) / 10) * 10;
 }
 
@@ -278,7 +354,7 @@ export function buyPart(state, who, part, tier) {
   marketFor(state);
   if (!WHO[who]?.parts.includes(part) || !TIERS[tier]) return { ok: false, reason: 'Not for sale.' };
   if (state.gear[who][part] >= tier) return { ok: false, reason: 'Already owned.' };
-  const price = partPrice(who, tier);
+  const price = partPrice(who, tier, part);
   if (state.coins < price) return { ok: false, reason: 'Not enough coins.' };
   state.coins -= price;
   state.gear[who][part] = tier;
@@ -402,7 +478,7 @@ export function marketMenu(state, path, party = {}) {
       owned = state.gear[owner][part];
     if (pick) {
       const tier = Number(String(pick).replace('tier-', '')),
-        price = partPrice(owner, tier);
+        price = partPrice(owner, tier, part);
       return {
         title:
           'BUY ' +
@@ -429,8 +505,8 @@ export function marketMenu(state, path, party = {}) {
           id: 'tier-' + i,
           label: t.name + ' ' + info.name,
           detail: info.sign + info.values[i] + '% ' + info.does,
-          note: i <= owned ? (i === owned ? 'RIDING' : 'OWNED') : coins(partPrice(owner, i)),
-          disabled: i <= owned || state.coins < partPrice(owner, i)
+          note: i <= owned ? (i === owned ? 'RIDING' : 'OWNED') : coins(partPrice(owner, i, part)),
+          disabled: i <= owned || state.coins < partPrice(owner, i, part)
         })),
         ...(owned === TOP_TIER ? [masterworkRow(state, owner, part)] : []),
         back()

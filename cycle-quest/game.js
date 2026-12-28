@@ -31,6 +31,7 @@ import {
 import {
   AUTO_USE_BELOW,
   PARTS as MARKET_PARTS,
+  SPRINT_EFFORT,
   REPEL_MILES,
   WHETSTONE_BONUS,
   bagMenu,
@@ -1464,6 +1465,7 @@ function maxHP(L = level()) {
   return Math.round(
     baseMaxHP(L) *
       (1 + partBonus(s, 'you', 'frame') / 100) *
+      (1 + partBonus(s, 'you', 'tunic') / 100) *
       (1 + renownBonus(s, 'vigor') / 100) *
       Math.max(0.4, 1 + (loot().hp || 0) / 100)
   );
@@ -1659,8 +1661,9 @@ function loadHistory() {
 let sharedSyncKey = '';
 // Handlebars (market.js): the crit part of a hit (above FTP) grows by 5x the handlebars' percent.
 function handlebarCrit(crit) {
-  const hb = partBonus(s, 'you', 'handlebars') / 100;
-  return crit > 0 && hb > 0 ? (1 + crit * (1 + 5 * hb)) / (1 + crit) : 1;
+  // Gloves make the same part of the hit land harder.
+  const k = (1 + (5 * partBonus(s, 'you', 'handlebars')) / 100) * (1 + partBonus(s, 'you', 'gloves') / 100);
+  return crit > 0 && k > 1 ? (1 + crit * k) / (1 + crit) : 1;
 }
 function syncSharedCharacter() {
   const RC = globalThis.RideCharacter;
@@ -1672,7 +1675,11 @@ function syncSharedCharacter() {
       wheels: partBonus(s, 'you', 'wheels'),
       tires: partBonus(s, 'you', 'tires'),
       helmet: partBonus(s, 'you', 'helmet'),
-      handlebars: partBonus(s, 'you', 'handlebars')
+      handlebars: partBonus(s, 'you', 'handlebars'),
+      gloves: partBonus(s, 'you', 'gloves'),
+      tunic: partBonus(s, 'you', 'tunic'),
+      shoes: partBonus(s, 'you', 'shoes'),
+      socks: partBonus(s, 'you', 'socks')
     };
     const k = (s.coins || 0) + '|' + JSON.stringify(gear);
     if (k === sharedSyncKey) return;
@@ -3493,8 +3500,9 @@ function step(dt) {
       (1 - renownBonus(s, 'wind') / 100) /
       (1 - Math.min(60, loot().stam || 0) / 100)
   );
-  if (loot().stamregen && s.stamina > staminaBefore)
-    s.stamina = Math.min(100, s.stamina + ((s.stamina - staminaBefore) * loot().stamregen) / 100);
+  const refill = (loot().stamregen || 0) + partBonus(s, 'you', 'socks');
+  if (refill && s.stamina > staminaBefore)
+    s.stamina = Math.min(100, s.stamina + ((s.stamina - staminaBefore) * refill) / 100);
   if (power > 0 && live.cadence > 0) {
     award(dt * RIDING_XP_PER_SECOND * (1 + (loot().xp || 0) / 100));
     if (!s.battle && !s.reward) {
@@ -3591,6 +3599,7 @@ function step(dt) {
       handlebarCrit(unlock.crit ? critBonus(effortShare(power, riderFTP(s))) : 0) *
       staminaDamageMultiplier(s.stamina) *
       (1 + partBonus(s, 'you', 'wheels') / 100) *
+      (effortNow >= SPRINT_EFFORT ? 1 + partBonus(s, 'you', 'shoes') / 100 : 1) *
       (s.battle.whet ? 1 + WHETSTONE_BONUS : 1);
     // Techs (techs.js): bonus blows, a sweep, a guard, heals and the finisher.
     const tech = tickTechs(techState, {

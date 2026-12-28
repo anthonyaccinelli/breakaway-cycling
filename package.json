@@ -13,7 +13,7 @@
     "simulate:quest": "node scripts/simulate-balance.mjs",
     "test:spindlkin": "node scripts/copy-shared.mjs && cd games/spindlkin && node --test tests/*.test.mjs",
     "test:spindlkin:browser": "node scripts/copy-shared.mjs && cd games/spindlkin && playwright test",
-    "test:dungeons": "node scripts/copy-shared.mjs && cd games/chainring-dungeons && node tests/smoke.mjs"
+    "test:dungeons": "node scripts/copy-shared.mjs && cd games/chainring-dungeons && node tests/smoke.mjs && node tests/ladder.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

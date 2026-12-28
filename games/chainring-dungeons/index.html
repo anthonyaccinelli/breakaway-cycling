@@ -729,9 +729,17 @@ const save=()=>{try{localStorage.setItem('raid-me',JSON.stringify(me))}catch(e){
 const RCH=window.RideCharacter||null;
 /* No simulator mode for players: you need a trainer. The ?demo=1 test panel keeps simulated watts for automated tests only. */
 const TEST_SIM=/[?&]demo\b/.test(location.search);
-const DL_MAX=150,DL_STEP=1.04,dlScale=d=>Math.pow(DL_STEP,clamp(d,1,DL_MAX)-1);
+const DL_MAX=150,DL_STEP=1.04,dlScale=d=>Math.pow(DL_STEP,Math.min(clamp(d,1,DL_MAX),TOP.from)-1)*Math.pow(TOP.step,Math.max(0,clamp(d,1,DL_MAX)-TOP.from));
 const BANDS=['Initiate','Squire','Outrider','Vanguard','Veteran','Warden','Champion','Paladin','Warlord','Hero','Exalted','Mythic','Ascendant','Eternal','Legend'];
 /* tiers are chainrings, named by their teeth: 1T to 150T (owner, Dec 26) */
+/* The top chainrings (owner, Dec 28): level and gear can carry a rider to 150T, but fewer than 1 in 10 should
+   find the gear and the levels for it. From 101T up:
+   - each chainring is a bigger step in enemy health and damage than the 4% below it (step).
+   - they are ridden in order: a win opens the next one, and a loss on your highest one closes it again.
+   - the third wipe before the boss ends the raid.
+   me.top is the highest chainring open to you. me.risk is set while its boss is up, so closing the page counts
+   as a loss. The step was set with a simulation of riders from 1T up. */
+const TOP={from:100,step:1.095,wipes:3};
 const teeth=d=>clamp(Math.round(+d||1),1,DL_MAX)+'T';
 const bandOf=d=>BANDS[Math.min(BANDS.length-1,Math.floor((clamp(d,1,DL_MAX)-1)/10))];
 /* boss variants (Dec 22 approval): every band past Initiate changes its bosses. The band's name goes in
@@ -768,7 +776,15 @@ function chSync(){/* the character owns FTP and name; this game's old settings s
   if(c.ftp)me.ftp=c.ftp;
   if(!c.name&&me.name)RCH.setName(me.name);else if(c.name&&!me.name)me.name=c.name}
 chSync();
-const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,saddle:clamp(+((c.gear||{}).saddle)||0,0,60),helmet:clamp(+((c.gear||{}).helmet)||0,0,60),bars:clamp(+((c.gear||{}).handlebars)||0,0,30),lv:c.level,par:c.paragon,eff:c.effectiveLevel,pet:myPet()}};
+/* the highest chainring open: 101T to start, or one past your best from before this rule */
+{const best=+((chSum().dungeon||{}).best)||0;me.top=clamp(Math.round(+me.top||Math.max(TOP.from,best)+1),TOP.from+1,DL_MAX);
+  if(me.risk){if(me.risk===me.top)me.top=Math.max(TOP.from+1,me.top-1);me.risk=0}
+  me.dl=Math.min(me.dl,me.top);save()}
+/* the result of a raid at chainring d, for this rider's ladder. Returns 'up', 'down' or ''. */
+function topStep(d,win){const was=me.top;me.risk=0;
+  if(d===me.top&&d>TOP.from)me.top=win?Math.min(DL_MAX,d+1):Math.max(TOP.from+1,d-1);
+  save();return me.top>was?'up':me.top<was?'down':''}
+const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,saddle:clamp(+((c.gear||{}).saddle)||0,0,60),helmet:clamp(+((c.gear||{}).helmet)||0,0,60),bars:clamp(+((c.gear||{}).handlebars)||0,0,30),gloves:clamp(+((c.gear||{}).gloves)||0,0,40),shoes:clamp(+((c.gear||{}).shoes)||0,0,40),socks:clamp(+((c.gear||{}).socks)||0,0,50),lv:c.level,par:c.paragon,eff:c.effectiveLevel,pet:myPet()}};
 /* buddies: a Spindlkin creature the rider picked on Spokebound home (ride-pets.js). Its temperament gives a passive
    boon all fight and one move per boss phase; rarity and Spindlkin buddy level scale the passive boon. Humans only. */
 function myPet(){try{const p=window.RidePets&&RidePets.current();return p?{id:p.id,boon:p.boon}:null}catch(e){return null}}
@@ -940,7 +956,8 @@ function lobbyChar(){
 }
 function dlOptions(){
   const c=chSum(),done=new Set((c.dungeon&&c.dungeon.cleared)||[]),sel=$('dlv');
-  sel.innerHTML=Array.from({length:DL_MAX},(_,i)=>i+1).map(d=>`<option value="${d}"${done.has(d)?' class="done"':''}>${d}T · ${BANDS[Math.floor((d-1)/10)]}${variantOf(d)?' · '+variantOf(d).name+' bosses':''}${done.has(d)?' · cleared':''}${d===Math.min(100,c.level)&&!c.paragon?' · your level':''}</option>`).join('');
+  if(!NET.on||NET.host)me.dl=Math.min(me.dl,me.top);
+  sel.innerHTML=Array.from({length:DL_MAX},(_,i)=>i+1).map(d=>`<option value="${d}"${d>me.top&&d!==me.dl?' disabled':''}${done.has(d)?' class="done"':''}>${d}T · ${BANDS[Math.floor((d-1)/10)]}${variantOf(d)?' · '+variantOf(d).name+' bosses':''}${done.has(d)?' · cleared':''}${d>me.top?' · locked':d===me.top&&d>TOP.from?' · your highest':''}${d===Math.min(100,c.level)&&!c.paragon?' · your level':''}</option>`).join('');
   sel.value=String(me.dl);
 }
 function lobby(){
@@ -949,9 +966,9 @@ function lobby(){
   me.subs=me.subs||{tank:'guardian',dps:'mage',healer:'cleric'};
   {const k=me.subs[me.cls]||SUBS[me.cls][0];$('myclass').className='myclass';$('myclass').style.setProperty('--c',CLS[me.cls].c);
    $('myclass').innerHTML=`<img src="${pkSrc(k)}" alt=""><div><b>${SUB[k].name}</b><span>${CLS[me.cls].name}</span><small>${TAG[k]}</small></div><button type="button">Change class</button>`}
-  {dlOptions();const c=chSum(),d=DIFF.medium,w=Math.round((WARM[me.warm]||WARM.full).dur/60),ratio=(myPow().atk)/dlScale(me.dl),mins=t=>Math.max(6,Math.round(t*(.35+.65/Math.max(.05,ratio))));
+  {dlOptions();const c=chSum(),d=DIFF.medium,w=Math.round((WARM[me.warm]||WARM.full).dur/60),ratio=(myPow().atk)/dlScale(me.dl),mins=t=>Math.max(6,Math.round(t*(.35+.65/Math.max(me.dl>TOP.from?.6:.05,ratio))));
    $('dn').textContent=teeth(me.dl)+' · '+bandOf(me.dl);$('dt').textContent='about '+(mins(d.mins[0])+w)+'–'+(mins(d.mins[1])+w)+' min with warmup';
-   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+' Cleared chainrings stay greyed out but you can always ride them again.'}
+   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+(me.dl>TOP.from?' From 101T every chainring is a bigger step. Win and the next one opens. Lose your highest one and you drop back a chainring.':' Cleared chainrings stay greyed out but you can always ride them again.')}
   {const wv=WARM[me.warm]?me.warm:'full';for(const b of $('wu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===wv);$('wunote').textContent=WARM[wv].note}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Enemies are random every run.';
@@ -1063,7 +1080,7 @@ $('myclass').addEventListener('click',e=>{if(e.target.closest('button'))showPick
   document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))fs()})}
 $('wu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;me.warm=b.dataset.v;save();lobby()});
 $('world').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.world=b.dataset.v;save();lobby()});
-$('dlv').addEventListener('change',e=>{me.dl=clamp(+e.target.value||1,1,DL_MAX);save();lobby()});
+$('dlv').addEventListener('change',e=>{me.dl=clamp(+e.target.value||1,1,me.top);save();lobby()});
 $('nm').addEventListener('input',e=>{me.name=e.target.value.trim();if(RCH)RCH.setName(me.name);save();lbReady()});
 {const est=()=>{const w=+$('wkg').value;if(!RCH||!(w>=35&&w<=160))return;const c=chSum();if(c.ftp&&c.ftpSource!=='estimate')return;
    /* re-estimating replaces an earlier estimate only */
@@ -1143,7 +1160,8 @@ function rider(cls){const r=rider0(cls),mem=r.remote?NET.members[r.uid]||{}:null
   {const mp=myPow(),pp=mem&&mem.pw?mem.pw:mp;r.atk=clamp(+pp.atk||1,.01,1e9);r.hpM=clamp(+pp.hp||1,.01,1e9);r.taken=clamp(+pp.taken||1,.5,1);r.saddle=clamp(+pp.saddle||0,0,60);r.lv=pp.lv||1;r.pet=r.bot?null:cleanPet(pp.pet);
     /* worn loot (ride-loot.js): each rider's own; bots have none. The leader works it out from the item list. */
     r.loot=window.RideLoot&&!r.bot?RideLoot.fighter(mem?RideLoot.fromList(pp.loot):RideLoot.bonuses()):null;if(r.loot&&!r.loot.active)r.loot=null;if(r.loot&&r.pet)r.pet.boon*=r.loot.friend;
-    /* helmet: more healing received; handlebars: crit chance */r.helm=clamp(+pp.helmet||0,0,60)/100;r.m.crit=(r.m.crit||0)+clamp(+pp.bars||0,0,30)/100}
+    /* helmet: more healing received; handlebars: crit chance */r.helm=clamp(+pp.helmet||0,0,60)/100;r.m.crit=(r.m.crit||0)+clamp(+pp.bars||0,0,30)/100;
+    /* gloves: crits land harder; shoes: more damage above 120% FTP; socks: back up sooner */r.glove=clamp(+pp.gloves||0,0,40)/100;r.shoe=clamp(+pp.shoes||0,0,40)/100;r.sock=clamp(+pp.socks||0,0,50)/100}
   return r}
 function rider0(cls){const uid=NET.on&&NET.roster?NET.roster[cls]:null,mine=NET.on?uid===ME_UID:cls===me.cls,mem=uid&&!mine?NET.members[uid]:null,bot=!mine&&!mem;return{uid:mine&&NET.on?ME_UID:mem?uid:undefined,remote:!!mem,hr:88,mhr:bot?Math.round(rnd(178,192)):mem?clamp(+mem.mhr||185,120,230):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:mem?(mem.name||'Rider'):(me.name||(NET.on?'Rider':'You')),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
 function netLobbyUI(){
@@ -1185,7 +1203,7 @@ function lbReady(){
   $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':dev?'Ready. Clip in.':'Connect your trainer to ride.';
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
-function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,helmet:p.helmet,bars:p.bars,lv:p.lv,par:p.par,pet:p.pet,loot:window.RideLoot?RideLoot.wornList():[]},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
+function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,helmet:p.helmet,bars:p.bars,gloves:p.gloves,shoes:p.shoes,socks:p.socks,lv:p.lv,par:p.par,pet:p.pet,loot:window.RideLoot?RideLoot.wornList():[]},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
 /* transport: Supabase Realtime by default; ?net=local uses BroadcastChannel (same-browser testing) */
@@ -1330,8 +1348,10 @@ const byCls=c=>G.riders.find(r=>r.cls===c);
 const seg=()=>ROUTE[G.si];
 const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
-function hurt(r,a,aura){if(r.down||a<=0||(G&&G.lootFz))return;if(!aura&&G&&G.mode==='fight'&&a>=90*pmOf()&&petReady(r,'shy')){petUse(r,'the hit on '+(isMe(r)?'you':r.name)+' is blocked.');FX.ev('block');r.abs=(r.abs||0)+a;return}a*=((G&&G.dm)||1)*((G&&r.lvIn)||1)*(1-petB(r,'shy'));if(aura)a*=1-r.m.auraRed;if(G&&G.lootSoft)a*=1-G.lootSoft;if(r.loot){a=r.loot.hit(a/r.max)*r.max;if(a<=0)return}if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;r.abs=(r.abs||0)+k;if(a<=0)return}r.took=(r.took||0)+Math.min(a,r.hp);r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0&&r.loot){const w=r.loot.wind();if(w){r.hp=r.max*w;FX.ev('win',[r.cls,'BACK UP!','#ff5a2a']);say((isMe(r)?'You get':r.name+' gets')+' straight back up. Once per raid.','good');return}}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function hurt(r,a,aura){if(r.down||a<=0||(G&&G.lootFz))return;if(!aura&&G&&G.mode==='fight'&&a>=90*pmOf()&&petReady(r,'shy')){petUse(r,'the hit on '+(isMe(r)?'you':r.name)+' is blocked.');FX.ev('block');r.abs=(r.abs||0)+a;return}a*=((G&&G.dm)||1)*((G&&r.lvIn)||1)*(1-petB(r,'shy'));if(aura)a*=1-r.m.auraRed;if(G&&G.lootSoft)a*=1-G.lootSoft;if(r.loot){a=r.loot.hit(a/r.max)*r.max;if(a<=0)return}if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;r.abs=(r.abs||0)+k;if(a<=0)return}r.took=(r.took||0)+Math.min(a,r.hp);r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0&&r.loot){const w=r.loot.wind();if(w){r.hp=r.max*w;FX.ev('win',[r.cls,'BACK UP!','#ff5a2a']);say((isMe(r)?'You get':r.name+' gets')+' straight back up. Once per raid.','good');return}}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+upIn(r)+'s to get back up, or wait for a group heal.','bad')}}
 function heal(r,a){if(r.down)return 0;a*=(1+petB(r,'gentle'))*(1+(r.helm||0))*(r.loot?r.loot.healing:1);const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
+/* seconds above FTP to get back up */
+const upIn=r=>Math.round(r.m.revive*(1-(r.sock||0)));
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
 function nextSeg(){
@@ -1354,6 +1374,7 @@ function nextSeg(){
 function startFight(){
   const S=seg();G.mode='fight';G.segT=0;
   G.rh=null;G.press=null;
+  if(S.boss&&G.dl===me.top&&G.dl>TOP.from){me.risk=G.dl;save()}
   if(S.boss){G.rh='flat';G.tlI=0;G.tlT=0;G.storm=0;G.loops=S.loops||0;G.press=RHYTHMS[G.rh].tl[0][0]}
   const fk=G.fork;G.fork=null;G.segFork=fk;
   G.hpMax=Math.round(S.hp*S.count*(G.lvHp||1)*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
@@ -1378,7 +1399,7 @@ function vPhase(np){
   if(vOn('drum'))G.first='beat';
   if(vOn('twin')&&np>=1){G.twinDue=true;if(!vOn('drum'))G.first='adds';else G.vq.unshift('adds')}
 }
-function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.wiped={why,name:seg().name,left:Math.max(1,Math.ceil(Math.max(0,G.hp)/(G.hpMax||1)*100))};G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
+function wipe(why){if(seg().boss||DIFF[G.diff].endless)return finish(false,why);G.wiped={why,name:seg().name,left:Math.max(1,Math.ceil(Math.max(0,G.hp)/(G.hpMax||1)*100))};if(G.dl>TOP.from&&G.retries+1>=TOP.wipes)return finish(false,why+' That was wipe '+TOP.wipes+'.');G.mode='regroup';G.regT=15;G.retries++;G.ev=null;G.adds=null;G.shield=null;say(why+' Regroup: pulling again in 15 seconds.','bad')}
 const NOP={label:'',in:1,vuln:1,gap:1,botE:null,cls:'',tip:''};
 function P(){if(!G||!G.press)return NOP;const b=Object.assign({},PRESS[G.press]);if(G.press==='storm')b.in=2*(1+G.storm*.012);return b}
 const tlDur=i=>Math.max(8,Math.round(RHYTHMS[G.rh].tl[i][1]*(G.quick?.4:1)*(G.var&&G.var.m==='relent'?.9:1)));
@@ -1721,9 +1742,11 @@ function fightTick(){
     G.lootSoft=Math.max(G.lootSoft,o.soft);G.lootFz=G.lootFz||o.frozen;if(o.heal>0)r.heal+=heal(r,o.heal*r.max/r.loot.healing);
     const ev=o.events.find(x=>x!=='steal');if(ev)FX.ev('win',[r.cls,RideLoot.EVENTS[ev]+'!',ev==='freeze'?'#8fd3ff':ev==='shock'?'#ffe45c':'#ff9a4a'])}
   for(const r of G.riders){
-    if(r.down){r.downT++;r.sw=r.e>=1?r.sw+1:Math.max(0,r.sw-1);if(r.sw>=r.m.revive)revive(r,.3,'second wind');continue}
+    if(r.down){r.downT++;r.sw=r.e>=1?r.sw+1:Math.max(0,r.sw-1);if(r.sw>=upIn(r))revive(r,.3,'second wind');continue}
     const sb=subOf(r);let m=10*SUB[sb].dmg*f(r.e)*(1+r.m.dmg)*(S.boss&&G.camp==='blades'?1.1:1);
-    const LO=LT[r.cls];if(LO)m=m*LO.mult+m*LO.blow;
+    if(r.shoe&&r.e>=1.2)m*=1+r.shoe;
+    /* loot damage is worth the same to every class: a tank's or healer's own damage is too small to build on */
+    const LO=LT[r.cls];if(LO)m=Math.max(m*.2,m+m/SUB[sb].dmg*(LO.mult-1+LO.blow));
     if(stag)m*=2; if(G.last)m*=1.5; if(G.sync)m*=1.1;
     if(r.cls==='dps'){
       const ab=sb==='rogue'?'Unleash':'Fury';
@@ -1732,7 +1755,7 @@ function fightTick(){
       else r.fury=Math.min(100,r.fury+(r.e>=.9?1.2*r.e:.3*r.e)*(1+r.m.fury)*(sb==='rogue'?1.4:1)*(1+petB(r,'playful'))*(r.loot?r.loot.meter:1));
       if(sb==='rogue'&&r.e>=.9)G.pois=Math.min(12,(G.pois||0)+1);
     }
-    {const cc=sb==='rogue'?(r.e>.85?.2+(r.e-.85)*1.2:0):(r.e>1?(r.e-1)*1.2:0);if(cc>0&&Math.random()<Math.min(.7,cc+r.m.crit)){m*=sb==='rogue'?2.5:2;crit=true;if(isMe(r))RL('moment','crit')}}
+    {const cc=sb==='rogue'?(r.e>.85?.2+(r.e-.85)*1.2:0):(r.e>1?(r.e-1)*1.2:0);if(cc>0&&Math.random()<Math.min(.7,cc+r.m.crit)){m*=(sb==='rogue'?2.5:2)*(1+(r.glove||0));crit=true;if(isMe(r))RL('moment','crit')}}
     if(v&&v.st==='on'&&v.type==='grip'&&v.tgt===r)m=0;
     const add=G.adds&&G.adds.find(a=>a.hp>0);
     if(add)add.hp-=m*(r.cls==='dps'?1.5:1);
@@ -1955,7 +1978,7 @@ function drawMC(){
   const hf=r.hp/r.max,hi=q('.f3');if(!hi)return;hi.style.width=(hf*100)+'%';hi.className='f3'+(hf<=.3?' low':hf<=.6?' mid':'');
   q('.mc').className='mc'+(r.hot>=10?' hot':'');
   let t,k='';
-  if(r.down){t='DOWN · 100%+ to get up · '+r.sw+'/'+r.m.revive+'s';k='job'}
+  if(r.down){t='DOWN · 100%+ to get up · '+r.sw+'/'+upIn(r)+'s';k='job'}
   else if(G.mode==='travel'&&myPrac()){const pv=myPrac(),c0=jbTarget(pv.type,r);t='Practice '+EV[pv.type].name+' · '+(c0?c0.t.toLowerCase():(JB[pv.type]||['','',''])[2])+' · '+pv.prog+'/'+pv.need+'s';k=c0?'cad':'job'}
   else if(G.mode==='travel'&&seg().warm&&myBrief()[0]&&myBrief()[0][myBrief()[1]]){t='Warmup · '+myBrief()[0][myBrief()[1]].t+' · '+mmss(G.dur-G.segT)}
   else if(G.mode==='travel'){t=myLoot()?(NET.on&&!NET.host?'The party leader picks':'Pedal to keep · stop 3s to switch'):seg().wave?'NEXT WAVE · '+(G.dur-G.segT)+'s':seg().camp?'Campfire · rest':'Travel · recover'}
@@ -2421,9 +2444,10 @@ function award(win){
   const res=RCH.awardRide({game:'wattbound',samples:sim?null:watts,tss:sim?RCH.tssFor(watts,me.ftp):undefined,bonusXp:kill,elapsed:secs,meters:sim?0:REC.d});
   /* Time Played: this run's numbers for my class (blocked for tanks, healing for healers, damage for DPS) */
   try{const m=meR();if(m&&RCH.recordWattbound)RCH.recordWattbound(m.cls,{seconds:secs,blocked:m.mit||0,healed:m.heal||0,dmg:m.dmg||0})}catch(e){}
-  let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
+  /* carried above the highest chainring open to you: XP and a chest, but it isn't your record */const own=dl<=Math.max(TOP.from,me.top);
+  let title=null;if(win&&own)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
   /* every completed chainring drops a chest, better with each chainring (owner, Dec 28) */
-  const chests=(res.chests||0)+(win&&!sim&&window.RideLoot?RideLoot.addChainring(dl):0);
+  const chests=(res.chests||0)+(win&&!sim&&window.RideLoot?RideLoot.addChainring(Math.min(dl,me.top)):0);
   chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl,chests}}
 /* every real ride goes to Spokebound's ride history */
 let coachNote='';
@@ -2453,14 +2477,16 @@ function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=$('result
 for(const id of ['nxd','fail'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
 function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=award(win)}catch(e){console.warn(e)}
   /* a win moves you up one chainring, a loss doesn't (owner, Dec 26). Any chainring can still be picked in the lobby. In a party the leader's choice counts. */
-  if(win&&G&&(!NET.on||NET.host)){me.dl=clamp((G.dl||1)+1,1,DL_MAX);save()}
+  /* from 101T a loss on your highest chainring drops you one; leaving during its boss is a loss too */
+  const rung=G&&(win||why||me.risk)?topStep(G.dl||1,win):'',fell=rung==='down';
+  if(G&&(!NET.on||NET.host)){if(win)me.dl=clamp((G.dl||1)+1,1,me.top);else if(fell)me.dl=me.top;save()}
   clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
-  $('rs').textContent=teeth(G.dl)+' chainring · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+(REC.d>=160?' · '+recMiles()+' ridden':'')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'');
+  $('rs').textContent=teeth(G.dl)+' chainring · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+(REC.d>=160?' · '+recMiles()+' ridden':'')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'')+(rung==='up'?' '+teeth(me.top)+' is open.':fell?' You drop back to '+teeth(me.top)+'.':'');
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   showRewards(A);
-  const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why,A);
+  const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why+(fell?' You drop back to '+teeth(me.top)+'.':''),A);
   RL('state',win?'victory':lost?'down':'');if(A&&A.res&&A.res.levelsGained>0)RL('moment','levelup');
   G=null;drawWipe();if(win||lost)nxdStart();else nxdStop();
 }
@@ -2500,7 +2526,7 @@ $('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
 $('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
 /* leaving mid-run keeps the XP ridden so far */
-$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){try{if(G)award(false)}catch(e){}netQuit();return}finish(false,'')});
+$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){try{if(G){award(false);if(seg()&&seg().boss)topStep(G.dl,false)}}catch(e){}netQuit();return}finish(false,'')});
 $('fitdl').addEventListener('click',fitSave);
 $('again').addEventListener('click',()=>{nxdStop();$('result').hidden=true;$('lobby').hidden=false;lobby()});
 for(const id of ['homeA','homeB']){const a=$(id);if(a)a.href=HOME_URL}
