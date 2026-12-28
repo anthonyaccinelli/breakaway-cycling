@@ -23,18 +23,6 @@ body[data-breakaway-screen="home"] #modeLanding .mode-landing-intro>span{
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-intro p{
   color:#ADA38B!important;
 }
-/* Live visitor pill */
-body[data-breakaway-screen="home"] #modeLanding .live-riders{
-  background:#1F1F23!important;
-  border-color:#4C4638!important;
-  color:#ECE2C8!important;
-}
-body[data-breakaway-screen="home"] #modeLanding .live-riders-label{color:#ADA38B!important}
-body[data-breakaway-screen="home"] #modeLanding .live-riders-dot{background:#6B6556!important}
-body[data-breakaway-screen="home"] #modeLanding .live-riders[data-connected="true"] .live-riders-dot{
-  background:#CFAB62!important;
-  box-shadow:0 0 0 3px #CFAB6226!important;
-}
 /* Report a bug */
 body[data-breakaway-screen="home"] #modeLanding .beta-report-open{
   background:#9E2B25!important;

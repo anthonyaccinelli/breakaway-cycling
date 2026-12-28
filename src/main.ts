@@ -44,7 +44,6 @@ import {mountPedalkinRide} from './pedalkin-ride';
 import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
 import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {createClient} from '@supabase/supabase-js';
-import {startRiderPresence} from './rider-presence';
 import {accountSession,bootAccount,mountAccountControls} from './account';
 import {getAccountUserId,pullAccountSettings} from './account-storage';
 import {rideDeleted,rideSaved,syncRides} from './account-rides';
@@ -59,7 +58,6 @@ import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,
 void (async function startBreakawayApplication(){
 await bootAccount();
 
-startRiderPresence(createClient, document.getElementById('liveRidersCount'), document.getElementById('liveRiders'));
 let workoutRuntime:ReturnType<typeof mountWorkoutBuilder>|null=null;
 type Point = {distance:number; elevation:number; grade:number};
 type BLEDevice = any;
@@ -3202,7 +3200,7 @@ modeLanding.classList.add('rb-home');
 modeLanding.innerHTML = `
   <aside class="rb-side"><span class="rb-brand">SPOKEBOUND</span><div id="rbChar" class="rb-char"></div></aside>
   <div class="rb-main">
-  <div class="mode-landing-brand"><div class="mode-landing-intro"><span>FOUR GAMES. ONE CONNECTED EXPERIENCE.</span><h1>CHOOSE YOUR RIDE.</h1></div><div class="mode-landing-meta"></div></div>
+  <div class="mode-landing-brand"><div class="mode-landing-intro"><span role="heading" aria-level="1">FOUR GAMES. ONE CONNECTED EXPERIENCE.</span></div><div class="mode-landing-meta"></div></div>
   <p class="rb-inbox-note" id="rbInboxNote" role="status" hidden></p>
   <nav class="mode-landing-cards mode-landing-links" aria-label="Choose a ride experience">
     <button type="button" id="chooseClassic" class="mode-nav-link" aria-label="Classic — free rides and structured workouts">
@@ -3221,10 +3219,6 @@ modeLanding.innerHTML = `
   <p class="mode-landing-footer">SMART TRAINERS OR COMPATIBLE SENSORS · YOUR PROGRESS SAVES TO YOUR ACCOUNT</p>
   </div>
 `;
-// Reuse the live badge already connected by startRiderPresence. Moving the
-// same node preserves updates without creating another presence connection.
-const homePresenceBadge=document.getElementById('liveRiders');
-if(homePresenceBadge)modeLanding.querySelector('.mode-landing-meta')!.append(homePresenceBadge);
 document.body.append(modeLanding);
 mountAccountControls();
 mountBetaSupport({home:modeLanding,getMode:()=>rideExperience,getTrainer:()=>device?.name||''});
@@ -3437,7 +3431,6 @@ const deviceStart=mountDeviceStart({
   const button=$(role==='trainer'?'connect':role==='hr'?'connectHr':'connectClick') as HTMLButtonElement;
   button.disabled=false;button.click();
  },
- online:()=>{const text=(document.getElementById('liveRiders')?.textContent||'').replace(/\s+/g,' ').trim().replace(/^(\d+)(?=[A-Za-z])/,'$1 ');return /\d/.test(text)?text:'';},
  auto:()=>autoBleToggle.checked,
  setAuto:on=>{autoBleToggle.checked=on;autoBleToggle.dispatchEvent(new Event('change',{bubbles:true}));},
  done:()=>{openModeLanding();openAskedGame();},

@@ -22,7 +22,7 @@ body[data-breakaway-screen="home"] #modeLanding{
   align-content:stretch!important;
   overflow:visible!important;
 }
-/* Preserve the site's original header and green live visitor indicator. */
+/* Preserve the site's original header. */
 body[data-breakaway-screen="home"] #modeLanding .mode-landing-brand{
   grid-column:1/-1!important;
   grid-row:1!important;

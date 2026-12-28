@@ -8,7 +8,6 @@ export type StartDeps={
  read(role:StartRole):StartDevice;
  pair(role:StartRole):void;
  bluetooth():boolean;
- online():string;
  auto():boolean;
  setAuto(on:boolean):void;
  done():void;
@@ -56,14 +55,14 @@ export const riderNeed=(weight:number|null,ftp:number|null)=>weight===null&&ftp=
 export function mountDeviceStart(deps:StartDeps){
  const root=document.createElement('section');
  root.id='deviceStart';root.setAttribute('aria-label','Pair your devices');
- root.innerHTML=`<div class="ds-page"><header class="ds-head"><div><span class="ds-brand">SPOKEBOUND</span><span class="ds-step">STEP 1 OF 2 · CONNECT ONCE, RIDE EVERY GAME</span><h1>PAIR YOUR DEVICES.</h1></div><div class="ds-side">${riderFields()}<span class="ds-online" hidden></span></div></header>
+ root.innerHTML=`<div class="ds-page"><header class="ds-head"><div><span class="ds-brand">SPOKEBOUND</span><span class="ds-step">STEP 1 OF 2 · CONNECT ONCE, RIDE EVERY GAME</span><h1>PAIR YOUR DEVICES.</h1></div><div class="ds-side">${riderFields()}</div></header>
  <div class="ds-cards">${(Object.keys(CARDS) as StartRole[]).map(r=>`<button type="button" class="ds-card" data-role="${r}"><span class="ds-top"><b>${CARDS[r].title}</b><span>${CARDS[r].need}</span></span><span class="ds-mid"><b data-ds="value"></b><span data-ds="unit"></span></span><span class="ds-low"><span class="ds-note" data-ds="note"></span><span class="ds-action" data-ds="action"></span></span></button>`).join('')}</div>
  <footer class="ds-foot"><label class="ds-auto"><input type="checkbox" role="switch"/><i aria-hidden="true"></i>Reconnect these devices automatically</label><a class="ds-move" href="/move/">Move my progress</a><div class="ds-go"><button type="button" class="ds-skip">Skip for now</button><button type="button" class="ds-next">CHOOSE YOUR GAME <span aria-hidden="true">→</span></button></div></footer>
  <span class="ds-live" role="status"></span></div>`;
  document.body.append(root);
  const pending=new Set<StartRole>(),tried=new Set<StartRole>(),states=new Map<StartRole,string>();
  const auto=root.querySelector<HTMLInputElement>('.ds-auto input')!,next=root.querySelector<HTMLButtonElement>('.ds-next')!,
-  online=root.querySelector<HTMLElement>('.ds-online')!,live=root.querySelector<HTMLElement>('.ds-live')!;
+  live=root.querySelector<HTMLElement>('.ds-live')!;
  const more=root.querySelector<HTMLButtonElement>('.ds-more')!,panel=root.querySelector<HTMLElement>('.ds-settings')!,need=root.querySelector<HTMLElement>('.ds-need')!;
  const weight=panel.querySelector<HTMLInputElement>('[data-rider=weight]')!,ftp=panel.querySelector<HTMLInputElement>('[data-rider=ftp]')!,type=panel.querySelector<HTMLSelectElement>('[data-rider=type]')!;
  const riderLook=mountRiderLook(panel.querySelector<HTMLElement>('.ds-look')!);
@@ -114,7 +113,6 @@ export function mountDeviceStart(deps:StartDeps){
   next.disabled=!any;
   fields();
   auto.checked=deps.auto();
-  const who=deps.online();online.hidden=!who;text(online,who);
  }
  root.addEventListener('click',event=>{
   const card=(event.target as Element).closest<HTMLElement>('.ds-card');
