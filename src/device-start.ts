@@ -3,7 +3,7 @@
 // (style.css) and drives that step's own pairing buttons, so there is one pairing path.
 import {mountRiderLook} from './rider-look-ui';
 export type StartRole='trainer'|'hr'|'click';
-export type StartDevice={connected:boolean;name:string;value:string;unit:string;detail:string};
+export type StartDevice={connected:boolean;name:string;value:string;unit:string;detail:string;add?:string};
 export type StartDeps={
  read(role:StartRole):StartDevice;
  pair(role:StartRole):void;
@@ -33,7 +33,7 @@ export const pairingSettled=(detail:string)=>FAILED.test(detail)||CANCELLED.test
 // status line never shows up as a pairing error.
 export function startCard(role:StartRole,d:StartDevice,{pending=false,tried=false,bluetooth=true}={}):StartCard{
  const c=CARDS[role];
- if(d.connected)return {state:'connected',value:d.value,unit:d.unit,note:d.name,action:'✓ CONNECTED'};
+ if(d.connected)return {state:'connected',value:d.value,unit:d.unit,note:d.add?'1 of 2 sides connected':d.name,action:d.add||'✓ CONNECTED'};
  if(!bluetooth)return {state:'idle',value:'—',unit:'Not connected',note:'Needs Chrome or Edge on a computer',action:c.pair};
  if(pending)return {state:'pairing',value:'…',unit:'Pairing',note:'Pick it in the browser’s list',action:'PAIRING…'};
  if(tried&&FAILED.test(d.detail)&&!CANCELLED.test(d.detail))return {state:'error',value:'—',unit:'Couldn’t connect',note:'Close other trainer apps, then try again',action:'TRY AGAIN'};

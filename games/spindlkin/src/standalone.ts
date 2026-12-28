@@ -1,5 +1,6 @@
 // Connect once: inside Spokebound this shares the home page's Bluetooth devices (load first).
 import './ride-device-bridge.js';
+import './zwift-controllers.js';
 import {openSpindlkinEncounterOverlay} from './spindlkin-encounter-overlay';
 import {HANDHELD_HEIGHT,HANDHELD_WIDTH,openSpindlkinHandheldOverlay,overlayLayoutPreference,saveOverlayLayout} from './spindlkin-handheld-overlay';
 import './standalone.css';
@@ -36,7 +37,6 @@ import {openPedalkinFinishCard} from './pedalkin-finish-card';
 import {awardSpindlkinRide,sharedFtp,sendSpindlkinRideToCoach} from './spindlkin-shared-character';
 import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
 import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
-import {CLICK_SERVICE,CLICK_NOTIFY,CLICK_WRITE,decodeClickState} from './zwift-click';
 import {createSpindlkinBuddyClickControls} from './spindlkin-buddy-click';
 import type {ClickState} from './zwift-click';
 
@@ -131,10 +131,7 @@ let trainer:BleDevice|null=null,hrDevice:BleDevice|null=null;
 let controller:FtmsController|null=null;
 let lastResistanceAt=0,lastResistanceGrade=NaN,lastResistanceWatts=NaN,appliedGrade=NaN;
 let lastResistanceFailure='';
-let clickDevice:BleDevice|null=null,clickNotify:any=null,clickWrite:any=null;
-let clickSession=0,clickKeepalive:ReturnType<typeof setInterval>|null=null;
 // Click +/- edges are routed by the short/long press gesture controller.
-let clickPackets=0;
 const {bluetooth,progressStorage}=createBrowserPlatformPorts();
 const localGameSlots=new LocalSaveSlots(progressStorage(),()=>
  checkpointInspectionPending||checkpointInspectionFailed||
@@ -260,72 +257,46 @@ get('applyErgWatts').onclick=()=>{
  watts.value=String(Math.round(requested));lastResistanceAt=0;
  status('Fixed ERG target set: '+watts.value+' W.');
 };
-function stopClick(){
- clickSession++;
- if(clickKeepalive!==null){clearInterval(clickKeepalive);clickKeepalive=null;}
- clickWrite=null;clickNotify=null;buddyClick.reset();clickPackets=0;
+// Zwift Click, Click v2, Play and Ride (zwift-controllers.js, shared with every game). Opened from
+// Spokebound, this follows the controllers already connected there; on its own it reads them itself.
+type ClickInfo={name:string;model:string;connected:boolean};
+type ClickHub={follows?:boolean;devices():ClickInfo[];connectedCount:number;ready:boolean;pair():Promise<unknown>};
+type ZwiftClickApi={createHub(o:{onState(state:ClickState):void;onChange(devices:ClickInfo[]):void}):ClickHub;describeHub(devices:ClickInfo[]):string};
+const zwiftClick=(window as unknown as {ZwiftClick:ZwiftClickApi}).ZwiftClick;
+let clickHub:ClickHub|null=null,clickWasOn=false;
+function clickLabel(devices:ClickInfo[]){
+ return devices.length===1&&devices[0].model==='click-v1'&&devices[0].connected?'Zwift Click V1 ready':zwiftClick.describeHub(devices);
+}
+function openClickHub():ClickHub{
+ return clickHub||=zwiftClick.createHub({
+  onState:state=>buddyClick.handle({plus:state.plus,minus:state.minus}),
+  onChange:devices=>{
+   const on=devices.some(d=>d.connected),label=devices.length?clickLabel(devices):'Disconnected';
+   // A Click v2's left side restarts now and then: keep its buttons in charge meanwhile.
+   const ready=on||!!clickHub?.ready;
+   document.body.dataset.pedalkinClickConnected=String(ready);
+   get('clickStatus').textContent=label;
+   deviceIndicator('connectClick',ready?'connected':'disconnected',label);
+   if(on&&!clickWasOn){
+    // Clicking to pair enables virtual drivetrain immediately, like Breakaway.
+    get<HTMLSelectElement>('drivetrainMode').value='virtual';
+    get<HTMLSelectElement>('drivetrainMode').dispatchEvent(new Event('change',{bubbles:true}));
+    status('Zwift Click paired. + and − now shift virtual gears.');
+   }else if(!ready&&clickWasOn){buddyClick.reset();status('Zwift Click disconnected. Press a button to wake it.');}
+   clickWasOn=ready;
+  }
+ });
 }
 get('connectClick').onclick=async()=>{
- const deviceSelector=bluetooth();
- if(!deviceSelector){status('Web Bluetooth requires desktop Chrome or Edge.');return;}
- deviceIndicator('connectClick','connecting','Pairing Zwift Click V1…');
+ if(!bluetooth()){status('Web Bluetooth requires desktop Chrome or Edge.');return;}
+ const hub=openClickHub();
+ if(!hub.connectedCount)deviceIndicator('connectClick','connecting','Pairing Zwift Click…');
  try{
-  // Bluetooth chooser must be opened from the original user click.
-  const selected:BleDevice=await deviceSelector.requestDevice({
-   filters:[{namePrefix:'Zwift Click'},{namePrefix:'Zwift'}],
-   optionalServices:[CLICK_SERVICE]
-  });
-  if(clickDevice?.gatt?.connected&&clickDevice!==selected)clickDevice.gatt.disconnect();
-  stopClick();clickDevice=selected;
-  const session=clickSession;
-  selected.addEventListener('gattserverdisconnected',()=>{
-   if(clickDevice!==selected)return;
-   stopClick();clickDevice=null;
-   document.body.dataset.pedalkinClickConnected='false';
-   get('clickStatus').textContent='Disconnected';
-   deviceIndicator('connectClick','disconnected','Disconnected');
-   status('Zwift Click disconnected. Press a button and reconnect.');
-  });
-  const gatt=await selected.gatt.connect();
-  let service:any;
-  try{service=await gatt.getPrimaryService(CLICK_SERVICE);}
-  catch{throw Error('Only original Zwift Click V1/BC1 is supported by this protocol. Zwift Click V2 and Play require separate integration.');}
-  const notify=await service.getCharacteristic(CLICK_NOTIFY);
-  clickNotify=notify;
-  notify.addEventListener('characteristicvaluechanged',(event:any)=>{
-   if(session!==clickSession||clickDevice!==selected)return;
-   const view=event.target?.value as DataView|null;if(!view)return;
-   clickPackets++;
-   const bytes=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
-   const state=decodeClickState(bytes);
-   if(!state)return;
-   buddyClick.handle(state);
-   const label='Click V1 ready · '+clickPackets+' packets · Gear '+gear+'/24';
-   get('clickStatus').textContent=label;
-   deviceIndicator('connectClick','connected',label);
-  });
-  await notify.startNotifications();
-  clickWrite=await service.getCharacteristic(CLICK_WRITE);
-  // Clicking to pair enables virtual drivetrain immediately, like Breakaway.
-  get<HTMLSelectElement>('drivetrainMode').value='virtual';
-  get<HTMLSelectElement>('drivetrainMode').dispatchEvent(new Event('change',{bubbles:true}));
-  const sendRideOn=async()=>{
-   if(session!==clickSession||!clickDevice?.gatt?.connected||!clickWrite)return;
-   const payload=new TextEncoder().encode('RideOn');
-   if(clickWrite.properties?.writeWithoutResponse)await clickWrite.writeValueWithoutResponse(payload);
-   else if(clickWrite.properties?.write)await clickWrite.writeValueWithResponse(payload);
-   else throw Error('Click activation characteristic is not writable');
-  };
-  await sendRideOn();
-  clickKeepalive=setInterval(()=>{void sendRideOn().catch(e=>{
-   if(session===clickSession)status('Zwift Click keepalive failed: '+String(e));
-  });},15000);
-  document.body.dataset.pedalkinClickConnected='true';
-  get('clickStatus').textContent='Connected · Zwift Click V1';
-  deviceIndicator('connectClick','connected','Zwift Click V1 ready');
-  status('Zwift Click V1 paired. + and − now shift virtual gears.');
+  // Bluetooth chooser must be opened from the original user click. A Click v2 is two devices:
+  // press again to add its other side.
+  await hub.pair();
  }catch(e){
-  stopClick();clickDevice=null;
+  if(hub.connectedCount){deviceIndicator('connectClick','connected',clickLabel(hub.devices()));return;}
   document.body.dataset.pedalkinClickConnected='false';
   get('clickStatus').textContent='Connection failed';
   deviceIndicator('connectClick','disconnected','Not connected');
@@ -795,7 +766,8 @@ mountCombinedRideDevices();
 // its safety checks run exactly as when the rider pairs here.
 {
  const bridge=(window as unknown as {RideDeviceBridge?:{embedded:boolean;roles():string[]}}).RideDeviceBridge;
- const buttons:Record<string,string>={trainer:'connect',hr:'connectHr',click:'connectClick'};
+ const buttons:Record<string,string>={trainer:'connect',hr:'connectHr'};
+ if(bridge?.embedded)openClickHub(); // shifters come straight from the home page's reader
  if(bridge?.embedded)setTimeout(()=>{for(const role of bridge.roles())if(buttons[role])get<HTMLButtonElement>(buttons[role]).click();},300);
 }
 mountPedalkinRide();

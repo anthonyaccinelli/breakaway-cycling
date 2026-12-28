@@ -12,6 +12,8 @@ import {mountWorkoutBuilder} from './workout-builder';
 import './ride-character.js';
 // Connect once: the hub shares this page's Bluetooth devices with the games opened inside it.
 import './ride-device-bridge.js';
+import './zwift-controllers.js';
+import type {ClickHub,ZwiftClickApi} from './zwift-controllers';
 import {drainRideInbox,inboxMessage} from './ride-inbox';
 import {awardSharedRide} from './shared-character';
 import {estimateRiderFtp,knownFtp,mountSharedFtp,setKnownFtp,sharedFtp} from './shared-ftp';
@@ -1624,121 +1626,71 @@ $('disconnectHr').addEventListener('click',()=>{pausedBleRoles.add('hr');
  $('heartRate').textContent='—';hrMessage('Heart rate monitor disconnected');
 });
 
-// Original Zwift Click (BC1) protocol: RC1 service, unencrypted RideOn activation.
-// Reference: jat255/Zwift_click_handling and Makinolo's RC1 protocol notes.
-const CLICK_SERVICE='00000001-19ca-4651-86e5-fa29dcdd09d1';
-const CLICK_NOTIFY='00000002-19ca-4651-86e5-fa29dcdd09d1';
-const CLICK_WRITE='00000003-19ca-4651-86e5-fa29dcdd09d1';
-let clickDevice:any=null;
-let clickCharacteristic:any=null;
-let clickHandler:((event:any)=>void)|null=null;
+// Zwift Click, Click v2 (two sides, two Bluetooth devices), Play and Ride: zwift-controllers.js
+// reads them. Every game gets the same + and − presses; on a Click v2, B also counts as −.
+const zwiftClick=(window as unknown as {ZwiftClick:ZwiftClickApi}).ZwiftClick;
+const clickDevices=new Map<string,any>(); // by id: the real Bluetooth devices
+let clickDevice:any=null; // the first connected one, for names and readiness
 let plusPressed=false,minusPressed=false;
 let clickPackets=0;
 let clickButtonEvents=0;
-// The original Click may go idle without periodic RC1 activation traffic.
-// Keepalive is best-effort; no automatic Bluetooth chooser or silent re-pairing.
-let clickKeepaliveTimer:ReturnType<typeof setInterval>|null=null;
-let clickWriteCharacteristic:any=null;
-let clickKeepaliveBusy=false;
-let clickSession=0;
-const CLICK_KEEPALIVE_MS=15000;
-function stopClickKeepalive(){
- if(clickKeepaliveTimer!==null){clearInterval(clickKeepaliveTimer);clickKeepaliveTimer=null;}
- clickWriteCharacteristic=null;
-}
-async function sendClickRideOn(session:number){
- if(session!==clickSession||clickKeepaliveBusy||!clickDevice?.gatt?.connected||!clickWriteCharacteristic)return;
- clickKeepaliveBusy=true;
- try{
-  const payload=new TextEncoder().encode('RideOn');
-  if(clickWriteCharacteristic.properties.writeWithoutResponse)await clickWriteCharacteristic.writeValueWithoutResponse(payload);
-  else if(clickWriteCharacteristic.properties.write)await clickWriteCharacteristic.writeValueWithResponse(payload);
-  else throw Error('Click activation characteristic is not writable');
- }catch(err){
-  if(session===clickSession)clickMessage('Zwift Click keepalive failed: '+String(err));
- }finally{clickKeepaliveBusy=false;}
-}
 function clickMessage(message:string){$('clickStatus').textContent=message;}
-function packetHex(view:DataView):string{
- return Array.from(new Uint8Array(view.buffer,view.byteOffset,view.byteLength)).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+function rememberedClickIds():string[]{return (rememberedBle.click||'').split(',').filter(Boolean);}
+function rememberClickDevices(name:string){
+ // The sides in use now, plus a remembered one that is still asleep. Two at most.
+ rememberDevice('click',{id:[...new Set([...clickHub.ids(),...rememberedClickIds()])].slice(0,2).join(','),name});
 }
-// Click message 0x37 carries two protobuf varint fields: field 1 = plus,
-// field 2 = minus; zero means pressed, one means released.
-function decodeClickState(bytes:Uint8Array):{plus:boolean;minus:boolean}|null{
- if(bytes.length<2||bytes[0]!==0x37)return null;
- const fields=new Map<number,number>();let i=1;
- while(i<bytes.length){
-  let tag=0,shiftBits=0,b=0;
-  do{if(i>=bytes.length||shiftBits>28)return null;b=bytes[i++];tag|=(b&127)<<shiftBits;shiftBits+=7;}while(b&128);
-  const field=tag>>>3,wire=tag&7;
-  if(wire===0){let value=0;shiftBits=0;
-   do{if(i>=bytes.length||shiftBits>28)return null;b=bytes[i++];value|=(b&127)<<shiftBits;shiftBits+=7;}while(b&128);
-   fields.set(field,value);
-  }else if(wire===2){let length=0;shiftBits=0;
-   do{if(i>=bytes.length||shiftBits>28)return null;b=bytes[i++];length|=(b&127)<<shiftBits;shiftBits+=7;}while(b&128);
-   if(i+length>bytes.length)return null;i+=length;
-  }else return null;
- }
- if(!fields.has(1)||!fields.has(2))return null;
- return {plus:fields.get(1)===0,minus:fields.get(2)===0};
-}
-async function connectClickDevice(selected:any){
- try{
-  const bluetooth=(navigator as any).bluetooth;
-  if(!bluetooth)throw Error('Use desktop Chrome or Edge on localhost or HTTPS.');
-  clickMessage('Press a Click button to wake it, then select Zwift Click…');
-  if(clickDevice?.id===selected.id&&clickDevice.gatt?.connected)return;
-  stopClickKeepalive();clickSession++;
-  if(clickCharacteristic&&clickHandler)clickCharacteristic.removeEventListener('characteristicvaluechanged',clickHandler);
-  if(clickDevice?.gatt?.connected)clickDevice.gatt.disconnect();
-  clickDevice=selected;plusPressed=false;minusPressed=false;clickPackets=0;clickButtonEvents=0;
-  selected.addEventListener('gattserverdisconnected',()=>{if(clickDevice===selected){stopClickKeepalive();clickSession++;plusPressed=false;minusPressed=false;clickMessage('Zwift Click disconnected — press a button to wake it, then reconnect');}});
-  const server=await selected.gatt.connect();
-  let service:any;
-  try{service=await server.getPrimaryService(CLICK_SERVICE);}
-  catch{
-   throw Error('Connected to '+(selected.name||'Zwift controller')+', but its Bluetooth service differs from the original Click. Newer Cog & Click / Play controllers need protocol support. Device name: '+(selected.name||'unknown'));
-  }
-  clickCharacteristic=await service.getCharacteristic(CLICK_NOTIFY);
-  clickHandler=(event:any)=>{
-   const view:DataView=event.target.value;
-   clickPackets++;
-   $('clickPacket').textContent=`Packets: ${clickPackets} | Last: ${packetHex(view)}`;
-   const bytes=new Uint8Array(view.buffer,view.byteOffset,view.byteLength);
-   const state=decodeClickState(bytes);
-   if(!state)return;
-   clickButtonEvents++;
-   $('clickDecoded').textContent=`Decoded button packets: ${clickButtonEvents} | Plus: ${state.plus?'PRESSED':'released'} | Minus: ${state.minus?'PRESSED':'released'}`;
-   // Edge detection: one gear change per press, not per notification.
-   const questConsumed=routeQuestClick(state.plus,state.minus);
-   if(state.plus&&!plusPressed)questPlusShifted=!questConsumed&&drivetrainMode==='virtual';
-   if(!questConsumed&&drivetrainMode==='virtual'&&state.plus&&!plusPressed)shift(1);
-   if(!questConsumed&&drivetrainMode==='virtual'&&state.minus&&!minusPressed)shift(-1);
-   plusPressed=state.plus;minusPressed=state.minus;
-   clickMessage(`Zwift Click connected · + ${plusPressed?'pressed':'ready'} / − ${minusPressed?'pressed':'ready'} · ${clickPackets} packets`);
-  };
-  clickCharacteristic.addEventListener('characteristicvaluechanged',clickHandler);
-  await clickCharacteristic.startNotifications();
+const clickHub:ClickHub=new zwiftClick.ZwiftClickHub({
+ onState(state){
+  clickButtonEvents++;
+  $('clickDecoded').textContent=`Decoded button packets: ${clickButtonEvents} | Plus: ${state.plus?'PRESSED':'released'} | Minus: ${state.minus?'PRESSED':'released'}`;
+  if(state.plus===plusPressed&&state.minus===minusPressed)return; // a D-pad or letter button
+  // Edge detection: one gear change per press, not per notification.
+  const questConsumed=routeQuestClick(state.plus,state.minus);
+  if(state.plus&&!plusPressed)questPlusShifted=!questConsumed&&drivetrainMode==='virtual';
+  if(!questConsumed&&drivetrainMode==='virtual'&&state.plus&&!plusPressed)shift(1);
+  if(!questConsumed&&drivetrainMode==='virtual'&&state.minus&&!minusPressed)shift(-1);
+  plusPressed=state.plus;minusPressed=state.minus;
+ },
+ onChange(devices){
+  const live=devices.find(d=>d.connected);
+  clickDevice=(live&&clickDevices.get(live.id))||null;
   // A successful Zwift Click connection always enables virtual shifting, including auto-reconnects.
-  if(drivetrainMode!=='virtual'){
+  if(live&&drivetrainMode!=='virtual'){
    drivetrainMode='virtual';
    ($('drivetrainMode') as HTMLSelectElement).value='virtual';
    applyDrivetrainMode();
    saveRideSettings();
   }
-  // Crucial: notifications stay silent until the original Click is activated.
-  clickWriteCharacteristic=await service.getCharacteristic(CLICK_WRITE);
-  const session=clickSession;
-  await sendClickRideOn(session);
-  clickKeepaliveTimer=setInterval(()=>{void sendClickRideOn(session);},CLICK_KEEPALIVE_MS);
-  clickMessage('Zwift Click activated · idle keepalive every 15s · press + or − to shift');
- }catch(err){clickMessage('Zwift Click: '+String(err));throw err;}
+  clickMessage(devices.length?zwiftClick.describeHub(devices):'Zwift Click not connected.');
+ },
+ onPacket(_info,hex){clickPackets++;$('clickPacket').textContent=`Packets: ${clickPackets} | Last: ${hex}`;}
+});
+async function connectClickDevice(selected:any){
+ clickDevices.set(selected.id,selected);
+ if(!clickHub.has(selected.id)&&!clickHub.connectedCount)clickMessage('Connecting to '+(selected.name||'Zwift Click')+'…');
+ await clickHub.add(selected);
+ rememberClickDevices(selected.name);
 }
-$('connectClick').addEventListener('click',async()=>{try{const bluetooth=(navigator as any).bluetooth;if(!bluetooth)throw Error('Web Bluetooth unavailable');const selected=await bluetooth.requestDevice({filters:[{namePrefix:'Zwift Click'},{namePrefix:'Zwift Play'},{namePrefix:'Zwift'}],optionalServices:[CLICK_SERVICE]});pausedBleRoles.delete('click');rememberDevice('click',selected);await connectClickDevice(selected);}catch(err){clickMessage('Zwift Click: '+String(err));}});
+// Asks for one controller. A Click v2 is asked for twice, once for each side.
+async function pairClick(){
+ try{
+  const bluetooth=(navigator as any).bluetooth;if(!bluetooth)throw Error('Web Bluetooth unavailable');
+  const selected=await bluetooth.requestDevice({filters:zwiftClick.ZWIFT_REQUEST_FILTERS,optionalServices:zwiftClick.ZWIFT_OPTIONAL_SERVICES});
+  pausedBleRoles.delete('click');
+  // A newly chosen set replaces the remembered one, except when this is its other side.
+  if(!clickHub.connectedCount&&!rememberedClickIds().includes(selected.id))delete rememberedBle.click;
+  await connectClickDevice(selected);
+ }catch(err){
+  clickMessage(clickHub.connectedCount?zwiftClick.describeHub(clickHub.devices()):'Zwift Click: '+String(err));
+  throw err;
+ }
+}
+// Games opened from home use these same controllers.
+zwiftClick.share(clickHub,pairClick);
+$('connectClick').addEventListener('click',()=>{pairClick().catch(()=>{/* said in the status line */});});
 $('disconnectClick').addEventListener('click',()=>{pausedBleRoles.add('click');
- stopClickKeepalive();clickSession++;
- if(clickCharacteristic&&clickHandler)clickCharacteristic.removeEventListener('characteristicvaluechanged',clickHandler);
- clickDevice?.gatt?.disconnect();clickDevice=null;clickCharacteristic=null;clickHandler=null;
+ clickHub.removeAll();clickDevices.clear();clickDevice=null;
  plusPressed=false;minusPressed=false;
  clickMessage('Zwift Click disconnected');
 });
@@ -1772,12 +1724,12 @@ function shareDevicesWithGames(){
  const hub=deviceHub();if(!hub)return;
  if(device?.gatt?.connected&&connected)hub.register('trainer',device);
  if(hrDevice?.gatt?.connected)hub.register('hr',hrDevice);
- if(clickDevice?.gatt?.connected)hub.register('click',clickDevice);
+ for(const info of clickHub.devices())if(info.connected)hub.register('click',clickDevices.get(info.id));
  for(const csc of cscDevices.values())if(csc?.gatt?.connected)hub.register('csc',csc);
 }
 setInterval(shareDevicesWithGames,1000);
 function roleConnected(role:DeviceRole){
- return role==='trainer'?connected&&!!device?.gatt?.connected:role==='hr'?!!hrDevice?.gatt?.connected:!!clickDevice?.gatt?.connected;
+ return role==='trainer'?connected&&!!device?.gatt?.connected:role==='hr'?!!hrDevice?.gatt?.connected:rememberedClickIds().every(id=>clickHub.has(id));
 }
 async function reconnectRememberedBluetooth(){
  if(!autoBluetoothEnabled||autoBluetoothBusy||document.hidden)return;
@@ -1793,12 +1745,19 @@ async function reconnectRememberedBluetooth(){
   let count=0;
   for(const role of roles){
    if(!autoBluetoothEnabled||pausedBleRoles.has(role)||roleConnected(role)||!rememberedBle[role])continue;
+   if(role==='click'){
+    // Each side of a Click v2 reconnects on its own; one already in the reader retries by itself.
+    for(const id of rememberedClickIds()){
+     const side=clickHub.has(id)?null:devices.find(d=>d.id===id);if(!side)continue;
+     try{await connectClickDevice(side);count++;}catch{/* asleep or out of range; retry later. */}
+    }
+    continue;
+   }
    const selected=devices.find(d=>d.id===rememberedBle[role]);
    if(!selected)continue;
    try{
     if(role==='trainer')await connectTrainerDevice(selected);
-    else if(role==='hr')await connectHrDevice(selected);
-    else await connectClickDevice(selected);
+    else await connectHrDevice(selected);
     count++;
    }catch{/* Device may be powered off or out of range; retry later. */}
   }
@@ -3071,7 +3030,8 @@ workspace.prepend(screenSetup);
 workspace.prepend(screenRoute);
 function stopRideCountdown(){if(rideCountdownTimer!==null){window.clearInterval(rideCountdownTimer);rideCountdownTimer=null;}rideCountdownRemaining=0;}
 function trainerReadyForRide(){return connected&&controlGranted&&realTelemetry;}
-function clickReadyForRide(){return !!(typeof clickDevice!=='undefined'&&clickDevice?.gatt?.connected);}
+// Stays ready through the second or two one side of a Click v2 needs to restart.
+function clickReadyForRide(){return clickHub.ready;}
 function hrReadyForRide(){return !!(typeof hrDevice!=='undefined'&&hrDevice?.gatt?.connected);}
 const setupPairingPending:Record<string,boolean>={connect:false,connectHr:false,connectClick:false};
 const setupDeviceDefinitions=[
@@ -3104,7 +3064,7 @@ function refreshSetupDeviceCards(){
    diagnostics.textContent=state==='telemetry-only'?'Bluetooth connected, but resistance control is unavailable. '+(detailText||'SIM/ERG is not supported for this connection.'):state==='error'?(detailText||'Trainer connection failed. Try again after closing other trainer apps.'):'';
    diagnostics.hidden=state!=='error'&&state!=='telemetry-only';
   }
-  if(state==='connected')button.textContent='Change '+entry.name;
+  if(state==='connected')button.textContent=entry.id==='connectClick'&&clickHub.missingV2Half?'Add the other side':'Change '+entry.name;
   else if(state==='connecting')button.textContent='Connecting…';
   else button.textContent='Connect '+entry.name;
   button.disabled=pairing;
@@ -3421,7 +3381,7 @@ const deviceStart=mountDeviceStart({
    value:realTelemetry?String(Math.max(0,Math.round(power))):'…',
    unit:!realTelemetry?'Waiting for power':!controlGranted?'watts · no resistance control':'watts · '+Math.round(cadence)+' rpm'};
   if(role==='hr'){const bpm=Number(($('heartRate').textContent||'').trim())||0;return {connected:hrReadyForRide(),name:hrDevice?.name||'Heart rate',detail:$('hrStatus').textContent||'',value:bpm?String(bpm):'…',unit:'bpm'};}
-  return {connected:clickReadyForRide(),name:clickDevice?.name||'Zwift Click',detail:$('clickStatus').textContent||'',value:'✓',unit:'Virtual gears on'};
+  return {connected:clickReadyForRide(),name:clickDevice?.name||'Zwift Click',detail:$('clickStatus').textContent||'',value:'✓',unit:'Virtual gears on',add:clickHub.missingV2Half?'ADD OTHER SIDE':''};
  },
  pair:role=>{
   // Shifters only pair in Virtual shifting mode, as on Pedalborn's devices page.

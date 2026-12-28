@@ -27,6 +27,8 @@ cycle-quest/ride-character.js
 cycle-quest/ride-lights.js
 cycle-quest/level-ring.js
 games/chainring-dungeons/ride-*.js
+games/chainring-dungeons/zwift-controllers.js
+games/spindlkin/src/zwift-controllers.js
 games/spindlkin/src/ride-character.js
 games/spindlkin/src/ride-device-bridge.js
 games/spindlkin/src/ride-outbox.js

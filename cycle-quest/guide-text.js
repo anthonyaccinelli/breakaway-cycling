@@ -439,7 +439,7 @@ export const MANUAL = Object.freeze([
     cards: [
       {
         title: 'ZWIFT CLICK',
-        text: '+ and − shift gears. On a tip or victory screen, + carries on.'
+        text: '+ and − shift gears. On a tip or victory screen, + carries on. On a Click v2, connect each side; B also works as −.'
       },
       { title: 'KEYBOARD', text: '↑ ↓ shift gears. − and + pick a reward. Enter or Escape closes a tip.' },
       {

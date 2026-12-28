@@ -574,7 +574,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 <script src="ride-outbox.js"></script>
 <script src="ride-lights.js"></script>
 <script src="ride-pets.js"></script>
-<script src="zwift-click.js"></script>
+<script src="zwift-controllers.js"></script>
 <script src="fit-export.js"></script>
 <script>
 {
@@ -840,17 +840,20 @@ function zcPress(btn){
     if(btn==='minus'){figs[(i+1)%figs.length].focus()}else pickOpen((figs[i<0?0:i]).dataset.k);
   }
 }
+/* Opened from Spokebound, this follows the controllers already connected there (zwift-controllers.js). */
+function zcOpen(){
+  const st=$('zcst'),Z=window.ZwiftClick;
+  return zcHub=zcHub||Z.createHub({
+    onState:s=>{for(const b of ['plus','minus']){if(s[b]&&!zcPrev[b])zcDown(b);if(!s[b]&&zcPrev[b])zcUp(b)}zcPrev={plus:s.plus,minus:s.minus}},
+    onChange:d=>{st.textContent=Z.describeHub(d)+(st.dataset.vg?' · '+st.dataset.vg:VG.ok?' · Tap to shift gears, hold + to pick a card, hold − for the next card.':' · Connect a smart trainer for virtual gears.');$('zcbt').textContent=d.some(x=>x.connected)?(d.length===1&&d[0].model==='click-v2'?'Add other side':'Zwift Click connected'):'Connect Zwift Click'}
+  });
+}
 async function connectClick(){
   const st=$('zcst'),Z=window.ZwiftClick;
   if(!navigator.bluetooth){st.textContent='This browser has no Bluetooth access. Use Chrome or Edge on a computer or Android, in its own tab.';return}
   if(!Z){st.textContent='Zwift Click support did not load. Refresh the page and try again.';return}
-  zcHub=zcHub||new Z.ZwiftClickHub({
-    onState:s=>{for(const b of ['plus','minus']){if(s[b]&&!zcPrev[b])zcDown(b);if(!s[b]&&zcPrev[b])zcUp(b)}zcPrev={plus:s.plus,minus:s.minus}},
-    onChange:d=>{st.textContent=Z.describeHub(d)+(st.dataset.vg?' · '+st.dataset.vg:VG.ok?' · Tap to shift gears, hold + to pick a card, hold − for the next card.':' · Connect a smart trainer for virtual gears.');$('zcbt').textContent=d.some(x=>x.connected)?(zcHub.missingV2Half?'Add other half':'Zwift Click connected'):'Connect Zwift Click'}
-  });
-  try{st.textContent='Choose your Zwift controller…';
-    const dev=await navigator.bluetooth.requestDevice({filters:Z.ZWIFT_REQUEST_FILTERS,optionalServices:Z.ZWIFT_OPTIONAL_SERVICES,optionalManufacturerData:[Z.ZWIFT_COMPANY_ID]});
-    st.textContent='Connecting to '+(dev.name||'controller')+'…';await zcHub.add(dev);
+  zcOpen();
+  try{st.textContent='Choose your Zwift controller…';await zcHub.pair();
   }catch(e){st.textContent=(e&&e.name==='NotFoundError')?(zcHub.connectedCount?Z.describeHub(zcHub.devices()):'No controller chosen.'):(e&&e.message&&/Zwift/.test(e.message))?e.message:'Could not connect. Wake the Click by pressing a button, then try again in its own Chrome tab.'}
 }
 /* ---------- virtual gears: 24 Zwift-style gears on a flat road, sent to the trainer as FTMS target power ---------- */
@@ -1065,7 +1068,7 @@ $('hrbt').addEventListener('click',connectHR);
 $('zcbt').addEventListener('click',connectClick);
 /* Connect once (owner, Dec 24): opened from Spokebound, take the trainer, heart rate and shifters
    already connected there through the same connect buttons (no picker). */
-if(window.RideDeviceBridge&&RideDeviceBridge.embedded)setTimeout(()=>{const b={trainer:'bt',hr:'hrbt',click:'zcbt'};for(const r of RideDeviceBridge.roles())if(b[r])$(b[r]).click()},300);
+if(window.RideDeviceBridge&&RideDeviceBridge.embedded)setTimeout(()=>{const b={trainer:'bt',hr:'hrbt'};if(window.ZwiftClick)zcOpen();for(const r of RideDeviceBridge.roles())if(b[r])$(b[r]).click()},300);
 $('mhr').addEventListener('change',e=>{me.mhr=clamp(+e.target.value||185,120,230);e.target.value=me.mhr;save()});
 $('go').addEventListener('click',()=>{if(!pw.live&&!TEST_SIM)return;if(NET.on){if(NET.host)netStart()}else start()});
 

@@ -1,5 +1,5 @@
 /** Original Zwift Click V1/BC1, RC1 notification 0x37.
- * This is not the protocol for Zwift Click V2, Play or Cog controls.
+ * The rides read every Zwift controller, this one included, with zwift-controllers.js.
  */
 export const CLICK_SERVICE='00000001-19ca-4651-86e5-fa29dcdd09d1';
 export const CLICK_NOTIFY='00000002-19ca-4651-86e5-fa29dcdd09d1';

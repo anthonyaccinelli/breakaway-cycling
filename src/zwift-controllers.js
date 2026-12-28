@@ -1,8 +1,16 @@
-/* Zwift Click, Click v2, Play and Ride over Web Bluetooth. Ported from Spokebound (src/zwift-controller.ts). */
+/* Zwift Click, Click v2, Play and Ride over Web Bluetooth.
+ * One original in src/, copied into each game by scripts/copy-shared.mjs.
+ *
+ * Connect once: the Spokebound home page owns the controllers and shares its reader with
+ * share(). A game opened inside it gets a follower from createHub(): the same button presses,
+ * with no second Bluetooth reader (two of them would both restart a locked Click v2 half).
+ * A game opened on its own reads the controllers itself. */
 (function(){
+'use strict';
+if (typeof window === 'undefined') return; // imported by tests in Node
 /**
  * Zwift handlebar controllers over Web Bluetooth: original Click (v1), Click v2
- * (two halves), Play and Ride. Shared by Spokebound, Cycle Quest and Spindlkin.
+ * (two halves), Play and Ride.
  *
  * Everything downstream keeps using the original {plus, minus} Click state, so
  * game gestures (reward choice, hold − to select, virtual gears) work unchanged.
@@ -36,6 +44,8 @@ const ZWIFT_OPTIONAL_SERVICES = [ZWIFT_SERVICE, ZWIFT_FC82_SERVICE];
 const ZWIFT_REQUEST_FILTERS = [{ namePrefix: 'Zwift' }];
 const RIDE_ON = [0x52, 0x69, 0x64, 0x65, 0x4f, 0x6e];
 const POD_RESET = 0x18;
+// How long a restarting half still counts as connected, and how long it gets to go offline.
+const RESTART_GRACE_MS = 10000, RESTART_LIMIT_MS = 4000;
 function noButtons() {
     return { shiftUp: false, shiftDown: false, up: false, down: false, left: false, right: false, a: false, b: false, y: false, z: false };
 }
@@ -171,16 +181,48 @@ class ZwiftClickHub {
     constructor(options) {
         this.entries = new Map();
         this.last = '';
+        this.followers = new Set();
         this.o = {
             setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms), clearTimeout: id => globalThis.clearTimeout(id),
             setInterval: (fn, ms) => globalThis.setInterval(fn, ms), clearInterval: id => globalThis.clearInterval(id),
-            keepaliveMs: 15000, connectTimeoutMs: 15000, ...options,
+            now: () => Date.now(), keepaliveMs: 15000, connectTimeoutMs: 15000, ...options,
         };
     }
     devices() { return [...this.entries.values()].map(e => ({ ...e.info })); }
     has(id) { return this.entries.has(id); }
     ids() { return [...this.entries.keys()]; }
     get connectedCount() { return [...this.entries.values()].filter(e => e.info.connected).length; }
+    /** Connected, or only gone for the second or two a locked Click v2 half takes to restart. */
+    get ready() {
+        return [...this.entries.values()].some(e => e.info.connected || (e.rebooting && this.o.now() - e.rebootAt < RESTART_GRACE_MS));
+    }
+    /** Mirrors presses and device changes to a game inside the page. Returns a stop function. */
+    follow(follower) {
+        this.followers.add(follower);
+        if (this.entries.size)
+            follower.onChange(this.devices());
+        return () => this.followers.delete(follower);
+    }
+    tell(method, ...args) {
+        for (const f of [...this.followers]) {
+            if (f.gone && f.gone()) {
+                this.followers.delete(f);
+                continue;
+            }
+            try {
+                f[method](...args);
+            }
+            catch (err) {
+                console.warn('[Zwift controller] a game did not take a press', err);
+            }
+        }
+    }
+    /** Opens the browser's Bluetooth list. Call it inside the rider's own click. */
+    async pair(bluetooth = navigator.bluetooth) {
+        const device = await bluetooth.requestDevice({ filters: ZWIFT_REQUEST_FILTERS, optionalServices: ZWIFT_OPTIONAL_SERVICES });
+        await this.add(device);
+        return device;
+    }
     /** True when a Click v2 is in use but only one half is paired. */
     get missingV2Half() {
         const list = this.devices();
@@ -197,7 +239,7 @@ class ZwiftClickHub {
                 this.remove(oldest);
             }
             entry = {
-                device, buttons: noButtons(), command: null, session: 0, connecting: null, rebooting: false,
+                device, buttons: noButtons(), command: null, session: 0, connecting: null, rebooting: false, rebootAt: 0, limit: null,
                 keepalive: null, retry: null, retryIndex: 0, removed: false, everConnected: false, onDisconnect: () => { },
                 info: { id: device.id, name: device.name || 'Zwift controller', model: 'unknown', connected: false, locked: false, battery: null, relays: false },
             };
@@ -246,8 +288,12 @@ class ZwiftClickHub {
             this.o.clearTimeout(e.retry);
             e.retry = null;
         }
+        if (e.limit !== null) {
+            this.o.clearTimeout(e.limit);
+            e.limit = null;
+        }
     }
-    changed() { var _a, _b; (_b = (_a = this.o).onChange) === null || _b === void 0 ? void 0 : _b.call(_a, this.devices()); }
+    changed() { var _a, _b; (_b = (_a = this.o).onChange) === null || _b === void 0 ? void 0 : _b.call(_a, this.devices()); this.tell('onChange', this.devices()); }
     emitState() {
         const buttons = mergeButtons([...this.entries.values()].filter(e => e.info.connected).map(e => e.buttons));
         const state = toClickState(buttons);
@@ -256,6 +302,7 @@ class ZwiftClickHub {
             return;
         this.last = key;
         this.o.onState(state, buttons);
+        this.tell('onState', { ...state }, { ...buttons });
     }
     open(e) {
         if (e.connecting)
@@ -270,6 +317,9 @@ class ZwiftClickHub {
             for (const uuid of ZWIFT_OPTIONAL_SERVICES) {
                 try {
                     service = await server.getPrimaryService(uuid);
+                    // Known before the first press: a Click with the newer service is a v2.
+                    if (e.info.model === 'unknown' && /^Zwift Click/.test(e.info.name))
+                        e.info.model = uuid === ZWIFT_FC82_SERVICE ? 'click-v2' : 'click-v1';
                     break;
                 }
                 catch { }
@@ -353,6 +403,7 @@ class ZwiftClickHub {
         if (e.rebooting || !e.command)
             return;
         e.rebooting = true;
+        e.rebootAt = this.o.now();
         e.buttons = noButtons();
         this.emitState();
         (_b = (_a = this.o).log) === null || _b === void 0 ? void 0 : _b.call(_a, `${e.info.name}: locked by Zwift firmware, restarting it`);
@@ -364,6 +415,17 @@ class ZwiftClickHub {
             }
             catch { }
         });
+        // It normally drops the connection itself. If it doesn't, drop it from here.
+        const session = e.session;
+        e.limit = this.o.setTimeout(() => {
+            e.limit = null;
+            if (session !== e.session || !e.rebooting)
+                return;
+            try {
+                e.device.gatt.disconnect();
+            }
+            catch { }
+        }, RESTART_LIMIT_MS);
     }
     lost(e) {
         var _a, _b;
@@ -424,12 +486,42 @@ function describeHub(devices) {
     if (v2) {
         if (devices.length === 1)
             return devices[0].connected
-                ? 'Click v2 · 1 half connected (+ shifts up, B shifts down). Press Connect again to add the other half.'
+                ? 'Click v2 · 1 of 2 sides connected (+ shifts up, − or B shifts down). Press Connect again to add the other side.'
                 : 'Click v2 · reconnecting — press a button to wake it';
-        return `Click v2 · ${up} of 2 halves connected` + (devices.some(d => d.locked) ? ' · restarting left half' : '');
+        return `Click v2 · ${up} of 2 sides connected` + (devices.some(d => d.locked) ? ' · restarting left side' : '');
     }
     const names = devices.map(d => d.model === 'click-v1' ? 'Zwift Click' : d.model === 'play' ? 'Zwift Play' : d.name).join(' + ');
     return up === devices.length ? `${names} connected` : `${names} · reconnecting — press a button to wake it`;
 }
-window.ZwiftClick={ZwiftClickHub,toClickState,ZWIFT_SERVICE,ZWIFT_FC82_SERVICE,ZWIFT_NOTIFY,ZWIFT_COMMAND,ZWIFT_RESPONSE,describeHub,ZWIFT_REQUEST_FILTERS,ZWIFT_OPTIONAL_SERVICES,ZWIFT_COMPANY_ID,parseZwiftMessage};
+/** What a game inside Spokebound uses: the home page's controllers, already connected. */
+class FollowingHub {
+    constructor(shared, options) {
+        this.follows = true;
+        this.shared = shared;
+        this.stop = shared.hub.follow({
+            onState: (state, buttons) => options.onState(state, buttons),
+            onChange: devices => options.onChange && options.onChange(devices),
+            gone: () => window.closed
+        });
+        window.addEventListener('pagehide', () => this.stop());
+    }
+    devices() { return this.shared.hub.devices(); }
+    get connectedCount() { return this.shared.hub.connectedCount; }
+    get missingV2Half() { return this.shared.hub.missingV2Half; }
+    get ready() { return this.shared.hub.ready; }
+    // The home page pairs it, so it stays connected and remembered when this game closes.
+    pair() { return this.shared.pair(); }
+}
+/** The home page offers its reader to the games it opens. */
+function share(hub, pair) { window.ZwiftClick.shared = { hub, pair }; }
+function createHub(options) {
+    let shared = null;
+    try {
+        if (window.parent !== window && window.parent.location.origin === location.origin)
+            shared = (window.parent.ZwiftClick && window.parent.ZwiftClick.shared) || null;
+    }
+    catch { /* cross-origin parent: read the controllers here */ }
+    return shared ? new FollowingHub(shared, options) : new ZwiftClickHub(options);
+}
+window.ZwiftClick={ZwiftClickHub,createHub,share,shared:null,toClickState,ZWIFT_SERVICE,ZWIFT_FC82_SERVICE,ZWIFT_NOTIFY,ZWIFT_COMMAND,ZWIFT_RESPONSE,describeHub,ZWIFT_REQUEST_FILTERS,ZWIFT_OPTIONAL_SERVICES,ZWIFT_COMPANY_ID,parseZwiftMessage};
 })();
