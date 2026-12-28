@@ -371,12 +371,15 @@
     // Pedalborn pays its XP in-game, as it happens (addXp), so its finished ride adds none here.
     var rideXp = game === 'pedalborne' ? 0 : stress * 10;
     if (opts.coach) rideXp *= COACH_BONUS;
+    // Loot (ride-loot.js): more XP from riding and more coins.
+    var Loot = root.RideLoot, worn = Loot ? Loot.bonuses() : {};
+    rideXp *= 1 + (worn.xp || 0) / 100;
     // Riding seconds: the game says how long the rider moved, else the seconds with power.
     // A simulated ride passes neither, so it pays no coins.
     var ridden = game === 'pedalborne' ? 0 : Math.max(0, Math.round(opts.seconds != null ? Number(opts.seconds) || 0 : pedaled));
     var coinSecDone = Number(day.coinSec) || 0;
     var fullSec = Math.max(0, Math.min(ridden, DAILY_COIN_SECONDS_FULL - coinSecDone));
-    var coins = Math.round((fullSec + (ridden - fullSec) * 0.5) * COINS_PER_SECOND * (opts.coach ? COACH_COIN_BONUS : 1));
+    var coins = Math.round((fullSec + (ridden - fullSec) * 0.5) * COINS_PER_SECOND * (opts.coach ? COACH_COIN_BONUS : 1) * (1 + (worn.coins || 0) / 100));
     day.coinSec = coinSecDone + ridden;
     c.coinsBank += coins;
     day.tss += tss;
@@ -406,6 +409,8 @@
     c.stats.coins += coins;
     if (opts.outdoor) rememberOutdoor(c, opts.outdoor, tss, ridden);
     if (!opts.dry) save(c);
+    // Chests: one an outdoor ride, else one for every 20 minutes ridden with power. No power, no chest.
+    var chests = opts.dry || !Loot ? 0 : opts.outdoor ? Loot.addOutdoor() : pedaled ? Loot.addRideSeconds(pedaled, game === 'wattbound' ? 'chainrings' : game === 'pedalborne' ? 'pedalborn' : game) : 0;
     var after = levelInfo(c.xp);
     var result = {
       game: opts.game || '',
@@ -415,6 +420,7 @@
       breakthroughXp: breakthroughXp,
       xp: gained,
       coins: coins,
+      chests: chests,
       coach: !!opts.coach,
       softCapped: half > 0,
       ftp: ftpOf(c),
@@ -530,6 +536,15 @@
     if (!n) return 0;
     c.coinsBank = 0;
     c.coins += n;
+    save(c);
+    return n;
+  }
+  /* Coins for loot that was replaced or not wanted. */
+  function addCoins(n) {
+    var c = load();
+    n = Math.max(0, Math.round(Number(n) || 0));
+    c.coinsBank += n;
+    c.stats.coins += n;
     save(c);
     return n;
   }
@@ -653,6 +668,7 @@
     stats: stats,
     fixStats: fixStats,
     takeBank: takeBank,
+    addCoins: addCoins,
     takeHubGear: takeHubGear,
     buyFromBank: buyFromBank,
     COINS_PER_SECOND: COINS_PER_SECOND,

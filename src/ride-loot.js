@@ -1,0 +1,363 @@
+/* Spokebound chests and loot (owner, Dec 28 2026). Nothing here has a name yet: items are shown by slot,
+ * rarity and bonuses.
+ *
+ *   Chests   = one for every 20 minutes of riding with power (what is left over counts toward the next),
+ *              one for each outdoor ride, one for every completed chainring and every chapter boss or World
+ *              Tier guardian, and 1 in 3 mini-bosses and summit bosses. Opened on the character screen.
+ *   Items    = ride-loot-items.js: 1,000, Rare to Legendary. Loot is an addition to the gear in a slot, two
+ *              for each slot (owner, Dec 28), so 20 is all a rider can hold: there is no loot bag. What comes
+ *              out of a chest waits in hand until it is added, put in place of another piece, or turned into
+ *              coins. Of two with the same bonus only the stronger counts; every penalty counts.
+ *   Strength = 100% to 150% of the item's bonuses, from the chainring or chapter the chest came from
+ *              (ride chests: the rider's best). Penalties never grow.
+ *   Fights   = fighter() keeps one rider's effects during a fight, once for Pedalborn and The Chainrings.
+ *              Damage bonuses add to each other; they do not multiply.
+ *
+ * Plain script: defines globalThis.RideLoot. Load ride-loot-items.js first.
+ */
+(function (root) {
+  'use strict';
+  var KEY = 'spokebound.loot.v1', PEDALBORN = 'cycle-quest-character-v1';
+  var ITEMS = root.RIDE_LOOT_ITEMS || [];
+  var CHEST_SECONDS = 1200, PITY = 20, SPACES = 2, MAX_CHESTS = 300, FITS = 2 / 3;
+  var RARITIES = [
+    { id: 'rare', name: 'Rare', color: '#e5b52a', coins: 250 },
+    { id: 'epic', name: 'Epic', color: '#9152d6', coins: 750 },
+    { id: 'legendary', name: 'Legendary', color: '#ff5a2a', coins: 2500 }
+  ];
+  var SLOTS = ['frame', 'wheels', 'saddle', 'tires', 'handlebars', 'helmet', 'gloves', 'tunic', 'shoes', 'socks'];
+  var SLOT_NAMES = { frame: 'Frame', wheels: 'Wheels', saddle: 'Saddle', tires: 'Tires', handlebars: 'Handlebars', helmet: 'Helmet', gloves: 'Gloves', tunic: 'Tunic', shoes: 'Shoes', socks: 'Socks' };
+
+  /* in: the games a bonus works in (f = both fighting games, p = Pedalborn, c = The Chainrings,
+     s = Spindlkin, a = every ride). # is the value. no: the wording of a penalty. */
+  var EFFECTS = {
+    dmg: { in: 'f', t: '+#% damage', no: '−#% damage' },
+    boss: { in: 'f', t: '+#% damage to bosses' },
+    climb: { in: 'f', t: '+#% damage on climbs of 3% or more, and in the second phase of a Chainrings boss' },
+    sprint: { in: 'f', t: '+#% damage while you ride above 120% FTP' },
+    tempo: { in: 'f', t: '+#% damage while you ride at 76% to 90% FTP' },
+    crit: { in: 'f', t: '#% chance each second to hit for triple damage' },
+    critdmg: { in: 'f', t: 'Triple hits land #% harder, with 5% more chance of one each second' },
+    execute: { in: 'f', t: '+#% damage to enemies under 30% health' },
+    opener: { in: 'f', t: '+#% damage to enemies over 80% health' },
+    combo: { in: 'f', t: '+#% damage for every 30 s you stay above 75% FTP, up to 5 times' },
+    berserk: { in: 'f', t: '+#% damage while you are under 35% health' },
+    burn: { in: 'f', t: 'Burn: riding above FTP sets the enemy alight for #% more damage, for 8 s' },
+    poison: { in: 'f', t: 'Poison: builds over 10 s above 90% FTP, up to #% more damage' },
+    bleed: { in: 'f', t: 'Triple hits open a wound: #% more damage for 6 s, with 5% more chance of one each second' },
+    shock: { in: 'f', t: 'Electric shock: every 20 s above 90% FTP, lightning deals # s of your damage at once' },
+    doom: { in: 'f', t: 'Every 60 s of a fight, a blow deals # s of your damage at once' },
+    ambush: { in: 'f', t: 'Your first blow of every fight deals # s of your damage at once' },
+    thorns: { in: 'f', t: 'Losing 10% health strikes back with # s of your damage' },
+    hp: { in: 'f', t: '+#% health', no: '−#% health' },
+    dr: { in: 'f', t: '−#% damage taken', no: '+#% damage taken' },
+    shield: { in: 'f', t: 'Start every fight with a shield worth #% of your health' },
+    ward: { in: 'f', t: 'Every 30 s of a fight, gain a shield worth #% of your health' },
+    dodge: { in: 'f', t: '#% chance each second to avoid all damage' },
+    lastdr: { in: 'f', t: '−#% damage taken while you are under 35% health' },
+    steal: { in: 'f', t: 'Life steal: every 10 s above 90% FTP in a fight heals #% of your health' },
+    regen: { in: 'f', t: 'Every 10 s of a fight heals #% of your health' },
+    healing: { in: 'f', t: '+#% healing received', no: '−#% healing received' },
+    wind: { in: 'f', t: 'Once per ride, get back up from a knockout with #% health' },
+    ice: { in: 'f', t: 'Ice touch: riding above 90% FTP chills the enemy, which hits #% softer for 8 s' },
+    weaken: { in: 'f', t: '5 s above 120% FTP makes the enemy hit #% softer for 15 s' },
+    freeze: { in: 'f', t: 'Every 45 s of a fight, the enemy freezes and can’t hurt you for # s' },
+    stam: { in: 'p', t: '−#% stamina drain in Pedalborn' },
+    stamregen: { in: 'p', t: '+#% stamina recovery in Pedalborn' },
+    stagger: { in: 'f', t: 'Stagger bars empty #% faster' },
+    jobs: { in: 'c', t: 'Your jobs fill #% faster in The Chainrings' },
+    meter: { in: 'c', t: 'Your class bar fills #% faster in The Chainrings' },
+    coins: { in: 'a', t: '+#% coins in every game' },
+    xp: { in: 'a', t: '+#% XP from riding in every game' },
+    lure: { in: 's', t: 'Rare and Mystic Spindlkin appear #% more often' },
+    gentle: { in: 's', t: 'Spindlkin trust you #% faster' },
+    friend: { in: 'c', t: 'Your Spindlkin buddy’s bonus is #% stronger in The Chainrings' },
+    find: { in: 'a', t: '#% chance that a chest holds loot one rarity better' }
+  };
+  var GAME = { 'chainrings': 'fca', 'pedalborn': 'fpa', 'spindlkin': 'sa' };
+
+  /* ---------- items ---------- */
+  function strengthOf(p) { return Math.min(150, Math.max(100, Number(p) || 100)); }
+  /* { id, slot, rarity, rarityName, color, p, bonus: { effect: value }, lines: [text], fits(game) } */
+  function item(id, p) {
+    var row = ITEMS[id - 1];
+    if (!row) return null;
+    p = strengthOf(p);
+    var bonus = {}, lines = [];
+    for (var e in row[2]) {
+      var v = row[2][e];
+      if (v > 0) v = Math.round(v * p / 10) / 10;
+      bonus[e] = v;
+      lines.push({ text: (v < 0 ? EFFECTS[e].no : EFFECTS[e].t).replace('#', String(Math.abs(v))), bad: v < 0, effect: e });
+    }
+    var R = RARITIES[row[1]];
+    return { id: id, slot: row[0], slotName: SLOT_NAMES[row[0]], rank: row[1], rarity: R.id, rarityName: R.name, color: R.color, p: p, bonus: bonus, lines: lines };
+  }
+  /* What a set of worn items adds up to: the strongest of each bonus, and every penalty. */
+  function combine(list) {
+    var best = {}, bad = {}, out = {};
+    list.forEach(function (it) {
+      if (!it) return;
+      for (var e in it.bonus) {
+        if (it.bonus[e] < 0) bad[e] = (bad[e] || 0) + it.bonus[e];
+        else best[e] = Math.max(best[e] || 0, it.bonus[e]);
+      }
+    });
+    for (var a in best) out[a] = best[a];
+    for (var b in bad) out[b] = Math.max(-60, (out[b] || 0) + bad[b]);
+    return out;
+  }
+
+  /* ---------- the save ---------- */
+  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function noLoot() { var o = {}; SLOTS.forEach(function (s) { o[s] = []; }); return o; }
+  function blank() { return { v: 1, updatedAt: 0, sec: 0, dry: 0, n: 0, chests: [], opened: [], hand: null, fitted: noLoot() }; }
+  function clean(o) {
+    var d = blank();
+    if (!o || typeof o !== 'object') return d;
+    ['updatedAt', 'sec', 'dry', 'n'].forEach(function (k) { d[k] = Math.max(0, Number(o[k]) || 0); });
+    if (Array.isArray(o.chests)) d.chests = o.chests.filter(function (c) { return c && typeof c.id === 'string'; });
+    if (Array.isArray(o.opened)) d.opened = o.opened.filter(function (x) { return typeof x === 'string'; }).slice(-400);
+    var piece = function (x, slot) { return Array.isArray(x) && ITEMS[x[0] - 1] && (!slot || ITEMS[x[0] - 1][0] === slot) ? [Number(x[0]), strengthOf(x[1])] : null; };
+    var fit = o.fitted && typeof o.fitted === 'object' ? o.fitted : {};
+    SLOTS.forEach(function (s) { d.fitted[s] = (Array.isArray(fit[s]) ? fit[s] : []).map(function (x) { return piece(x, s); }).filter(Boolean).slice(0, SPACES); });
+    var h = o.hand && piece(o.hand.piece);
+    if (h) d.hand = { piece: h, chest: String(o.hand.chest || ''), better: !!o.hand.better };
+    return d;
+  }
+  var cache = { raw: undefined, data: null, bonus: null };
+  function load() {
+    var s = store(), raw = null;
+    try { raw = s && s.getItem(KEY); } catch (e) {}
+    if (cache.data && raw === cache.raw) return cache.data;
+    var o = null;
+    try { o = raw ? JSON.parse(raw) : null; } catch (e) {}
+    cache = { raw: raw, data: clean(o), bonus: null };
+    return cache.data;
+  }
+  var listeners = [];
+  function save(d) {
+    d.updatedAt = Date.now();
+    var raw = JSON.stringify(d), s = store();
+    try { if (s) s.setItem(KEY, raw); } catch (e) {}
+    cache = { raw: s ? raw : null, data: d, bonus: null };
+    listeners.forEach(function (f) { try { f(); } catch (e) {} });
+  }
+  /* Two copies of the save (two computers): chests from both, the newer copy's pieces, then the other's in any
+     space left. */
+  function merge(a, b) {
+    a = clean(a); b = clean(b);
+    var newer = a.updatedAt >= b.updatedAt ? a : b, out = clean(newer), gone = {}, by = {};
+    out.opened = b.opened.concat(a.opened).filter(function (x) { return gone[x] ? false : (gone[x] = true); }).slice(-400);
+    b.chests.concat(a.chests).forEach(function (c) { if (!gone[c.id]) by[c.id] = c; });
+    out.chests = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return (x.at || 0) - (y.at || 0); });
+    var older = newer === a ? b : a;
+    SLOTS.forEach(function (s) {
+      older.fitted[s].forEach(function (x) { if (out.fitted[s].length < SPACES && !out.fitted[s].some(function (y) { return y[0] === x[0]; })) out.fitted[s].push(x); });
+    });
+    if (!out.hand && older.hand && newer.opened.indexOf(older.hand.chest) < 0) out.hand = older.hand;
+    out.sec = Math.max(a.sec, b.sec); out.n = Math.max(a.n, b.n); out.updatedAt = newer.updatedAt;
+    return out;
+  }
+
+  /* ---------- chests ---------- */
+  function ringShare(ring) { return Math.min(1, Math.max(0, ((Number(ring) || 1) - 1) / 149)); }
+  /* Pedalborn's 14 steps: Chapters 1 to 5, then World Tiers II to X and up. */
+  function stepShare(chapter, tier) {
+    var step = chapter > 5 ? 5 + Math.max(1, (Number(tier) || 2) - 1) : Math.max(1, Number(chapter) || 1);
+    return (Math.min(14, step) - 1) / 13;
+  }
+  function bestShare() {
+    var ring = 0, step = 0;
+    try { ring = ringShare(root.RideCharacter.load().dungeon.best); } catch (e) {}
+    try { var s = JSON.parse(store().getItem(PEDALBORN) || 'null'); if (s) step = stepShare(s.chapter, s.endgame && s.endgame.tier); } catch (e) {}
+    return Math.max(ring, step);
+  }
+  function chest(from, share, odds, game) {
+    return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), at: Date.now(), from: from, game: game || '', p: Math.round((100 + 50 * share) * 10) / 10,
+      e: Math.round((0.2 + 0.3 * odds) * 1000) / 1000, l: Math.round((0.05 + 0.25 * odds) * 1000) / 1000 };
+  }
+  function put(list) {
+    var d = load();
+    d.chests = d.chests.concat(list).slice(-MAX_CHESTS);
+    save(d);
+    return list.length;
+  }
+  /* Riding time with power, any game. Returns how many chests it paid. */
+  function addRideSeconds(seconds, game) {
+    seconds = Math.max(0, Math.round(Number(seconds) || 0));
+    if (!seconds) return 0;
+    var d = load(), total = d.sec + seconds, n = Math.floor(total / CHEST_SECONDS), list = [], share = bestShare();
+    d.sec = total - n * CHEST_SECONDS;
+    for (var i = 0; i < n; i++) list.push(chest('ride', share, 0, game));
+    return put(list);
+  }
+  function addOutdoor() { return put([chest('outdoor', bestShare(), 0, '')]); }
+  function addChainring(ring) { var k = ringShare(ring); return put([chest('chainring', k, k, 'chainrings')]); }
+  /* kind: 'boss' or 'gate' (always), 'mini' or 'summit' (1 in 3). */
+  function addBoss(kind, chapter, tier, random) {
+    if ((kind === 'mini' || kind === 'summit') && (random || Math.random)() >= 1 / 3) return 0;
+    var k = stepShare(chapter, tier);
+    return put([chest(kind, k, k, 'pedalborn')]);
+  }
+  /* Opens the oldest chest (or the one given). What was inside is then in hand(); nothing else opens until
+     it has been added or turned into coins. */
+  function open(id, random) {
+    random = random || Math.random;
+    var d = load(), at = id ? d.chests.findIndex(function (c) { return c.id === id; }) : 0, c = d.chests[at];
+    if (!c || !ITEMS.length || d.hand) return null;
+    var x = random(), rank = x < c.l ? 2 : x < c.l + c.e ? 1 : 0, better = false;
+    if (rank < 2 && random() * 100 < (bonuses().find || 0)) { rank++; better = true; }
+    if (++d.dry >= PITY) rank = 2;
+    if (rank === 2) d.dry = 0;
+    var ids = [], fits = [], works = GAME[c.game];
+    for (var i = 0; i < ITEMS.length; i++) {
+      if (ITEMS[i][1] !== rank) continue;
+      ids.push(i + 1);
+      if (works && Object.keys(ITEMS[i][2]).every(function (e) { return works.indexOf(EFFECTS[e].in) >= 0; })) fits.push(i + 1);
+    }
+    var from = fits.length && random() < FITS ? fits : ids, got = from[Math.min(from.length - 1, Math.floor(random() * from.length))];
+    d.hand = { piece: [got, strengthOf(c.p)], chest: c.id, better: better };
+    d.chests.splice(at, 1);
+    d.opened.push(c.id);
+    d.opened = d.opened.slice(-400);
+    d.n++;
+    save(d);
+    return hand();
+  }
+  /* { item, better }: what came out of the last chest, still to be added. */
+  function hand() { var h = load().hand; return h ? { item: item(h.piece[0], h.piece[1]), better: h.better } : null; }
+  function pay(piece) {
+    var n = piece ? RARITIES[ITEMS[piece[0] - 1][1]].coins : 0;
+    if (n && root.RideCharacter && root.RideCharacter.addCoins) root.RideCharacter.addCoins(n);
+    return n;
+  }
+  /* Adds what is in hand to its slot, in a free space or in place of piece `space` (0 or 1), which turns into
+     coins. Returns the coins, or -1 if both spaces are taken and none was picked. */
+  function add(space) {
+    var d = load(), h = d.hand, out = null;
+    if (!h) return -1;
+    var list = d.fitted[ITEMS[h.piece[0] - 1][0]];
+    if ((space === 0 || space === 1) && list[space]) { out = list[space] || null; list[space] = h.piece; }
+    else if (list.length < SPACES) list.push(h.piece);
+    else return -1;
+    d.hand = null;
+    save(d);
+    return pay(out);
+  }
+  function sellHand() { var d = load(), h = d.hand; if (!h) return 0; d.hand = null; save(d); return pay(h.piece); }
+  /* { slot: [item, item] }, with fewer where a space is free. */
+  function fitted() { var d = load(), out = {}; SLOTS.forEach(function (s) { out[s] = d.fitted[s].map(function (x) { return item(x[0], x[1]); }); }); return out; }
+  function wornList() { var d = load(), out = []; SLOTS.forEach(function (s) { out = out.concat(d.fitted[s]); }); return out; }
+  /* From another rider's list (a party in The Chainrings): only real items, two to a slot. */
+  function fromList(list) {
+    var by = {}, all = [];
+    (Array.isArray(list) ? list : []).slice(0, SLOTS.length * SPACES).forEach(function (x) {
+      var it = Array.isArray(x) ? item(Number(x[0]), x[1]) : null;
+      if (it && (by[it.slot] = (by[it.slot] || 0) + 1) <= SPACES) all.push(it);
+    });
+    return combine(all);
+  }
+  /* What the rider is wearing now adds up to. */
+  function bonuses() {
+    load();
+    if (!cache.bonus) cache.bonus = fromList(wornList());
+    return cache.bonus;
+  }
+  function reset() { save(blank()); }
+  /* Test tool: chests with nothing ridden for them. */
+  function addTestChests(n) {
+    var list = [];
+    for (var i = 0; i < n; i++) { var k = i / Math.max(1, n - 1); list.push(chest('test', k, k, '')); }
+    return put(list);
+  }
+
+  /* ---------- one rider's effects in a fight ---------- */
+  function fighter(b, random) {
+    b = b || {};
+    random = random || Math.random;
+    var v = function (e) { return (b[e] || 0) / 100; }, any = Object.keys(b).length > 0;
+    var st;
+    var f = {
+      active: any, b: b, windUsed: false,
+      health: Math.max(0.4, 1 + v('hp')), healing: Math.max(0.2, 1 + v('healing')), stagger: 1 + v('stagger'), jobs: 1 + v('jobs'), meter: 1 + v('meter'), friend: 1 + v('friend'),
+      /* A new fight. */
+      start: function () {
+        st = { t: 0, sec: 0, combo: 0, burn: 0, poison: 0, wound: 0, volt: 0, chill: 0, surge: 0, weak: 0, frozen: 0, drain: 0, thorn: 0, shield: v('shield'), dodge: false, first: true, low: false };
+      },
+      state: function () { return st; },
+      /* One slice of the fight. o: dt, effort (share of FTP), hp and foe (0 to 1), boss, climb.
+         Returns mult (your damage), blow (extra damage, in seconds of your unboosted damage), heal (share
+         of your health), soft (share of its damage the enemy loses), frozen, and events to show. */
+      step: function (o) {
+        var dt = Math.max(0, Number(o.dt) || 0), e = Math.max(0, Number(o.effort) || 0), out = { mult: 1, blow: 0, heal: 0, soft: 0, frozen: false, events: [] };
+        if (!any || !dt) return out;
+        var before = st.t;
+        st.t += dt;
+        st.low = o.hp < 0.35;
+        var every = function (s) { return Math.floor(st.t / s) > Math.floor(before / s); };
+        // timers
+        st.burn = e >= 1 ? 8 : Math.max(0, st.burn - dt);
+        st.chill = e >= 0.9 ? 8 : Math.max(0, st.chill - dt);
+        st.poison = e >= 0.9 ? Math.min(10, st.poison + dt) : Math.max(0, st.poison - dt / 2);
+        st.wound = Math.max(0, st.wound - dt);
+        st.combo = e >= 0.75 ? st.combo + dt : e < 0.6 ? 0 : st.combo;
+        st.surge = e >= 1.2 ? st.surge + dt : 0;
+        st.weak = st.surge >= 5 ? 15 : Math.max(0, st.weak - dt);
+        st.frozen = Math.max(0, st.frozen - dt);
+        // damage: every bonus adds to the others
+        var add = v('dmg') + (o.boss ? v('boss') : 0) + (o.climb ? v('climb') : 0) + (e >= 1.2 ? v('sprint') : 0) + (e >= 0.76 && e <= 0.9 ? v('tempo') : 0) +
+          (o.foe < 0.3 ? v('execute') : 0) + (o.foe > 0.8 ? v('opener') : 0) + v('combo') * Math.min(5, Math.floor(st.combo / 30)) + (st.low ? v('berserk') : 0) +
+          (st.burn > 0 ? v('burn') : 0) + v('poison') * st.poison / 10 + (st.wound > 0 ? v('bleed') : 0);
+        out.mult = Math.max(0.2, 1 + add);
+        st.sec += dt;
+        while (st.sec >= 1) {
+          st.sec -= 1;
+          st.dodge = random() < v('dodge');
+          var chance = v('crit') + (b.critdmg ? 0.05 : 0) + (b.bleed ? 0.05 : 0);
+          if (e >= 0.5 && chance && random() < chance) { out.blow += (2 + 3 * v('critdmg')) * out.mult; if (b.bleed) st.wound = 6; out.events.push('crit'); }
+        }
+        if (st.first && e >= 0.5) { st.first = false; if (b.ambush) { out.blow += b.ambush; out.events.push('ambush'); } }
+        if (b.shock && e >= 0.9) { st.volt += dt; if (st.volt >= 20) { st.volt -= 20; out.blow += b.shock; out.events.push('shock'); } }
+        if (b.doom && every(60)) { out.blow += b.doom; out.events.push('doom'); }
+        if (b.thorns && st.thorn > 0) { out.blow += st.thorn * 10 * b.thorns; st.thorn = 0; }
+        // health
+        if (b.steal && e >= 0.9) { st.drain += dt; if (st.drain >= 10) { st.drain -= 10; out.heal += v('steal'); out.events.push('steal'); } }
+        if (b.regen && every(10)) out.heal += v('regen');
+        out.heal *= f.healing;
+        if (b.ward && every(30)) { st.shield = Math.min(1, st.shield + v('ward')); out.events.push('ward'); }
+        if (b.freeze && every(45)) { st.frozen = b.freeze; out.events.push('freeze'); }
+        out.frozen = st.frozen > 0;
+        out.soft = Math.min(0.6, 1 - (1 - (st.chill > 0 ? v('ice') : 0)) * (1 - (st.weak > 0 ? v('weaken') : 0)));
+        return out;
+      },
+      /* How much of a hit gets past the armour (before shields). */
+      guard: function () { return st.dodge ? 0 : Math.min(1.6, Math.max(0.3, (1 - v('dr')) * (st.low ? 1 - v('lastdr') : 1))); },
+      /* A hit, as a share of your health. Returns the share you lose. */
+      hit: function (share) {
+        if (!any || !(share > 0)) return share;
+        share *= f.guard();
+        var k = Math.min(st.shield, share);
+        st.shield -= k;
+        share -= k;
+        if (b.thorns) st.thorn += share;
+        return share;
+      },
+      shield: function () { return st.shield; },
+      /* Knocked out: the share of health you get back up with, once, or 0. */
+      wind: function () { if (!b.wind || f.windUsed) return 0; f.windUsed = true; return Math.min(1, v('wind')); }
+    };
+    f.start();
+    return f;
+  }
+  var EVENTS = { crit: 'TRIPLE HIT', ambush: 'FIRST BLOW', shock: 'SHOCK', doom: 'HEAVY BLOW', steal: 'LIFE STEAL', ward: 'SHIELD', freeze: 'FROZEN', wind: 'BACK UP' };
+
+  root.RideLoot = {
+    KEY: KEY, ITEMS: ITEMS, EFFECTS: EFFECTS, RARITIES: RARITIES, SLOTS: SLOTS, SLOT_NAMES: SLOT_NAMES, EVENTS: EVENTS, CHEST_SECONDS: CHEST_SECONDS, SPACES: SPACES,
+    load: load, item: item, combine: combine, merge: merge, fitted: fitted, wornList: wornList, fromList: fromList, bonuses: bonuses, open: open, hand: hand, add: add, sellHand: sellHand, reset: reset,
+    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addTestChests: addTestChests,
+    ringShare: ringShare, stepShare: stepShare, bestShare: bestShare, fighter: fighter,
+    onChange: function (f) { listeners.push(f); }
+  };
+  if (root.addEventListener) root.addEventListener('storage', function (e) { if (e.key === KEY) listeners.forEach(function (f) { try { f(); } catch (x) {} }); });
+})(typeof globalThis !== 'undefined' ? globalThis : this);

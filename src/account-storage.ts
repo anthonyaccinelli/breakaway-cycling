@@ -89,6 +89,11 @@ const MERGE:Record<string,(local:string,cloud:string)=>string>={
   for(const e of [...b,...a] as LogEntry[])if(e&&typeof e==='object')seen.set((e.at??'')+'|'+(e.game??''),e);
   return JSON.stringify([...seen.values()].sort((x,y)=>(Number(y.at)||0)-(Number(x.at)||0)).slice(0,200));
  },
+ // Chests and loot: nothing found or opened on either computer is lost.
+ 'spokebound.loot.v1':(local,cloud)=>{
+  const L=(globalThis as unknown as {RideLoot?:{merge(a:unknown,b:unknown):unknown}}).RideLoot;
+  return L?JSON.stringify(L.merge(parse(local),parse(cloud))):local;
+ },
  'breakaway.ride-log.v1':(local,cloud)=>{
   const a=parse(local),b=parse(cloud);
   if(!Array.isArray(a))return cloud;

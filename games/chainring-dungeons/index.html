@@ -392,6 +392,10 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 #smallscr{display:none;position:fixed;left:8px;right:8px;top:8px;z-index:80;padding:10px 12px;border-radius:12px;background:#0b1a1ff2;border:2px solid #ffd166;color:#fff;font:600 14px/1.35 Barlow,sans-serif}
 #smallscr button{margin-left:8px;padding:4px 12px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700}
 @media (max-width:899px),(max-height:499px){#smallscr{display:block}}
+/* a chest waits on the character screen (Admurin's art, docs/credits.md) */
+.lootchest{display:inline-block;width:66px;height:64px;vertical-align:middle;margin-right:8px;image-rendering:pixelated;background:url('/loot/chests.png') 0 -64px/960px auto no-repeat;animation:lootchest 3s infinite}
+@keyframes lootchest{0%,84%{background-position-x:0;animation-timing-function:steps(5)}100%{background-position-x:-480px}}
+@media(prefers-reduced-motion:reduce){.lootchest{animation:none}}
 /* patch spec: dungeon ladder, character strip, next-dungeon screen, HR warning, big tutorial */
 #dlv{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #c9a13a;background:#0b1418;color:#f3ead6;font-weight:700;font-size:18px;line-height:1.2}
 #dlv option.done{color:#7d8a88}
@@ -571,6 +575,8 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:6
 <div id="hredge" aria-hidden="true"></div>
 <script src="ride-device-bridge.js"></script>
 <script src="ride-character.js"></script>
+<script src="ride-loot-items.js"></script>
+<script src="ride-loot.js"></script>
 <script src="ride-outbox.js"></script>
 <script src="ride-lights.js"></script>
 <script src="ride-pets.js"></script>
@@ -1135,6 +1141,8 @@ window.wbNetSave=()=>{if(NET.on&&!NET.started){if(NET.host)setTimeout(netAssign,
 function rider(cls){const r=rider0(cls),mem=r.remote?NET.members[r.uid]||{}:null;r.ftp=r.bot?Math.round(rnd(220,300)/5)*5:mem?clamp(+mem.ftp||250,80,600):me.ftp;r.sub=r.bot?pick(SUBS[cls]):mem?(SUB[mem.sub]&&SUB[mem.sub].role===cls?mem.sub:SUBS[cls][0]):((me.subs&&SUB[me.subs[cls]]&&SUB[me.subs[cls]].role===cls)?me.subs[cls]:SUBS[cls][0]);if(r.sub==='crusader'){r.hp=r.max=1400}r.pots=1;
   /* character power: you and your bots use your character; friends send theirs */
   {const mp=myPow(),pp=mem&&mem.pw?mem.pw:mp;r.atk=clamp(+pp.atk||1,.01,1e9);r.hpM=clamp(+pp.hp||1,.01,1e9);r.taken=clamp(+pp.taken||1,.5,1);r.saddle=clamp(+pp.saddle||0,0,60);r.lv=pp.lv||1;r.pet=r.bot?null:cleanPet(pp.pet);
+    /* worn loot (ride-loot.js): each rider's own; bots have none. The leader works it out from the item list. */
+    r.loot=window.RideLoot&&!r.bot?RideLoot.fighter(mem?RideLoot.fromList(pp.loot):RideLoot.bonuses()):null;if(r.loot&&!r.loot.active)r.loot=null;if(r.loot&&r.pet)r.pet.boon*=r.loot.friend;
     /* helmet: more healing received; handlebars: crit chance */r.helm=clamp(+pp.helmet||0,0,60)/100;r.m.crit=(r.m.crit||0)+clamp(+pp.bars||0,0,30)/100}
   return r}
 function rider0(cls){const uid=NET.on&&NET.roster?NET.roster[cls]:null,mine=NET.on?uid===ME_UID:cls===me.cls,mem=uid&&!mine?NET.members[uid]:null,bot=!mine&&!mem;return{uid:mine&&NET.on?ME_UID:mem?uid:undefined,remote:!!mem,hr:88,mhr:bot?Math.round(rnd(178,192)):mem?clamp(+mem.mhr||185,120,230):me.mhr,hot:0,cls,bot,name:bot?BOT[cls]:mem?(mem.name||'Rider'):(me.name||(NET.on?'Rider':'You')),hp:1000,max:1000,down:false,e:0,hist:[],sumE:0,n:0,dmg:0,heal:0,jobs:0,jobsT:0,downT:0,sw:0,fury:0,furyOn:0,gh:0,ghC:0,mit:0,m:MODS(),boons:[],b:bot?{e:.7,rec:0,seed:Math.random()*200,ok:{}}:null}}
@@ -1177,7 +1185,7 @@ function lbReady(){
   $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':dev?'Ready. Clip in.':'Connect your trainer to ride.';
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
-function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,helmet:p.helmet,bars:p.bars,lv:p.lv,par:p.par,pet:p.pet},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
+function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,helmet:p.helmet,bars:p.bars,lv:p.lv,par:p.par,pet:p.pet,loot:window.RideLoot?RideLoot.wornList():[]},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';for(let i=0;i<5;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];return c}
 /* transport: Supabase Realtime by default; ?net=local uses BroadcastChannel (same-browser testing) */
@@ -1302,7 +1310,7 @@ function start(){
   G={world:wk,diff:me.diff,dl:me.dl,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
   pw.hist=[];
   /* dungeon level vs character power: enemy health scales with the party's attack, damage taken with each rider's health */
-  {const sc=dlScale(G.dl),a=G.riders.reduce((t,r)=>t+r.atk,0)/G.riders.length;G.lvHp=sc/a;for(const r of G.riders)r.lvIn=sc/r.hpM*r.taken;G.atk=a;G.t0=Date.now()}
+  {const sc=dlScale(G.dl),a=G.riders.reduce((t,r)=>t+r.atk,0)/G.riders.length;G.lvHp=sc/a;for(const r of G.riders)r.lvIn=sc/r.hpM*r.taken/(r.loot?r.loot.health:1);G.atk=a;G.t0=Date.now()}
   nxdStop();
   $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;
   recReset();syncSim();setSpeed(1);nextSeg();draw();FX.start();
@@ -1322,8 +1330,8 @@ const byCls=c=>G.riders.find(r=>r.cls===c);
 const seg=()=>ROUTE[G.si];
 const meR=()=>G.riders.find(isMe)||G.riders[0];
 const mitOf=r=>clamp(.25+.55*r.e+r.m.absorb+(r.sub==='crusader'?.1:0),.2,.92);
-function hurt(r,a,aura){if(r.down||a<=0)return;if(!aura&&G&&G.mode==='fight'&&a>=90*pmOf()&&petReady(r,'shy')){petUse(r,'the hit on '+(isMe(r)?'you':r.name)+' is blocked.');FX.ev('block');r.abs=(r.abs||0)+a;return}a*=((G&&G.dm)||1)*((G&&r.lvIn)||1)*(1-petB(r,'shy'));if(aura)a*=1-r.m.auraRed;if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;r.abs=(r.abs||0)+k;if(a<=0)return}r.took=(r.took||0)+Math.min(a,r.hp);r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
-function heal(r,a){if(r.down)return 0;a*=(1+petB(r,'gentle'))*(1+(r.helm||0));const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
+function hurt(r,a,aura){if(r.down||a<=0||(G&&G.lootFz))return;if(!aura&&G&&G.mode==='fight'&&a>=90*pmOf()&&petReady(r,'shy')){petUse(r,'the hit on '+(isMe(r)?'you':r.name)+' is blocked.');FX.ev('block');r.abs=(r.abs||0)+a;return}a*=((G&&G.dm)||1)*((G&&r.lvIn)||1)*(1-petB(r,'shy'));if(aura)a*=1-r.m.auraRed;if(G&&G.lootSoft)a*=1-G.lootSoft;if(r.loot){a=r.loot.hit(a/r.max)*r.max;if(a<=0)return}if(r.sad>0){const k=Math.min(r.sad,a);r.sad-=k;a-=k;r.abs=(r.abs||0)+k;if(a<=0)return}r.took=(r.took||0)+Math.min(a,r.hp);r.hp-=a;if(r.hp<=1&&r.pots>0){r.pots--;r.hp=r.max;FX.ev('potion',r.cls);say((isMe(r)?'You drink':r.name+' drinks')+' a health potion! Full health. '+(r.pots?r.pots+' left.':'That was the last one.'),'good');return}if(r.hp<=0&&r.loot){const w=r.loot.wind();if(w){r.hp=r.max*w;FX.ev('win',[r.cls,'BACK UP!','#ff5a2a']);say((isMe(r)?'You get':r.name+' gets')+' straight back up. Once per raid.','good');return}}if(r.hp<=0){r.hp=0;r.down=true;r.sw=0;SPR.ev('down');say(r.name+' is down! Ride above 100% FTP for '+r.m.revive+'s to get back up, or wait for a group heal.','bad')}}
+function heal(r,a){if(r.down)return 0;a*=(1+petB(r,'gentle'))*(1+(r.helm||0))*(r.loot?r.loot.healing:1);const v=Math.min(a,r.max-r.hp);r.hp+=v;r.hacc=(r.hacc||0)+v;return v}
 function revive(r,pct,how){FX.ev('revive',r.cls);r.down=false;r.hp=r.max*pct;r.sw=0;say(r.name+' is back up ('+how+').','good')}
 
 function nextSeg(){
@@ -1351,7 +1359,7 @@ function startFight(){
   G.hpMax=Math.round(S.hp*S.count*(G.lvHp||1)*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
   G.pois=0;G.minions=[];G.interN=0;G.prevEl=null;G.phase=0;G.rampT=0;G.ev=null;G.adds=null;G.shield=null;G.stagT=0;G.last=false;G.breather=0;G.q=[];G.first=S.ph[0].first;G.nextEv=S.boss?20:12;
   for(const r of G.riders){r.hp=r.max;r.down=false;r.sw=0;r.sad=r.max*(r.saddle||0)/100*SADDLE_SHIELD}
-  petsReset();
+  petsReset();G.lootSoft=0;G.lootFz=false;for(const r of G.riders)if(r.loot)r.loot.start();
   G.var=S.boss?variantOf(G.dl||1):null;G.vm=new Set();G.el2=null;G.crackT=0;G.vq=[];G.vqN=0;G.twinDue=false;G.sipT=0;
   if(G.var){if(G.var.m==='mix2')G.vm=new Set(shuffle(MIX_POOL.slice()).slice(0,2));else if(G.var.m!=='legend')G.vm=new Set([G.var.m]);
     if(!S.vname){S.vname=true;S.name=G.var.name+' '+S.name}vPhase(0)}
@@ -1588,13 +1596,13 @@ function echoSlam(v){if(v.type!=='slam'||v.echo||!vOn('echo')||G.mode!=='fight')
 function aoe(base,tank,pm){for(const r of up())hurt(r,(r.cls==='tank'?tank:base)*pm)}
 function evStep(v,pm,frz){
   const d=EV[v.type],o=jobOwner(v),tank=byCls('tank'),need=holdFor(v);
-  if(d.hold&&o&&!o.down&&(cadJob(v,o)?cadOk(v,o):powOk(v,o)))v.prog+=1+petB(o,'playful');
+  if(d.hold&&o&&!o.down&&(cadJob(v,o)?cadOk(v,o):powOk(v,o)))v.prog+=1+petB(o,'playful')+(o.loot?o.loot.jobs-1:0);
   if(!frz)petMoves(v,o,need);
   if(v.type==='grip'&&v.tgt&&!v.tgt.down&&v.tgt.hasCad&&!(v.pw&&v.pw[v.tgt.cls])&&cadOk({type:'dodge'},v.tgt)){v.prog++;v.wr=(v.wr||0)+1}
   if(v.type==='beat')for(const r of up()){if(cadJob(v,r)?cadOk(v,r):powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1}
   if(v.type==='beat'&&v.st==='on'&&vOn('drum')&&!v.shift&&v.left<=Math.floor(EV.beat.dur/2)){v.shift=Math.random()<.5?-8:8;say('The drum changes tempo! '+(v.shift>0?'Faster':'Slower')+': match the new beat.','bad')}
-  if(v.type==='sprint'&&v.st==='on')for(const r of up())if(powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1+petB(r,'playful');
-  if(v.type==='wisps'&&v.st==='on'){v.stun=v.stun||{};for(const r of up()){if(v.stun[r.cls])continue;if(powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1+petB(r,'playful');
+  if(v.type==='sprint'&&v.st==='on')for(const r of up())if(powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1+petB(r,'playful')+(r.loot?r.loot.jobs-1:0);
+  if(v.type==='wisps'&&v.st==='on'){v.stun=v.stun||{};for(const r of up()){if(v.stun[r.cls])continue;if(powOk(v,r))v.pr[r.cls]=(v.pr[r.cls]||0)+1+petB(r,'playful')+(r.loot?r.loot.jobs-1:0);
     if((v.pr[r.cls]||0)>=need){v.stun[r.cls]=true;FX.ev('win',[r.cls,'STUNNED!','#b9a6ff']);say((isMe(r)?'You stun':r.name+' stuns')+' a Ghost Wisp.','good')}}}
   if(frz){/* stagger: countdowns frozen, the boss can't hit; burns already on a rider keep ticking */
     if(v.type==='mark'){hurt(v.tgt,12*pm,true);FX.ev('burnnum',[v.tgt.cls,Math.round(12*pm*((G&&G.dm)||1))]);if(v.prog>=need){FX.ev('cure',v.tgt.cls);return done(v,true,o.name+' cleansed the '+d.name+'.')}}
@@ -1703,19 +1711,25 @@ function fightTick(){
   const PR=P();
   if(G.mode==='fight'&&!(G.inter>0)){if(G.sm==null||G.smSeg!==G.si){G.smMax=300;G.sm=300;G.smSeg=G.si;G.mst=0;G.nSg=0}
     if(G.mst>0){G.mst--;if(G.mst===0){if(vOn('iron')){G.crackT=15;say('Its armor is cracked for 15 seconds. Hit it now!','good')}G.nSg++;G.smMax=Math.round(300*Math.pow(1.15,G.nSg));G.sm=G.smMax;say('The boss recovers. Wear it down again.','bad')}}
-    else{for(const r of G.riders)if(!r.down&&r.e>=.9)G.sm-=(1+(r.e-.9)*5)*(1+petB(r,'stubborn'));if(G.sm<=0){G.sm=0;G.mst=30;G.nStagT=(G.nStagT||0)+1;FX.ev('stagger');SPR.ev('stagger');say('STAGGERED! The boss can\'t hurt you for 30 seconds. Everyone go hard!','good')}}}
+    else{for(const r of G.riders)if(!r.down&&r.e>=.9)G.sm-=(1+(r.e-.9)*5)*(1+petB(r,'stubborn'))*(r.loot?r.loot.stagger:1);if(G.sm<=0){G.sm=0;G.mst=30;G.nStagT=(G.nStagT||0)+1;FX.ev('stagger');SPR.ev('stagger');say('STAGGERED! The boss can\'t hurt you for 30 seconds. Everyone go hard!','good')}}}
   {const hs=G.riders.filter(r=>!r.bot&&!r.down&&r.hasCad&&r.cad>0);const was=G.sync;G.sync=hs.length>=2&&Math.max(...hs.map(r=>r.cad))-Math.min(...hs.map(r=>r.cad))<=5;if(G.sync&&!was)say('Party in sync! +10% damage while your cadences stay within 5 rpm.','good')}
   const stag=G.stagT>0||G.mst>0;
   let dealt=0,crit=false;
+  /* loot: each rider's effects for this second. A chilled, weakened or frozen enemy helps the whole party. */
+  G.lootSoft=0;G.lootFz=false;const LT={};
+  for(const r of G.riders)if(r.loot&&!r.down){const o=LT[r.cls]=r.loot.step({dt:1,effort:r.e,hp:r.hp/r.max,foe:G.hp/G.hpMax,boss:!!S.boss||S.id==='gate',climb:!!S.boss&&G.phase===1});
+    G.lootSoft=Math.max(G.lootSoft,o.soft);G.lootFz=G.lootFz||o.frozen;if(o.heal>0)r.heal+=heal(r,o.heal*r.max/r.loot.healing);
+    const ev=o.events.find(x=>x!=='steal');if(ev)FX.ev('win',[r.cls,RideLoot.EVENTS[ev]+'!',ev==='freeze'?'#8fd3ff':ev==='shock'?'#ffe45c':'#ff9a4a'])}
   for(const r of G.riders){
     if(r.down){r.downT++;r.sw=r.e>=1?r.sw+1:Math.max(0,r.sw-1);if(r.sw>=r.m.revive)revive(r,.3,'second wind');continue}
     const sb=subOf(r);let m=10*SUB[sb].dmg*f(r.e)*(1+r.m.dmg)*(S.boss&&G.camp==='blades'?1.1:1);
+    const LO=LT[r.cls];if(LO)m=m*LO.mult+m*LO.blow;
     if(stag)m*=2; if(G.last)m*=1.5; if(G.sync)m*=1.1;
     if(r.cls==='dps'){
       const ab=sb==='rogue'?'Unleash':'Fury';
       if(r.furyOn>0){m*=r.e>=1.1?3:1.5;if(sb==='rogue')crit=true;if(--r.furyOn===0){r.fury=0;say(sb==='rogue'?r.name+"'s pack calms down.":r.name+"'s "+ab+" fades.")}}
       else if(r.fury>=100){if(r.e>=1.2){r.furyOn=sb==='rogue'?Math.round(r.m.furyDur*.55):r.m.furyDur;say(sb==='rogue'?r.name+' unleashes the pack!':r.name+' unleashes '+ab+'!','good');FX.ev(sb==='rogue'?'backstab':'fury')}}
-      else r.fury=Math.min(100,r.fury+(r.e>=.9?1.2*r.e:.3*r.e)*(1+r.m.fury)*(sb==='rogue'?1.4:1)*(1+petB(r,'playful')));
+      else r.fury=Math.min(100,r.fury+(r.e>=.9?1.2*r.e:.3*r.e)*(1+r.m.fury)*(sb==='rogue'?1.4:1)*(1+petB(r,'playful'))*(r.loot?r.loot.meter:1));
       if(sb==='rogue'&&r.e>=.9)G.pois=Math.min(12,(G.pois||0)+1);
     }
     {const cc=sb==='rogue'?(r.e>.85?.2+(r.e-.85)*1.2:0):(r.e>1?(r.e-1)*1.2:0);if(cc>0&&Math.random()<Math.min(.7,cc+r.m.crit)){m*=sb==='rogue'?2.5:2;crit=true;if(isMe(r))RL('moment','crit')}}
@@ -1730,7 +1744,7 @@ function fightTick(){
       if(sb==='necro'&&tg)r.heal+=heal(tg,m*.7*(1+r.m.heal));
       const sanct=v&&v.st==='on'&&v.type==='sanctuary';
       if(r.gh<100){const h=r.hist.slice(-15),avg=h.reduce((a,b)=>a+b,0)/h.length,sd=Math.sqrt(h.reduce((a,b)=>a+(b-avg)**2,0)/h.length);
-        r.gh=Math.min(100,r.gh+(sb==='necro'?(r.e>=.9?1.5:.4):(r.e>=.7&&r.e<=1.05&&sd<.06?1.6:.6))*(1+r.m.ghRate))}
+        r.gh=Math.min(100,r.gh+(sb==='necro'?(r.e>=.9?1.5:.4):(r.e>=.7&&r.e<=1.05&&sd<.06?1.6:.6))*(1+r.m.ghRate)*(r.loot?r.loot.meter:1))}
       else if(!sanct){r.ghC=r.e>=1.15?r.ghC+1:0;if(r.ghC>=5){const amt=280*(1+r.m.gh);for(const x of G.riders){if(x.down)revive(x,.4,'group heal');else r.heal+=heal(x,amt)}r.gh=0;r.ghC=0;if(sb==='necro'){const d=120*(1+r.m.dmg);hitBoss(d,false);r.dmg+=d;dealt+=d;say(r.name+' casts Soul Harvest! Two skeletons rise.','good');G.minions=(G.minions||[]).filter(x=>x.perm).concat([{k:'skeleton-warrior',t:20,slot:0},{k:'skeleton-archer',t:20,slot:1}]);FX.ev('harvest');FX.ev('raise')}else{say(r.name+' casts a group heal!','good');FX.ev('gheal')}}}
     }
   }
@@ -2408,7 +2422,9 @@ function award(win){
   /* Time Played: this run's numbers for my class (blocked for tanks, healing for healers, damage for DPS) */
   try{const m=meR();if(m&&RCH.recordWattbound)RCH.recordWattbound(m.cls,{seconds:secs,blocked:m.mit||0,healed:m.heal||0,dmg:m.dmg||0})}catch(e){}
   let title=null;if(win)title=RCH.clearDungeon(dl,bandOf(dl)).newTitle;
-  chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl}}
+  /* every completed chainring drops a chest, better with each chainring (owner, Dec 28) */
+  const chests=(res.chests||0)+(win&&!sim&&window.RideLoot?RideLoot.addChainring(dl):0);
+  chSync();sendToCoach(win,dl,sim);return{res,gr,kill,title,sim,dl,chests}}
 /* every real ride goes to Spokebound's ride history */
 let coachNote='';
 if(TEST_SIM)window.__vgShifters=n=>{zcHub=n?{connectedCount:n,devices:()=>[]}:null;return {on:vgOn(),mode:VG.mode,gear:VG.gear}};
@@ -2423,7 +2439,7 @@ function showRewards(A){const el=$('rwd');if(!A){el.hidden=true;return}el.hidden
   el.innerHTML=(A.gr?'<span class="gr '+A.gr.g+'">'+A.gr.g+'</span>':'')+'<span class="lines">'
    +(A.gr?'<b>Grade '+A.gr.g+'</b> · '+mmss(A.gr.act)+' vs '+mmss(A.gr.exp)+' expected · '+Math.round(A.gr.mech*100)+'% of jobs done<br>':'')
    +'<b>+'+r.xp.toLocaleString()+' XP</b>'+(r.coins?' · <b>+'+r.coins.toLocaleString()+' coins</b> for the shop':'')+' · ride '+r.rideXp.toLocaleString()+(A.kill?' · kill '+A.kill.toLocaleString():'')+(r.breakthroughXp?' · FTP breakthrough '+r.breakthroughXp.toLocaleString():'')+(r.softCapped?' · daily soft cap reached':'')
-   +'<br>'+(r.levelsGained>0?'<b>LEVEL UP!</b> ':'')+esc(c.label)+(r.ftpUp?' · <b>FTP up '+r.ftpUp+' W to '+r.ftp+' W</b>':'')+(A.title?' · new title: <b>'+esc(A.title)+'</b>':'')+(A.sim?'<br><small>Test ride (demo panel): no real power, so FTP was not checked.</small>':'')
+   +'<br>'+(r.levelsGained>0?'<b>LEVEL UP!</b> ':'')+esc(c.label)+(r.ftpUp?' · <b>FTP up '+r.ftpUp+' W to '+r.ftp+' W</b>':'')+(A.title?' · new title: <b>'+esc(A.title)+'</b>':'')+(A.chests?'<br><i class="lootchest" aria-hidden="true"></i><b>'+(A.chests===1?'A chest is':A.chests+' chests are')+' waiting</b> on your character screen':'')+(A.sim?'<br><small>Test ride (demo panel): no real power, so FTP was not checked.</small>':'')
    +'</span><div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div>'}
 /* next dungeon: 2 minutes to recover and decide. Pedaling when it runs out starts the next one; stopped saves and quits. */
 const NXD={t:null,left:0};

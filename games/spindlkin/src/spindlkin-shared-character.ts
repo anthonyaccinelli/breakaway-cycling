@@ -3,6 +3,8 @@
 // character that Classic, Pedalborn and The Chainrings also use. Spindlkin ignores gear. Rides only
 // ever raise the auto-detected FTP; nothing here lowers it. Spindlkin's own saves are untouched.
 import './ride-character.js';
+import './ride-loot-items.js';
+import './ride-loot.js';
 
 type Point={t:number;power?:number};
 type Award={xp:number;coins?:number;rideXp:number;tss:number;levelsGained:number;ftpUp:number;ftp:number|null};

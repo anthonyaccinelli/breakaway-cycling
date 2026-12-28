@@ -10,6 +10,8 @@ import {questWorkouts,workoutRouteMiles} from './workouts';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
+import './ride-loot-items.js';
+import './ride-loot.js';
 // Connect once: the hub shares this page's Bluetooth devices with the games opened inside it.
 import './ride-device-bridge.js';
 import './zwift-controllers.js';

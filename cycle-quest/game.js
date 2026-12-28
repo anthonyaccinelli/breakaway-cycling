@@ -3,6 +3,8 @@ import { readCharacter } from '/api/cycle-quest?asset=save-state.js';
 // Shared Spokebound character: Pedalborn is the only place coins are earned, and its shop gear
 // carries into The Chainrings. Plain script: it defines globalThis.RideCharacter.
 import '/api/cycle-quest?asset=ride-character.js';
+import '/api/cycle-quest?asset=ride-loot-items.js';
+import '/api/cycle-quest?asset=ride-loot.js';
 import '/api/cycle-quest?asset=ride-lights.js';
 import '/api/cycle-quest?asset=level-ring.js';
 import {
@@ -1460,8 +1462,36 @@ function adoptSharedXp() {
 }
 function maxHP(L = level()) {
   return Math.round(
-    baseMaxHP(L) * (1 + partBonus(s, 'you', 'frame') / 100) * (1 + renownBonus(s, 'vigor') / 100)
+    baseMaxHP(L) *
+      (1 + partBonus(s, 'you', 'frame') / 100) *
+      (1 + renownBonus(s, 'vigor') / 100) *
+      Math.max(0.4, 1 + (loot().hp || 0) / 100)
   );
+}
+// ---- Loot (ride-loot.js) ---------------------------------------------------------------
+// What the rider wears from chests. loot() is the bonuses; lootFighter() follows them through a fight.
+const loot = () => globalThis.RideLoot?.bonuses() || {};
+let lootRider = null,
+  lootWorn = null;
+function lootFighter(tech) {
+  const b = loot();
+  if (!globalThis.RideLoot) return null;
+  if (b !== lootWorn || !lootRider) {
+    lootWorn = b;
+    lootRider = globalThis.RideLoot.fighter(b);
+  } else if (!tech.loot) lootRider.start();
+  tech.loot = true;
+  return lootRider.active ? lootRider : null;
+}
+// A chest from a boss: opened on the character screen. Chapter bosses and World Tier guardians always
+// drop one, mini-bosses and summit bosses one time in three.
+function lootDrop(b) {
+  if (b.kind === 'enemy' || b.spire || !globalThis.RideLoot) return;
+  const kind = b.kind === 'summit' ? 'summit' : b.gate ? 'gate' : b.mini ? 'mini' : 'boss';
+  if (globalThis.RideLoot.addBoss(kind, s.chapter, b.gate || b.tier || 0)) {
+    hud.pop?.({ amount: 0, kind: 'knock', tag: 'CHEST FOUND!' });
+    notice('It drops a chest! Open it on your character screen after the ride.', 9000);
+  }
 }
 // ---- Party HP (market.js gear, techs.js party) -----------------------------------------
 // Maren and Dame Tamsin have HP of their own. Enemies mostly hit you; Tamsin steps in front
@@ -2148,6 +2178,7 @@ function finish(win) {
   if (b.kind === 'summit' && !s.route?.endless) parentSend({ type: 'summit-resolved' });
   s.nextEncounter = encounterDelay();
   if (win) {
+    lootDrop(b);
     const rewards = battleRewards(b);
     if (s.session) {
       if (b.kind === 'enemy' && !Array.isArray(b.enemies)) s.session.monsters++;
@@ -2157,7 +2188,7 @@ function finish(win) {
     rewards.xp = Math.round(award(fightXp)); // shown in shared XP
     // The reward is a choice (choose()): heal the party, or take the win's coins.
     const healed = 0;
-    rewards.coins = Math.round(coinsForWin(fightXp) * coinBoost(b));
+    rewards.coins = Math.round(coinsForWin(fightXp) * coinBoost(b) * (1 + (loot().coins || 0) / 100));
     // Fallen companions dust themselves off at 10% HP once the fight is won.
     const hp = partyHP(),
       joined = currentParty();
@@ -3450,6 +3481,8 @@ function step(dt) {
   if (!running) return;
   dt = Math.min(dt, 1);
   s.rideSeconds += dt;
+  if (s.hp > maxHP()) s.hp = maxHP(); // loot taken off
+  const staminaBefore = s.stamina;
   // Stamina: above FTP drains it, easy riding refills it, in battles and while exploring.
   s.stamina = advanceStamina(
     s.stamina,
@@ -3457,17 +3490,21 @@ function step(dt) {
     dt,
     staminaEfficiency(level()) /
       (1 - partBonus(s, 'you', 'saddle') / 100) /
-      (1 - renownBonus(s, 'wind') / 100)
+      (1 - renownBonus(s, 'wind') / 100) /
+      (1 - Math.min(60, loot().stam || 0) / 100)
   );
+  if (loot().stamregen && s.stamina > staminaBefore)
+    s.stamina = Math.min(100, s.stamina + ((s.stamina - staminaBefore) * loot().stamregen) / 100);
   if (power > 0 && live.cadence > 0) {
-    award(dt * RIDING_XP_PER_SECOND);
+    award(dt * RIDING_XP_PER_SECOND * (1 + (loot().xp || 0) / 100));
     if (!s.battle && !s.reward) {
       s.hp = Math.min(
         maxHP(),
         s.hp +
           regenPerSecond(maxHP(), effortShare(power, riderFTP(s))) *
             dt *
-            (1 + partBonus(s, 'you', 'helmet') / 100)
+            (1 + partBonus(s, 'you', 'helmet') / 100) *
+            Math.max(0.2, 1 + (loot().healing || 0) / 100)
       );
       const hp = partyHP();
       for (const role of ['healer', 'knight'])
@@ -3574,10 +3611,24 @@ function step(dt) {
     });
     // In a party a fallen rider sits the fight out: no damage, no hits (see youDown below).
     const youDown = partyOn() && !!s.battle.youDown;
-    const riderDamage = youDown ? 0 : baseDamage * tech.multiplier;
+    // Worn loot, on top of everything else.
+    const gearFight = youDown ? null : lootFighter(techState),
+      gearNow = gearFight?.step({
+        dt,
+        effort: effortNow,
+        hp: s.hp / maxHP(),
+        foe: foeNow?.max > 0 ? foeNow.hp / foeNow.max : 1,
+        boss: s.battle.kind !== 'enemy',
+        climb: Number(live.grade) >= 3
+      });
+    for (const ev of gearNow?.events || [])
+      if (fxEvery('loot-' + ev, 4))
+        hud.pop?.({ amount: 0, kind: 'knock', tag: globalThis.RideLoot.EVENTS[ev] });
+    const riderDamage = youDown ? 0 : baseDamage * tech.multiplier * (gearNow?.mult ?? 1);
     // Shield Charge, waiting from a stagger last step, and this step's tech blows.
     // A party's other riders hit too (party preview): their damage rides in with the blows.
-    const blow = tech.blow + (techState.charge || 0) + mateDamagePerSecond() * dt;
+    const blow =
+      tech.blow + (techState.charge || 0) + mateDamagePerSecond() * dt + (gearNow?.blow || 0) * baseDamage;
     techState.charge = 0;
     techState.guard = (techState.guard || 0) + tech.guard;
     if (tech.splash > 0 && Array.isArray(s.battle.enemies)) {
@@ -3617,6 +3668,17 @@ function step(dt) {
         : 1 - (party.knight ? TECH.knightShare : 0) - (party.healer ? TECH.healerShare : 0);
     if (youDown) s.hp = maxHP();
     else if (yourShare < 1) s.hp = 1 + Math.max(0, realHP - 1) / yourShare;
+    // Loot softens your share too: a guarded, shielded or frozen moment must not read as a loss.
+    if (gearNow) {
+      const share = yourShare * (1 - gearNow.soft) * gearFight.guard();
+      s.hp = Math.max(
+        s.hp,
+        gearNow.frozen || share <= 0 || gearFight.shield() > 0
+          ? maxHP()
+          : Math.min(maxHP(), 1 + Math.max(0, realHP - 1) / share)
+      );
+    }
+    const barBefore = staggerTarget(s.battle)?.stagger?.bar ?? 100;
     const hpBefore = s.battle.hp,
       shielded = chapterBoss && s.battle.mech?.rule === 4 && !(s.battle.mech?.cracked > 0);
     const out =
@@ -3649,7 +3711,7 @@ function step(dt) {
             });
     // The blow is shared: Dame Tamsin steps in front of a fifth of it (half of a heavy hit),
     // Maren catches a tenth, and your tires and any guard soften the rest.
-    const taken = Math.max(0, s.hp - out.hp);
+    const taken = Math.max(0, s.hp - out.hp) * (gearNow ? (gearNow.frozen ? 0 : 1 - gearNow.soft) : 1);
     if (taken > 0) {
       let toKnight = party.knight ? taken * TECH.knightShare : 0;
       if (party.knight && out.heavy?.kind === 'hit')
@@ -3664,6 +3726,7 @@ function step(dt) {
       const guarded = Math.min(techState.guard || 0, toYou);
       techState.guard = (techState.guard || 0) - guarded;
       toYou -= guarded;
+      if (gearFight) toYou = gearFight.hit(toYou / maxHP()) * maxHP();
       out.hp = Math.max(0, Math.min(maxHP(), realHP - toYou));
       if (out.outcome === 'loss' && out.hp > 0.5) out.outcome = null;
       hurtAlly('knight', toKnight);
@@ -3674,8 +3737,27 @@ function step(dt) {
         if (party.knight) fxOn('knight', 'block');
       }
     } else out.hp = Math.min(maxHP(), realHP);
+    if (gearNow?.heal > 0 && out.outcome !== 'loss')
+      out.hp = Math.min(maxHP(), out.hp + gearNow.heal * maxHP());
+    if (out.outcome === 'loss' && !youDown && gearFight && !s.session?.windUsed) {
+      const back = gearFight.wind();
+      if (back > 0) {
+        if (s.session) s.session.windUsed = true;
+        out.outcome = null;
+        out.hp = Math.max(1, Math.round(maxHP() * back));
+        hud.pop?.({ amount: 0, kind: 'knock', tag: globalThis.RideLoot.EVENTS.wind + '!' });
+        notice('Knocked down, and back up again. That works once a ride.', 6000);
+      }
+    }
+    // Loot that wears stagger bars down faster.
+    const barNow = staggerTarget(out.battle)?.stagger;
+    if (gearFight && gearFight.stagger > 1 && barNow && !barNow.left && barNow.bar < barBefore)
+      barNow.bar = Math.max(0.01, barNow.bar - (barBefore - barNow.bar) * (gearFight.stagger - 1));
     if (tech.heal > 0 && out.outcome !== 'loss') {
-      const healed = Math.min(Math.round(tech.heal), maxHP() - out.hp);
+      const healed = Math.min(
+        Math.round(tech.heal * Math.max(0.2, 1 + (loot().healing || 0) / 100)),
+        maxHP() - out.hp
+      );
       out.hp += Math.max(0, healed);
       if (healed > 0 && fxEvery('heal', 1.5)) fxOn('you', 'heal');
       if (healed > 0)

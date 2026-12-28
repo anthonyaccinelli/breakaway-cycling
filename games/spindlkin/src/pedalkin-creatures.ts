@@ -84,8 +84,9 @@ export function biomeWild(biome:unknown):readonly SpokemonSpecies[]{
  return list.length?list:PINE_FOREST_WILD;
 }
 /** Rarity-weighted encounter pick from the rider's current biome. */
-export function chooseBiomeSpokemon(biome:unknown,random:()=>number=Math.random):SpokemonSpecies{
- const pool=biomeWild(biome);
+/** `lure`: worn loot that brings Rare and Mystic creatures out more often (0.5 = half as often again). */
+export function chooseBiomeSpokemon(biome:unknown,random:()=>number=Math.random,lure=0):SpokemonSpecies{
+ const pool=lure>0?biomeWild(biome).map(creature=>creature.rarity==='rare'||creature.rarity==='mystic'?{...creature,weight:creature.weight*(1+lure)}:creature):biomeWild(biome);
  const total=pool.reduce((sum,creature)=>sum+creature.weight,0);
  const value=random();
  let draw=Math.min(1-Number.EPSILON,Math.max(0,Number.isFinite(value)?value:0))*total;

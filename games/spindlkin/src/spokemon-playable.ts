@@ -52,6 +52,8 @@ const levelAt=friendshipLevel;
 const threshold=friendshipThreshold;
 const NS='http://www.w3.org/2000/svg';
 const STORAGE='spokemon-caught-v1';
+/** Worn loot (ride-loot.js), as a share: 0.4 = 40%. */
+const lootBonus=(effect:string):number=>((globalThis as unknown as {RideLoot?:{bonuses():Record<string,number>}}).RideLoot?.bonuses()[effect]||0)/100;
 const BUDDY_STORAGE='spokemon-buddy-v1';
 const METERS_PER_MILE=1609.344;
 
@@ -1232,7 +1234,7 @@ export function mountSpokemonPlayable(options:{
   // the rider is looking at decides the pool.
   const encounterBiome=isBiomeId(host.dataset.pkLastShownBiome)?host.dataset.pkLastShownBiome:activeBiomeForPreview(frame().biomeId);
   const selected=forceVisiblePreview?species:harmony.phase==='bonus'
-   ?chooseFullHarmonyCreature(biomeWild(encounterBiome)):chooseBiomeSpokemon(encounterBiome);
+   ?chooseFullHarmonyCreature(biomeWild(encounterBiome)):chooseBiomeSpokemon(encounterBiome,Math.random,lootBonus('lure'));
   specialColorEncounter=forceVisiblePreview?false:rollSpecialColor();
   species=specialColorEncounter?{...selected,variant:'golden',accent:'#e4b64e',dark:'#89602c'}:selected;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;captureResult=null;resolveAt=0;
@@ -1693,7 +1695,7 @@ export function mountSpokemonPlayable(options:{
      :evaluateTemperament(species.personality,f.ftpWatts||250,filteredEffort,moving,dt,temperamentAttempt);
     temperamentAttempt=challenge.next;
     temperamentFeedback=challenge;
-    trust=clamp(trust+adjustTrustGain(challenge.trustGain),0,100);
+    trust=clamp(trust+adjustTrustGain(challenge.trustGain)*(1+lootBonus('gentle')),0,100);
     if(trust>=100){
      // At 100% Trust a creature always joins the collection.
      // Escape can still occur if Patience runs out before full Trust;

@@ -20,6 +20,7 @@ type Market={TIERS:{name:string}[];PARTS:Record<string,{name:string;values:numbe
 // Buddy: a captured Spindlkin creature chosen as the rider's pet (ride-pets.js reads Spindlkin's
 // collection and never writes it).
 import './ride-pets.js';
+import {mountLoot,type LootPanel} from './home-loot';
 type Pet={id:string;name:string;rarity:string;temperament:string;temperamentName:string;ride:string;role:string;accent:string;art:string;
   level:number;boon:number;boonLabel:string;move:string;moveText:string;caught?:boolean;count?:number};
 type Pets={roster():Pet[];current():Pet|null;choose(id:string|null):boolean;ORDER:string[];TEMPERAMENTS:Record<string,{name:string}>};
@@ -79,10 +80,11 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
   document.body.append(screen);
-  let filter='all',notice='',panel:'shop'|'buddy'|'played'='shop',petFilter='all',keepScroll=true;
+  let filter='all',notice='',panel:'loot'|'shop'|'buddy'|'played'='shop',petFilter='all',keepScroll=true;
   // Time Played: every ride boiled down, read when the panel opens.
   let playedTab:'totals'|'power'|'heart'|'lifetime'='totals',rides:StatRide[]|null=null;const totals:TotalsView={range:'week',back:0,metric:'sec'};
   async function loadRides(){if(!rideSource)return;const got=await loadStatRides(rideSource);rides=got;if(!screen.hidden&&panel==='played')render();}
+  const lootPanel:LootPanel=mountLoot(()=>render(),slot=>{const g=gear().find(x=>x.part===slot),name=slot.charAt(0).toUpperCase()+slot.slice(1);return g&&g.tier>=0?tierName(g.tier)+' '+slot:'Plain '+name.toLowerCase();});
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
@@ -102,7 +104,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
       '<span class="rb-stats2">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(c.dungeon.best?c.dungeon.best+'T':'–','Best chainring')+stat(String(rides),'Rides')+'</span>'+
       '<span class="rb-gearlist"><small>EQUIPPED GEAR</small>'+gear().map(g=>'<span><span>'+NAME[g.part]+'</span><span>'+tierName(g.tier)+'</span></span>').join('')+
       '<span><span>Buddy</span><span>'+esc(pets()?.current()?.name||'None')+'</span></span></span>'+
-      '<button type="button" class="rb-open" data-rb="open">OPEN CHARACTER &amp; SHOP</button>'+(openOutdoor?'<button type="button" class="rb-outdoor" data-rb="outdoor">ADD OUTDOOR RIDE</button>':'');
+      '<button type="button" class="rb-open" data-rb="open">'+(lootPanel.waiting()?(lootPanel.waiting()===1?'OPEN YOUR CHEST':'OPEN YOUR '+lootPanel.waiting()+' CHESTS'):'OPEN CHARACTER &amp; SHOP')+'</button>'+(openOutdoor?'<button type="button" class="rb-outdoor" data-rb="outdoor">ADD OUTDOOR RIDE</button>':'');
   }
   // Rider weight, editable here too (owner, Dec 24): the same value as the front page and Classic.
   let weightNote='';
@@ -136,14 +138,14 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
         weightHtml()+
         '<button type="button" class="rb-played-btn'+(panel==='played'?' on':'')+'" data-rb="panel" data-p="played"><span class="rb-played-ic" aria-hidden="true">⏱</span><span><b>TIME PLAYED</b><small>'+esc(playedTime(R.stats?R.stats().stats.seconds:0))+' ridden · your ride history</small></span><span aria-hidden="true">›</span></button>'+
         '<small class="rb-label">EQUIPPED GEAR</small><span class="rb-gear">'+gear().map(g=>'<span class="rb-g"><span class="rb-ic">'+ICON[g.part]+'</span><span><b>'+esc((g.tier>=0?tierName(g.tier)+' ':'')+NAME[g.part])+'</b><small>'+esc(gearEffect(g.part,g.pct))+'</small></span></span>').join('')+'</span>'+
-      '</section><section class="rb-shop">'+tabs()+(panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
+      '</section><section class="rb-shop">'+tabs()+(panel==='loot'?lootPanel.html():panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
         '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and The Chainrings</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
         '<span class="rb-items">'+shopCards()+'</span>')+'</section></div>';
   }
   function tabs(){
     const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
-    return '<span class="rb-tabs" role="tablist">'+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
+    return '<span class="rb-tabs" role="tablist">'+t('loot','LOOT'+(lootPanel.waiting()?' <i class="rb-count">'+lootPanel.waiting()+'</i>':''))+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
   }
   const petArt=(p:Pet,size:string)=>'<span class="rb-petart '+size+(p.caught===false?' locked':'')+'" style="--pet:'+esc(p.accent)+'"><img src="'+esc(p.art)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"></span>';
   function buddyPanel(){
@@ -195,12 +197,12 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   function render(){
     side.innerHTML=sideHtml();
     if(screen.hidden||(document.activeElement as HTMLElement|null)?.matches?.('[data-rb-weight]'))return;
-    const list=screen.querySelector('.rb-pets,.rb-items,.rb-played'),top=list?list.scrollTop:0,kind=list?.className;
+    const list=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot'),top=list?list.scrollTop:0,kind=list?.className;
     screen.innerHTML=screenHtml();
-    const again=screen.querySelector('.rb-pets,.rb-items,.rb-played');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
+    const again=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
     keepScroll=true;
   }
-  function open(){if(panel==='played')void loadRides();screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
+  function open(){if(lootPanel.waiting()){panel='loot';lootPanel.toChests();}if(panel==='played')void loadRides();screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
   function close(){screen.hidden=true;render();}
   function buy(part:string,tier:number){
     const R=rc(),s=pedalborneSave();if(!R||!market)return;
@@ -224,11 +226,12 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   }
   const onClick=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-rb]');if(!b)return;
     const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';keepScroll=false;render();}
-    else if(a==='panel'){panel=b.dataset.p==='buddy'?'buddy':b.dataset.p==='played'?'played':'shop';notice='';keepScroll=false;render();if(panel==='played'){if(!bestiary)loadBestiary().then(render);void loadRides();}}
+    else if(a==='panel'){panel=b.dataset.p==='loot'?'loot':b.dataset.p==='buddy'?'buddy':b.dataset.p==='played'?'played':'shop';notice='';keepScroll=false;render();if(panel==='played'){if(!bestiary)loadBestiary().then(render);void loadRides();}}
     else if(a==='ptab'){playedTab=b.dataset.f as typeof playedTab;keepScroll=false;render();}
     else if(a==='range'){totals.range=b.dataset.f as Range;totals.back=0;render();}
     else if(a==='metric'){totals.metric=b.dataset.f as Metric;render();}
     else if(a==='back'){totals.back=Math.max(0,totals.back+Number(b.dataset.f));render();}
+    else if(a==='loot'){keepScroll=lootPanel.click(b);render();}
     else if(a==='outdoor')openOutdoor?.();
     else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='pet')choosePet(b.dataset.id||'');

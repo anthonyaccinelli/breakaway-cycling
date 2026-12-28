@@ -14,6 +14,8 @@
  * `?layout=artboard` shows them instead, for comparison. */
 import './spindlkin-fullwidth.css';
 import './ride-character.js';
+import './ride-loot-items.js';
+import './ride-loot.js';
 import './ride-lights.js';
 import './level-ring.js';
 import {nextStep} from './spindlkin-frame';

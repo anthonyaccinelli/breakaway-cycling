@@ -7,7 +7,7 @@ type Sample={seconds:number;power:number;hasPower?:boolean;distance?:number;odom
 type RideCharacterApi={
   summary():{label:string;pct:number;into:number;need:number;ftp:number|null};
   adoptLegacyFtp(w:number):unknown;
-  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;coach?:boolean;elapsed?:number;meters?:number;ascent?:number}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number};
+  awardRide(o:{game:string;samples?:number[]|null;tss?:number;seconds?:number;coach?:boolean;elapsed?:number;meters?:number;ascent?:number}):{xp:number;coins?:number;rideXp:number;tss:number;coach:boolean;softCapped:boolean;levelsGained:number;ftpUp:number;ftp:number|null;breakthroughXp:number;chests?:number};
 };
 const GAME:Record<string,string>={classic:'classic',survival:'classic',cyclequest:'pedalborne',pedalkin:'spindlkin'};
 
@@ -40,6 +40,7 @@ export function awardSharedRide(o:{mode:string;samples:Sample[];workoutBonus:boo
   // Pedalborn pays XP as you play, so its ride card leads with the level instead of +0 XP.
   const xpPart=res.xp>0||GAME[o.mode]!=='pedalborne'?'<strong>+'+res.xp.toLocaleString()+' XP</strong>':'XP earned in Pedalborn';
   card.innerHTML='<h3>Spokebound character</h3><p>'+xpPart+(res.coins?' · <strong>+'+res.coins.toLocaleString()+' coins</strong>':'')+
+    (res.chests?' · <strong>'+(res.chests===1?'A chest is':res.chests+' chests are')+' waiting</strong> on your character screen':'')+
     (res.coach?' · Workout bonus':'')+(res.breakthroughXp?' · FTP breakthrough +'+res.breakthroughXp.toLocaleString():'')+
     (res.softCapped?' · daily soft cap reached':'')+'</p><p>'+(res.levelsGained>0?'<strong>LEVEL UP!</strong> ':'')+c.label+
     (res.ftpUp?' · <strong>FTP up '+res.ftpUp+' W to '+res.ftp+' W</strong>. Every game uses it now, so your workouts will feel harder.':'')+'</p><div class="shared-character-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+

@@ -104,6 +104,7 @@ function fixture(state = {}) {
       'restoreRewardState',
       'liveSpire',
       'coinBoost',
+      'lootDrop',
       'finish',
       'choose',
       'seekRoute'
