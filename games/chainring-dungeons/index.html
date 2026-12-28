@@ -735,11 +735,10 @@ const BANDS=['Initiate','Squire','Outrider','Vanguard','Veteran','Warden','Champ
 /* The top chainrings (owner, Dec 28): level and gear can carry a rider to 150T, but fewer than 1 in 10 should
    find the gear and the levels for it. From 101T up:
    - each chainring is a bigger step in enemy health and damage than the 4% below it (step).
-   - they are ridden in order: a win opens the next one, and a loss on your highest one closes it again.
+   - they are ridden in order: a win opens the next one. What is open stays open (owner, Dec 28).
    - the third wipe before the boss ends the raid.
-   me.top is the highest chainring open to you. me.risk is set while its boss is up, so closing the page counts
-   as a loss. The step was set with a simulation of riders from 1T up. */
-const TOP={from:100,step:1.095,wipes:3};
+   me.top is the highest chainring open to you. The step was set with a simulation of riders from 1T up. */
+const TOP={from:100,step:1.108,wipes:3};
 const teeth=d=>clamp(Math.round(+d||1),1,DL_MAX)+'T';
 const bandOf=d=>BANDS[Math.min(BANDS.length-1,Math.floor((clamp(d,1,DL_MAX)-1)/10))];
 /* boss variants (Dec 22 approval): every band past Initiate changes its bosses. The band's name goes in
@@ -778,12 +777,9 @@ function chSync(){/* the character owns FTP and name; this game's old settings s
 chSync();
 /* the highest chainring open: 101T to start, or one past your best from before this rule */
 {const best=+((chSum().dungeon||{}).best)||0;me.top=clamp(Math.round(+me.top||Math.max(TOP.from,best)+1),TOP.from+1,DL_MAX);
-  if(me.risk){if(me.risk===me.top)me.top=Math.max(TOP.from+1,me.top-1);me.risk=0}
-  me.dl=Math.min(me.dl,me.top);save()}
-/* the result of a raid at chainring d, for this rider's ladder. Returns 'up', 'down' or ''. */
-function topStep(d,win){const was=me.top;me.risk=0;
-  if(d===me.top&&d>TOP.from)me.top=win?Math.min(DL_MAX,d+1):Math.max(TOP.from+1,d-1);
-  save();return me.top>was?'up':me.top<was?'down':''}
+  delete me.risk;me.dl=Math.min(me.dl,me.top);save()}
+/* a win on your highest chainring opens the next. Returns true if it did. */
+function topStep(d){if(d!==me.top||d>=DL_MAX)return false;me.top=d+1;save();return true}
 const myPow=()=>{const c=chSum();return{atk:c.atk||1,hp:c.hp||1,taken:c.taken||1,saddle:clamp(+((c.gear||{}).saddle)||0,0,60),helmet:clamp(+((c.gear||{}).helmet)||0,0,60),bars:clamp(+((c.gear||{}).handlebars)||0,0,30),gloves:clamp(+((c.gear||{}).gloves)||0,0,40),shoes:clamp(+((c.gear||{}).shoes)||0,0,40),socks:clamp(+((c.gear||{}).socks)||0,0,50),lv:c.level,par:c.paragon,eff:c.effectiveLevel,pet:myPet()}};
 /* buddies: a Spindlkin creature the rider picked on Spokebound home (ride-pets.js). Its temperament gives a passive
    boon all fight and one move per boss phase; rarity and Spindlkin buddy level scale the passive boon. Humans only. */
@@ -968,7 +964,7 @@ function lobby(){
    $('myclass').innerHTML=`<img src="${pkSrc(k)}" alt=""><div><b>${SUB[k].name}</b><span>${CLS[me.cls].name}</span><small>${TAG[k]}</small></div><button type="button">Change class</button>`}
   {dlOptions();const c=chSum(),d=DIFF.medium,w=Math.round((WARM[me.warm]||WARM.full).dur/60),ratio=(myPow().atk)/dlScale(me.dl),mins=t=>Math.max(6,Math.round(t*(.35+.65/Math.max(me.dl>TOP.from?.6:.05,ratio))));
    $('dn').textContent=teeth(me.dl)+' · '+bandOf(me.dl);$('dt').textContent='about '+(mins(d.mins[0])+w)+'–'+(mins(d.mins[1])+w)+' min with warmup';
-   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+(me.dl>TOP.from?' From 101T every chainring is a bigger step. Win and the next one opens. Lose your highest one and you drop back a chainring.':' Cleared chainrings stay greyed out but you can always ride them again.')}
+   $('db').textContent='Tuned for character level '+Math.min(100,me.dl)+(me.dl>100?' with paragon power and good gear':'')+'. You are '+c.label+(ratio>=1.5?': you will tear through this one.':ratio<.8?': this one will hurt.':'.')+(me.dl>TOP.from?' From 101T every chainring is a bigger step. Win and the next one opens for good.':' Cleared chainrings stay greyed out but you can always ride them again.')}
   {const wv=WARM[me.warm]?me.warm:'full';for(const b of $('wu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===wv);$('wunote').textContent=WARM[wv].note}
   $('world').innerHTML=[['random','Random']].concat(Object.keys(WORLDS).map(k=>[k,WORLDS[k].name])).map(([k,n])=>`<button data-v="${k}" aria-pressed="${(me.world||'random')===k}">${n}</button>`).join('');
   $('wnote').textContent=WORLDS[me.world]?WORLDS[me.world].blurb:'A world is picked at random when the raid starts. Enemies are random every run.';
@@ -1374,7 +1370,6 @@ function nextSeg(){
 function startFight(){
   const S=seg();G.mode='fight';G.segT=0;
   G.rh=null;G.press=null;
-  if(S.boss&&G.dl===me.top&&G.dl>TOP.from){me.risk=G.dl;save()}
   if(S.boss){G.rh='flat';G.tlI=0;G.tlT=0;G.storm=0;G.loops=S.loops||0;G.press=RHYTHMS[G.rh].tl[0][0]}
   const fk=G.fork;G.fork=null;G.segFork=fk;
   G.hpMax=Math.round(S.hp*S.count*(G.lvHp||1)*(G.rh?bossHpMul():1)*(fk?fk.hp:1)*(S.boss?Math.max(.6,1-G.bossCut):1));G.hp=G.hpMax;G.alive=S.count;G.dm=(fk?fk.dmg:1)*(S.boss&&G.camp==='brace'?.88:1);G.inter=0;
@@ -2477,16 +2472,16 @@ function nxdStart(){nxdStop();NXD.left=120;const el=$('nxd');el.hidden=$('result
 for(const id of ['nxd','fail'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='go'){if(NET.on&&!NET.host){nxdStop();return}nxdGo()}else nxdQuit()});
 function finish(win,why){wakeOff();setTimeout(fitInfo,0);let A=null;try{if(G)A=award(win)}catch(e){console.warn(e)}
   /* a win moves you up one chainring, a loss doesn't (owner, Dec 26). Any chainring can still be picked in the lobby. In a party the leader's choice counts. */
-  /* from 101T a loss on your highest chainring drops you one; leaving during its boss is a loss too */
-  const rung=G&&(win||why||me.risk)?topStep(G.dl||1,win):'',fell=rung==='down';
-  if(G&&(!NET.on||NET.host)){if(win)me.dl=clamp((G.dl||1)+1,1,me.top);else if(fell)me.dl=me.top;save()}
+  /* from 101T a win on your highest chainring opens the next, for good; a loss changes nothing */
+  const opened=!!G&&win&&topStep(G.dl||1);
+  if(win&&G&&(!NET.on||NET.host)){me.dl=clamp((G.dl||1)+1,1,me.top);save()}
   clockStop();if(NET.on&&NET.host&&G){netSend('end',{rid:NET.rid,win,why:why||'',G:netG()});NET.started=false}if(NET.on)clearInterval(NET.sendT);
   $('raid').hidden=true;$('result').hidden=false;
   $('rt').textContent=win?'Victory':why?'Defeat':'Raid abandoned';$('rt').style.color=win?'var(--healer)':'var(--boss)';
-  $('rs').textContent=teeth(G.dl)+' chainring · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+(REC.d>=160?' · '+recMiles()+' ridden':'')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'')+(rung==='up'?' '+teeth(me.top)+' is open.':fell?' You drop back to '+teeth(me.top)+'.':'');
+  $('rs').textContent=teeth(G.dl)+' chainring · '+bandOf(G.dl||1)+' · '+(win?WD().boss.name+' fell in '+WD().name+'. Full raid in '+mmss(G.t):why?why+' '+WD().boss.name+' had '+Math.ceil(Math.max(0,G.hp)/G.hpMax*100)+'% left at '+mmss(G.t):'You left the raid at '+mmss(G.t))+(G.retries?' · '+G.retries+' wipe'+(G.retries>1?'s':''):' · no wipes')+(REC.d>=160?' · '+recMiles()+' ridden':'')+'.'+(G.nStagT?' The party staggered it '+G.nStagT+' time'+(G.nStagT>1?'s':'')+'.':'')+(opened?' '+teeth(me.top)+' is open.':'');
   $('rb').innerHTML=G.riders.map(r=>`<tr><td><b style="color:${CLS[r.cls].c}">${esc(r.name)}</b> · ${CLS[r.cls].name}</td><td>${Math.round(r.sumE/Math.max(1,r.n)*100)}%</td><td>${Math.round(r.dmg).toLocaleString()}</td><td>${Math.round(r.heal).toLocaleString()}</td><td>${r.jobs} of ${r.jobsT}</td><td>${mmss(r.downT)}</td><td>${r.boons.map(b=>esc(b.name)).join(', ')||'–'}</td></tr>`).join('');
   showRewards(A);
-  const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why+(fell?' You drop back to '+teeth(me.top)+'.':''),A);
+  const lost=!win&&!!why;$('result').classList.toggle('fail',lost);$('fail').hidden=!lost;if(lost)showFail(why,A);
   RL('state',win?'victory':lost?'down':'');if(A&&A.res&&A.res.levelsGained>0)RL('moment','levelup');
   G=null;drawWipe();if(win||lost)nxdStart();else nxdStop();
 }
@@ -2526,7 +2521,7 @@ $('simps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('spdctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
 $('pause').addEventListener('click',()=>{if(!G)return;G.paused=!G.paused;$('pause').textContent=G.paused?'Resume':'Pause'});
 /* leaving mid-run keeps the XP ridden so far */
-$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){try{if(G){award(false);if(seg()&&seg().boss)topStep(G.dl,false)}}catch(e){}netQuit();return}finish(false,'')});
+$('quit').addEventListener('click',()=>{wakeOff();if(NET.on){try{if(G)award(false)}catch(e){}netQuit();return}finish(false,'')});
 $('fitdl').addEventListener('click',fitSave);
 $('again').addEventListener('click',()=>{nxdStop();$('result').hidden=true;$('lobby').hidden=false;lobby()});
 for(const id of ['homeA','homeB']){const a=$(id);if(a)a.href=HOME_URL}

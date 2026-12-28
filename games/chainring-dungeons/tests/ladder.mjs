@@ -1,5 +1,5 @@
-// The top chainrings: ridden in order from 101T, a win opens the next, a loss closes your highest one,
-// the third wipe ends the raid, and closing the page during the boss is a loss.
+// The top chainrings: ridden in order from 101T, a win opens the next for good, and the third
+// wipe before the boss ends the raid.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const BASE = process.env.BASE || 'http://localhost:4442/index.html';
@@ -24,24 +24,28 @@ assert(await page.evaluate(() => { const o = document.getElementById('dlv').opti
 
 await open({ dl: 120, top: 120 });
 await raid(); await press('boss'); await page.waitForTimeout(900);
-assert.equal((await me()).risk, 120, 'the boss is up: the chainring is at risk');
 await page.reload(); await page.waitForTimeout(700);
 m = await me();
-assert.deepEqual([m.dl, m.top, m.risk], [119, 119, 0], 'closing the page on the boss is a loss');
+assert.deepEqual([m.dl, m.top], [120, 120], 'leaving costs nothing');
+await raid(); await press('boss'); await page.waitForTimeout(900); await press('wipe'); await page.waitForTimeout(1200);
+m = await me();
+assert.deepEqual([m.dl, m.top], [120, 120], 'unlocked stays unlocked after a loss');
 
+await open({ dl: 119, top: 119 });
 await raid(); await press('boss'); await page.waitForTimeout(900); await press('kill'); await page.waitForTimeout(9000);
 m = await me();
-assert.deepEqual([m.dl, m.top, m.risk], [120, 120, 0], 'a win opens the next one');
+assert.deepEqual([m.dl, m.top], [120, 120], 'a win opens the next one');
 assert.match(await page.textContent('#rs'), /120T is open/);
 
 await open({ dl: 120, top: 120 });
 await raid();
 await page.evaluate(() => { wipe('Down.'); wipe('Down.'); });
-assert.equal((await me()).top, 120, 'two wipes are only wipes');
+assert(await page.evaluate(() => document.getElementById('result').hidden), 'two wipes are only wipes');
 await page.evaluate(() => { wipe('Down.'); });
 await page.waitForTimeout(400);
+assert(!(await page.evaluate(() => document.getElementById('result').hidden)), 'the third one ends the raid');
 m = await me();
-assert.deepEqual([m.dl, m.top], [119, 119], 'the third one is a loss');
+assert.deepEqual([m.dl, m.top], [120, 120]);
 
 await open({ dl: 60, top: 130 });
 await raid(); await press('boss'); await page.waitForTimeout(900); await press('wipe'); await page.waitForTimeout(1200);
