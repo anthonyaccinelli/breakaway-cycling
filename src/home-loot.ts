@@ -36,7 +36,7 @@ const FROM:Record<string,string>={ride:'From 20 minutes of riding',outdoor:'From
 // where it came from; as it opens it turns the color of what is inside.
 const ROW:Record<string,number>={ride:0,chainring:1,boss:2,mini:3,summit:3,outdoor:4,gate:5,test:0,rare:6,epic:7,legendary:8};
 const chestArt=(row:string,how:string)=>'<span class="rb-chest '+how+'" style="--row:'+(ROW[row]??0)+'" aria-hidden="true"></span>';
-const lightArt=(rank:number)=>'<span class="rb-light" style="--row:'+rank+'" aria-hidden="true"></span>';
+const beam='<span class="rb-beam" aria-hidden="true"></span>';
 const OPENING_MS=1750;
 
 /** gearName: what is equipped in a slot, such as "Gold frame". */
@@ -54,15 +54,15 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
   function stage():string{
     if(!L||!deciding)return '';
     const hand=L.hand();
-    if(opening)return '<div class="rb-loot"><section class="rb-opening" role="status" aria-label="Opening the chest">'+lightArt(opening.got.item.rank)+chestArt(opening.from,'hop')+chestArt(opening.got.item.rarity,'opens')+'<button type="button" class="rb-lootskip" data-rb="loot" data-do="skip">Skip</button></section></div>';
+    if(opening)return '<div class="rb-loot"><section class="rb-opening '+opening.got.item.rarity+'" role="status" aria-label="Opening the chest">'+beam+chestArt(opening.from,'hop')+chestArt(opening.got.item.rarity,'opens')+'<button type="button" class="rb-lootskip" data-rb="loot" data-do="skip">Skip</button></section></div>';
     if(!hand)return '';
     const it=hand.item,have=L!.fitted()[it.slot],full=have.length>=L!.SPACES,are=/s$/.test(it.slot),gear=esc(gearName(it.slot).toLowerCase());
-    return '<div class="rb-loot"><section class="rb-reveal '+it.rarity+'" role="status"><span class="rb-openchest">'+lightArt(it.rank)+chestArt(it.rarity,'open')+'</span>'+
+    return '<div class="rb-loot"><section class="rb-opening done '+it.rarity+'">'+beam+chestArt(it.rarity,'open')+'<div class="rb-reveal" role="status">'+
         '<span class="rb-lootbox"><span class="rb-loottop">'+tag(it)+'<b>For your '+esc(it.slotName.toLowerCase())+'</b>'+strength(it)+'</span>'+lines(it)+
         (hand.better?'<small>Your loot made this chest one rarity better.</small>':'')+'</span>'+
         '<span class="rb-lootchoice"><small>'+(full?'Both spaces on your '+gear+' are taken. The piece you replace turns into coins.':'Your '+gear+(are?' have ':' has ')+(have.length?'one space':'two spaces')+' free.')+'</small>'+
-        (full?have.map((h,i)=>'<span class="rb-swap '+h.rarity+'"><span class="rb-loottop">'+tag(h)+strength(h)+'</span>'+lines(h)+button('add','Replace this · +'+coins(h),true,String(i))+'</span>').join(''):'')+
-        '<span class="rb-lootbtns">'+(full?'':button('add','ADD IT',true))+button('sell','Turn it into '+coins(it))+'</span></span></section></div>';
+        (full?'<span class="rb-swaps">'+have.map((h,i)=>'<span class="rb-swap '+h.rarity+'"><span class="rb-loottop">'+tag(h)+strength(h)+'</span>'+lines(h)+button('add','Replace this · +'+coins(h),true,String(i))+'</span>').join('')+'</span>':'')+
+        '<span class="rb-lootbtns">'+(full?'':button('add','ADD IT',true))+button('sell','Turn it into '+coins(it))+'</span></span></div></section></div>';
   }
   function box():string{
     if(!L)return '';
