@@ -43,6 +43,18 @@ const ROCK = [4, 22]; // real metres above the water where rock first shows, and
 const RIM = 3.6; // metres left of the road's centre where the coast's cliff begins
 const HAZE = 5;
 
+// ---- Singletrack (owner, Dec 27) ---------------------------------------------------------------
+// Now and then the road narrows to a trail about four feet wide and the forest closes in, on
+// flats and climbs as well as descents. Looks only: distance, grade and the trainer don't change.
+const TRAIL_HALF = 0.62; // metres
+const TRAIL_EVERY = 1000; // real metres: at most one stretch in each of these
+const TRAIL_ODDS = 0.6; // how many of them have one (the first always does)
+const TRAIL_LENGTH = [260, 560]; // real metres
+const TRAIL_EASE = 60; // scenery metres to narrow, and to widen again
+const TRAIL_TURN = 132; // scenery metres per turn: as often as the road bends, linked left and right
+const TRAIL_WOODS = 0.65; // how many of the places beside the trail have something growing
+const TRAIL_GAP = 1.38; // how far back the closest trunks stand, more or less metres
+
 // Ground colours per biome, taken from each art set's road, verge and soil textures.
 // hor: which row of each backdrop layer sits on the horizon. props: [sprite, weight].
 const DRESS = {
@@ -101,6 +113,9 @@ const DRESS = {
     ]
   }
 };
+
+// A biome still waiting for its own art borrows the dress of the set it draws (redrock: desert).
+const dressOf = biome => DRESS[biome] || DRESS[artSet(biome)] || DRESS.forest;
 
 // ---- The rider's three positions -----------------------------------------------------------
 // The rider eases between these as the grade changes. Flat is the drawing as it is.
@@ -164,6 +179,7 @@ const drift = (x, row) => {
     t = f * f * (3 - 2 * f);
   return (noise(i, row) * (1 - t) + noise(i + 1, row) * t) / 255;
 };
+const BIG = /pine|fir|juniper/;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const FOAM = [hex('#f4fbff'), hex('#a9d8f0')];
 const HAZE_STEPS = [0, 0.14, 0.3, 0.46, 0.6];
@@ -303,6 +319,67 @@ function butte(seed, w, h) {
   }
   return s;
 }
+// An old pine: a bare trunk to well above the rider's head, then boughs.
+function oldTree(seed, w, h, girth) {
+  const s = sheet(w, h),
+    bark = ['#6b4a30', '#4b3322', '#8a6241', '#35241a'].map(hex),
+    leaf = ['#2f7a43', '#1f5a35', '#4c9450', '#17442b'].map(hex);
+  const cx = w / 2;
+  for (let y = 0; y < h; y++) {
+    const f = y / h,
+      half = (3 + f * 3.6 + Math.max(0, f - 0.94) * 60) * girth;
+    for (let x = Math.ceil(cx - half); x < cx + half; x++) {
+      const u = (x - cx) / half,
+        plate = hash(x >> 1, (y + (x >> 1) * 3) >> 3, seed);
+      let c = u < -0.45 ? bark[2] : u < 0.35 ? bark[0] : bark[1];
+      if (plate < 0.24) c = u < 0 ? bark[1] : bark[3];
+      if (u > 0.78) c = bark[3];
+      if (f > 0.93 && hash(x >> 1, y >> 1, seed) < (f - 0.93) * 9)
+        c = u < 0 ? hex('#4f6b33') : hex('#3b5228'); // moss at the foot
+      s.set(x, y, c);
+    }
+  }
+  for (let t = 0; t < 15; t++) {
+    const y0 = 6 + t * 7.4 + hash(t, 1, seed) * 5,
+      side = t & 1 ? 1 : -1,
+      len = (12 + (t / 15) * (w / 2 - 16)) * (0.75 + hash(t, 2, seed) * 0.3);
+    if (t > 11 && hash(t, 3, seed) < 0.35) continue;
+    for (const d of t < 10 ? [side, -side] : [side])
+      for (let i = 0; i < len; i++) {
+        const thick = 5.5 * Math.sin(Math.PI * Math.min(1, 0.25 + (i / len) * 0.72)) + 2,
+          y = y0 + i * 0.22 + (i / len) ** 2 * 5;
+        for (let j = -thick * 0.5; j < thick; j++) {
+          const n = hash(i, j | 0, seed + t);
+          if (n < 0.12 || (j > thick * 0.6 && (i + t) % 3 === 0)) continue;
+          s.set(
+            cx + d * i,
+            y + j,
+            j < -thick * 0.1 ? (n > 0.6 && d < 0 ? leaf[2] : leaf[0]) : j > thick * 0.55 ? leaf[3] : leaf[1]
+          );
+        }
+      }
+  }
+  return s;
+}
+function fronds(seed, w, h) {
+  const s = sheet(w, h),
+    c = ['#4f9a3c', '#357a31', '#86c457'].map(hex);
+  for (let i = 0; i < 9; i++) {
+    const lean = (i - 4) / 4,
+      len = w * (0.36 + hash(i, 1, seed) * 0.12),
+      top = h * (0.95 - Math.abs(lean) * 0.35);
+    for (let k = 0; k < len; k++) {
+      const t = k / len,
+        x = w / 2 + lean * k,
+        y = h - 1 - top * Math.sin(Math.PI * (0.05 + t * (0.42 + Math.abs(lean) * 0.35))),
+        leaf = 2.6 * (1 - t);
+      for (let j = -leaf; j <= leaf; j++)
+        if ((k + (j | 0)) % 2 === 0 || Math.abs(j) < 1)
+          s.set(x, y + j, j < 0 ? c[2] : Math.abs(j) < 1 ? c[0] : c[1]);
+    }
+  }
+  return s;
+}
 const G = {
   pine: ['#2f7a43', '#1f5a35', '#56a253', '#5b3a24', '#6e4a2c'],
   cpine: ['#245a4b', '#173f37', '#3f7f66', '#5b3a24', '#6e4a2c'],
@@ -347,6 +424,16 @@ const SPRITES = {
       false,
       true
     ),
+  // The trail's own art. A PNG listed in FPV_ART replaces each of these.
+  trunk: () => [
+    [oldTree(3, 96, 230, 0.9), 17],
+    [oldTree(8, 84, 236, 0.7), 19],
+    [oldTree(15, 104, 224, 1.05), 16]
+  ],
+  fern: () => [
+    [fronds(4, 40, 22), 0.85],
+    [fronds(9, 32, 19), 0.7]
+  ],
   bush: () => [[lump(2, 30, 19, ['#3f8a34', '#2f6a2a', '#64ad4a'], { rough: 0.5 }), 1.5]],
   juniper: () => [
     [lump(4, 34, 42, ['#4c6b48', '#34503a', '#6f8f62'], { rough: 0.6, trunk: '#5b3a24' }), 3.4],
@@ -398,6 +485,26 @@ const DRAWN = {
   skin: ['#eac468'],
   skinShade: ['#977f43']
 };
+// Sun through the trees: each colour lit and in shade, faded with distance like the road.
+const FLOOR = ['#4f7a33', '#456c2d', '#6a9640', '#5b4a2a']; // pine needles, moss and grass
+const DIRT = ['#94663d', '#7d5531', '#b3824f', '#664526'];
+const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
+function trailRamps(biome) {
+  const dress = dressOf(biome),
+    woods = biome === 'forest',
+    fog = rgb(dress.haze),
+    night = [14, 26, 26];
+  const ramp = (cols, dark) =>
+    HAZE_STEPS.map(t => cols.map(c => mix(mix(hex(c), night, dark), fog, t * 0.8)));
+  const dirt = woods ? DIRT : dress.road.slice(0, 3).concat(dress.road[1]),
+    floor = woods ? FLOOR : dress.grass;
+  return [
+    ramp(dirt, 0),
+    ramp(dirt, woods ? 0.34 : 0.12),
+    ramp(floor, woods ? 0.06 : 0),
+    ramp(floor, woods ? 0.42 : 0.14)
+  ];
+}
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
   constructor(target, assetUrl, size = FPV_SCREEN) {
@@ -408,18 +515,13 @@ export class FirstPersonRoad {
     this.art = {};
     this.loading = {};
     this.seed = 1;
-    this.time =
-      this.crank =
-      this.pan =
-      this.lean =
-      this.slope =
-      this.yaw =
-      this.pose =
-      this.poseSpeed =
-        0;
+    this.time = this.crank = this.pan = this.lean = this.slope = this.yaw = this.pose = this.poseSpeed = 0;
     this.lastV = null;
     this.lastBackdrop = { from: 'forest', to: 'forest', t: 0 };
     this.cockpit = true;
+    this.scale = 1;
+    this.start = 0;
+    this.trailColours = {};
     this.still = false; // true: no bob or sway (reduced motion)
     this.sprites = {};
     this.hazed = new Map();
@@ -480,7 +582,7 @@ export class FirstPersonRoad {
     })());
   }
   dress(b) {
-    const d = DRESS[b] || DRESS.forest;
+    const d = dressOf(b);
     if (!d.ramp) {
       const to = rgb(d.haze);
       d.ramp = HAZE_STEPS.map(t => ({
@@ -501,15 +603,45 @@ export class FirstPersonRoad {
       const step = route.totalMeters / Math.max(1, route.samples.length - 1);
       let low = Infinity;
       this.rise = route.samples.map((e, i) => {
-        if (!DRESS[biomeAt(route, i * step)]?.cliff) low = Infinity;
+        if (!dressOf(biomeAt(route, i * step)).cliff) low = Infinity;
         return e - (low = Math.min(low, e));
       });
     }
     return elevationAt({ samples: this.rise, totalMeters: route.totalMeters }, m);
   }
+  // Where the road is a trail: 0 on the road, 1 on the trail, easing between. v is a scenery
+  // position; the stretches belong to real places on the route, so they never move.
+  trail(v) {
+    const at = v / this.scale + this.start,
+      i = Math.floor(at / TRAIL_EVERY);
+    if (at < 0 || (i && hash(i, 61, this.seed) > TRAIL_ODDS)) return 0;
+    const long = TRAIL_LENGTH[0] + hash(i, 62, this.seed) * (TRAIL_LENGTH[1] - TRAIL_LENGTH[0]);
+    const from = i * TRAIL_EVERY + 120 + hash(i, 63, this.seed) * (TRAIL_EVERY - 240 - long),
+      ease = TRAIL_EASE / this.scale;
+    return smooth((at - from) / ease) * smooth((from + long - at) / ease);
+  }
+  half(trail) {
+    return ROAD_HALF + (TRAIL_HALF - ROAD_HALF) * trail;
+  }
+  // The trail's turns: always one or the other, so they link up.
+  flow(v) {
+    const i = Math.floor(v / TRAIL_TURN),
+      s = Math.sin(Math.PI * (v / TRAIL_TURN - i));
+    const way = (i & 1 ? 1 : -1) * (hash(i >> 3, 23, this.seed) < 0.5 ? -1 : 1);
+    return ((way * 2.3 * (0.7 + hash(i, 21, this.seed) * 0.6)) / TRAIL_TURN) * s * s;
+  }
+  ramps(biome) {
+    return (this.trailColours[biome] ||= trailRamps(biome));
+  }
   // Sideways bend of the road at a scenery position: gentle sweepers with straights between,
   // and tighter switchbacks where the road is steep.
   bend(V, steep) {
+    const trail = this.trail(V);
+    if (trail === 1) return this.flow(V);
+    const road = this.roadBend(V, steep);
+    return trail ? road * (1 - trail) + this.flow(V) * trail : road;
+  }
+  roadBend(V, steep) {
     let k = 0;
     for (const [len, salt, amp] of [
       [150, 1, 0.0135],
@@ -531,7 +663,7 @@ export class FirstPersonRoad {
     if (!m) this.hazed.set(sprite, (m = {}));
     const key = biome + level;
     if (!m[key]) {
-      const to = rgb(DRESS[biome].haze),
+      const to = rgb(dressOf(biome).haze),
         seen = new Map();
       m[key] = sprite.d.map(c => {
         if (c >>> 24 < 128) return 0;
@@ -617,6 +749,8 @@ export class FirstPersonRoad {
       m = clamp(f.riderMeters, 0, total),
       V = m * scale,
       dt = f.dt;
+    this.scale = scale;
+    this.start = Number(f.startMeters) || 0; // where this piece of the route begins on the whole route
     this.time += dt;
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * dt;
     const reach = (SLICES * STEP) / scale,
@@ -640,13 +774,14 @@ export class FirstPersonRoad {
     const jump = this.lastV === null || Math.abs(V - this.lastV) > 60,
       ease = r => (jump ? 1 : Math.min(1, dt * r));
     this.slope += (slope - this.slope) * ease(3);
+    const onTrail = this.trail(V);
     const bendNow = this.bend(V, Math.abs(gradeNow));
     if (!jump) this.pan += bendNow * (V - this.lastV);
     this.lastV = V;
     // How far the bike leans into the bend: more with a tighter bend, and much more with speed.
     this.lean +=
       (LEAN * Math.tanh(bendNow * 70) * Math.min(1, (f.speedMps / LEAN_SPEED) ** 1.4) - this.lean) *
-      ease(2.2);
+      ease(2.2 + onTrail * 4.5);
     // The slices ahead: distance, centre line and height, each projected to the screen.
     const P = [];
     let heading = 0,
@@ -699,8 +834,8 @@ export class FirstPersonRoad {
       });
     }
     // Riders look into the bend: turn the view part-way toward the road 25 m ahead.
-    const look = P.find(p => p.z > 25) || P.at(-1);
-    this.yaw += ((look.x / look.z) * 0.75 - this.yaw) * ease(4);
+    const look = P.find(p => p.z > 25 - onTrail * 14) || P.at(-1);
+    this.yaw += ((look.x / look.z) * (0.75 + onTrail * 0.1) - this.yaw) * ease(4 + onTrail * 3);
     this.seaRow = horizon + 2;
     // How high the road stands over the water here, as drawn (climbs are exaggerated), and
     // never so low that land ahead would dip under it.
@@ -712,6 +847,13 @@ export class FirstPersonRoad {
       // Hillsides fall away from the road on a climb, so it stands up as a hill, not a wall.
       p.fall = Math.max(0, p.y / p.z) * F * SHOULDER;
       p.flat = (9 * F) / p.z;
+      p.trail = this.trail(p.v);
+      p.half = this.half(p.trail);
+      // Banked on the outside of each turn, higher the tighter it is.
+      const turn = p.trail ? this.bend(p.v, 0) : 0;
+      p.out = turn > 0 ? -1 : 1;
+      p.berm = p.trail * clamp(Math.abs(turn) * 13, 0, 1.05);
+      p.px = F / p.z; // pixels a metre
       const j = Math.floor(p.v / 3),
         w = p.v / 3 - j; // the brink is craggy
       // Beach at the bottom, turning to cliff as the road climbs away from the water.
@@ -748,6 +890,12 @@ export class FirstPersonRoad {
         for (let q = 0; q < W; q++)
           if (BAYER[(y & 3) * 4 + (q & 3)] < t) buf[y * W + q] = this.alt[y * W + q];
     }
+    // Past a crest in the woods there is more shaded forest, not the backdrop's bright meadow.
+    if (onTrail && here === 'forest')
+      for (let y = Math.max(0, Math.round(horizon) - 6), U = this.ramps(here)[3][2]; y < H; y++)
+        for (let q = 0; q < W; q++)
+          if (BAYER[(y & 3) * 4 + (q & 3)] < onTrail)
+            buf[y * W + q] = U[noise((q + Math.round(this.pan * F)) >> 2, y >> 1) < 120 ? 0 : 1];
     this.pan = pan;
     this.lastBackdrop = { from: here, to: ahead, t: mixAhead };
     for (let i = P.length - 2; i >= 0; i--) {
@@ -757,6 +905,15 @@ export class FirstPersonRoad {
       if (a.sea) this.wall(buf, a, b, biome, horizon);
       this.ground(buf, a, b, biome, V);
       this.roadside(buf, a, b, biome, scale, total);
+    }
+    // The whole view tips a little with the bike on the trail.
+    const roll = this.still ? 0 : Math.tan(this.lean * 0.3) * onTrail;
+    if (Math.abs(roll) > 0.003) {
+      this.alt.set(buf);
+      for (let q = 0; q < W; q++) {
+        const d = Math.round((q - W / 2) * roll);
+        if (d) for (let y = 0; y < H; y++) buf[y * W + q] = this.alt[clamp(y + d, 0, H - 1) * W + q];
+      }
     }
     this.ctx.putImageData(this.image, 0, 0);
     if (this.cockpit) this.bars(f, gradeNow);
@@ -790,14 +947,22 @@ export class FirstPersonRoad {
               : 0)
         : 0;
     }
-    const past = (d < 0 ? -d : d) - p.flat;
-    return past > 0 && p.fall ? p.fall * (1 - Math.exp(-past / (this.W * 0.27))) : 0;
+    const past = (d < 0 ? -d : d) - p.flat,
+      fall = past > 0 && p.fall ? p.fall * (1 - Math.exp(-past / (this.W * 0.27))) : 0;
+    const u = p.trail ? Math.abs(d) / p.px - p.half : 0; // metres off the trail
+    if (u <= 0) return fall;
+    const side = d < 0 ? -1 : 1;
+    const bank =
+      side === p.out ? p.berm * (u < 1.3 ? smooth(u / 1.3) : 1 - 0.55 * smooth((u - 1.3) / 2.2)) : 0;
+    // The trail is worn into the ground, which humps up a little on both sides.
+    const hump = 0.14 * smooth(u / 0.5) + 0.5 * smooth((u - 1.5) / 5) * drift(p.v / 7 + side * 40, 91);
+    return fall - (bank + p.trail * hump) * p.px;
   }
   // One slice of land: every column between its far and near edge, every pixel by its real
   // place on the ground, so gravel, ruts and grass stream past in true perspective.
   ground(buf, a, b, biome, V) {
     const { W, H, F } = this;
-    if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea) return; // faces away: hidden behind the crest
+    if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea && !a.trail) return; // faces away: hidden behind the crest
     const dress = this.dress(biome),
       sea = !!dress.cliff,
       iz0 = 1 / a.z,
@@ -809,6 +974,7 @@ export class FirstPersonRoad {
         t ? mix(c, fog, t * 0.6) : c
       )
     );
+    const T = a.trail || b.trail ? this.ramps(biome) : null;
     // Everything that depends only on distance, worked out once per step through the slice.
     const N = clamp(Math.ceil(a.sy - b.sy) + 1, 2, 90),
       rows = this.rows || (this.rows = []);
@@ -827,6 +993,8 @@ export class FirstPersonRoad {
         bv = Math.floor(lv);
       const cv = 2 ** (bv + 1);
       R.v = v;
+      R.trail = a.trail + (b.trail - a.trail) * t;
+      R.half = a.half + (b.half - a.half) * t;
       R.icu = 2 ** -bu;
       R.icv = 2 ** -bv;
       R.fu = (lu - bu) * 256;
@@ -914,6 +1082,26 @@ export class FirstPersonRoad {
           else if (step < 0.2 && m > 50) c = R.cliff[4];
           else if (step > 0.78 && m > 40) c = R.cliff[3];
           else c = R.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
+        } else if (r.trail > 0 && r.trail * 256 >= noise(iu + 91, iv + 47)) {
+          // Sun through the trees: soft-edged patches of light on a shaded floor.
+          const gu = Math.floor(u * 0.55 + r.v * 0.13),
+            sun = noise(gu, Math.floor(r.v * 0.42 + noise(gu, 205) / 256) + 130) + (n - 128) * 0.35;
+          const lit = sun > 138 ? 0 : 1;
+          const bank = a.berm > 0.15 && (u < 0 ? -1 : 1) === a.out ? a.berm * 1.75 : 0; // the berm's face is dirt too
+          if (au < r.half + bank + r.wob * 0.35 + rag * 1.4) {
+            const D = T[lit][lv],
+              past = au - r.half;
+            c = D[au < 0.24 + rag ? 2 : 0]; // the line everyone rides, polished pale
+            if (past > 0) c = D[past < 0.2 ? 1 : past > bank - 0.28 ? 3 : 0];
+            if (n < 34 * soft) c = D[1];
+            else if (n > 255 - 26 * soft) c = D[2];
+          } else {
+            const U = T[2 + lit][lv];
+            c = U[n < 128 ? 0 : 1];
+            if (n < 46 * soft) c = U[3];
+            else if (n > 255 - 50 * soft) c = U[2];
+            if (au < r.half + bank + 0.3 && n < 150) c = U[3];
+          }
         } else if (au < ROAD_HALF + r.wob + rag) {
           const rut = au > 0.62 + rag && au < 1.12 + rag;
           c = R.road[rut ? 1 : 0];
@@ -982,12 +1170,15 @@ export class FirstPersonRoad {
     if (a.z < 1.5) return;
     const half = 804.672 * scale;
     if (a.v > 1 && Math.floor(a.v / half) !== Math.floor(b.v / half))
-      list.push(['marker', ROAD_HALF + 1.1, 0.5, 0]);
-    if (a.v / scale < total)
+      list.push(['marker', a.half + 1.1, 0.5, 0]);
+    const trail = a.trail,
+      ends = a.v / scale >= total;
+    if (trail && !ends) this.woods(a, b, k, list, dress, biome);
+    if (!ends && trail < 1)
       for (const side of [-1, 1])
         for (let j = 0; j < 2; j++) {
           const s = this.seed + side * 31 + j * 57;
-          if (hash(k, 1, s) > dress.density) continue;
+          if (hash(k, 1, s) > dress.density || hash(k, 8, s) < trail) continue;
           let pick = hash(k, 2, s),
             name = null;
           for (const [n, w] of dress.props)
@@ -995,8 +1186,8 @@ export class FirstPersonRoad {
               name = n;
               break;
             }
-          if (!name) continue;
-          const big = /pine|fir|juniper/.test(name),
+          if (!name || (BIOMES[biome]?.skipProps || []).includes(name)) continue;
+          const big = BIG.test(name),
             huge = name === 'mesa',
             r = hash(k, 3, s);
           let u = ROAD_HALF + (huge ? 22 + r * 40 : big ? 2.6 + r * r * 26 : 1 + r * r * 14);
@@ -1033,10 +1224,11 @@ export class FirstPersonRoad {
       if (sx + wide < 0 || sx - wide > W) continue;
       // shadow pooled to the right, away from the light
       const rows = Math.min(7, Math.round(wide * 0.06));
-      const dark = this.dress(biome).ramp[0].grass[3];
+      const shady = trail > 0.3 && biome === 'forest',
+        dark = shady ? hex('#2c3f22') : dress.ramp[0].grass[3];
       for (let y = -1; y < rows; y++) {
         const yy = Math.round(sy) + y - 1,
-          hw = wide * 0.42 * (1 - Math.max(0, y) / (rows + 1));
+          hw = Math.min(trail > 0.3 ? (0.75 * F) / z : W, wide * 0.42) * (1 - Math.max(0, y) / (rows + 1));
         if (yy < 0 || yy >= H || rows < 1) continue;
         for (let q = Math.max(0, Math.round(sx - hw * 0.7)); q < Math.min(W, sx + hw * 1.3); q++)
           if ((q + yy) & 1 || y < rows * 0.6) buf[yy * W + q] = dark;
@@ -1050,6 +1242,52 @@ export class FirstPersonRoad {
         tall
       );
     }
+  }
+  // The forest closes in on the trail: old trunks beside it, young pines and ferns between them.
+  // Other biomes crowd it with what grows there. Never a rock, and never on the riding line.
+  woods(a, b, k, list, dress, biome) {
+    const slots = a.z < 70 ? 6 : a.z < 160 ? 4 : 2,
+      forest = biome === 'forest',
+      skip = BIOMES[biome]?.skipProps || [];
+    for (const side of dress.cliff ? [1] : [-1, 1])
+      for (let j = 0; j < slots; j++) {
+        const s = this.seed + side * 91 + j * 131;
+        if (hash(k, 1, s) > a.trail * TRAIL_WOODS * (forest ? 1 : dress.density)) continue;
+        const at = (k + hash(k, 5, s)) * STEP;
+        if (at < a.v || at >= b.v) continue;
+        const p = hash(k, 2, s),
+          r = hash(k, 3, s),
+          low = j === 2 || j === 3;
+        let name;
+        if (forest)
+          name = low
+            ? p < 0.6
+              ? 'fern'
+              : p < 0.8
+                ? 'bush'
+                : 'flowers'
+            : p < (j < 2 ? 0.62 : 0.5)
+              ? 'trunk'
+              : 'pine';
+        else {
+          const kinds = dress.props.filter(
+            ([n]) => !/rock|boulder|drift/.test(n) && !skip.includes(n) && BIG.test(n) !== low
+          );
+          if (!kinds.length) continue;
+          name = kinds[Math.floor(p * kinds.length)][0];
+        }
+        const u = low
+          ? 0.35 + TRAIL_GAP * 0.3 + r * 3 + (name === 'bush' ? 1.4 : 0)
+          : j < 2
+            ? 0.95 + TRAIL_GAP * 0.9 + r * r * 5 + (name === 'trunk' ? 0 : 1.5)
+            : 5 + r * 13;
+        list.push([
+          name,
+          side * (a.half + (side === a.out ? a.berm * 1.7 : 0) + u),
+          hash(k, 4, s),
+          (at - a.v) / (b.v - a.v)
+        ]);
+      }
   }
   // Colours the drawn arms and sleeves: kit = [jersey, jersey shade, helmet, { light, shade }].
   // Cheap to call every frame; it repaints only when the rider has picked something new.
@@ -1361,7 +1599,7 @@ export class FirstPersonRoad {
       cos = Math.cos(ang),
       sin = Math.sin(ang);
     const ox = W / 2 - this.lean * 45 + sway * (0.7 + climb * 4),
-      oy = H + 10;
+      oy = H + 10 + 13 * this.trail(this.lastV || 0); // lower on the trail, so more of it shows
     // The bike's place for this position, with small movements of its own: a surge with each
     // pedal stroke uphill, and a buzz from the gravel at speed downhill.
     const leanIn = Math.max(0, this.pose),

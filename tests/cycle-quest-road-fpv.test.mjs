@@ -10,7 +10,11 @@ test('Pedalborn serves the first-person road and the rider art', () => {
   assert.match(assets, /'rider-fpv-art',/);
   const fpv = read('road-fpv.js');
   assert.match(fpv, /export class FirstPersonRoad/);
-  assert.match(fpv, /from '\/api\/cycle-quest\?asset=road-view\.js'/, 'same road-view module instance as the game');
+  assert.match(
+    fpv,
+    /from '\/api\/cycle-quest\?asset=road-view\.js'/,
+    'same road-view module instance as the game'
+  );
   assert.doesNotMatch(fpv, /fetch\(/, 'uses ROAD_MANIFEST, not a manifest.json fetch');
   assert.match(read('rider-fpv-art.js'), /export const RIDER_ART = \{\s*bars:/);
 });
@@ -34,4 +38,76 @@ test('first person draws the bars and arms only', () => {
     assert.doesNotMatch(code, /tireShown|DIGITS|this\.unit\b|toFixed\(1\) \+ '%'/);
     assert.match(code, /this\.drawRider\(own, at, leanIn, tuck\);/);
   }
+});
+
+// Owner, Dec 27: now and then the road narrows to singletrack, on any grade, in both games.
+const drawing = f => {
+  const code = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  return code.slice(code.indexOf('export const FPV_SCREEN')).replace(/const M = .*\n/, 'const M\n');
+};
+test('both games draw the same road and trail', () => {
+  assert.equal(drawing('games/spindlkin/src/spindlkin-road-fpv.ts'), drawing('cycle-quest/road-fpv.js'));
+});
+async function roadClass() {
+  globalThis.Image ??= class {};
+  const view = await import('../cycle-quest/road-view.js');
+  globalThis.__roadView = view;
+  const code = read('road-fpv.js').replace(
+    /import \{([^}]*)\} from '[^']*';/,
+    'const {$1} = globalThis.__roadView;'
+  );
+  return (await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64')))
+    .FirstPersonRoad;
+}
+function pretendCanvas(w = 480, h = 180) {
+  return {
+    ownerDocument: null,
+    getContext: () => ({
+      createImageData: () => ({ data: { buffer: new ArrayBuffer(w * h * 4) } }),
+      putImageData() {},
+      fillRect() {}
+    })
+  };
+}
+test('singletrack comes and goes at fixed places on the route, whatever the grade', async () => {
+  const road = new (await roadClass())(pretendCanvas(), f => f);
+  road.scale = 2.5;
+  let share = 0;
+  for (const seed of [1, 12, 99, 4021]) {
+    road.setSeed(seed);
+    road.start = 0;
+    const on = m => road.trail(m * 2.5);
+    let first = null,
+      narrow = 0,
+      runs = 0,
+      was = false;
+    for (let m = 0; m < 40000; m += 5) {
+      const now = on(m) > 0.99;
+      if (now) narrow++;
+      if (now && !was) runs++;
+      if (now && first === null) first = m;
+      was = now;
+    }
+    assert.ok(first > 100 && first < 1000, 'the first one is within the first kilometre');
+    assert.ok(runs >= 15 && runs <= 35, runs + ' stretches in 40 km');
+    share += narrow / 8000 / 4;
+    // Pedalborn slides its route along as you ride: the trail stays where it was.
+    const before = on(first + 50);
+    road.start = 3000;
+    assert.equal(road.trail((first + 50 - 3000) * 2.5), before);
+  }
+  assert.ok(share > 0.12 && share < 0.35, 'about a quarter of the ride: ' + share);
+  assert.equal(road.half(0), 2.7);
+  assert.ok(road.half(1) < 0.7);
+});
+test('every biome in the story has something to wear in first person', async () => {
+  const { CHAPTER_BIOMES } = await import('../cycle-quest/road-view.js');
+  const road = new (await roadClass())(pretendCanvas(), f => f);
+  for (const biome of new Set(Object.values(CHAPTER_BIOMES).flat())) {
+    assert.ok(road.dress(biome).ramp.length, biome);
+    assert.equal(road.ramps(biome).length, 4);
+    // Distant sprites fade toward the biome's haze: this stopped the view in the plains and beyond.
+    assert.ok(road.haze({ d: new Uint32Array([0xff112233]) }, 2, biome)[0]);
+  }
+  assert.equal(road.dress('redrock'), road.dress('desert'));
 });

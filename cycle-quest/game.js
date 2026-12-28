@@ -5466,6 +5466,7 @@ function roadFrame(t) {
     roadFpv.wear(partyOn() ? riderKit('you') : myKit());
     roadHost.dataset.roadFpv = roadFpv.render({
       route: rr.shape,
+      startMeters: s.route.windowStart || 0,
       riderMeters: roadShown,
       dt,
       cadenceRpm: running ? Number(live.cadence) || 0 : 0,
