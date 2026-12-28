@@ -1,5 +1,6 @@
-// The LOOT tab of the character screen: chests to open and what to do with the loot inside. The pieces already
-// on the gear show in the INVENTORY tab, which asks here for each slot's two spaces (ride-loot.js). Chests and items have no names yet (owner, Dec 28): slot, rarity and bonuses only.
+// Loot on the character screen (owner, Dec 28): the LOOT box under rider weight holds the chests; opening one plays
+// on the right, over whichever tab is open, then asks what to do with the piece. The pieces already on the gear show
+// in the INVENTORY tab, which asks here for each slot's two spaces and the total (ride-loot.js). Chests and items have no names yet (owner, Dec 28): slot, rarity and bonuses only.
 import './ride-loot-items.js';
 import './ride-loot.js';
 
@@ -13,9 +14,17 @@ type Loot={load():{chests:Chest[];sec:number};SLOTS:string[];SLOT_NAMES:Record<s
 const api=()=>(globalThis as unknown as {RideLoot?:Loot}).RideLoot;
 const esc=(t:unknown)=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));
 
-export type LootPanel={html():string;waiting():number;
-  /** Chests still shut. */
-  unopened():number;toChests():void;click(b:HTMLElement):boolean;
+export type LootPanel={
+  /** The LOOT box on the left. */
+  box():string;
+  /** The chest opening, or the piece in hand and its choices; empty when there is nothing to decide or it was left for later. */
+  stage():string;
+  /** What all the loot does, the last thing that happened, and the test tools. */
+  total():string;
+  /** Chests still shut, and a piece still in hand. */
+  waiting():number;leave():void;note():string;
+  /** The slot to show afterwards: '' for none, null when the screen stays as it is. */
+  click(b:HTMLElement):string|null;
   /** The two spaces on a slot's gear: bars colored by rarity, their names for a screen reader, and the full boxes. */
   bars(slot:string):string;says(slot:string):string;spaces(slot:string):string};
 /** The test tools show everywhere except on the live sites. */
@@ -32,7 +41,7 @@ const OPENING_MS=1750;
 
 /** gearName: what is equipped in a slot, such as "Gold frame". */
 export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootPanel{
-  let note='',opening:{from:string;got:Opened}|null=null,timer=0;
+  let note='',deciding=false,opening:{from:string;got:Opened}|null=null,timer=0;
   const L=api();
   L?.onChange(changed);
   const lines=(it:Item)=>'<ul>'+it.lines.map(l=>'<li'+(l.bad?' class="bad"':'')+'>'+esc(l.text)+'</li>').join('')+'</ul>';
@@ -42,50 +51,58 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
   const button=(act:string,label:string,main=false,space='')=>'<button type="button" class="'+(main?'rb-lootgo':'rb-lootalt')+'" data-rb="loot" data-do="'+act+'"'+(space?' data-space="'+space+'"':'')+'>'+label+'</button>';
   const paid=(n:number)=>{note=n>0?'+'+n.toLocaleString()+' coins.':'';};
   function reveal(){clearTimeout(timer);opening=null;}
-  function chestHtml(d:{chests:Chest[];sec:number}):string{
-    const n=d.chests.length,next=d.chests[0],left=Math.max(1,Math.ceil((L!.CHEST_SECONDS-d.sec)/60)),hand=L!.hand();
-    if(opening)return '<section class="rb-opening" role="status" aria-label="Opening the chest">'+lightArt(opening.got.item.rank)+chestArt(opening.from,'hop')+chestArt(opening.got.item.rarity,'opens')+'<button type="button" class="rb-lootskip" data-rb="loot" data-do="skip">Skip</button></section>';
-    if(hand){
-      const it=hand.item,have=L!.fitted()[it.slot],full=have.length>=L!.SPACES,are=/s$/.test(it.slot),gear=esc(gearName(it.slot).toLowerCase());
-      return '<section class="rb-reveal '+it.rarity+'" role="status"><span class="rb-openchest">'+lightArt(it.rank)+chestArt(it.rarity,'open')+'</span>'+
+  function stage():string{
+    if(!L||!deciding)return '';
+    const hand=L.hand();
+    if(opening)return '<div class="rb-loot"><section class="rb-opening" role="status" aria-label="Opening the chest">'+lightArt(opening.got.item.rank)+chestArt(opening.from,'hop')+chestArt(opening.got.item.rarity,'opens')+'<button type="button" class="rb-lootskip" data-rb="loot" data-do="skip">Skip</button></section></div>';
+    if(!hand)return '';
+    const it=hand.item,have=L!.fitted()[it.slot],full=have.length>=L!.SPACES,are=/s$/.test(it.slot),gear=esc(gearName(it.slot).toLowerCase());
+    return '<div class="rb-loot"><section class="rb-reveal '+it.rarity+'" role="status"><span class="rb-openchest">'+lightArt(it.rank)+chestArt(it.rarity,'open')+'</span>'+
         '<span class="rb-lootbox"><span class="rb-loottop">'+tag(it)+'<b>For your '+esc(it.slotName.toLowerCase())+'</b>'+strength(it)+'</span>'+lines(it)+
         (hand.better?'<small>Your loot made this chest one rarity better.</small>':'')+'</span>'+
         '<span class="rb-lootchoice"><small>'+(full?'Both spaces on your '+gear+' are taken. The piece you replace turns into coins.':'Your '+gear+(are?' have ':' has ')+(have.length?'one space':'two spaces')+' free.')+'</small>'+
         (full?have.map((h,i)=>'<span class="rb-swap '+h.rarity+'"><span class="rb-loottop">'+tag(h)+strength(h)+'</span>'+lines(h)+button('add','Replace this · +'+coins(h),true,String(i))+'</span>').join(''):'')+
-        '<span class="rb-lootbtns">'+(full?'':button('add','ADD IT',true))+button('sell','Turn it into '+coins(it))+'</span></span></section>';
-    }
-    return '<section class="rb-chestrow">'+chestArt(next?.from||'ride',n?'waits':'')+'<span><b>'+(n?(n===1?'1 chest':n+' chests')+' waiting':'No chests waiting')+'</b><small>'+(n?esc(FROM[next.from]||'')+' · Rare or better':'')+'</small>'+
-      '<small>'+left+' more minute'+(left===1?'':'s')+' of riding with power brings the next one</small></span>'+(n?button('open','OPEN',true):'')+'</section>';
+        '<span class="rb-lootbtns">'+(full?'':button('add','ADD IT',true))+button('sell','Turn it into '+coins(it))+'</span></span></section></div>';
   }
-  function html():string{
+  function box():string{
+    if(!L)return '';
+    const d=L.load(),n=d.chests.length,next=d.chests[0],hand=!!L.hand(),left=Math.max(1,Math.ceil((L.CHEST_SECONDS-d.sec)/60)),busy=deciding&&(hand||!!opening);
+    return '<section class="rb-lootbox2'+(n||hand?' has':'')+'" aria-label="Loot">'+chestArt(next?.from||'ride',n&&!busy?'waits':'')+'<span><b>LOOT'+(n?' ('+n+')':'')+'</b><small>'+
+        esc(hand&&!busy?'A piece of loot needs a home':n?(n===1?'1 chest':n+' chests')+' to open':'No chests to open')+'</small></span>'+
+      (hand&&!busy?button('choose','CHOOSE',true):n||busy?button('open','OPEN',true).replace('<button ',busy?'<button disabled ':'<button '):'')+
+      '<small class="rb-lootnext">'+left+' more minute'+(left===1?'':'s')+' of riding with power brings the next one</small></section>';
+  }
+  function total():string{
     if(!L||!L.ITEMS.length)return '<p class="rb-empty">Loot could not load. Try again in a moment.</p>';
-    const d=L.load(),fit=L.fitted(),sum=L.bonuses(),used=L.SLOTS.reduce((n,s)=>n+fit[s].length,0);
+    const sum=L.bonuses();
     const total=Object.entries(sum).filter(([,v])=>v).map(([e,v])=>'<li'+(v<0?' class="bad"':'')+'>'+esc((v<0&&L.EFFECTS[e].no||L.EFFECTS[e].t).replace('#',String(Math.round(Math.abs(v)*10)/10)))+'</li>').join('');
-    return '<div class="rb-loot">'+chestHtml(d)+(note?'<p class="rb-notice" role="status">'+esc(note)+'</p>':'')+
-      (total?'<details class="rb-loottotal"><summary>Everything your loot does</summary><ul>'+total+'</ul><small>Two pieces with the same bonus: only the stronger counts. Loot works on top of your shop gear.</small></details>':'')+
-      '<span class="rb-shophead"><small>Your gear holds two pieces of loot in each slot · '+used+' of '+L.SLOTS.length*L.SPACES+' spaces used · see them in Inventory</small></span>'+
-      (isLiveSite(location.hostname)?'':'<div class="rb-loottest"><small>TEST BUILD ONLY</small><button type="button" class="rb-chip" data-rb="loot" data-do="test">Add 10 test chests</button><button type="button" class="rb-chip" data-rb="loot" data-do="reset">Clear all loot</button></div>')+'</div>';
+    return (total?'<details class="rb-loottotal"><summary>Everything your loot does</summary><ul>'+total+'</ul><small>Two pieces with the same bonus: only the stronger counts. Loot works on top of your shop gear.</small></details>':'')+
+      (isLiveSite(location.hostname)?'':'<div class="rb-loottest"><small>TEST BUILD ONLY</small><button type="button" class="rb-chip" data-rb="loot" data-do="test">Add 10 test chests</button><button type="button" class="rb-chip" data-rb="loot" data-do="reset">Clear all loot</button></div>');
   }
   const each=(slot:string,f:(it:Item|undefined)=>string)=>L?Array.from({length:L.SPACES},(_,i)=>f(L.fitted()[slot]?.[i])):[];
   const bars=(slot:string)=>each(slot,it=>'<i class="'+(it?it.rarity:'free')+'"></i>').join('');
   const says=(slot:string)=>'Loot: '+each(slot,it=>it?it.rarityName:'free space').join(', ');
   const spaces=(slot:string)=>each(slot,it=>it?'<span class="rb-space '+it.rarity+'"><span class="rb-loottop">'+tag(it)+strength(it)+'</span>'+lines(it)+'</span>':'<span class="rb-space free"><small>Free space · open chests to find loot for it</small></span>').join('');
   // What is in hand from last time still needs a place, so it counts as waiting.
-  return {html,bars,says,spaces,unopened:()=>L?L.load().chests.length:0,waiting:()=>L?L.load().chests.length+(L.hand()?1:0):0,toChests(){reveal();note='';},
-    // Returns whether the list keeps its place.
+  return {box,stage,total,bars,says,spaces,waiting:()=>L?L.load().chests.length+(L.hand()?1:0):0,
+    leave(){reveal();deciding=false;note='';},
+    note:()=>note?'<p class="rb-notice" role="status">'+esc(note)+'</p>':'',
     click(b){
       const a=b.dataset.do||'';
-      if(!L)return true;
+      if(!L)return null;
       if(a==='open'){
-        if(opening)return true;
-        const from=L.load().chests[0]?.from||'ride',got=L.open();note='';
+        if(opening)return null;
+        const from=L.load().chests[0]?.from||'ride',got=L.open();note='';deciding=!!got;
         if(got&&!matchMedia('(prefers-reduced-motion: reduce)').matches){opening={from,got};timer=window.setTimeout(()=>{reveal();changed();},OPENING_MS);}
-        return false;}
+        return null;}
       reveal();
-      if(a==='add')paid(L.add(b.dataset.space?Number(b.dataset.space):undefined));
-      else if(a==='sell')paid(L.sellHand());
-      else if(a==='test'&&!isLiveSite(location.hostname)){L.addTestChests(10);note='10 test chests added, from the weakest to the strongest.';return false;}
-      else if(a==='reset'&&!isLiveSite(location.hostname)){L.reset();note='All loot and chests cleared.';return false;}
-      return true;
+      if(a==='choose'){deciding=true;note='';return null;}
+      if(a==='add'||a==='sell'){
+        const slot=L.hand()?.item.slot||'';
+        paid(a==='add'?L.add(b.dataset.space?Number(b.dataset.space):undefined):L.sellHand());deciding=false;
+        return a==='add'?slot:'';}
+      if(a==='test'&&!isLiveSite(location.hostname)){L.addTestChests(10);note='10 test chests added, from the weakest to the strongest.';}
+      else if(a==='reset'&&!isLiveSite(location.hostname)){L.reset();deciding=false;note='All loot and chests cleared.';}
+      return null;
     }};
 }

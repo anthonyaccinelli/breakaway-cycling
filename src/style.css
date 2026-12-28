@@ -2809,13 +2809,10 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-loot{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px}
 #rbCharacter .rb-loot>*{flex:none}
 #rbCharacter .rare{--rank:var(--rare)}#rbCharacter .epic{--rank:var(--epic)}#rbCharacter .legendary{--rank:var(--legendary)}
-#rbCharacter .rb-chestrow{display:flex;align-items:center;gap:18px;padding:16px 18px;border-radius:14px;background:linear-gradient(180deg,#2848b8,#13226e);border:1px solid #c9d1e8}
-#rbCharacter .rb-chestrow>span:not(.rb-chest){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}#rbCharacter .rb-chestrow b{font-size:21px}#rbCharacter .rb-chestrow small:empty{display:none}
 #rbCharacter .rb-loot small{color:#c3cbe6;font-size:13px}
 #rbCharacter .rb-chest,#rbCharacter .rb-light{display:block;flex:none;image-rendering:pixelated;background-repeat:no-repeat}
 #rbCharacter .rb-chest{--z:3px;width:calc(48*var(--z));height:calc(32*var(--z));background-image:url('/loot/chests.png');background-size:calc(480*var(--z)) auto;background-position:0 calc(var(--row)*-32*var(--z))}
 #rbCharacter .rb-light{--z:3px;width:calc(64*var(--z));height:calc(48*var(--z));background-image:url('/loot/light.png');background-size:calc(256*var(--z)) auto;background-position:0 calc(var(--row)*-48*var(--z))}
-#rbCharacter .rb-chestrow .rb-chest{width:calc(33*var(--z))}
 #rbCharacter .rb-chest.waits{animation:rb-waits 3s infinite}
 #rbCharacter .rb-chest.open{background-position-x:calc(-432*var(--z))}
 @keyframes rb-waits{0%,84%{background-position-x:0;animation-timing-function:steps(5)}100%{background-position-x:calc(-240*var(--z))}}
@@ -2887,3 +2884,12 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-left{flex:1 1 340px;max-width:400px}#rbCharacter .rb-shop{flex:3 1 520px}
 #rbCharacter .rb-tabs{flex-wrap:wrap}#rbCharacter .rb-tab{white-space:nowrap}
 @media(max-width:1200px){#rbCharacter .rb-tiles{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+/* The LOOT box under rider weight */
+#rbCharacter .rb-lootbox2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 14px;margin:0;padding:12px 16px 14px;border-radius:12px;background:linear-gradient(180deg,#2848b8,#13226e);border:1px solid #c9d1e8}
+#rbCharacter .rb-lootbox2.has{border-color:#ffd84a}
+#rbCharacter .rb-lootbox2 .rb-chest{width:calc(33*var(--z))}
+#rbCharacter .rb-lootbox2>span:not(.rb-chest){display:flex;flex-direction:column;gap:4px;min-width:0}
+#rbCharacter .rb-lootbox2 b{font-size:21px;font-weight:900}#rbCharacter .rb-lootbox2 small{color:#d5dbf0;font-size:13px}
+#rbCharacter .rb-lootnext{grid-column:1/-1}
+#rbCharacter .rb-lootgo:disabled{background:#0b1450!important;color:#9aa6d0!important;cursor:not-allowed}
+#rbCharacter .rb-inv>*{flex:none}

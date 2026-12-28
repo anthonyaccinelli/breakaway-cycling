@@ -1,7 +1,7 @@
 // Spokebound home (Home C) and character screen (Character 2), approved designs.
 // The sidebar shows the shared character: level, XP, FTP, coins, best dungeon, rides and the
 // rider's Pedalborn bike gear. "Open character & shop" opens stats on the left and, on the right,
-// the Inventory (gear and its loot), Loot, Shop, Buddy and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
+// the Inventory (gear and its loot), Shop, Buddy and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
 // character, so coins and gear stay in one place, and the shared character is synced after.
 // Every game pays coins now: coins earned outside Pedalborn wait on the shared character
 // (coinsBank) and go into Pedalborn's wallet at the next purchase or the next time Pedalborn
@@ -88,7 +88,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
   document.body.append(screen);
-  let filter='all',notice='',panel:'inventory'|'loot'|'shop'|'buddy'|'played'='inventory',openSlot='',petFilter='all',keepScroll=true;
+  let filter='all',notice='',panel:'inventory'|'shop'|'buddy'|'played'='inventory',openSlot='',petFilter='all',keepScroll=true;
   // Time Played: every ride boiled down, read when the panel opens.
   let playedTab:'totals'|'power'|'heart'|'lifetime'='totals',rides:StatRide[]|null=null;const totals:TotalsView={range:'week',back:0,metric:'sec'};
   async function loadRides(){if(!rideSource)return;const got=await loadStatRides(rideSource);rides=got;if(!screen.hidden&&panel==='played')render();}
@@ -144,14 +144,14 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
       '<div class="rb-cbody"><section class="rb-left">'+
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?c.dungeon.best+'T':'–','Best chainring')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
-        weightHtml()+'</section><section class="rb-shop">'+tabs()+(panel==='inventory'?inventoryPanel():panel==='loot'?lootPanel.html():panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
+        weightHtml()+lootPanel.box()+'</section><section class="rb-shop">'+tabs()+(lootPanel.stage()||(panel==='inventory'?inventoryPanel():panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
         '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and The Chainrings</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
-        '<span class="rb-items">'+shopCards()+'</span>')+'</section></div>';
+        '<span class="rb-items">'+shopCards()+'</span>'))+'</section></div>';
   }
   function tabs(){
     const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
-    return '<span class="rb-tabs" role="tablist">'+t('inventory','INVENTORY')+t('loot','LOOT'+(lootPanel.unopened()?' ('+lootPanel.unopened()+')':''))+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
+    return '<span class="rb-tabs" role="tablist">'+t('inventory','INVENTORY')+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
   }
   /** Inventory (owner, Dec 28, layout C): a tile per slot in the color of its gear; one opens at a time, in a panel under its row, to show its loot. */
   function inventoryPanel(){
@@ -163,7 +163,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
           '<span class="rb-tiletext"><b>'+NAME[g.part]+'</b><small>'+esc(g.tier>=0?tierName(g.tier):'Plain')+'</small><small>'+esc(gearShort(g.part,g.pct))+'</small></span>'+
           '<span class="rb-lootbars" role="img" aria-label="'+esc(lootPanel.says(g.part))+'">'+lootPanel.bars(g.part)+'</span></button>').join('')+'</span>'+
         (on?'<div class="rb-drawer'+tierClass(on.tier)+'" id="rbSlot"><span class="rb-drawertop"><b>'+esc(gearTitle(on))+'</b><small>'+esc(on.pct>0?gearEffect(on.part,on.pct):'Buy an upgrade in the shop')+'</small></span><span class="rb-spaces">'+lootPanel.spaces(on.part)+'</span></div>':'')+'</section>';};
-    return '<div class="rb-inv">'+row('BIKE',['frame','wheels','saddle','tires','handlebars'])+row('RIDER',['helmet','gloves','tunic','shoes','socks'])+'</div>';
+    return '<div class="rb-inv">'+lootPanel.note()+row('BIKE',['frame','wheels','saddle','tires','handlebars'])+row('RIDER',['helmet','gloves','tunic','shoes','socks'])+lootPanel.total()+'</div>';
   }
   const petArt=(p:Pet,size:string)=>'<span class="rb-petart '+size+(p.caught===false?' locked':'')+'" style="--pet:'+esc(p.accent)+'"><img src="'+esc(p.art)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"></span>';
   function buddyPanel(){
@@ -215,13 +215,15 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   function render(){
     side.innerHTML=sideHtml();
     if(screen.hidden||(document.activeElement as HTMLElement|null)?.matches?.('[data-rb-weight]'))return;
-    const list=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot,.rb-inv'),top=list?list.scrollTop:0,kind=list?.className;
+    const list=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot,.rb-inv'),top=list?list.scrollTop:0,totalOpen=screen.querySelector<HTMLDetailsElement>('.rb-loottotal')?.open,kind=list?.className;
     screen.innerHTML=screenHtml();
     const again=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot,.rb-inv');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
+    const sum=screen.querySelector<HTMLDetailsElement>('.rb-loottotal');if(sum&&totalOpen)sum.open=true;
     keepScroll=true;
   }
-  function open(){panel=lootPanel.waiting()?'loot':'inventory';if(panel==='loot')lootPanel.toChests();screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
-  function close(){screen.hidden=true;render();}
+  function open(){panel='inventory';openSlot='';lootPanel.leave();screen.hidden=false;notice='';weightNote='';render();loadMarket().then(render);(screen.querySelector('.rb-back') as HTMLElement|null)?.focus();}
+  function showSlot(part=openSlot){if(!part)return;screen.querySelector<HTMLElement>('.rb-tile[data-part="'+part+'"]')?.focus({preventScroll:true});screen.querySelector('.rb-drawer')?.scrollIntoView({block:'nearest'});}
+  function close(){lootPanel.leave();screen.hidden=true;render();}
   function buy(part:string,tier:number){
     const R=rc(),s=pedalborneSave();if(!R||!market)return;
     if(!s){
@@ -244,14 +246,17 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   }
   const onClick=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-rb]');if(!b)return;
     const a=b.dataset.rb;if(a==='open')open();else if(a==='close')close();else if(a==='filter'){filter=b.dataset.f||'all';keepScroll=false;render();}
-    else if(a==='panel'){panel=(b.dataset.p||'inventory') as typeof panel;notice='';keepScroll=false;render();if(panel==='played'){if(!bestiary)loadBestiary().then(render);void loadRides();}}
-    else if(a==='slot'){const part=b.dataset.part||'';openSlot=openSlot===part?'':part;render();
-      screen.querySelector<HTMLElement>('.rb-tile[data-part="'+part+'"]')?.focus({preventScroll:true});screen.querySelector('.rb-drawer')?.scrollIntoView({block:'nearest'});}
+    else if(a==='panel'){panel=(b.dataset.p||'inventory') as typeof panel;lootPanel.leave();notice='';keepScroll=false;render();if(panel==='played'){if(!bestiary)loadBestiary().then(render);void loadRides();}}
+    else if(a==='slot'){const part=b.dataset.part||'';openSlot=openSlot===part?'':part;render();showSlot(part);}
     else if(a==='ptab'){playedTab=b.dataset.f as typeof playedTab;keepScroll=false;render();}
     else if(a==='range'){totals.range=b.dataset.f as Range;totals.back=0;render();}
     else if(a==='metric'){totals.metric=b.dataset.f as Metric;render();}
     else if(a==='back'){totals.back=Math.max(0,totals.back+Number(b.dataset.f));render();}
-    else if(a==='loot'){keepScroll=lootPanel.click(b);render();}
+    else if(a==='loot'){
+      const slot=lootPanel.click(b);keepScroll=false;
+      if(slot===null){if(b.dataset.do==='test'||b.dataset.do==='reset')panel='inventory';render();return;}
+      // The choice is made: back to the inventory, with the slot that changed open.
+      panel='inventory';openSlot=slot;render();showSlot();}
     else if(a==='outdoor')openOutdoor?.();
     else if(a==='petfilter'){petFilter=b.dataset.f||'all';keepScroll=false;render();}
     else if(a==='pet')choosePet(b.dataset.id||'');
