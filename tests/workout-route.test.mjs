@@ -69,6 +69,11 @@ test('the road shape samples the route every 10 m',async()=>{
  const C=await bundle('src/classic-road.ts');
  const shape=C.roadShape([{distance:0,elevation:100},{distance:1000,elevation:150}],'forest');
  assert.equal(shape.samples.length,101);assert.equal(shape.samples[50],125);assert.equal(shape.totalMeters,1000);
- assert.ok(['forest','coast','desert','mountain'].includes(C.routeBiome('Workout · Sweet Spot')));
- assert.equal(C.routeBiome('A'),C.routeBiome('A'),'same route, same look');
+ assert.deepEqual([...C.BIOMES],['forest','coast','desert','mountain']);
+ assert.equal(C.pickScenery('random',()=>0),'forest');assert.equal(C.pickScenery('random',()=>.999),'mountain');
+ assert.equal(C.pickScenery('desert',()=>0),'desert','the rider\'s pick wins');
+ assert.equal(C.RENDER_BIOME.desert,'redrock','the road draws desert art under its redrock biome');
+ const road=read('src/classic-road.ts');
+ assert.match(road,/read<Scenery>\(SCENERY_KEY,\['random',\.\.\.BIOMES\],'random'\)/,'Random unless chosen');
+ for(const name of ['Random','Forest','Coast','Desert','Mountain'])assert.ok(road.includes('>'+name+'</option>'),name);
 });

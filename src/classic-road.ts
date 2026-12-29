@@ -26,7 +26,11 @@ export const ROAD_CAMERA_KEY='spokebound.classic-road-camera.v1';
 const SPEED_SCALE=2.5;
 const SKY_TOP:Record<string,string>={coast:'#3f8fd0',desert:'#5d9fd6',forest:'#4f98ad',mountain:'#4f7cc4'};
 /** Real settings only; the placeholder biomes reuse their art. */
-const BIOMES=['forest','coast','desert','mountain'];
+export const BIOMES=['forest','coast','desert','mountain'] as const;
+export type Scenery='random'|typeof BIOMES[number];
+export const SCENERY_KEY='spokebound.classic-road-scenery.v1';
+/** The renderer's biome for each scenery: its desert art is the 'redrock' biome (road-view.js BIOMES). */
+export const RENDER_BIOME:Record<string,string>={forest:'forest',coast:'coast',desert:'redrock',mountain:'mountain'};
 const CUE_EVENT='spokebound:workout-cue',VIEW_EVENT='spokebound:classic-view';
 const asset=(file:string)=>'/api/cycle-quest?asset='+encodeURIComponent(file);
 
@@ -34,10 +38,9 @@ const read=<T extends string>(key:string,allowed:readonly T[],fallback:T):T=>{
  try{const v=localStorage.getItem(key) as T|null;return v&&allowed.includes(v)?v:fallback;}catch{return fallback;}
 };
 const write=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* A private window keeps it for this visit. */}};
-/** One biome per route, picked from its name, so a route always looks the same. */
-export function routeBiome(name:string):string{
- let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))|0;
- return BIOMES[Math.abs(h)%BIOMES.length];
+/** The rider's scenery choice, or a random one when they left it on Random. */
+export function pickScenery(choice:Scenery,random:()=>number=Math.random):string{
+ return choice==='random'?BIOMES[Math.min(BIOMES.length-1,Math.floor(random()*BIOMES.length))]:choice;
 }
 /** The road renderers' route shape: elevations every 10 m. */
 export function roadShape(points:readonly {distance:number;elevation:number}[],biome:string){
@@ -55,6 +58,8 @@ export function roadShape(points:readonly {distance:number;elevation:number}[],b
 export function mountClassicRoad(bridge:ClassicRoadBridge):{setView(view:ClassicView):void;view():ClassicView}{
  let view=read<ClassicView>(CLASSIC_VIEW_KEY,['bars','road'],'bars');
  let camera=read<RoadCamera>(ROAD_CAMERA_KEY,['side','first'],'side');
+ // Random unless the rider picks one; Random rolls again for each new route (not as an endless route grows).
+ let scenery=read<Scenery>(SCENERY_KEY,['random',...BIOMES],'random'),biome=pickScenery(scenery),biomeFor='';
  const panel=document.createElement('section');
  panel.id='classicRoad';panel.className='cr-road';panel.setAttribute('aria-label','Road view');
  panel.innerHTML='<div class="cr-road-stage" role="img" aria-label="Your rider on the route">'+
@@ -63,7 +68,9 @@ export function mountClassicRoad(bridge:ClassicRoadBridge):{setView(view:Classic
   '<div class="cr-road-bar"><div class="cr-road-info"><strong data-road="grade">0.0%</strong><span data-road="climb"></span></div>'+
   '<div class="cr-road-tools"><div class="cr-view-switch" role="group" aria-label="Ride view">'+
   '<button type="button" data-view="bars">Bars</button><button type="button" data-view="road">Road</button></div>'+
-  '<button type="button" data-camera aria-label="Show the road in first person">1st person</button></div></div>';
+  '<button type="button" data-camera aria-label="Show the road in first person">1st person</button>'+
+  '<label class="cr-scenery">Scenery <select data-scenery><option value="random">Random</option><option value="forest">Forest</option>'+
+  '<option value="coast">Coast</option><option value="desert">Desert</option><option value="mountain">Mountain</option></select></label></div></div>';
  const stage=panel.querySelector<HTMLElement>('.cr-road-stage')!,
   world=panel.querySelector<HTMLCanvasElement>('.cr-road-world')!,
   sprites=panel.querySelector<HTMLCanvasElement>('.cr-road-sprites')!,
@@ -130,6 +137,12 @@ export function mountClassicRoad(bridge:ClassicRoadBridge):{setView(view:Classic
   if(b.dataset.view)setView(b.dataset.view as ClassicView);
   else if(b.hasAttribute('data-camera'))setCamera(camera==='first'?'side':'first');
  });
+ const sceneryPick=panel.querySelector<HTMLSelectElement>('[data-scenery]')!;
+ sceneryPick.value=scenery;
+ sceneryPick.addEventListener('change',()=>{
+  scenery=(['random',...BIOMES] as string[]).includes(sceneryPick.value)?sceneryPick.value as Scenery:'random';
+  write(SCENERY_KEY,scenery);biome=pickScenery(scenery);shapeKey='';fit='';due=0;
+ });
  profileButton.addEventListener('click',()=>setView('road'));
  // The workout panel's own Bars / Road button sends this (workout-builder.ts).
  document.addEventListener(VIEW_EVENT,event=>{
@@ -189,9 +202,10 @@ export function mountClassicRoad(bridge:ClassicRoadBridge):{setView(view:Classic
   loading.hidden=!!(mods&&road)&&!failed;loading.textContent=failed||'Loading the road…';
   const r=bridge.route();
   if(!mods||!road||!r||r.points.length<2)return;
-  const biome=routeBiome(r.name||'Route');
-  const key=r.name+'|'+r.points.length+'|'+r.points.at(-1)!.distance+'|'+r.points[0].elevation;
-  if(key!==shapeKey){shapeKey=key;shape=roadShape(r.points,biome);shown=null;}
+  const routeId=r.name+'|'+r.points[0].elevation+'|'+(r.points[1]?.distance??0);
+  if(routeId!==biomeFor){biomeFor=routeId;biome=pickScenery(scenery);}
+  const key=r.name+'|'+r.points.length+'|'+r.points.at(-1)!.distance+'|'+r.points[0].elevation+'|'+biome;
+  if(key!==shapeKey){shapeKey=key;shape=roadShape(r.points,RENDER_BIOME[biome]||'forest');shown=null;}
   const s=shape!,running=bridge.running(),actual=Math.max(0,Math.min(s.totalMeters,bridge.distance())),speed=running?Math.max(0,bridge.speed()):0;
   // Snap after time away; otherwise glide between telemetry updates (Pedalborn's roadShown).
   if(shown===null||t-drawnAt>300||Math.abs(actual-shown)>200)shown=actual;
