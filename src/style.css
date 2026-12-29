@@ -2820,14 +2820,14 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 /* The chest stays at the bottom of the frame; its beam (9 of the chest's 28 pixels wide, no picture of its own) runs up
    behind it to the top, and the piece of loot shows over the beam in the top half (owner, Dec 28). */
 #rbCharacter .rb-loot>.rb-opening{flex:1 0 auto}
-#rbCharacter .rb-opening{--core:#fffbe0;--glow:#f0c23a;position:relative;min-height:380px;box-sizing:border-box;margin:0;padding:16px 16px 100px;border-radius:14px;border:1px solid #c9d1e8;background:radial-gradient(circle at 50% 75%,#2848b8,#0b1450);overflow:hidden}
-#rbCharacter .rb-opening .rb-chest{--z:5px;position:absolute;left:calc(50% - 80px);bottom:20px}
+#rbCharacter .rb-opening{--core:#fffbe0;--glow:#f0c23a;position:relative;--z:10px;--foot:20px;min-height:380px;box-sizing:border-box;margin:0;padding:16px 16px calc(var(--foot) + 12*var(--z));border-radius:14px;border:1px solid #c9d1e8;background:radial-gradient(circle at 50% 75%,#2848b8,#0b1450);overflow:hidden}
+#rbCharacter .rb-opening .rb-chest{--z:inherit;position:absolute;left:calc(50% - 16*var(--z));bottom:var(--foot)}
 #rbCharacter .rb-chest.hop{animation:rb-hop .42s steps(5) 2 forwards}
 #rbCharacter .rb-opening .hop{animation:rb-hop .42s steps(5) 2,rb-gone 0s .84s forwards}
 #rbCharacter .rb-opening.epic{--core:#f0e8ff;--glow:#9152d6}#rbCharacter .rb-opening.legendary{--core:#fff0a0;--glow:#ff6a2a}
-#rbCharacter .rb-beam,#rbCharacter .rb-beam::after{position:absolute;background:linear-gradient(90deg,var(--glow) 15px,var(--core) 0 30px,var(--glow) 0)}
-#rbCharacter .rb-beam{left:calc(50% - 30px);width:45px;top:0;bottom:65px;opacity:.92;animation:rb-beam .3s 1.05s steps(6) backwards}
-#rbCharacter .rb-beam::after{content:'';inset:0;background:linear-gradient(90deg,var(--glow) 10px,var(--core) 0 35px,var(--glow) 0);animation:rb-pulse .9s steps(2,jump-none) infinite}
+#rbCharacter .rb-beam,#rbCharacter .rb-beam::after{position:absolute;background:linear-gradient(90deg,var(--glow) calc(3*var(--z)),var(--core) 0 calc(6*var(--z)),var(--glow) 0)}
+#rbCharacter .rb-beam{left:calc(50% - 6*var(--z));width:calc(9*var(--z));top:0;bottom:calc(var(--foot) + 9*var(--z));opacity:.92;animation:rb-beam .3s 1.05s steps(6) backwards}
+#rbCharacter .rb-beam::after{content:'';inset:0;background:linear-gradient(90deg,var(--glow) calc(2*var(--z)),var(--core) 0 calc(7*var(--z)),var(--glow) 0);animation:rb-pulse .9s steps(2,jump-none) infinite}
 #rbCharacter .rb-opening.done .rb-beam{animation:none}
 @keyframes rb-beam{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
 @keyframes rb-pulse{from{opacity:0}to{opacity:1}}
@@ -2849,7 +2849,7 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-loottotal{padding:12px 16px;border-radius:12px;background:#0b1450;border:1px solid #6f7fb8}#rbCharacter .rb-loottotal summary{cursor:pointer;font-weight:800;font-size:15px}#rbCharacter .rb-loottotal ul{margin:10px 0}
 #rbCharacter .rb-space,#rbCharacter .rb-swap{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;background:#0b1450;border-left:6px solid var(--rank)}
 #rbCharacter .rb-space.free{border-left-color:#6f7fb8;background:#13226e;flex-direction:row}#rbCharacter .rb-space li,#rbCharacter .rb-swap li{font-size:14px}
-#rbCharacter .rb-lootchoice{display:flex;flex-direction:column;gap:10px;min-width:0}#rbCharacter .rb-swaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#rbCharacter .rb-swap button{margin-top:auto!important}
+#rbCharacter .rb-lootchoice{display:flex;flex-direction:column;gap:10px;min-width:0}#rbCharacter .rb-fullrow{display:flex;align-items:center;justify-content:space-between;gap:10px 16px}#rbCharacter .rb-fullrow button{flex:none}#rbCharacter .rb-swaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#rbCharacter .rb-swap button{margin-top:auto!important}
 #rbCharacter .rb-loottest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;border:1px dashed #ffd84a}
 
 /* Gear boxes in the color of what is fitted (owner, Dec 28): bronze, silver, gold, mithral (silver-blue), carbon dragonbone (black) */
@@ -2897,4 +2897,4 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-lootnext{grid-column:1/-1}
 #rbCharacter .rb-lootgo:disabled{background:#0b1450!important;color:#9aa6d0!important;cursor:not-allowed}
 #rbCharacter .rb-inv>*{flex:none}
-@media(max-height:800px){#rbCharacter .rb-opening{padding:8px 10px 76px}#rbCharacter .rb-opening .rb-chest{bottom:8px}#rbCharacter .rb-beam{bottom:53px}#rbCharacter .rb-reveal{padding:10px 14px;gap:8px}#rbCharacter .rb-reveal>.rb-lootbox li{font-size:15px}#rbCharacter .rb-reveal .rb-lootbox,#rbCharacter .rb-lootchoice{gap:8px}}
+@media(max-height:800px){#rbCharacter .rb-opening{--foot:4px;padding:6px 10px calc(var(--foot) + 11*var(--z) + 2px)}#rbCharacter .rb-reveal{padding:10px 14px;gap:8px}#rbCharacter .rb-reveal>.rb-lootbox li{font-size:15px}#rbCharacter .rb-reveal .rb-lootbox,#rbCharacter .rb-lootchoice{gap:8px}}

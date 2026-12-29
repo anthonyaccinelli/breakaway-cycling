@@ -60,9 +60,9 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
     return '<div class="rb-loot"><section class="rb-opening done '+it.rarity+'">'+beam+chestArt(it.rarity,'open')+'<div class="rb-reveal" role="status">'+
         '<span class="rb-lootbox"><span class="rb-loottop">'+tag(it)+'<b>For your '+esc(it.slotName.toLowerCase())+'</b>'+strength(it)+'</span>'+lines(it)+
         (hand.better?'<small>Your loot made this chest one rarity better.</small>':'')+'</span>'+
-        '<span class="rb-lootchoice"><small>'+(full?'Both spaces on your '+gear+' are taken. The piece you replace turns into coins.':'Your '+gear+(are?' have ':' has ')+(have.length?'one space':'two spaces')+' free.')+'</small>'+
+        '<span class="rb-lootchoice">'+(full?'<span class="rb-fullrow">':'')+'<small>'+(full?'Both spaces on your '+gear+' are taken. The piece you replace turns into coins.':'Your '+gear+(are?' have ':' has ')+(have.length?'one space':'two spaces')+' free.')+'</small>'+(full?button('sell','Turn it into '+coins(it))+'</span>':'')+
         (full?'<span class="rb-swaps">'+have.map((h,i)=>'<span class="rb-swap '+h.rarity+'"><span class="rb-loottop">'+tag(h)+strength(h)+'</span>'+lines(h)+button('add','Replace this · +'+coins(h),true,String(i))+'</span>').join('')+'</span>':'')+
-        '<span class="rb-lootbtns">'+(full?'':button('add','ADD IT',true))+button('sell','Turn it into '+coins(it))+'</span></span></div></section></div>';
+        (full?'':'<span class="rb-lootbtns">'+button('add','ADD IT',true)+button('sell','Turn it into '+coins(it))+'</span>')+'</span></div></section></div>';
   }
   function box():string{
     if(!L)return '';
