@@ -58,6 +58,7 @@ import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
 import {easeOverlayView,overlayTarget,type OverlayView} from './overlay-window';
+import {mountRouteCatalogue} from './route-catalogue';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -1303,7 +1304,17 @@ function tick(now:number){
  surviveFailTick(now);
  requestAnimationFrame(tick);
 }
-$('gpx').addEventListener('change',async e=>{try{const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;if(rideStart&&!rideEnd)finishRide();procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;resetClimbingTotals();clearElevationEditor();points=parseGPX(await file.text());routeName=file.name;rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();svg();update();requestAnimationFrame(()=>syncStudioRoutePreview());status(`Loaded ${file.name}: ${(points.at(-1)!.distance/METERS_PER_MILE).toFixed(1)} mi`);}catch(err){status(String(err));}});
+// One loader for an uploaded file and a catalogue pick.
+function loadRouteText(text:string,name:string){
+ const parsed=parseGPX(text);
+ if(rideStart&&!rideEnd)finishRide();procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;resetClimbingTotals();clearElevationEditor();
+ points=parsed;routeName=name;rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();svg();update();requestAnimationFrame(()=>syncStudioRoutePreview());
+ status(`Loaded ${name}: ${(points.at(-1)!.distance/METERS_PER_MILE).toFixed(1)} mi`);
+}
+$('gpx').addEventListener('change',async e=>{try{const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;loadRouteText(await file.text(),file.name);}catch(err){status(String(err));}});
+// The route catalogue: famous climbs, opened from the button beside Upload GPX Route.
+const routeCatalogue=mountRouteCatalogue((gpx,name)=>{try{loadRouteText(gpx,name);studioRouteFeedback.textContent=name+' loaded from the catalogue — review the route preview below.';}catch(err){status(String(err));}});
+document.addEventListener('click',event=>{if((event.target as HTMLElement).closest('.cr-catalogue'))routeCatalogue.open();});
 // Wahoo SNAP compatibility phase 1: read-only Cycling Power Service discovery.
 // Never issue undocumented Wahoo resistance commands.
 function parseCyclingPowerMeasurement(v:DataView){
