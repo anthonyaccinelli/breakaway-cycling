@@ -22,9 +22,9 @@
   var ITEMS = root.RIDE_LOOT_ITEMS || [];
   var CHEST_SECONDS = 1200, PITY = 20, SPACES = 2, CHOICES = 3, MAX_CHESTS = 300, FITS = 2 / 3;
   var RARITIES = [
-    { id: 'rare', name: 'Rare', color: '#e5b52a', coins: 250 },
-    { id: 'epic', name: 'Epic', color: '#9152d6', coins: 750 },
-    { id: 'legendary', name: 'Legendary', color: '#ff5a2a', coins: 2500 }
+    { id: 'rare', name: 'Rare', color: '#7ee0ff', coins: 250 },
+    { id: 'epic', name: 'Epic', color: '#b57cff', coins: 750 },
+    { id: 'legendary', name: 'Legendary', color: '#ffd84a', coins: 2500 }
   ];
   var SLOTS = ['frame', 'wheels', 'saddle', 'tires', 'handlebars', 'helmet', 'gloves', 'tunic', 'shoes', 'socks'];
   var SLOT_NAMES = { frame: 'Frame', wheels: 'Wheels', saddle: 'Saddle', tires: 'Tires', handlebars: 'Handlebars', helmet: 'Helmet', gloves: 'Gloves', tunic: 'Tunic', shoes: 'Shoes', socks: 'Socks' };

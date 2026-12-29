@@ -34,7 +34,7 @@ const FROM:Record<string,string>={ride:'From 20 minutes of riding',outdoor:'From
   mini:'From a mini-boss',summit:'From a summit boss',test:'A test chest'};
 // The chests (Admurin's, recolored: docs/credits.md and scripts/build-chest-art.py). A shut chest shows
 // where it came from; as it opens it turns the color of what is inside.
-const ROW:Record<string,number>={ride:0,chainring:1,boss:2,mini:3,summit:3,outdoor:4,gate:5,test:0,rare:6,epic:7,legendary:8};
+const ROW:Record<string,number>={ride:0,chainring:1,boss:2,mini:8,summit:8,outdoor:4,gate:5,test:0,rare:3,epic:7,legendary:6};
 const chestArt=(row:string,how:string)=>'<span class="rb-chest '+how+'" style="--row:'+(ROW[row]??0)+'" aria-hidden="true"></span>';
 const beam='<span class="rb-beam" aria-hidden="true"></span>';
 const OPENING_MS=1750;
@@ -67,7 +67,7 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
     const fit=L!.fitted();
     return '<div class="rb-choices" role="status"><span class="rb-choicehead"><b>'+(hand.items.length>1?'Choose one':'Your loot')+'</b>'+(hand.better?'<small>Your loot made one piece a rarity better</small>':'')+button('sell','Take '+coins(top)+' instead')+'</span><span class="rb-choicerow">'+
       hand.items.map((it,i)=>{const free=L!.SPACES-fit[it.slot].length;
-        return '<article class="rb-choice '+it.rarity+'"><span class="rb-loottop">'+tag(it)+strength(it)+'</span><span class="rb-choicefor"><b>'+esc(it.slotName)+'</b><small>'+esc(gearName(it.slot))+' · '+(free>1?'2 free spaces':free?'1 free space':'both spaces taken')+'</small></span>'+lines(it)+button('pick',free?'TAKE IT':'TAKE AND REPLACE',true,String(i))+'</article>';}).join('')+'</span></div>';
+        return '<article class="rb-choice '+it.rarity+(i===1?' best':'')+'"><span class="rb-choiceband"><b>'+esc(it.rarityName)+'</b><small><span>Strength </span>'+Math.round(it.p)+'%</small></span><span class="rb-choicefor"><b>'+esc(it.slotName)+'</b><small>'+esc(gearName(it.slot))+' · '+(free>1?'2 free spaces':free?'1 free space':'full')+'</small></span>'+lines(it)+button('pick',free?'TAKE IT':'TAKE AND REPLACE',true,String(i))+'</article>';}).join('')+'</span></div>';
   }
   /** The chosen piece when both spaces in its slot are taken: which of the two it replaces. */
   function replaceHtml(it:Item):string{

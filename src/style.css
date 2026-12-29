@@ -2805,7 +2805,7 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #deviceStart .ds-move:hover{color:#fff!important}#deviceStart .ds-move:focus-visible{outline:3px solid #ffd84a!important;outline-offset:4px!important}
 
 /* Loot (character screen): chests and what comes out of them */
-#rbCharacter .rb-loot,#rbCharacter .rb-inv{--rare:#e5b52a;--epic:#9152d6;--legendary:#ff5a2a}
+#rbCharacter .rb-loot,#rbCharacter .rb-inv{--rare:#7ee0ff;--epic:#b57cff;--legendary:#ffd84a}
 #rbCharacter .rb-loot{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px}
 #rbCharacter .rb-loot>*{flex:none}
 #rbCharacter .rare{--rank:var(--rare)}#rbCharacter .epic{--rank:var(--epic)}#rbCharacter .legendary{--rank:var(--legendary)}
@@ -2820,11 +2820,11 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 /* The chest stays at the bottom of the frame; its beam (9 of the chest's 28 pixels wide, no picture of its own) runs up
    behind it to the top, and the piece of loot shows over the beam in the top half (owner, Dec 28). */
 #rbCharacter .rb-loot>.rb-opening{flex:1 0 auto}
-#rbCharacter .rb-opening{--core:#fffbe0;--glow:#f0c23a;position:relative;--z:10px;--foot:20px;min-height:380px;box-sizing:border-box;margin:0;padding:16px 16px calc(var(--foot) + 12*var(--z));border-radius:14px;border:1px solid #c9d1e8;background:radial-gradient(circle at 50% 75%,#2848b8,#0b1450);overflow:hidden}
+#rbCharacter .rb-opening{--core:#f4fcff;--glow:#4cbdf5;position:relative;--z:10px;--foot:20px;min-height:380px;box-sizing:border-box;margin:0;padding:16px 16px calc(var(--foot) + 12*var(--z));border-radius:14px;border:1px solid #c9d1e8;background:radial-gradient(circle at 50% 75%,#2848b8,#0b1450);overflow:hidden}
 #rbCharacter .rb-opening .rb-chest{--z:inherit;position:absolute;left:calc(50% - 16*var(--z));bottom:var(--foot)}
 #rbCharacter .rb-chest.hop{animation:rb-hop .42s steps(5) 2 forwards}
 #rbCharacter .rb-opening .hop{animation:rb-hop .42s steps(5) 2,rb-gone 0s .84s forwards}
-#rbCharacter .rb-opening.epic{--core:#f0e8ff;--glow:#9152d6}#rbCharacter .rb-opening.legendary{--core:#fff0a0;--glow:#ff6a2a}
+#rbCharacter .rb-opening.epic{--core:#f3e6ff;--glow:#9a4fe8}#rbCharacter .rb-opening.legendary{--core:#fffbe0;--glow:#ffd84a}
 #rbCharacter .rb-beam,#rbCharacter .rb-beam::after{position:absolute;background:linear-gradient(90deg,var(--glow) calc(3*var(--z)),var(--core) 0 calc(6*var(--z)),var(--glow) 0)}
 #rbCharacter .rb-beam{left:calc(50% - 6*var(--z));width:calc(9*var(--z));top:0;bottom:calc(var(--foot) + 9*var(--z));opacity:.92;animation:rb-beam .3s 1.05s steps(6) backwards}
 #rbCharacter .rb-beam::after{content:'';inset:0;background:linear-gradient(90deg,var(--glow) calc(2*var(--z)),var(--core) 0 calc(7*var(--z)),var(--glow) 0);animation:rb-pulse .9s steps(2,jump-none) infinite}
@@ -2898,24 +2898,29 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-lootgo:disabled{background:#0b1450!important;color:#9aa6d0!important;cursor:not-allowed}
 #rbCharacter .rb-inv>*{flex:none}
 @media(max-height:800px){#rbCharacter .rb-opening{--foot:4px;padding:6px 10px calc(var(--foot) + 11*var(--z) + 2px)}#rbCharacter .rb-reveal{padding:10px 14px;gap:8px}#rbCharacter .rb-reveal>.rb-lootbox li{font-size:15px}#rbCharacter .rb-reveal .rb-lootbox,#rbCharacter .rb-lootchoice{gap:8px}}
-/* Three pieces to choose from, each box in the color of its own rarity, dark enough for white text */
-#rbCharacter .rb-choice,#rbCharacter .rb-reveal{--box:linear-gradient(180deg,#86610f,#3d2a04);--edge:#f0c23a}#rbCharacter .rb-choice.epic,#rbCharacter .rb-reveal.epic{--box:linear-gradient(180deg,#6331a6,#2a1254);--edge:#a869ee}#rbCharacter .rb-choice.legendary,#rbCharacter .rb-reveal.legendary{--box:linear-gradient(180deg,#a03a10,#4a1505);--edge:#ff6a2a}
-#rbCharacter .rb-choice,#rbCharacter .rb-opening .rb-reveal{background:var(--box);border:3px solid var(--edge)}
-#rbCharacter .rb-choices{position:relative;display:flex;flex-direction:column;gap:12px;animation:rb-reveal .45s ease-out}
-#rbCharacter .rb-choicehead{display:flex;align-items:center;gap:6px 14px;min-height:44px}#rbCharacter .rb-choicehead>b{font-size:21px;font-weight:900}#rbCharacter .rb-choicehead button{margin-left:auto!important;background:#0b1450!important}
-#rbCharacter .rb-choicerow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#rbCharacter .rb-choice{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0;padding:14px;border-radius:14px}
-#rbCharacter .rb-choicefor{display:flex;flex-direction:column;gap:3px}#rbCharacter .rb-choicefor b{font-size:21px;font-weight:900}
-#rbCharacter .rb-choice button{margin-top:auto!important;padding:10px 8px!important}
-#rbCharacter .rb-choice small,#rbCharacter .rb-reveal small{color:#f4ecdf!important}#rbCharacter .rb-choice li.bad,#rbCharacter .rb-reveal>.rb-lootbox li.bad{color:#ffd0d0!important}
-#rbCharacter .rb-reveal .rb-swap{background:#00000073}#rbCharacter .rb-choice .rb-lootrank,#rbCharacter .rb-reveal .rb-lootrank{box-shadow:0 0 0 1.5px #ffffff}
-@media(max-height:800px){#rbCharacter .rb-choices{gap:8px}#rbCharacter .rb-choice{padding:8px 11px;gap:6px}#rbCharacter .rb-choice ul{gap:4px!important}#rbCharacter .rb-choice li{font-size:14px!important}}
-@media(prefers-reduced-motion:reduce){#rbCharacter .rb-choices{animation:none}}
-/* The frame around the chest takes the colors of the beam (the best piece) as the chest opens; until then it is blue, so it gives nothing away */
-#rbCharacter .rb-opening{--lit:radial-gradient(circle at 50% 75%,#94690f,#2a1c03)}#rbCharacter .rb-opening.epic{--lit:radial-gradient(circle at 50% 75%,#5f2fa3,#1a0936)}#rbCharacter .rb-opening.legendary{--lit:radial-gradient(circle at 50% 75%,#96340d,#2b0a02)}
-#rbCharacter .rb-opening::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--lit);animation:rb-lit .35s 1.05s ease-out backwards}
+/* Choosing from a chest (owner, Dec 28, chest screen 1 in Spokebound's own colors): Rare is Pedalborn's ice blue, Epic The Chainrings'
+   purple, Legendary Spokebound's gold. Pedalborn's silver inlay border goes around the chest; the boxes have gem corners to match. */
+#rbCharacter .rb-opening{--box:#1c4f8f;border:32px solid transparent;border-radius:0;padding:10px 12px calc(var(--foot) + 12*var(--z));background:#05070f;isolation:isolate}
+#rbCharacter .rb-opening.epic{--box:#5a2a8a}#rbCharacter .rb-opening.legendary{--box:#8a6410}
+#rbCharacter .rb-opening{--foot:6px;overflow:visible;background:radial-gradient(ellipse 70% 60% at 50% 100%,#24398f,#05070f) padding-box;border-image:url(./account-art/silver.png) 16/32px/0 round;image-rendering:pixelated}
+#rbCharacter .rb-opening::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 65% 60% at 50% 100%,var(--box),#05070f);animation:rb-lit .35s 1.05s ease-out backwards}
 #rbCharacter .rb-opening.done::before{animation:none}
-#rbCharacter .rb-choice,#rbCharacter .rb-opening .rb-reveal{box-shadow:0 6px 22px #00000080}
-#rbCharacter .rb-choicehead button{background:#00000080!important}
 @keyframes rb-lit{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){#rbCharacter .rb-opening::before{animation:none}}
+#rbCharacter .rb-choice,#rbCharacter .rb-reveal{--edge:#7ee0ff;--top:#24398f;--low:#0f1d5a;--s:2px}#rbCharacter .rb-choice.epic,#rbCharacter .rb-reveal.epic{--edge:#b57cff;--top:#4a2278;--low:#22104a}#rbCharacter .rb-choice.legendary,#rbCharacter .rb-reveal.legendary{--edge:#ffd84a;--top:#3a2a10;--low:#140f0b}
+#rbCharacter .rb-choice,#rbCharacter .rb-opening .rb-reveal{position:relative;border:3px solid var(--edge);border-radius:0;background:linear-gradient(180deg,var(--top),var(--low));box-shadow:0 0 0 2px #05070f,inset 0 0 0 2px #05070f,inset 0 0 0 3px var(--edge);color:#ffffff}
+#rbCharacter .rb-choice::after,#rbCharacter .rb-opening .rb-reveal::after{content:'';position:absolute;inset:calc(-1.5px - 4*var(--s));pointer-events:none;background:linear-gradient(#ffffff,#ffffff) calc(0px + 3*var(--s)) calc(0px + 3*var(--s))/calc(2*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(0px + 1*var(--s)) calc(0px + 3*var(--s))/calc(6*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(0px + 3*var(--s)) calc(0px + 1*var(--s))/calc(2*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(0px + 2*var(--s)) calc(0px + 2*var(--s))/calc(4*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(0px + 0*var(--s)) calc(0px + 2*var(--s))/calc(8*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(0px + 2*var(--s)) calc(0px + 0*var(--s))/calc(4*var(--s)) calc(8*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(0px + 1*var(--s)) calc(0px + 1*var(--s))/calc(6*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(#ffffff,#ffffff) calc(0px + 3*var(--s)) calc(100% - 3*var(--s))/calc(2*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(0px + 1*var(--s)) calc(100% - 3*var(--s))/calc(6*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(0px + 3*var(--s)) calc(100% - 1*var(--s))/calc(2*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(0px + 2*var(--s)) calc(100% - 2*var(--s))/calc(4*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(0px + 0*var(--s)) calc(100% - 2*var(--s))/calc(8*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(0px + 2*var(--s)) calc(100% - 0*var(--s))/calc(4*var(--s)) calc(8*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(0px + 1*var(--s)) calc(100% - 1*var(--s))/calc(6*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(#ffffff,#ffffff) calc(100% - 3*var(--s)) calc(0px + 3*var(--s))/calc(2*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(100% - 1*var(--s)) calc(0px + 3*var(--s))/calc(6*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(100% - 3*var(--s)) calc(0px + 1*var(--s))/calc(2*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(100% - 2*var(--s)) calc(0px + 2*var(--s))/calc(4*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(100% - 0*var(--s)) calc(0px + 2*var(--s))/calc(8*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(100% - 2*var(--s)) calc(0px + 0*var(--s))/calc(4*var(--s)) calc(8*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(100% - 1*var(--s)) calc(0px + 1*var(--s))/calc(6*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(#ffffff,#ffffff) calc(100% - 3*var(--s)) calc(100% - 3*var(--s))/calc(2*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(100% - 1*var(--s)) calc(100% - 3*var(--s))/calc(6*var(--s)) calc(2*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(100% - 3*var(--s)) calc(100% - 1*var(--s))/calc(2*var(--s)) calc(6*var(--s)) no-repeat,linear-gradient(var(--edge),var(--edge)) calc(100% - 2*var(--s)) calc(100% - 2*var(--s))/calc(4*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(100% - 0*var(--s)) calc(100% - 2*var(--s))/calc(8*var(--s)) calc(4*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(100% - 2*var(--s)) calc(100% - 0*var(--s))/calc(4*var(--s)) calc(8*var(--s)) no-repeat,linear-gradient(#05070f,#05070f) calc(100% - 1*var(--s)) calc(100% - 1*var(--s))/calc(6*var(--s)) calc(6*var(--s)) no-repeat}
+#rbCharacter .rb-choices{position:relative;display:flex;flex-direction:column;gap:14px;animation:rb-reveal .45s ease-out}
+#rbCharacter .rb-choicehead{display:flex;align-items:center;gap:6px 14px;min-height:44px}#rbCharacter .rb-choicehead>b{font-size:21px;font-weight:900}#rbCharacter .rb-choicehead button{margin-left:auto!important;background:#05070f!important}
+#rbCharacter .rb-choicerow{display:flex;align-items:stretch;gap:18px;padding:0 6px}#rbCharacter .rb-choice:not(.best){margin-top:30px}
+#rbCharacter .rb-choice{flex:1 1 0;display:flex;flex-direction:column;gap:9px;min-width:0;box-sizing:border-box;margin:0;padding:0 13px 13px}
+#rbCharacter .rb-choice.best{--s:3px;flex-grow:1.35;min-height:330px;border-width:4px}
+#rbCharacter .rb-choiceband{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -13px 3px;padding:8px 14px;background:var(--edge);color:#0a0d1a}#rbCharacter .rb-choiceband b{font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}#rbCharacter .rb-choiceband small{color:#0a0d1a!important;font-size:12.5px;font-weight:700}
+#rbCharacter .rb-choice:not(.best) .rb-choiceband span{display:none}
+#rbCharacter .rb-choicefor{display:flex;flex-direction:column;gap:4px}#rbCharacter .rb-choicefor b{font-size:21px;line-height:1.1;font-weight:900}#rbCharacter .rb-choice.best .rb-choicefor b{font-size:29px}
+#rbCharacter .rb-choice.best li{font-size:17px!important}
+#rbCharacter .rb-choice small,#rbCharacter .rb-reveal small{color:#dfe4f5}
+#rbCharacter .rb-choice button{margin-top:auto!important;padding:10px 6px!important;background:var(--edge)!important;color:#0a0d1a!important}#rbCharacter .rb-choice button:hover{filter:brightness(1.12)}
+#rbCharacter .rb-reveal .rb-swap{background:#05070fb3}
+#rbCharacter .rb-lootrank.epic{color:#1a0733}
+@media(max-height:800px){#rbCharacter .rb-opening{--foot:0px;border-width:16px;border-image-width:16px;padding:4px 8px calc(11*var(--z) + 6px)}#rbCharacter .rb-choices{gap:8px}#rbCharacter .rb-choice:not(.best){margin-top:18px}#rbCharacter .rb-choice.best{min-height:0;flex-grow:1.12}#rbCharacter .rb-choicerow{gap:14px;padding:0 2px}#rbCharacter .rb-choiceband{padding:4px 12px}#rbCharacter .rb-choice{padding-bottom:10px;gap:6px}#rbCharacter .rb-choice ul{gap:4px!important}#rbCharacter .rb-choice li{font-size:14px!important}#rbCharacter .rb-choice.best li{font-size:15px!important}#rbCharacter .rb-choice.best .rb-choicefor b{font-size:23px}}
+@media(prefers-reduced-motion:reduce){#rbCharacter .rb-choices,#rbCharacter .rb-opening::before{animation:none}}
