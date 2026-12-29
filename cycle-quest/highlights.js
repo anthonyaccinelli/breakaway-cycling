@@ -4,6 +4,7 @@
 //
 // Capturing redraws the display with html2canvas (summary-capture.js), which takes about half a
 // second, so shots are rare: each kind has a cooldown and a ride keeps at most MAX_PER_RIDE.
+import { flattenLight } from '/api/cycle-quest?asset=day-cycle.js';
 
 export const MAX_PER_RIDE = 24;
 const DB_NAME = 'cycle-quest-highlights',
@@ -111,8 +112,11 @@ export function createHighlights({ getElement, getRide, loadCapture }) {
           st.textContent =
             // html2canvas draws inset shadows as dark slabs, so shadows are left out too.
             '*,*::before,*::after{animation:none!important;transition:none!important;box-shadow:none!important}' +
-            '.cq-hud-buttons,.cq-hud-small,.cq-hud-iconbutton{visibility:hidden!important}';
+            '.cq-hud-buttons,.cq-hud-small,.cq-hud-iconbutton{visibility:hidden!important}' +
+            // A hit's flash is a masked shape, which html2canvas draws as a solid box.
+            '.cq-hud-flash{display:none!important}';
           doc.head.append(st);
+          for (const c of doc.querySelectorAll('.cq-day-light')) flattenLight(c);
         }
       });
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));

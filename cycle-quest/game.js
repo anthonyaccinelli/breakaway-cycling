@@ -177,6 +177,13 @@ import {
 import { createFx, fxScale, fxAtFeet } from '/api/cycle-quest?asset=battle-fx.js';
 import { monsterArt, monsterSize, monsterFlies, questAssetUrl } from '/api/cycle-quest?asset=monsters.js';
 import { elevationSVG } from '/api/cycle-quest?asset=profile.js';
+import {
+  dayLight,
+  paintLight,
+  gradeFilter,
+  fighterFilter,
+  washGradient
+} from '/api/cycle-quest?asset=day-cycle.js';
 import { FirstPersonRoad } from '/api/cycle-quest?asset=road-fpv.js';
 import { RIDER_ART } from '/api/cycle-quest?asset=rider-fpv-art.js';
 import {
@@ -2415,8 +2422,10 @@ function hudFellField(f) {
     (bg
       ? '<div class="cq-fld cq-fld-art"' +
         fieldArtStyle(bg) +
-        '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div></div>'
-      : '<div class="cq-fld"><div class="cq-fld-sky"></div></div>') +
+        '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>' +
+        FIELD_LIGHT +
+        '</div>'
+      : '<div class="cq-fld"><div class="cq-fld-sky"></div>' + FIELD_LIGHT + '</div>') +
     '<div class="cq-fell"><section class="cq-fell-card"><h3>' +
     safeText(f.title) +
     '</h3><dl>' +
@@ -5408,7 +5417,105 @@ function fitRoad() {
   );
   roadHost.style.backgroundSize = (580 * scale) / k + 'px ' + (430 * scale) / k + 'px';
   roadHost.style.backgroundPosition = '0 ' + (top - 70 * scale) / k + 'px';
+  roadLightBox = {
+    k,
+    scale,
+    width: rect.width,
+    height: rect.height,
+    floor: Math.max(1, Math.min(rect.height, floor)),
+    wheels: top + 172 * scale
+  };
   roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
+}
+// ---- Day and night (day-cycle.js, Dec 28) ------------------------------------------------
+// The light follows the save's total ride time; nothing new is saved. It is worked out every
+// second and a half, and eases over when it jumps (a new chapter, a boss beaten).
+// For a look at one time of day: ?dayLight=day|dusk|night|dawn. For a fast day: ?dayMinutes=2.
+const DAY_ASK = (() => {
+    const ask = new URLSearchParams(location.search);
+    try {
+      // The game sits in a frame: the page's own address counts too.
+      if (window.parent !== window)
+        for (const [k, v] of new URLSearchParams(window.parent.location.search)) ask.set(k, v);
+    } catch {
+      /* another site's page: only the game's own address */
+    }
+    const minutes = Number(ask.get('dayMinutes'));
+    return { hold: ask.get('dayLight') || '', minutes: minutes >= 0.5 ? minutes : undefined };
+  })(),
+  roadGrade = roadHost.querySelector('.cq-day-grade'),
+  roadLight = roadHost.querySelector('.cq-day-light'),
+  lightDrawn = new WeakMap();
+let light = null,
+  lightKey = '',
+  lightDue = 0,
+  roadLightBox = null,
+  fieldLightCopy = null;
+function lightStep(t) {
+  if (light && t < lightDue) return;
+  const adventure = s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT,
+    want = dayLight({
+      rideSeconds: s.rideSeconds,
+      chapter: roadChapter(),
+      lair: s.route ? roadBiome() === 'dragonlair' : roadChapter() === 5,
+      bossMiles: s.battle?.kind === 'boss' ? 0 : adventure ? Math.max(0, chapterLength() - s.miles) : null,
+      ...DAY_ASK
+    }),
+    gap = light ? Math.max(...want.map((v, i) => Math.abs(v - light[i]))) : 0;
+  light = light && gap > 6 && !DAY_ASK.minutes ? light.map((v, i) => v + (want[i] - v) * 0.18) : want;
+  lightDue = t + (DAY_ASK.minutes ? 100 : gap > 6 ? 120 : 1500);
+  lightKey = light.map(v => v.toFixed(2)).join();
+  const style = hud.element.style;
+  roadGrade.style.backdropFilter = gradeFilter(light);
+  style.setProperty('--day-grade', gradeFilter(light));
+  style.setProperty('--day-fighter', fighterFilter(light));
+  if (floating && !floating.closed) {
+    const small = floating.document.documentElement.style;
+    small.setProperty('--day-grade', gradeFilter(light));
+    small.setProperty('--day-wash', washGradient(light));
+  }
+}
+function lightRoad() {
+  const box = roadLightBox;
+  if (!box || !light) return;
+  const first = roadView === 'first',
+    cell = first ? box.width / 480 : box.scale,
+    key = [lightKey, first, box.width, box.height, box.wheels].join('|');
+  if (lightDrawn.get(roadLight) === key) return;
+  lightDrawn.set(roadLight, key);
+  const w = box.width / cell,
+    h = box.height / cell;
+  if (roadLight.width !== Math.ceil(w)) roadLight.width = Math.ceil(w);
+  if (roadLight.height !== Math.ceil(h)) roadLight.height = Math.ceil(h);
+  roadLight.style.width = (roadLight.width * cell) / box.k + 'px';
+  roadLight.style.height = (roadLight.height * cell) / box.k + 'px';
+  paintLight(roadLight, light, {
+    view: first ? 'first' : 'side',
+    w,
+    h,
+    x: w * (first ? 0.5 : roadRiderFraction),
+    y: first ? (box.floor / cell) * 0.6 : box.wheels / cell - 10
+  });
+}
+// A battle's light covers the scenery; riders and enemies stand in it with a lighter wash of
+// their own (--day-fighter), and health bars, names and effects stay at full brightness.
+const FIELD_LIGHT =
+  '<canvas class="cq-day-light cq-fld-light" width="640" height="240" aria-hidden="true"></canvas>';
+function lightField() {
+  const canvas = hud.element.querySelector('.cq-fld-light');
+  if (!canvas) return;
+  if (!light) lightStep(performance.now());
+  if (lightDrawn.get(canvas) === lightKey) return;
+  lightDrawn.set(canvas, lightKey);
+  if (fieldLightCopy?.key !== lightKey) {
+    const c = fieldLightCopy?.canvas || document.createElement('canvas');
+    if (!c.width || c.width !== 640) c.width = 640;
+    if (c.height !== 240) c.height = 240;
+    // Field pixels: the 320 × 120 battlefield is the canvas's bottom middle.
+    paintLight(c, light, { view: 'field', w: 320, h: 120, x0: 160, y0: 120, x: 320, y: 198 });
+    fieldLightCopy = { key: lightKey, canvas: c };
+  }
+  canvas.getContext('2d').drawImage(fieldLightCopy.canvas, 0, 0);
 }
 // The courier's backpack (chapter 1 story, "THE COURIER'S BACKPACK") stays on the rider from
 // that scene on, and in any later chapter.
@@ -5526,6 +5633,8 @@ function roadFrame(t) {
   if (!el.hidden && el.dataset.mode === 'cockpit' && !document.hidden) {
     if (t >= roadDue) {
       roadDue = t + 33;
+      lightStep(t);
+      lightField();
       fieldFrame(t);
     }
     roadLast = t;
@@ -5551,6 +5660,8 @@ function roadFrame(t) {
   else roadShown += speed * dt + (actual - roadShown) * Math.min(1, dt * 0.8);
   roadDrawn = t;
   fitRoad();
+  lightStep(t);
+  lightRoad();
   if (roadView === 'first' && roadFpv) {
     roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
     roadFpv.still = !!roadReducedMotion?.matches;
@@ -6025,6 +6136,7 @@ function hudField(b) {
         fieldArtStyle(bg) +
         '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
+    FIELD_LIGHT +
     // Spindlkin's cyclist (road-view.js), pedaling at the rider's cadence (roadFrame).
     '<div class="cq-fld-rider' +
     (partyOn() && s.battle?.youDown ? ' down' : '') +
@@ -6165,6 +6277,7 @@ function hudVictoryField(r) {
         fieldArtStyle(bg) +
         '><div class="cq-fld-sky"></div><div class="cq-fld-backdrop"></div>'
       : '<div class="cq-fld"' + phase + '><div class="cq-fld-sky"></div>') +
+    FIELD_LIGHT +
     '<div class="cq-fld-rider"><canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
     '<section class="cq-fld-results"><h3>VICTORY!</h3><dl>' +
     row('BATTLE TIME', phaseClock(st.seconds)) +
@@ -6529,6 +6642,7 @@ function renderHud(session, L, remaining) {
     }
   }
   hud.update(model);
+  lightField(); // before the next paint, so a new fight never flashes daylight
   highlightMoments(encounter);
 }
 // Freeroam chapter picker: every chapter the rider has reached.
@@ -6818,6 +6932,7 @@ function handheldFrame(t) {
   if (t - handheldLast < 33) return;
   const dt = Math.min(0.25, Math.max(0, (t - (handheldLast || t)) / 1000));
   handheldLast = t;
+  lightStep(performance.now());
   const scene = handheld.element.dataset.scene,
     cadence = running ? Number(live.cadence) || 0 : 0,
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;

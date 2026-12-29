@@ -1419,6 +1419,7 @@
 }
 #cq-preview .cq-fld-body img {
   display: block;
+  filter: var(--day-fighter, none);
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
@@ -1468,10 +1469,11 @@
 }
 #cq-preview .cq-fld[data-phase='brace'] .cq-fld-body img,
 #cq-preview .cq-fld[data-phase='counter'] .cq-fld-body img {
-  filter: drop-shadow(var(--fp) 0 0 var(--glow)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow))
-    drop-shadow(0 var(--fp) 0 var(--glow)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow))
-    drop-shadow(var(--fp) 0 0 var(--glow-faint)) drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint))
-    drop-shadow(0 var(--fp) 0 var(--glow-faint)) drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
+  filter: var(--day-fighter, brightness(1)) drop-shadow(var(--fp) 0 0 var(--glow))
+    drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow)) drop-shadow(0 var(--fp) 0 var(--glow))
+    drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow)) drop-shadow(var(--fp) 0 0 var(--glow-faint))
+    drop-shadow(calc(-1 * var(--fp)) 0 0 var(--glow-faint)) drop-shadow(0 var(--fp) 0 var(--glow-faint))
+    drop-shadow(0 calc(-1 * var(--fp)) 0 var(--glow-faint));
 }
 /* Enrage: like a Turtles in Time boss, the sprite flashes orange, faster as its health runs
    out (data-enrage 1–5, set in game.js → enrageLevel). The tint is masked to the sprite. */
@@ -2991,4 +2993,38 @@
 }
 #cq-preview .cq-hud-roadart canvas[hidden] {
   display: none;
+}
+/* Day and night (day-cycle.js): a colour grade and a light multiplied over the road picture and
+   the battlefield's scenery. Readouts, menus, story notes, health bars and effects sit above
+   it and keep their full brightness. */
+#cq-preview .cq-hud-roadart,
+#cq-preview .cq-hud-field {
+  isolation: isolate;
+}
+#cq-preview .cq-day-grade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#cq-preview .cq-day-light {
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+#cq-preview .cq-fld-sky,
+#cq-preview .cq-fld-backdrop {
+  filter: var(--day-grade, none);
+}
+#cq-preview .cq-fld-light {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: calc(640 * var(--fp));
+  height: calc(240 * var(--fp));
+}
+#cq-preview .cq-fld-ally img,
+#cq-preview .cq-fld-cyclist,
+#cq-preview .cq-fld-matebike {
+  filter: var(--day-fighter, none);
 }
