@@ -3011,6 +3011,18 @@
   pointer-events: none;
   image-rendering: pixelated;
 }
+/* A chapter without its own battle picture stands on plain grass. The light can only fall on
+   what is drawn inside the battlefield, so the grass is drawn here too. */
+#cq-preview .cq-fld:not(.cq-fld-art)::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc((100% - 100cqw) / 2);
+  width: 100cqw;
+  height: 100cqh;
+  background: #2e8649;
+  filter: var(--day-grade, none);
+}
 #cq-preview .cq-fld-sky,
 #cq-preview .cq-fld-backdrop {
   filter: var(--day-grade, none);

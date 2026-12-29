@@ -47,6 +47,7 @@ test('day keeps the scenery close to its own colours', () => {
 test('battles are lit too, and the readouts are not', () => {
   const read = f => readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8');
   assert.equal(read('game.js').match(/FIELD_LIGHT \+/g).length, 4, 'fight, victory, both fell screens');
+  assert.match(read('ride-hud.css'), /\.cq-fld:not\(\.cq-fld-art\)::before \{[^}]*#2e8649/, 'plain grass is lit, not white');
   assert.match(read('assets.js'), /'day-cycle',/);
   assert.match(read('highlights.js'), /flattenLight\(c\)/);
 });
