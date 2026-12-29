@@ -73,7 +73,7 @@
     lure: { in: 's', t: 'Rare and Mystic Spindlkin appear #% more often' },
     gentle: { in: 's', t: 'Spindlkin trust you #% faster' },
     friend: { in: 'c', t: 'Your Spindlkin buddy’s bonus is #% stronger in The Chainrings' },
-    find: { in: 'a', t: '#% chance that a chest holds loot one rarity better' }
+    find: { in: 'a', t: '#% chance that a chest holds a boost one rarity better' }
   };
   var GAME = { 'chainrings': 'fca', 'pedalborn': 'fpa', 'spindlkin': 'sa' };
 
@@ -288,8 +288,28 @@
     return cache.bonus;
   }
   function reset() { save(blank()); }
-  /* Test tool: chests with nothing ridden for them. */
+  /* Test tool: chests with nothing ridden for them. What the rider had before the first of them is kept aside, on
+     this computer only, so removeTests() can bring it back (owner, Dec 28: clearing test loot took real loot too). */
+  var BEFORE = 'spokebound.loot.backup';
+  function testing() { try { return !!store().getItem(BEFORE); } catch (e) { return false; } }
+  function removeTests() {
+    var old = null;
+    try { old = JSON.parse(store().getItem(BEFORE) || 'null'); } catch (e) {}
+    if (!old) return false;
+    var now = load(), d = clean(old), had = {};
+    d.chests.concat(d.opened.map(function (id) { return { id: id }; })).forEach(function (c) { had[c.id] = true; });
+    // Chests earned since then stay. One from before that was opened while testing comes back shut, under a new id:
+    // the old one counts as opened in the account.
+    d.chests.forEach(function (c) { if (now.opened.indexOf(c.id) >= 0) c.id += 'r'; });
+    d.chests = d.chests.concat(now.chests.filter(function (c) { return c.from !== 'test' && !had[c.id]; }));
+    d.opened = now.opened.concat(d.opened).filter(function (x, i, all) { return all.indexOf(x) === i; }).slice(-400);
+    d.sec = now.sec;
+    save(d);
+    try { store().removeItem(BEFORE); } catch (e) {}
+    return true;
+  }
   function addTestChests(n) {
+    try { if (!testing()) store().setItem(BEFORE, JSON.stringify(load())); } catch (e) { return 0; }
     var list = [];
     for (var i = 0; i < n; i++) { var k = i / Math.max(1, n - 1); list.push(chest('test', k, k, '')); }
     return put(list);
@@ -378,7 +398,7 @@
   root.RideLoot = {
     KEY: KEY, ITEMS: ITEMS, EFFECTS: EFFECTS, RARITIES: RARITIES, SLOTS: SLOTS, SLOT_NAMES: SLOT_NAMES, EVENTS: EVENTS, CHEST_SECONDS: CHEST_SECONDS, SPACES: SPACES, CHOICES: CHOICES,
     load: load, item: item, combine: combine, merge: merge, fitted: fitted, wornList: wornList, fromList: fromList, bonuses: bonuses, open: open, hand: hand, add: add, sellHand: sellHand, reset: reset,
-    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addTestChests: addTestChests,
+    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addTestChests: addTestChests, testing: testing, removeTests: removeTests,
     ringShare: ringShare, stepShare: stepShare, bestShare: bestShare, fighter: fighter,
     onChange: function (f) { listeners.push(f); }
   };

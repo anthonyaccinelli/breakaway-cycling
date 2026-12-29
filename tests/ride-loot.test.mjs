@@ -192,3 +192,28 @@ test('fight effects', () => {
   assert.equal(n.hit(0.4), 0.4);
   assert.equal(n.step({ dt: 1, effort: 2, hp: 1, foe: 1 }).mult, 1);
 });
+
+test('removing test chests brings back everything from before them, and keeps what was earned since', () => {
+  fresh();
+  mem.delete('spokebound.loot.backup');
+  for (let i = 0; i < 3; i++) L.addChainring(50 + i);
+  L.open();
+  L.add(1);
+  const mine = structuredClone(L.load());
+  assert.equal(L.removeTests(), false, 'nothing to remove yet');
+  L.addTestChests(10);
+  L.addTestChests(10);
+  for (let i = 0; i < 14; i++) {
+    const got = L.open().items[1];
+    if (L.add(1) < 0) L.add(1, 0);
+    assert(got);
+  }
+  L.addChainring(120);
+  assert.equal(L.removeTests(), true);
+  assert.deepEqual(L.load().fitted, mine.fitted);
+  assert.equal(L.load().chests.length, 3); // the two unopened ones and the new one
+  assert(L.load().chests.every(c => c.from === 'chainring'));
+  const again = L.merge(L.load(), { updatedAt: 1, opened: L.load().opened });
+  assert.equal(again.chests.length, 3, 'the account does not take them back');
+  assert.equal(L.testing(), false);
+});
