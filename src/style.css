@@ -2898,3 +2898,9 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-lootgo:disabled{background:#0b1450!important;color:#9aa6d0!important;cursor:not-allowed}
 #rbCharacter .rb-inv>*{flex:none}
 @media(max-height:800px){#rbCharacter .rb-opening{--foot:4px;padding:6px 10px calc(var(--foot) + 11*var(--z) + 2px)}#rbCharacter .rb-reveal{padding:10px 14px;gap:8px}#rbCharacter .rb-reveal>.rb-lootbox li{font-size:15px}#rbCharacter .rb-reveal .rb-lootbox,#rbCharacter .rb-lootchoice{gap:8px}}
+/* The frame around the chest takes the colors of the beam as the chest opens; until then it is blue, so it gives nothing away */
+#rbCharacter .rb-opening{--lit:radial-gradient(circle at 50% 75%,#94690f,#2a1c03)}#rbCharacter .rb-opening.epic{--lit:radial-gradient(circle at 50% 75%,#5f2fa3,#1a0936)}#rbCharacter .rb-opening.legendary{--lit:radial-gradient(circle at 50% 75%,#96340d,#2b0a02)}
+#rbCharacter .rb-opening::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--lit);animation:rb-lit .35s 1.05s ease-out backwards}
+#rbCharacter .rb-opening.done::before{animation:none}
+@keyframes rb-lit{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#rbCharacter .rb-opening::before{animation:none}}
