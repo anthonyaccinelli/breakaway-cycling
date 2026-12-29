@@ -2898,9 +2898,16 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 #rbCharacter .rb-lootgo:disabled{background:#0b1450!important;color:#9aa6d0!important;cursor:not-allowed}
 #rbCharacter .rb-inv>*{flex:none}
 @media(max-height:800px){#rbCharacter .rb-opening{--foot:4px;padding:6px 10px calc(var(--foot) + 11*var(--z) + 2px)}#rbCharacter .rb-reveal{padding:10px 14px;gap:8px}#rbCharacter .rb-reveal>.rb-lootbox li{font-size:15px}#rbCharacter .rb-reveal .rb-lootbox,#rbCharacter .rb-lootchoice{gap:8px}}
-/* The frame around the chest takes the colors of the beam as the chest opens; until then it is blue, so it gives nothing away */
-#rbCharacter .rb-opening{--lit:radial-gradient(circle at 50% 75%,#94690f,#2a1c03)}#rbCharacter .rb-opening.epic{--lit:radial-gradient(circle at 50% 75%,#5f2fa3,#1a0936)}#rbCharacter .rb-opening.legendary{--lit:radial-gradient(circle at 50% 75%,#96340d,#2b0a02)}
-#rbCharacter .rb-opening::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--lit);animation:rb-lit .35s 1.05s ease-out backwards}
-#rbCharacter .rb-opening.done::before{animation:none}
-@keyframes rb-lit{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){#rbCharacter .rb-opening::before{animation:none}}
+/* Three pieces to choose from, each box in the color of its own rarity, dark enough for white text; the frame stays blue */
+#rbCharacter .rb-choice,#rbCharacter .rb-reveal{--box:linear-gradient(180deg,#86610f,#3d2a04);--edge:#f0c23a}#rbCharacter .rb-choice.epic,#rbCharacter .rb-reveal.epic{--box:linear-gradient(180deg,#6331a6,#2a1254);--edge:#a869ee}#rbCharacter .rb-choice.legendary,#rbCharacter .rb-reveal.legendary{--box:linear-gradient(180deg,#a03a10,#4a1505);--edge:#ff6a2a}
+#rbCharacter .rb-choice,#rbCharacter .rb-opening .rb-reveal{background:var(--box);border:3px solid var(--edge)}
+#rbCharacter .rb-choices{position:relative;display:flex;flex-direction:column;gap:12px;animation:rb-reveal .45s ease-out}
+#rbCharacter .rb-choicehead{display:flex;align-items:center;gap:6px 14px;min-height:44px}#rbCharacter .rb-choicehead>b{font-size:21px;font-weight:900}#rbCharacter .rb-choicehead button{margin-left:auto!important;background:#0b1450!important}
+#rbCharacter .rb-choicerow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#rbCharacter .rb-choice{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0;padding:14px;border-radius:14px}
+#rbCharacter .rb-choicefor{display:flex;flex-direction:column;gap:3px}#rbCharacter .rb-choicefor b{font-size:21px;font-weight:900}
+#rbCharacter .rb-choice button{margin-top:auto!important;padding:10px 8px!important}
+#rbCharacter .rb-choice small,#rbCharacter .rb-reveal small{color:#f4ecdf!important}#rbCharacter .rb-choice li.bad,#rbCharacter .rb-reveal>.rb-lootbox li.bad{color:#ffd0d0!important}
+#rbCharacter .rb-reveal .rb-swap{background:#00000073}#rbCharacter .rb-choice .rb-lootrank,#rbCharacter .rb-reveal .rb-lootrank{box-shadow:0 0 0 1.5px #ffffff}
+@media(max-height:800px){#rbCharacter .rb-choices{gap:8px}#rbCharacter .rb-choice{padding:8px 11px;gap:6px}#rbCharacter .rb-choice ul{gap:4px!important}#rbCharacter .rb-choice li{font-size:14px!important}}
+@media(prefers-reduced-motion:reduce){#rbCharacter .rb-choices{animation:none}}
