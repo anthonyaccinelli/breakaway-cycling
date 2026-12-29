@@ -630,13 +630,13 @@ loss and rematch.
 
 ## Biomes (Dec 9)
 
-The road rides through seven biomes in story order: coast → forest → plains → red rock river →
+The road rides through six biomes in story order: coast → forest → red rock river →
 high desert → snow-capped mountains → dragon's lair (`BIOMES` in `cycle-quest/road-view.js`).
 
 | Chapter | Biomes | Art now |
 | --- | --- | --- |
 | 1 · Coastal Beginnings | coast | coast |
-| 2 · Emberwood to the Ashfall Flats | forest → plains | forest; plains borrows forest without the near pines |
+| 2 · Emberwood to the Ashfall Flats | forest | forest (the plains half was removed Dec 29) |
 | 3 · Serpent River Country | redrock | borrows desert |
 | 4 · Highlands to the Frostcrown | highdesert → mountain | highdesert borrows desert without the mid mesas; mountain |
 | 5 · Dragonmire | dragonlair | borrows mountain |
