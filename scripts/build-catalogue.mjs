@@ -5,6 +5,9 @@
 // Run by hand when the list changes: node scripts/build-catalogue.mjs [id ...]
 // Routes © OpenStreetMap contributors (ODbL); elevation from BRouter's SRTM data.
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+const run = promisify(execFile);
 
 const root = new URL('../', import.meta.url);
 const OUT = new URL('public/catalogue/', root);
@@ -37,8 +40,10 @@ export function stats(pts) {
   return {km: d / 1000, gain, top: Math.max(...ele), start: ele[0], profile};
 }
 
-const parse = xml => [...xml.matchAll(/<trkpt[^>]*lat="([-\d.]+)"[^>]*lon="([-\d.]+)"[^>]*>\s*(?:<ele>([-\d.]+)<\/ele>)?/g)]
-  .map(m => ({lat: +m[1], lon: +m[2], ele: m[3] === undefined ? NaN : +m[3]})).filter(p => Number.isFinite(p.ele));
+// BRouter writes lon before lat; read the attributes in either order.
+const parse = xml => [...xml.matchAll(/<trkpt([^>]*)>\s*(?:<ele>([-\d.]+)<\/ele>)?/g)].map(m => ({
+  lat: +(m[1].match(/lat="([-\d.]+)"/) || [])[1], lon: +(m[1].match(/lon="([-\d.]+)"/) || [])[1], ele: m[2] === undefined ? NaN : +m[2],
+})).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon) && Number.isFinite(p.ele));
 
 let index = [];
 try { index = JSON.parse(await readFile(new URL('index.json', OUT), 'utf8')).routes || []; } catch { /* first build */ }
@@ -46,14 +51,19 @@ const problems = [];
 for (const c of climbs) {
   if (only.size && !only.has(c.id)) continue;
   const lonlats = c.points.map(([lat, lon]) => lon + ',' + lat).join('|');
-  const url = `https://brouter.de/brouter?lonlats=${lonlats}&profile=fastbike&alternativeidx=0&format=gpx`;
+  const url = `https://brouter.de/brouter?lonlats=${lonlats}&profile=${c.profile || 'fastbike'}&alternativeidx=0&format=gpx`;
   let xml;
   try {
-    const r = await fetch(url);
-    xml = await r.text();
-    if (!r.ok || !xml.includes('<trkpt')) throw new Error('HTTP ' + r.status + ' ' + xml.slice(0, 120));
+    // curl, so the request goes through this machine's proxy settings; BRouter can take a minute on long climbs.
+    for (let attempt = 0; ; attempt++) {
+      try { ({stdout: xml} = await run('curl', ['-sS', '--fail', '--max-time', '180', url], {maxBuffer: 64 * 1024 * 1024})); break; }
+      catch (e) { if (attempt >= 2) throw e; await new Promise(r => setTimeout(r, 8000)); } // the free server turns busy callers away; wait and retry
+    }
+    if (!xml.includes('<trkpt')) throw new Error(xml.slice(0, 120));
   } catch (e) { problems.push(c.id + ': ' + e.message); continue; }
-  const pts = parse(xml);
+  let pts = parse(xml);
+  // trim: the summit is right but the start town lies before the climb, so keep only the last published km.
+  if (c.trim) { let d = 0, i = pts.length - 1; while (i > 0 && d < c.km * 1000) { d += meters(pts[i - 1], pts[i]); i--; } pts = pts.slice(i); }
   if (pts.length < 2) { problems.push(c.id + ': no elevation in the trace'); continue; }
   const s = stats(pts);
   const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Spokebound route catalogue" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${c.name}</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright></metadata><trk><name>${c.name}</name><trkseg>` +
