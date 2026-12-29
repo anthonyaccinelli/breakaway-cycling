@@ -53,27 +53,3 @@ test('starting a Classic workout loads its road',()=>{
  assert.match(main,/if\(workout&&loadWorkoutRoad\(workout\)\)return;/);
  assert.match(main,/const road=workoutRoad\(workout\.segments,\{ftp:riderFtp\(\),massKg:Math\.max\(35,weightKg\('weight'\)\+weightKg\('bikeWeight'\)\),crr:Math\.max\(0,num\('crr'\)\)\}\);/);
 });
-
-test('Classic offers BARS or ROAD; the choice is the rider\'s and stays on this device',()=>{
- const road=read('src/classic-road.ts');
- assert.match(road,/read<ClassicView>\(CLASSIC_VIEW_KEY,\['bars','road'\],'bars'\)/,'BARS unless chosen');
- assert.match(road,/<button type="button" data-view="bars">Bars<\/button><button type="button" data-view="road">Road<\/button>/);
- assert.match(road,/asset\('road-view\.js'\)/);assert.match(road,/asset\('road-fpv\.js'\)/);
- const ui=read('src/workout-builder.ts');
- assert.match(ui,/data-act="view"/,'the workout panel has its own BARS / ROAD button');
- assert.match(ui,/show\('viewbtn',road\?'Bars':'Road view'\);/);
- assert.match(ui,/spokebound:workout-cue/,'prompts go to the road');
- assert.match(read('src/main.ts'),/mountClassicRoad\(\{route:\(\)=>points\.length>1\?\{points,name:routeName\}:null,/);
-});
-test('the road shape samples the route every 10 m',async()=>{
- const C=await bundle('src/classic-road.ts');
- const shape=C.roadShape([{distance:0,elevation:100},{distance:1000,elevation:150}],'forest');
- assert.equal(shape.samples.length,101);assert.equal(shape.samples[50],125);assert.equal(shape.totalMeters,1000);
- assert.deepEqual([...C.BIOMES],['forest','coast','desert','mountain']);
- assert.equal(C.pickScenery('random',()=>0),'forest');assert.equal(C.pickScenery('random',()=>.999),'mountain');
- assert.equal(C.pickScenery('desert',()=>0),'desert','the rider\'s pick wins');
- assert.equal(C.RENDER_BIOME.desert,'redrock','the road draws desert art under its redrock biome');
- const road=read('src/classic-road.ts');
- assert.match(road,/read<Scenery>\(SCENERY_KEY,\['random',\.\.\.BIOMES\],'random'\)/,'Random unless chosen');
- for(const name of ['Random','Forest','Coast','Desert','Mountain'])assert.ok(road.includes('>'+name+'</option>'),name);
-});

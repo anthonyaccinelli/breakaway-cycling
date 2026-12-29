@@ -8,7 +8,6 @@ import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
 import {workoutRouteMiles,type RideWorkout} from './workouts';
 import {workoutRoad} from './workout-route';
-import {mountClassicRoad} from './classic-road';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
@@ -3641,8 +3640,6 @@ window.setInterval(()=>{
 mountSurvivalCockpit();
 mountClassicCockpit();
 mountClassicRouteReference();
-// Classic's road view: BARS (elevation profile / workout chart) or ROAD (Pedalborn's road), the rider's choice.
-mountClassicRoad({route:()=>points.length>1?{points,name:routeName}:null,distance:()=>distance,speed:()=>speed,cadence:()=>cadence,power:()=>threeSecondWatts(),ftp:()=>riderFtp(),running:()=>running});
 // Pedalkin shares the mounted Classic route reference; no duplicate route shell.
 mountPedalkinHandheldRoute();
 mountPedalkinHandheldDevices();
