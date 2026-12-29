@@ -57,6 +57,7 @@ import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
+import {easeOverlayView,overlayTarget,type OverlayView} from './overlay-window';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -2096,7 +2097,8 @@ function overlayChart(start:number,stop:number,markerDistance:number){
   const e0=overviewAt(d0).elevation;
   const e1=overviewAt(d1).elevation;
   const grade=(e1-e0)/Math.max(0.001,d1-d0)*100;
-  return `<polygon points="${x(d0).toFixed(2)},${h-pad} ${x(d0).toFixed(2)},${y(e0).toFixed(2)} ${x(d1).toFixed(2)},${y(e1).toFixed(2)} ${x(d1).toFixed(2)},${h-pad}" fill="${gradeColor(grade)}"/>`;
+  const ridden=document.body.dataset.rideExperience==='classic'&&(d0+d1)/2<markerDistance;
+  return `<polygon points="${x(d0).toFixed(2)},${h-pad} ${x(d0).toFixed(2)},${y(e0).toFixed(2)} ${x(d1).toFixed(2)},${y(e1).toFixed(2)} ${x(d1).toFixed(2)},${h-pad}" fill="${ridden?'#465a5e':gradeColor(grade)}"/>`;
  }).join('');
  const markerX=x(Math.max(start,Math.min(stop,markerDistance)));
  const threatLine=surviveOn&&survivePrepRemaining<=0?`<line x1="${x(Math.max(start,Math.min(stop,surviveEnemyDistance)))}" x2="${x(Math.max(start,Math.min(stop,surviveEnemyDistance)))}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3"/>`:"";
@@ -2134,8 +2136,23 @@ function overlayChart(start:number,stop:number,markerDistance:number){
  return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${document.body.dataset.rideExperience==='classic'?gradeClimbLine(climbNow()):climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${document.body.dataset.rideExperience==='classic'?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
 }
 let overlayZoomFactor=[1,2,5,10].includes(Number(localStorage.getItem('breakaway-overlay-zoom')))?Number(localStorage.getItem('breakaway-overlay-zoom')):1;
+// Classic's overlay window: climbs zoom in, the rest of the route otherwise, rider in the left quarter.
+let classicOverlayView:OverlayView|null=null,classicOverlayViewAt=0;
+function classicOverlayWindow(routeEnd:number):OverlayView{
+ riderClimb();
+ const now=Date.now(),target=overlayTarget(riderClimbs,distance,routeEnd);
+ // A jump (a new route, or a restart) snaps straight to the new view.
+ const jumped=!classicOverlayView||distance<classicOverlayView.start-50||distance>classicOverlayView.stop;
+ classicOverlayView=jumped?target:easeOverlayView(classicOverlayView,target,distance,(now-classicOverlayViewAt)/1000);
+ classicOverlayViewAt=now;
+ return classicOverlayView;
+}
 function desktopOverlayProfiles(){
  const routeEnd=Math.max(1,routeEndForProfile());
+ if(document.body.dataset.rideExperience==='classic'&&!endless){
+  const v=classicOverlayWindow(routeEnd);
+  return {detailChart:overlayChart(v.start,v.stop,distance),profileStart:v.start,profileStop:v.stop,detailLabel:(v.title+' · '+v.sub).toUpperCase(),endless,view:v};
+ }
  const steep=updateSteepOverlay(Date.now());
  const activeClimb=climbNow();
  const climb=activeClimb&&distance>=activeClimb.start&&distance<activeClimb.end?activeClimb:null;
@@ -2151,7 +2168,8 @@ function desktopOverlayProfiles(){
   profileStart:start,
   profileStop:stop,
   detailLabel:label,
-  endless
+  endless,
+  view:null as OverlayView|null
  };
 }
 
@@ -2306,6 +2324,7 @@ function publishDesktopOverlay(){
     :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
   renderOverlayLayouts(doc,{power:threeSecondWatts(),workout:snapshot.workout??null,cadence:snapshot.cadence===null?'–':String(snapshot.cadence),
    heartRate:snapshot.heartRate,speed:snapshot.speed,grade:p.grade,gradeColor:gradeColor(p.grade),climb:riderClimb(),remaining:endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(1),
+   total:endless?'':(max/METERS_PER_MILE).toFixed(1),progress:endless?0:(max?Math.min(1,distance/max):0),view:overlayProfiles?.view??null,
    chart:overlayProfiles?.detailChart||''});
   const metrics=doc.getElementById('overlayMetrics');if(metrics){
    const oldTiles=new Map(Array.from(metrics.querySelectorAll<HTMLElement>('.tile')).map(el=>[el.dataset.metricKey,el]));
