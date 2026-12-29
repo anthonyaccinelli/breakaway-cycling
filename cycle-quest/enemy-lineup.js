@@ -206,7 +206,8 @@ export function cardsMarkup(foes, { bg = null, tone = '', stagger = null } = {})
 }
 
 const SHARED_CSS = `
-.pb-lu-bg{position:absolute;inset:0;background-size:640px 240px;background-position:50% 82%;background-repeat:repeat-x;image-rendering:pixelated}
+.pb-lu-bg{position:absolute;inset:0;background-size:640px 240px;background-position:50% 82%;background-repeat:repeat-x;image-rendering:pixelated;filter:var(--day-grade,none)}
+.pb-lu-bg::after{content:'';position:absolute;inset:0;background:var(--day-wash,none);mix-blend-mode:multiply}
 .pb-lu-plain{background:linear-gradient(#6db3e8 55%,#5a9a4a 55%)}
 .pb-noart{display:grid;place-items:center;background:#070e2b;color:#c9d5f5;font-size:28px;font-weight:400}
 `;

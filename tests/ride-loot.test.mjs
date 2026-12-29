@@ -41,7 +41,7 @@ test('chest loot is Rare or better, a Legendary comes by the 20th, and what you 
   const got = [];
   const all = () => 0.9999;
   for (let i = 0; i < 20; i++) {
-    got.push(L.open(undefined, all).item.rank);
+    got.push(Math.max(...L.open(undefined, all).items.map(i => i.rank)));
     L.sellHand();
   }
   assert.deepEqual([...new Set(got.slice(0, 19))], [0]);
@@ -72,18 +72,62 @@ test('only the stronger of two same bonuses counts, and every penalty does', () 
   assert.deepEqual(L.combine([{ bonus: { dmg: 10, hp: -10 } }, { bonus: { dmg: 25, hp: -20 } }, { bonus: { hp: 30 } }]), { dmg: 25, hp: 0 });
 });
 
+test('a chest offers three pieces for three different slots, each with its own rarity, and one is kept', () => {
+  fresh();
+  L.addTestChests(100);
+  let mixed = 0;
+  for (let n = 0; n < 100; n++) {
+    const got = L.open().items;
+    assert.equal(got.length, 3);
+    assert.equal(new Set(got.map(i => i.slot)).size, 3);
+    if (new Set(got.map(i => i.rank)).size > 1) mixed++;
+    assert.equal(got[1].rank, Math.max(...got.map(i => i.rank)), 'the best one is in the middle');
+    const best = L.RARITIES[Math.max(...got.map(i => i.rank))].coins, coins = R.summary().coins;
+    if (n === 0) {
+      assert.equal(L.add(2), 0);
+      assert.deepEqual(L.wornList().map(x => x[0]), [got[2].id]);
+      assert.equal(L.hand(), null, 'the other two are gone');
+    } else {
+      assert.equal(L.sellHand(), best);
+      assert.equal(R.summary().coins - coins, best);
+    }
+  }
+  assert(mixed > 10 && mixed < 95);
+  // A piece left in hand by the build before this one is still there to take.
+  const g = L.ITEMS.findIndex(i => i[0] === 'gloves') + 1;
+  assert.deepEqual(L.merge({ updatedAt: 1, hand: { piece: [g, 100], chest: 'c' } }, {}).hand.pieces, [[g, 100]]);
+});
+
+test("a chest's odds are for the best of its three pieces", () => {
+  const seen = [0, 0, 0];
+  for (let round = 0; round < 20; round++) {
+    fresh();
+    for (let i = 0; i < 200; i++) L.addChainring(75);
+    const c = L.load().chests[0];
+    while (L.load().chests.length) {
+      L.load().dry = 0; // without the promised Legendary
+      seen[Math.max(...L.open().items.map(i => i.rank))]++;
+      L.sellHand();
+    }
+    if (round === 19) {
+      assert(Math.abs(seen[2] / 4000 - c.l) < 0.04, 'Legendary ' + seen[2] / 4000 + ' against ' + c.l);
+      assert(Math.abs(seen[1] / 4000 - c.e) < 0.04, 'Epic ' + seen[1] / 4000 + ' against ' + c.e);
+    }
+  }
+});
+
 test('loot is an addition: two spaces a slot, the third replaces one, and one chest at a time', () => {
   fresh();
   L.addTestChests(200);
   const seen = {};
   for (let n = 0; n < 200; n++) {
-    const got = L.open().item, list = L.fitted()[got.slot];
+    const got = L.open().items[0], list = L.fitted()[got.slot];
     if (n === 0) assert.equal(L.open(), null, 'the next chest waits for this one');
     if (list.length < 2) assert.equal(L.add(), 0);
     else {
       assert.equal(L.add(), -1);
-      assert.equal(L.hand().item.id, got.id, 'still in hand');
-      const old = list[1], paid = L.add(1);
+      assert.equal(L.hand().items[0].id, got.id, 'still in hand');
+      const old = list[1], paid = L.add(0, 1);
       assert.equal(paid, L.RARITIES[old.rank].coins);
       assert.equal(L.fitted()[got.slot][1].id, got.id);
       assert.equal(L.fitted()[got.slot][0].id, list[0].id);
@@ -147,4 +191,29 @@ test('fight effects', () => {
   assert(!n.active);
   assert.equal(n.hit(0.4), 0.4);
   assert.equal(n.step({ dt: 1, effort: 2, hp: 1, foe: 1 }).mult, 1);
+});
+
+test('removing test chests brings back everything from before them, and keeps what was earned since', () => {
+  fresh();
+  mem.delete('spokebound.loot.backup');
+  for (let i = 0; i < 3; i++) L.addChainring(50 + i);
+  L.open();
+  L.add(1);
+  const mine = structuredClone(L.load());
+  assert.equal(L.removeTests(), false, 'nothing to remove yet');
+  L.addTestChests(10);
+  L.addTestChests(10);
+  for (let i = 0; i < 14; i++) {
+    const got = L.open().items[1];
+    if (L.add(1) < 0) L.add(1, 0);
+    assert(got);
+  }
+  L.addChainring(120);
+  assert.equal(L.removeTests(), true);
+  assert.deepEqual(L.load().fitted, mine.fitted);
+  assert.equal(L.load().chests.length, 3); // the two unopened ones and the new one
+  assert(L.load().chests.every(c => c.from === 'chainring'));
+  const again = L.merge(L.load(), { updatedAt: 1, opened: L.load().opened });
+  assert.equal(again.chests.length, 3, 'the account does not take them back');
+  assert.equal(L.testing(), false);
 });

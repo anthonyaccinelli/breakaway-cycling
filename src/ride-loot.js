@@ -5,9 +5,10 @@
  *              one for each outdoor ride, one for every completed chainring and every chapter boss or World
  *              Tier guardian, and 1 in 3 mini-bosses and summit bosses. Opened on the character screen.
  *   Items    = ride-loot-items.js: 1,000, Rare to Legendary. Loot is an addition to the gear in a slot, two
- *              for each slot (owner, Dec 28), so 20 is all a rider can hold: there is no loot bag. What comes
- *              out of a chest waits in hand until it is added, put in place of another piece, or turned into
- *              coins. Of two with the same bonus only the stronger counts; every penalty counts.
+ *              for each slot (owner, Dec 28), so 20 is all a rider can hold: there is no loot bag. A chest
+ *              offers three pieces, each with its own rarity and for a different slot, and the rider keeps
+ *              one (owner, Dec 28). They wait in hand until one is added or put in place of another piece,
+ *              or all three are turned into the coins for the best one. A chest's odds are for its best piece. Of two with the same bonus only the stronger counts; every penalty counts.
  *   Strength = 100% to 150% of the item's bonuses, from the chainring or chapter the chest came from
  *              (ride chests: the rider's best). Penalties never grow.
  *   Fights   = fighter() keeps one rider's effects during a fight, once for Pedalborn and The Chainrings.
@@ -19,11 +20,11 @@
   'use strict';
   var KEY = 'spokebound.loot.v1', PEDALBORN = 'cycle-quest-character-v1';
   var ITEMS = root.RIDE_LOOT_ITEMS || [];
-  var CHEST_SECONDS = 1200, PITY = 20, SPACES = 2, MAX_CHESTS = 300, FITS = 2 / 3;
+  var CHEST_SECONDS = 1200, PITY = 20, SPACES = 2, CHOICES = 3, MAX_CHESTS = 300, FITS = 2 / 3;
   var RARITIES = [
-    { id: 'rare', name: 'Rare', color: '#e5b52a', coins: 250 },
-    { id: 'epic', name: 'Epic', color: '#9152d6', coins: 750 },
-    { id: 'legendary', name: 'Legendary', color: '#ff5a2a', coins: 2500 }
+    { id: 'rare', name: 'Rare', color: '#7ee0ff', coins: 250 },
+    { id: 'epic', name: 'Epic', color: '#b57cff', coins: 750 },
+    { id: 'legendary', name: 'Legendary', color: '#ffd84a', coins: 2500 }
   ];
   var SLOTS = ['frame', 'wheels', 'saddle', 'tires', 'handlebars', 'helmet', 'gloves', 'tunic', 'shoes', 'socks'];
   var SLOT_NAMES = { frame: 'Frame', wheels: 'Wheels', saddle: 'Saddle', tires: 'Tires', handlebars: 'Handlebars', helmet: 'Helmet', gloves: 'Gloves', tunic: 'Tunic', shoes: 'Shoes', socks: 'Socks' };
@@ -72,7 +73,7 @@
     lure: { in: 's', t: 'Rare and Mystic Spindlkin appear #% more often' },
     gentle: { in: 's', t: 'Spindlkin trust you #% faster' },
     friend: { in: 'c', t: 'Your Spindlkin buddy’s bonus is #% stronger in The Chainrings' },
-    find: { in: 'a', t: '#% chance that a chest holds loot one rarity better' }
+    find: { in: 'a', t: '#% chance that a chest holds a boost one rarity better' }
   };
   var GAME = { 'chainrings': 'fca', 'pedalborn': 'fpa', 'spindlkin': 'sa' };
 
@@ -121,8 +122,9 @@
     var piece = function (x, slot) { return Array.isArray(x) && ITEMS[x[0] - 1] && (!slot || ITEMS[x[0] - 1][0] === slot) ? [Number(x[0]), strengthOf(x[1])] : null; };
     var fit = o.fitted && typeof o.fitted === 'object' ? o.fitted : {};
     SLOTS.forEach(function (s) { d.fitted[s] = (Array.isArray(fit[s]) ? fit[s] : []).map(function (x) { return piece(x, s); }).filter(Boolean).slice(0, SPACES); });
-    var h = o.hand && piece(o.hand.piece);
-    if (h) d.hand = { piece: h, chest: String(o.hand.chest || ''), better: !!o.hand.better };
+    // Chests opened before there were three choices left one `piece` in hand.
+    var h = o.hand && (Array.isArray(o.hand.pieces) ? o.hand.pieces : [o.hand.piece]).map(function (x) { return piece(x); }).filter(Boolean).slice(0, CHOICES);
+    if (h && h.length) d.hand = { pieces: h, chest: String(o.hand.chest || ''), better: !!o.hand.better };
     return d;
   }
   var cache = { raw: undefined, data: null, bonus: null };
@@ -200,24 +202,44 @@
     var k = stepShare(chapter, tier);
     return put([chest(kind, k, k, 'pedalborn')]);
   }
-  /* Opens the oldest chest (or the one given). What was inside is then in hand(); nothing else opens until
-     it has been added or turned into coins. */
+  /* Opens the oldest chest (or the one given). The three pieces to choose from are then in hand(); nothing else
+     opens until one has been added or they have been turned into coins. */
   function open(id, random) {
     random = random || Math.random;
     var d = load(), at = id ? d.chests.findIndex(function (c) { return c.id === id; }) : 0, c = d.chests[at];
     if (!c || !ITEMS.length || d.hand) return null;
-    var x = random(), rank = x < c.l ? 2 : x < c.l + c.e ? 1 : 0, better = false;
-    if (rank < 2 && random() * 100 < (bonuses().find || 0)) { rank++; better = true; }
-    if (++d.dry >= PITY) rank = 2;
-    if (rank === 2) d.dry = 0;
-    var ids = [], fits = [], works = GAME[c.game];
-    for (var i = 0; i < ITEMS.length; i++) {
-      if (ITEMS[i][1] !== rank) continue;
-      ids.push(i + 1);
-      if (works && Object.keys(ITEMS[i][2]).every(function (e) { return works.indexOf(EFFECTS[e].in) >= 0; })) fits.push(i + 1);
-    }
-    var from = fits.length && random() < FITS ? fits : ids, got = from[Math.min(from.length - 1, Math.floor(random() * from.length))];
-    d.hand = { piece: [got, strengthOf(c.p)], chest: c.id, better: better };
+    // The chest's odds are for the best of the three, so each piece on its own has a smaller chance.
+    var each = function (p) { return 1 - Math.pow(1 - Math.min(1, p), 1 / CHOICES); }, legendary = each(c.l), epic = each(c.l + c.e);
+    var ranks = [], better = false, works = GAME[c.game];
+    for (var k = 0; k < CHOICES; k++) { var x = random(); ranks.push(x < legendary ? 2 : x < epic ? 1 : 0); }
+    var top = ranks.indexOf(Math.max.apply(null, ranks));
+    if (ranks[top] < 2 && random() * 100 < (bonuses().find || 0)) { ranks[top]++; better = true; }
+    if (++d.dry >= PITY) ranks[top] = 2;
+    if (ranks[top] === 2) d.dry = 0;
+    var pools = [0, 1, 2].map(function (rank) {
+      var ids = [], fits = [];
+      for (var i = 0; i < ITEMS.length; i++) {
+        if (ITEMS[i][1] !== rank) continue;
+        ids.push(i + 1);
+        if (works && Object.keys(ITEMS[i][2]).every(function (e) { return works.indexOf(EFFECTS[e].in) >= 0; })) fits.push(i + 1);
+      }
+      return { ids: ids, fits: fits };
+    });
+    var got = [], taken = {};
+    var free = function (n) { return !taken[ITEMS[n - 1][0]]; };
+    ranks.forEach(function (rank) {
+      var from = random() < FITS ? pools[rank].fits.filter(free) : [];
+      if (!from.length) from = pools[rank].ids.filter(free);
+      if (!from.length) return;
+      var one = from[Math.min(from.length - 1, Math.floor(random() * from.length))];
+      taken[ITEMS[one - 1][0]] = true;
+      got.push([one, strengthOf(c.p)]);
+    });
+    if (!got.length) return null;
+    // The best piece, the one the beam takes its color from, always sits in the middle (owner, Dec 28).
+    var rankOf = function (x) { return ITEMS[x[0] - 1][1]; }, best = got.reduce(function (b, x, i) { return rankOf(x) > rankOf(got[b]) ? i : b; }, 0);
+    if (got.length === CHOICES) got.splice(1, 0, got.splice(best, 1)[0]);
+    d.hand = { pieces: got, chest: c.id, better: better };
     d.chests.splice(at, 1);
     d.opened.push(c.id);
     d.opened = d.opened.slice(-400);
@@ -225,27 +247,28 @@
     save(d);
     return hand();
   }
-  /* { item, better }: what came out of the last chest, still to be added. */
-  function hand() { var h = load().hand; return h ? { item: item(h.piece[0], h.piece[1]), better: h.better } : null; }
+  /* { items, better }: what the last chest offers, one of them to keep. */
+  function hand() { var h = load().hand; return h ? { items: h.pieces.map(function (x) { return item(x[0], x[1]); }), better: h.better } : null; }
   function pay(piece) {
     var n = piece ? RARITIES[ITEMS[piece[0] - 1][1]].coins : 0;
     if (n && root.RideCharacter && root.RideCharacter.addCoins) root.RideCharacter.addCoins(n);
     return n;
   }
-  /* Adds what is in hand to its slot, in a free space or in place of piece `space` (0 or 1), which turns into
-     coins. Returns the coins, or -1 if both spaces are taken and none was picked. */
-  function add(space) {
-    var d = load(), h = d.hand, out = null;
-    if (!h) return -1;
-    var list = d.fitted[ITEMS[h.piece[0] - 1][0]];
-    if ((space === 0 || space === 1) && list[space]) { out = list[space] || null; list[space] = h.piece; }
-    else if (list.length < SPACES) list.push(h.piece);
+  /* Adds choice `which` (0 to 2) to its slot, in a free space or in place of piece `space` (0 or 1), which turns
+     into coins. The other choices are gone. Returns the coins, or -1 if both spaces are taken and none was picked. */
+  function add(which, space) {
+    var d = load(), h = d.hand, got = h && h.pieces[which || 0], out = null;
+    if (!got) return -1;
+    var list = d.fitted[ITEMS[got[0] - 1][0]];
+    if ((space === 0 || space === 1) && list[space]) { out = list[space] || null; list[space] = got; }
+    else if (list.length < SPACES) list.push(got);
     else return -1;
     d.hand = null;
     save(d);
     return pay(out);
   }
-  function sellHand() { var d = load(), h = d.hand; if (!h) return 0; d.hand = null; save(d); return pay(h.piece); }
+  /* Keeps none of them: the coins for the best one. */
+  function sellHand() { var d = load(), h = d.hand; if (!h) return 0; d.hand = null; save(d); return pay(h.pieces.reduce(function (a, b) { return ITEMS[b[0] - 1][1] > ITEMS[a[0] - 1][1] ? b : a; })); }
   /* { slot: [item, item] }, with fewer where a space is free. */
   function fitted() { var d = load(), out = {}; SLOTS.forEach(function (s) { out[s] = d.fitted[s].map(function (x) { return item(x[0], x[1]); }); }); return out; }
   function wornList() { var d = load(), out = []; SLOTS.forEach(function (s) { out = out.concat(d.fitted[s]); }); return out; }
@@ -265,8 +288,28 @@
     return cache.bonus;
   }
   function reset() { save(blank()); }
-  /* Test tool: chests with nothing ridden for them. */
+  /* Test tool: chests with nothing ridden for them. What the rider had before the first of them is kept aside, on
+     this computer only, so removeTests() can bring it back (owner, Dec 28: clearing test loot took real loot too). */
+  var BEFORE = 'spokebound.loot.backup';
+  function testing() { try { return !!store().getItem(BEFORE); } catch (e) { return false; } }
+  function removeTests() {
+    var old = null;
+    try { old = JSON.parse(store().getItem(BEFORE) || 'null'); } catch (e) {}
+    if (!old) return false;
+    var now = load(), d = clean(old), had = {};
+    d.chests.concat(d.opened.map(function (id) { return { id: id }; })).forEach(function (c) { had[c.id] = true; });
+    // Chests earned since then stay. One from before that was opened while testing comes back shut, under a new id:
+    // the old one counts as opened in the account.
+    d.chests.forEach(function (c) { if (now.opened.indexOf(c.id) >= 0) c.id += 'r'; });
+    d.chests = d.chests.concat(now.chests.filter(function (c) { return c.from !== 'test' && !had[c.id]; }));
+    d.opened = now.opened.concat(d.opened).filter(function (x, i, all) { return all.indexOf(x) === i; }).slice(-400);
+    d.sec = now.sec;
+    save(d);
+    try { store().removeItem(BEFORE); } catch (e) {}
+    return true;
+  }
   function addTestChests(n) {
+    try { if (!testing()) store().setItem(BEFORE, JSON.stringify(load())); } catch (e) { return 0; }
     var list = [];
     for (var i = 0; i < n; i++) { var k = i / Math.max(1, n - 1); list.push(chest('test', k, k, '')); }
     return put(list);
@@ -353,9 +396,9 @@
   var EVENTS = { crit: 'TRIPLE HIT', ambush: 'FIRST BLOW', shock: 'SHOCK', doom: 'HEAVY BLOW', steal: 'LIFE STEAL', ward: 'SHIELD', freeze: 'FROZEN', wind: 'BACK UP' };
 
   root.RideLoot = {
-    KEY: KEY, ITEMS: ITEMS, EFFECTS: EFFECTS, RARITIES: RARITIES, SLOTS: SLOTS, SLOT_NAMES: SLOT_NAMES, EVENTS: EVENTS, CHEST_SECONDS: CHEST_SECONDS, SPACES: SPACES,
+    KEY: KEY, ITEMS: ITEMS, EFFECTS: EFFECTS, RARITIES: RARITIES, SLOTS: SLOTS, SLOT_NAMES: SLOT_NAMES, EVENTS: EVENTS, CHEST_SECONDS: CHEST_SECONDS, SPACES: SPACES, CHOICES: CHOICES,
     load: load, item: item, combine: combine, merge: merge, fitted: fitted, wornList: wornList, fromList: fromList, bonuses: bonuses, open: open, hand: hand, add: add, sellHand: sellHand, reset: reset,
-    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addTestChests: addTestChests,
+    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addTestChests: addTestChests, testing: testing, removeTests: removeTests,
     ringShare: ringShare, stepShare: stepShare, bestShare: bestShare, fighter: fighter,
     onChange: function (f) { listeners.push(f); }
   };

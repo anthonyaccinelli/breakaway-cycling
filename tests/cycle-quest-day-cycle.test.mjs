@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DAY_MINUTES, dayLight, dayStops, gradeFilter } from '../cycle-quest/day-cycle.js';
+
+const at = (minute, o = {}) => dayLight({ rideSeconds: minute * 60, ...o });
+const held = hold => dayLight({ hold });
+const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
+
+test('a day is 40 minutes of riding and follows the saved ride time', () => {
+  assert.equal(DAY_MINUTES, 40);
+  assert.ok(near(at(5), held('day')));
+  assert.ok(near(at(19), held('dusk')));
+  assert.ok(near(at(28), held('night')));
+  assert.ok(near(at(36.5), held('dawn')));
+  assert.ok(near(at(45), at(5)), 'the next day starts over');
+  assert.ok(near(at(0), at(39.9999)), 'no jump at midnight of the clock');
+});
+test('the light never jumps from one second to the next', () => {
+  for (const o of [{ chapter: 1 }, { chapter: 4 }, { chapter: 5, lair: true }])
+    for (let t = 0; t < 2400; t++) {
+      const a = dayLight({ rideSeconds: t, ...o }),
+        b = dayLight({ rideSeconds: t + 1, ...o });
+      assert.ok(Math.max(...a.map((v, i) => Math.abs(v - b[i]))) < 3, JSON.stringify(o) + ' at ' + t);
+    }
+});
+test('nights grow longer each chapter, and the lair never sees daylight', () => {
+  const nights = [1, 2, 3, 4, 5].map(c => {
+    const st = dayStops(c).filter(x => x[1] === 'night');
+    assert.ok(dayStops(c).every((x, i, all) => !i || x[0] > all[i - 1][0]));
+    return st.at(-1)[0] - st[0][0];
+  });
+  assert.ok(nights.every((n, i) => !i || n > nights[i - 1]));
+  assert.ok(dayStops(5, true).every(x => x[1] !== 'day' && x[1] !== 'dawn'));
+});
+test('blood dusk gathers near a chapter boss, whatever the hour', () => {
+  assert.ok(near(at(5, { bossMiles: 2 }), held('day')));
+  assert.ok(near(at(5, { bossMiles: 0.4 }), held('dusk')));
+  assert.ok(near(at(28, { bossMiles: 0 }), held('dusk')));
+  assert.ok(near(at(5, { bossMiles: null }), held('day')));
+});
+test('day keeps the scenery close to its own colours', () => {
+  const [saturate, brightness] = held('day');
+  assert.ok(saturate >= 0.9 && brightness >= 0.95);
+  assert.match(gradeFilter(held('day')), /^saturate\(0\.95\)/);
+});
+test('battles are lit too, and the readouts are not', () => {
+  const read = f => readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8');
+  assert.equal(read('game.js').match(/FIELD_LIGHT \+/g).length, 4, 'fight, victory, both fell screens');
+  assert.match(read('assets.js'), /'day-cycle',/);
+  assert.match(read('highlights.js'), /flattenLight\(c\)/);
+});

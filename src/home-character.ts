@@ -1,7 +1,7 @@
 // Spokebound home (Home C) and character screen (Character 2), approved designs.
 // The sidebar shows the shared character: level, XP, FTP, coins, best dungeon, rides and the
 // rider's Pedalborn bike gear. "Open character & shop" opens stats on the left and, on the right,
-// the Inventory (gear and its loot), Shop, Buddy and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
+// the Saddlebag (gear and its boosts), Shop, Buddy and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
 // character, so coins and gear stay in one place, and the shared character is synced after.
 // Every game pays coins now: coins earned outside Pedalborn wait on the shared character
 // (coinsBank) and go into Pedalborn's wallet at the next purchase or the next time Pedalborn
@@ -151,9 +151,10 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   }
   function tabs(){
     const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
-    return '<span class="rb-tabs" role="tablist">'+t('inventory','INVENTORY')+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
+    return '<span class="rb-tabs" role="tablist">'+t('inventory','SADDLEBAG')+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
   }
-  /** Inventory (owner, Dec 28, layout C): a tile per slot in the color of its gear; one opens at a time, in a panel under its row, to show its loot. */
+  /** Saddlebag, first called Inventory (owner, Dec 28, layout C): a tile per slot in the color of its gear; one opens at a time, in a panel under its row, to show its loot.
+      Only gear wears the metal colors: the panel is plain and the loot boxes are filled with their rarity (owner, Dec 28). */
   function inventoryPanel(){
     const all=gear();
     const row=(label:string,parts:string[])=>{
@@ -162,7 +163,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
           '<span class="rb-tiletop"><span class="rb-ic" aria-hidden="true">'+ICON[g.part]+'</span><i class="rb-chev" aria-hidden="true"></i></span>'+
           '<span class="rb-tiletext"><b>'+NAME[g.part]+'</b><small>'+esc(g.tier>=0?tierName(g.tier):'Plain')+'</small><small>'+esc(gearShort(g.part,g.pct))+'</small></span>'+
           '<span class="rb-lootbars" role="img" aria-label="'+esc(lootPanel.says(g.part))+'">'+lootPanel.bars(g.part)+'</span></button>').join('')+'</span>'+
-        (on?'<div class="rb-drawer'+tierClass(on.tier)+'" id="rbSlot"><span class="rb-drawertop"><b>'+esc(gearTitle(on))+'</b><small>'+esc(on.pct>0?gearEffect(on.part,on.pct):'Buy an upgrade in the shop')+'</small></span><span class="rb-spaces">'+lootPanel.spaces(on.part)+'</span></div>':'')+'</section>';};
+        (on?'<div class="rb-drawer" id="rbSlot" style="--at:'+slots.indexOf(on)+'"><span class="rb-drawertop"><b>Boosts on your '+esc(gearTitle(on).toLowerCase())+'</b><small>'+esc(on.pct>0?'Gear bonus: '+gearEffect(on.part,on.pct):'Buy an upgrade in the shop')+'</small></span><span class="rb-spaces">'+lootPanel.spaces(on.part)+'</span></div>':'')+'</section>';};
     return '<div class="rb-inv">'+lootPanel.note()+row('BIKE',['frame','wheels','saddle','tires','handlebars'])+row('RIDER',['helmet','gloves','tunic','shoes','socks'])+lootPanel.total()+'</div>';
   }
   const petArt=(p:Pet,size:string)=>'<span class="rb-petart '+size+(p.caught===false?' locked':'')+'" style="--pet:'+esc(p.accent)+'"><img src="'+esc(p.art)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"></span>';

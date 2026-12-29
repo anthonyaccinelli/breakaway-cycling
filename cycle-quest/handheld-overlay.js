@@ -59,6 +59,8 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh-screen{position:relative;height:150px;border:3px solid #a7b2d1;border-radius:4px;overflow:hidden;box-sizing:border-box;background:#3f8fd0}
 .pb-hh[data-mini] .pb-hh-screen{display:none}
 .pb-hh-road,.pb-hh-sprites{position:absolute;top:0;left:-40px;width:384px;height:144px;image-rendering:pixelated;display:block}
+.pb-hh-road,.pb-hh-sprites{filter:var(--day-grade,none)}
+.pb-hh-screen{isolation:isolate}.pb-hh-day{position:absolute;inset:0;background:var(--day-wash,none);mix-blend-mode:multiply;pointer-events:none}.pb-hh:not([data-scene='road']) .pb-hh-day{display:none}
 .pb-hh-field{position:absolute;inset:0;container-type:size;overflow:hidden}
 .pb-hh[data-scene='road'] .pb-hh-field,.pb-hh:not([data-scene='road']) .pb-hh-road,.pb-hh:not([data-scene='road']) .pb-hh-sprites{display:none}
 .pb-hh-tag{position:absolute;top:5px;background:#0d1955e6;border:1px solid #a7b2d1;padding:1px 6px;font-size:14px;line-height:1.1;white-space:nowrap}
@@ -144,7 +146,7 @@ const tile = (key, label, extra = '') =>
 export const HANDHELD_MARKUP =
   `<div class="pb-hh-stage"><div class="pb-hh" data-scene="road" role="region" aria-label="Pedalborn overlay">` +
   `<div class="pb-hh-bezel"><div class="pb-hh-screen">` +
-  `<canvas class="pb-hh-road" aria-hidden="true"></canvas><canvas class="pb-hh-sprites" aria-hidden="true"></canvas>` +
+  `<canvas class="pb-hh-road" aria-hidden="true"></canvas><canvas class="pb-hh-sprites" aria-hidden="true"></canvas><i class="pb-hh-day"></i>` +
   `<div class="pb-hh-field"></div>` +
   `<span class="pb-hh-tag l" data-hh="chip"></span><span class="pb-hh-tag r" data-hh="boss-in"></span>` +
   `<div class="pb-hh-banner" data-hh="banner"></div><div class="pb-hh-story" data-hh="story"></div></div>` +
