@@ -236,6 +236,9 @@
       got.push([one, strengthOf(c.p)]);
     });
     if (!got.length) return null;
+    // The best piece, the one the beam takes its color from, always sits in the middle (owner, Dec 28).
+    var rankOf = function (x) { return ITEMS[x[0] - 1][1]; }, best = got.reduce(function (b, x, i) { return rankOf(x) > rankOf(got[b]) ? i : b; }, 0);
+    if (got.length === CHOICES) got.splice(1, 0, got.splice(best, 1)[0]);
     d.hand = { pieces: got, chest: c.id, better: better };
     d.chests.splice(at, 1);
     d.opened.push(c.id);

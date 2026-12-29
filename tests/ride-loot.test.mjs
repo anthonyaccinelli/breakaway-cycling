@@ -81,6 +81,7 @@ test('a chest offers three pieces for three different slots, each with its own r
     assert.equal(got.length, 3);
     assert.equal(new Set(got.map(i => i.slot)).size, 3);
     if (new Set(got.map(i => i.rank)).size > 1) mixed++;
+    assert.equal(got[1].rank, Math.max(...got.map(i => i.rank)), 'the best one is in the middle');
     const best = L.RARITIES[Math.max(...got.map(i => i.rank))].coins, coins = R.summary().coins;
     if (n === 0) {
       assert.equal(L.add(2), 0);
