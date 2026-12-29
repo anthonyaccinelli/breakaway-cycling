@@ -1,11 +1,10 @@
-"""Builds public/loot/chests.png and public/loot/light.png from Admurin's chests (docs/credits.md).
+"""Builds public/loot/chests.png from Admurin's chests (docs/credits.md).
 
 chests.png: 48 x 32 frames, 10 across (0-4 the shut chest hopping, 5-9 opening), one row a colour, in the
 order of ROWS. The first four are the artist's own colours; the rest are recolours of his black chest.
-light.png: 64 x 48 frames, 4 across, one row a rarity: the light that comes out. Drawn here.
 """
 from PIL import Image
-import math, pathlib
+import pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = Image.open(root / 'scripts/chest-art-source.png').convert('RGBA')
@@ -37,19 +36,4 @@ for y, name in enumerate(NEW, 4):
 (root / 'public/loot').mkdir(parents=True, exist_ok=True)
 sheet.save(root / 'public/loot/chests.png')
 
-LIGHT = {'rare': ('fffbe0', 'f0c23a'), 'epic': ('f0e8ff', '9152d6'), 'legendary': ('fff0a0', 'ff6a2a')}
-light = Image.new('RGBA', (256, 48 * 3))
-for y, (name, (core, glow)) in enumerate(LIGHT.items()):
-    for f in range(4):
-        cx, cy, reach = 24, 44, [14, 30, 42, 42][f]
-        for px in range(64):
-            for py in range(48):
-                dx, dy = px - cx + .5, cy - py - .5
-                d = math.hypot(dx, dy)
-                if dy <= 0 or d > reach: continue
-                ray = math.cos(math.atan2(dx, dy) * 11 + (f % 2) * math.pi)  # beams, swapping places each frame
-                if d < 8 or ray > .25 + d / 90:
-                    a = 230 if d < reach * .45 else 150 if d < reach * .75 else 80
-                    light.putpixel((f * 64 + px, y * 48 + py), (*rgb(core if d < reach * .4 else glow), a))
-light.save(root / 'public/loot/light.png')
 print(ROWS)
