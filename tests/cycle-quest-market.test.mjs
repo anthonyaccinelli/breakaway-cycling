@@ -147,17 +147,6 @@ test('coin purses turn up every 3–7 miles', () => {
   assert.equal(market.coinPurseFind(rider, 0, 10), null);
 });
 
-test('workout intervals pay for minutes, intensity and time in range', () => {
-  const vo2 = { minutes: 4, low: 1.15, high: 1.25 },
-    easy = { minutes: 4, low: 0.55, high: 0.65 };
-  // 4 min × (20 + 2 × 10) coins × 1.2 × 100% in range.
-  assert.equal(market.intervalCoins(vo2, 1, 10), Math.round(4 * 40 * 1.2));
-  assert.equal(market.intervalCoins(vo2, 0.5, 10), Math.round(4 * 40 * 1.2 * 0.5));
-  assert(market.intervalCoins(vo2, 1, 10) > market.intervalCoins(easy, 1, 10), 'harder pays more');
-  assert.equal(market.intervalCoins(vo2, 0, 10), 0);
-  assert.equal(market.WORKOUT_COINS.finishBonus, 0.2);
-});
-
 test('gloves, tunic, shoes and socks are on sale for less than bike parts', () => {
   for (const part of ['gloves', 'tunic', 'shoes', 'socks']) {
     const state = market.marketFor({ coins: 200 });

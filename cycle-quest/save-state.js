@@ -1,4 +1,3 @@
-import { validWorkoutRun } from '/api/cycle-quest?asset=quest-workout.js';
 import { COMBAT_VERSION, MAX_ENEMY_LEVEL } from '/api/cycle-quest?asset=combat.js';
 import { migrateCombatSave } from '/api/cycle-quest?asset=combat-save.js';
 import { validLedger } from '/api/cycle-quest?asset=workouts.js';
@@ -141,8 +140,7 @@ export function validCharacter(state) {
     state.chapter >= 1 &&
     // Older saves carry a bike (parts and coins are gone now); it is kept but no longer used.
     optional(state.bike, v => typeof v === 'object') &&
-    ['adventure', 'training', 'workout'].includes(state.mode) &&
-    validWorkoutRun(state.workoutRun) &&
+    ['adventure', 'training'].includes(state.mode) &&
     nonnegative(state.rideSeconds) &&
     nonnegative(state.rideMiles) &&
     nonnegative(state.nextEncounter) &&
@@ -228,7 +226,8 @@ export function validCharacter(state) {
 }
 
 // Retired features. Old saves drop these fields instead of failing validation.
-const RETIRED_FIELDS = ['narrative', 'bossModeComplete', 'bossWarmupRemaining'];
+// workoutRun: Workout mode moved to Classic (Dec 2026).
+const RETIRED_FIELDS = ['narrative', 'bossModeComplete', 'bossWarmupRemaining', 'workoutRun'];
 
 // Older versions saved a slightly negative countdown on the frame an encounter
 // started or was blocked. Repair that known case without accepting unrelated invalid fields.
@@ -237,12 +236,8 @@ export function readCharacter(text) {
   if (state && typeof state === 'object') {
     for (const field of RETIRED_FIELDS) delete state[field];
     if (state.mode === 'boss') state.mode = 'training'; // Boss Mode was removed.
-    // A workout that no longer loads falls back to Freeroam rather than losing the character.
-    if (state.workoutRun && !validWorkoutRun(state.workoutRun)) {
-      delete state.workoutRun;
-      if (state.mode === 'workout') state.mode = 'training';
-    }
-    if (state.mode === 'workout' && !state.workoutRun) state.mode = 'training';
+    // Workout mode moved to Classic: a save left in it opens in Freeroam.
+    if (state.mode === 'workout') state.mode = 'training';
     if (state.pendingReward) state.pendingReward = normalizePendingReward(state.pendingReward);
   }
   if (state && Number.isFinite(state.xp) && state.xp > MAX_XP) state.xp = MAX_XP;

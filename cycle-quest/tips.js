@@ -28,7 +28,6 @@ const URGENT = new Set([
 export function dueTip(ctx, seen = {}) {
   const want = id => !seen[id] && (URGENT.has(id) || (ctx.sinceLast ?? Infinity) >= TIP_TIMING.gap);
   if (ctx.reward) return want('reward') ? 'reward' : null;
-  if (ctx.workout) return want('workout') ? 'workout' : null;
   if (!ctx.battle) return null;
   // Summit bosses fight in phases (wind-up, brace, counter). Chapter bosses each have their
   // own trick, told by the prompt, and enrage after 20 minutes.

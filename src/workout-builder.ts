@@ -8,11 +8,12 @@ import {
  LIMITS,READY_MADE,RAMP_ID,WorkoutSession,clock,deleteWorkout,newWorkout,isReadyMade,rampTest,recordFtpTest,savedWorkouts,saveWorkout,
  targetText,targetWatts,toRide,workoutProblem,workoutSeconds
 } from './workouts';
-import type {Block,Control,RepeatBlock,Segment,Workout} from './workouts';
+import type {Block,Control,RepeatBlock,RideWorkout,Segment,Workout} from './workouts';
 
 /** Workout Builder: Classic's structured workouts. Opened from the 01 Route screen. */
 export type WorkoutBridge={
- makeRoute(durationSeconds:number,structured:boolean):void;
+ /** The workout's own road: climbs for hard intervals, descents after, flat warm-up and cool-down (workout-route.ts). */
+ makeRoute(durationSeconds:number,structured:boolean,workout?:RideWorkout):void;
  getTrainer():{mode:string;watts:number};
  setMode(mode:string):void;
  setTarget(watts:number):void;
@@ -369,7 +370,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   session=new WorkoutSession(workout,control,bridge.getFtp());drawn='';prompt=null;
   coach=new WorkoutCoach(workout,bridge.getFtp(),()=>coachTone);readyMade=!ramp&&isReadyMade(draft);
   try{localStorage.setItem(RESTORE_KEY,JSON.stringify(bridge.getTrainer()));}catch{/* Restoring the old mode is a convenience. */}
-  bridge.makeRoute(workoutSeconds(workout),control==='structured');
+  bridge.makeRoute(workoutSeconds(workout),control==='structured',workout);
   if(control==='structured')sendTarget();else bridge.setMode('sim');
   dialog.close();renderHud();bridge.openDevices();
  }

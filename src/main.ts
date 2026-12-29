@@ -6,7 +6,8 @@ import {createRouteSeedSelector,readRouteGainTarget} from './route-seed';
 import {findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute} from './classic-route-registry';
 import {mountBetaSupport} from './beta-support';
 import {localHistoryDatabase} from './account-storage';
-import {questWorkouts,workoutRouteMiles} from './workouts';
+import {workoutRouteMiles,type RideWorkout} from './workouts';
+import {workoutRoad} from './workout-route';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
@@ -56,6 +57,7 @@ import {renderAdvancedRideCharts} from './ride-analysis';
 import {parseCscMeasurement} from './spokemon-csc';
 import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
+import {easeOverlayView,overlayTarget,type OverlayView} from './overlay-window';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -1525,23 +1527,8 @@ for(const id of savedSettingIds){
 }
 
 // Pedalborn rides in SIM: the rider controls their own power and the trainer follows the
-// route grade. The one exception is a STRUCTURED workout in Workout mode, where the game asks
-// for ERG at each interval's target ('workout-target'). The rider's own choice comes back on leaving.
+// route grade. Structured workouts are Classic-only. The rider's own choice comes back on leaving.
 let questSavedTrainerMode:'sim'|'erg'|'target'|null=null;
-let questWorkoutTarget:number|null=null;let questSavedErgWatts:number|null=null;
-function applyQuestWorkoutTarget(raw:unknown){
- if(document.body.dataset.rideExperience!=='cyclequest')return;
- const n=Number(raw);
- const watts=raw===null||raw===undefined||!Number.isFinite(n)?null:Math.round(Math.max(30,Math.min(1000,n)));
- const next=watts===null?'sim':'target';
- if(watts===questWorkoutTarget&&trainerMode===next)return;
- if(watts!==null&&questSavedErgWatts===null)questSavedErgWatts=targetErgWatts;
- questWorkoutTarget=watts;
- if(watts!==null){targetErgWatts=watts;($('fixedErgWatts') as HTMLInputElement).value=String(watts);}
- else if(questSavedErgWatts!==null){targetErgWatts=questSavedErgWatts;($('fixedErgWatts') as HTMLInputElement).value=String(questSavedErgWatts);questSavedErgWatts=null;}
- if(trainerMode!==next){trainerMode=next;($('trainerMode') as HTMLSelectElement).value=next;($('fixedErgSettings') as HTMLElement).hidden=true;resetSimController();lastTarget=0;}
- if(connected&&controlGranted&&running){if(next==='target')void setFixedErgPower(true);else void updateSimResistance(performance.now(),true);}
-}
 function syncQuestTrainerMode(){
  const select=$('trainerMode') as HTMLSelectElement;
  const quest=document.body.dataset.rideExperience==='cyclequest';
@@ -1549,8 +1536,7 @@ function syncQuestTrainerMode(){
  if(quest&&questSavedTrainerMode===null){questSavedTrainerMode=trainerMode;if(trainerMode!=='sim')next='sim';}
  else if(!quest&&questSavedTrainerMode!==null){
   if(questSavedTrainerMode!==trainerMode)next=questSavedTrainerMode;
-  if(questSavedErgWatts!==null){targetErgWatts=questSavedErgWatts;($('fixedErgWatts') as HTMLInputElement).value=String(questSavedErgWatts);}
-  questSavedTrainerMode=null;questWorkoutTarget=null;questSavedErgWatts=null;
+  questSavedTrainerMode=null;
  }
  if(!next)return;
  trainerMode=next;select.value=next;
@@ -2111,7 +2097,8 @@ function overlayChart(start:number,stop:number,markerDistance:number){
   const e0=overviewAt(d0).elevation;
   const e1=overviewAt(d1).elevation;
   const grade=(e1-e0)/Math.max(0.001,d1-d0)*100;
-  return `<polygon points="${x(d0).toFixed(2)},${h-pad} ${x(d0).toFixed(2)},${y(e0).toFixed(2)} ${x(d1).toFixed(2)},${y(e1).toFixed(2)} ${x(d1).toFixed(2)},${h-pad}" fill="${gradeColor(grade)}"/>`;
+  const ridden=document.body.dataset.rideExperience==='classic'&&(d0+d1)/2<markerDistance;
+  return `<polygon points="${x(d0).toFixed(2)},${h-pad} ${x(d0).toFixed(2)},${y(e0).toFixed(2)} ${x(d1).toFixed(2)},${y(e1).toFixed(2)} ${x(d1).toFixed(2)},${h-pad}" fill="${ridden?'#465a5e':gradeColor(grade)}"/>`;
  }).join('');
  const markerX=x(Math.max(start,Math.min(stop,markerDistance)));
  const threatLine=surviveOn&&survivePrepRemaining<=0?`<line x1="${x(Math.max(start,Math.min(stop,surviveEnemyDistance)))}" x2="${x(Math.max(start,Math.min(stop,surviveEnemyDistance)))}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3"/>`:"";
@@ -2149,8 +2136,23 @@ function overlayChart(start:number,stop:number,markerDistance:number){
  return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${document.body.dataset.rideExperience==='classic'?gradeClimbLine(climbNow()):climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${document.body.dataset.rideExperience==='classic'?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
 }
 let overlayZoomFactor=[1,2,5,10].includes(Number(localStorage.getItem('breakaway-overlay-zoom')))?Number(localStorage.getItem('breakaway-overlay-zoom')):1;
+// Classic's overlay window: climbs zoom in, the rest of the route otherwise, rider in the left quarter.
+let classicOverlayView:OverlayView|null=null,classicOverlayViewAt=0;
+function classicOverlayWindow(routeEnd:number):OverlayView{
+ riderClimb();
+ const now=Date.now(),target=overlayTarget(riderClimbs,distance,routeEnd);
+ // A jump (a new route, or a restart) snaps straight to the new view.
+ const jumped=!classicOverlayView||distance<classicOverlayView.start-50||distance>classicOverlayView.stop;
+ classicOverlayView=jumped?target:easeOverlayView(classicOverlayView,target,distance,(now-classicOverlayViewAt)/1000);
+ classicOverlayViewAt=now;
+ return classicOverlayView;
+}
 function desktopOverlayProfiles(){
  const routeEnd=Math.max(1,routeEndForProfile());
+ if(document.body.dataset.rideExperience==='classic'&&!endless){
+  const v=classicOverlayWindow(routeEnd);
+  return {detailChart:overlayChart(v.start,v.stop,distance),profileStart:v.start,profileStop:v.stop,detailLabel:(v.title+' · '+v.sub).toUpperCase(),endless,view:v};
+ }
  const steep=updateSteepOverlay(Date.now());
  const activeClimb=climbNow();
  const climb=activeClimb&&distance>=activeClimb.start&&distance<activeClimb.end?activeClimb:null;
@@ -2166,7 +2168,8 @@ function desktopOverlayProfiles(){
   profileStart:start,
   profileStop:stop,
   detailLabel:label,
-  endless
+  endless,
+  view:null as OverlayView|null
  };
 }
 
@@ -2321,6 +2324,7 @@ function publishDesktopOverlay(){
     :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
   renderOverlayLayouts(doc,{power:threeSecondWatts(),workout:snapshot.workout??null,cadence:snapshot.cadence===null?'–':String(snapshot.cadence),
    heartRate:snapshot.heartRate,speed:snapshot.speed,grade:p.grade,gradeColor:gradeColor(p.grade),climb:riderClimb(),remaining:endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(1),
+   total:endless?'':(max/METERS_PER_MILE).toFixed(1),progress:endless?0:(max?Math.min(1,distance/max):0),view:overlayProfiles?.view??null,
    chart:overlayProfiles?.detailChart||''});
   const metrics=doc.getElementById('overlayMetrics');if(metrics){
    const oldTiles=new Map(Array.from(metrics.querySelectorAll<HTMLElement>('.tile')).map(el=>[el.dataset.metricKey,el]));
@@ -3606,13 +3610,13 @@ window.addEventListener('message',event=>{
    questSend({type:'navigate',page:'ride'});
   }
   void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});
-  sendQuestWorkouts();}
+  sendQuestFtp();}
  else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
  else if(data.type==='party'){questParty.handle(data);}
  else if(data.type==='party-boost'){const f=Number(data.factor);questBandBoost=Number.isFinite(f)?Math.max(1,Math.min(1.3,f)):1;}
- else if(data.type==='workouts-request'){sendQuestWorkouts();}
- else if(data.type==='rider-ftp'){setRiderFtp(Number(data.ftp));sendQuestWorkouts();}
- else if(data.type==='workout-target'){applyQuestWorkoutTarget(data.watts);}
+ else if(data.type==='shared-ftp-request'){sendQuestFtp();}
+ else if(data.type==='rider-ftp'){setRiderFtp(Number(data.ftp));sendQuestFtp();}
+
  else if(data.type==='boss-grade'){const g=Number(data.grade);questBossGrade=Number.isFinite(g)?Math.max(0,Math.min(10,g)):0;questBossActive=!!data.active;if(running&&connected&&controlGranted&&realTelemetry)void updateSimResistance(performance.now(),true);}
  else if(data.type==='hold'){setCycleQuestHold(!!data.hold,!!data.flat);questReward=!!data.reward;questButtonLatch=plusPressed||minusPressed;}
  else if(data.type==='reward-state')questReward=!!data.reward;
@@ -3633,7 +3637,7 @@ function routeQuestClick(plus:boolean,minus:boolean){
  if(!plus&&!minus)questButtonLatch=false;
  questSend({type:'click',plus,minus});
  // A structured workout (ERG) uses Click + / − to nudge its targets, not to shift.
- if(questReward||questWorkoutTarget!==null){questButtonLatch=plus||minus;return true;}
+ if(questReward){questButtonLatch=plus||minus;return true;}
  // A reward-selection press must be released before shifting resumes.
  return questButtonLatch;
 }
@@ -3663,15 +3667,31 @@ mountPedalkinRide();
 // One FTP for every game (shared-ftp.ts keeps Classic's box and the shared character in step).
 function riderFtp(){return Math.max(50,Math.min(1000,Math.round(Number(ftpSetting.value))||250));}
 function setRiderFtp(watts:number){if(!Number.isFinite(watts))return;ftpSetting.value=String(Math.round(watts));ftpSetting.dispatchEvent(new Event('change',{bubbles:true}));}
-function sendQuestWorkouts(){questSend({type:'workouts',library:questWorkouts(localStorage,riderFtp()),ftp:sharedFtp()});}
+function sendQuestFtp(){questSend({type:'shared-ftp',ftp:sharedFtp()});}
+// The workout as a road (workout-route.ts): climbs for the hard intervals, descents after them,
+// flat warm-up and cool-down, sized with the rider's own weight so the climbs meet the intervals.
+function loadWorkoutRoad(workout:RideWorkout):boolean{
+ if(!workout.segments?.length)return false;
+ try{
+  const road=workoutRoad(workout.segments,{ftp:riderFtp(),massKg:Math.max(35,weightKg('weight')+weightKg('bikeWeight')),crr:Math.max(0,num('crr'))});
+  if(rideStart&&!rideEnd)finishRide();
+  procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;
+  resetClimbingTotals();clearElevationEditor();
+  points=road.points.map(p=>({...p}));routeName=('Workout · '+workout.name).slice(0,80);
+  rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();svg();update();
+  requestAnimationFrame(()=>syncStudioRoutePreview());
+  return true;
+ }catch{return false;}
+}
 // Workout Builder (Classic). It uses the existing FTMS writer and never opens another BLE connection.
 workoutRuntime=mountWorkoutBuilder({
  openDevices:()=>showBreakawayScreen('setup'),
- makeRoute:(seconds,structured)=>{
+ makeRoute:(seconds,structured,workout)=>{
   // Workouts are timed. Give faster riders route headroom, but do not
   // accidentally restore a manually locked Classic seed and its old distance.
   seedLock.checked=false;
   userEnteredRouteSeed=false;
+  if(workout&&loadWorkoutRoad(workout))return;
   generatedGainIsAutoFilled=false;
   ($('generatedTerrain') as HTMLSelectElement).value=structured?'flat':'rolling';
   ($('generatedDifficulty') as HTMLSelectElement).value=structured?'0.55':'1';
