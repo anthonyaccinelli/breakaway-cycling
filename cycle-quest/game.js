@@ -5906,7 +5906,10 @@ const FIELD_SLOTS = {
 // as side bleed that shows on screens wider than 16:9 instead of repeating the picture. The
 // middle 320 px is always on screen; the sky colour fills the screen above it. Chapters
 // without their own art keep the plain sky and grass.
-const BATTLE_BACKGROUNDS = { 1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' } };
+const BATTLE_BACKGROUNDS = {
+  1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' },
+  2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d' }
+};
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a
 // flipped copy, side by side), so the edges join without a seam and nothing looks doubled.
 // The strip is drawn once per picture; until it is ready the plain picture shows.
