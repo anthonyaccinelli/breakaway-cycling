@@ -222,6 +222,11 @@
     line-height:1!important;
     cursor:pointer!important;
   }
+  body.cr-reference-mounted #screenRoute button.cr-catalogue {
+    display:block!important;width:calc(300 * var(--cr-u))!important;height:auto!important;align-self:stretch!important;min-height:0!important;
+    margin:0 0 0 calc(12 * var(--cr-u))!important;padding:0!important;border:1px solid #00e5a3!important;border-radius:calc(4 * var(--cr-u))!important;
+    background:transparent!important;color:#00e5a3!important;font-size:calc(21.6 * var(--cr-u))!important;font-weight:750!important;line-height:1!important;cursor:pointer!important;
+  }
   body.cr-reference-mounted #screenRoute .cr-heading {
     display:flex!important;
     align-items:center!important;
