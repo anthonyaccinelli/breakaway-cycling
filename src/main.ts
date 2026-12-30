@@ -59,6 +59,7 @@ import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
 import {easeOverlayView,overlayTarget,type OverlayView} from './overlay-window';
 import {mountRouteCatalogue} from './route-catalogue';
+import {saveRouteProgress} from './route-progress';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -360,6 +361,8 @@ type RideSample={seconds:number; distance:number; odometer?:number; elevation:nu
 let rideSamples:RideSample[]=[];let lastSampleSecond=-1;
 // v409: local, versioned crash-recovery checkpoint. Never stores Bluetooth credentials.
 const RIDE_RECOVERY_KEY='breakaway-ride-recovery-v409';
+// The catalogue route being ridden, so its position can be kept for next time (declared early: ride autosave reads it).
+let catalogueRoute:{id:string;points:Point[]}|null=null;
 type RideCheckpoint={mode?:RideExperience;questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
 let recoveryWriteFailed=false;
 let pendingQuestRideRecovery:RideCheckpoint|null=null;
@@ -371,6 +374,7 @@ function recoveryMode(c:RideCheckpoint):RideExperience{
 }
 function clearRideRecovery(){try{localStorage.removeItem(RIDE_RECOVERY_KEY);}catch{}}
 function saveRideRecovery(){if(typeof logRideProgress==='function')logRideProgress();
+ saveCatalogueProgress();
  if(!rideStart||!points.length)return;
  const checkpoint:RideCheckpoint={mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
  try{localStorage.setItem(RIDE_RECOVERY_KEY,JSON.stringify(checkpoint));recoveryWriteFailed=false;}
@@ -613,6 +617,7 @@ function finishRide(){
  pauseRide();setRideFocus(false);
  rideEnd=new Date().toISOString();
  rideAwaitingPedaling=false;
+ saveCatalogueProgress();
  saveRideRecovery(); // Preserve final stats until archival succeeds.
  $('start').textContent='Let’s Ride!';syncManualFinishButton();
  try{showRideSummary();}
@@ -1304,6 +1309,10 @@ function tick(now:number){
  surviveFailTick(now);
  requestAnimationFrame(tick);
 }
+function saveCatalogueProgress(){
+ if(!catalogueRoute||catalogueRoute.points!==points||!rideStart||!points.length)return;
+ saveRouteProgress(catalogueRoute.id,distance,points.at(-1)!.distance);
+}
 // One loader for an uploaded file and a catalogue pick.
 function loadRouteText(text:string,name:string){
  const parsed=parseGPX(text);
@@ -1313,7 +1322,16 @@ function loadRouteText(text:string,name:string){
 }
 $('gpx').addEventListener('change',async e=>{try{const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;loadRouteText(await file.text(),file.name);}catch(err){status(String(err));}});
 // The route catalogue: famous climbs, opened from the button beside Upload GPX Route.
-const routeCatalogue=mountRouteCatalogue((gpx,name)=>{try{loadRouteText(gpx,name);studioRouteFeedback.textContent=name+' loaded from the catalogue — review the route preview below.';}catch(err){status(String(err));}});
+const routeCatalogue=mountRouteCatalogue((gpx,name,id,startMeters)=>{try{
+ loadRouteText(gpx,name);catalogueRoute={id,points};
+ const end=points.at(-1)!.distance;
+ if(startMeters>0&&startMeters<end){
+  // Carry on from the last ride: the route position moves, this ride's own distance starts at zero.
+  distance=startMeters;resetRideMetrics();svg();update();requestAnimationFrame(()=>syncStudioRoutePreview());
+  status(`${name}: continuing from mile ${(startMeters/METERS_PER_MILE).toFixed(1)}, ${((end-startMeters)/METERS_PER_MILE).toFixed(1)} mi to go`);
+  studioRouteFeedback.textContent=name+' ready — you’ll pick up at mile '+(startMeters/METERS_PER_MILE).toFixed(1)+'.';
+ }else studioRouteFeedback.textContent=name+' loaded from the catalogue — review the route preview below.';
+}catch(err){status(String(err));}});
 document.addEventListener('click',event=>{if((event.target as HTMLElement).closest('.cr-catalogue'))routeCatalogue.open();});
 // Wahoo SNAP compatibility phase 1: read-only Cycling Power Service discovery.
 // Never issue undocumented Wahoo resistance commands.
