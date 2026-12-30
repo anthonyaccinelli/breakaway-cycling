@@ -65,7 +65,7 @@ export const CHAPTERS = Object.freeze([
       'cougar',
       'hippogriff',
       'ghast',
-      'ogre-zombie',
+      'heatgrouch',
       'giant-poisonous-snake'
     ],
     carriedOver: ['owlbear', 'basilisk', 'boar', 'giant-eagle'],

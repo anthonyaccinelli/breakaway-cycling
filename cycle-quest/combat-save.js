@@ -5,7 +5,7 @@ import {
   enemyGroup,
   chapterLevels
 } from '/api/cycle-quest?asset=combat.js';
-const canonical = id => ({ 'giant-rat': 'rat', stirge: 'bat', kobold: 'snake' })[id] || id;
+const canonical = id => ({ 'giant-rat': 'rat', stirge: 'bat', kobold: 'snake', 'ogre-zombie': 'heatgrouch' })[id] || id;
 const ids = new Set(MONSTERS.map(m => m.id));
 // Saved enemy levels are clamped into the chapter's current range.
 const contentLevel = (level, chapter) =>
@@ -17,6 +17,11 @@ const fraction = b => (b.max > 0 ? Math.max(0, Math.min(1, b.hp / b.max)) : 1);
 // The only compatibility boundary. No retired balancing formula is kept.
 export function migrateCombatSave(state) {
   delete state.battleCapPct;
+  // Heatgrouch replaced the Ogre Zombie (Dec 30): its Bestiary card keeps the wins.
+  if (state.bestiary?.['ogre-zombie']) {
+    state.bestiary.heatgrouch ||= state.bestiary['ogre-zombie'];
+    delete state.bestiary['ogre-zombie'];
+  }
   if (state.chapterEncounter) {
     if (Array.isArray(state.chapterEncounter.bag))
       state.chapterEncounter.bag = [...new Set(state.chapterEncounter.bag.map(canonical))];

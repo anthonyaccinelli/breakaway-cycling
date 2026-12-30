@@ -371,7 +371,7 @@ test('summit bosses come from the chapter: hordes of small/medium monsters or do
   const roster = new Set(chapterRoster(1));
   const crabs = makeSummitBattle(1, 6, { form: 'horde', monsterId: 'crab' });
   assert.equal(crabs.form, 'horde');
-  assert.equal(crabs.name, 'CRAB SWARM');
+  assert.equal(crabs.name, 'CRABCAKES SWARM');
   assert.equal(crabs.enemies.length, SUMMIT.hordeSmall);
   assert(Math.abs(crabs.enemies.reduce((n, e) => n + e.hp, 0) - crabs.hp) < 1e-6);
   assert.equal(
@@ -379,7 +379,7 @@ test('summit bosses come from the chapter: hordes of small/medium monsters or do
     SUMMIT.hordeMedium
   );
   const alpha = makeSummitBattle(1, 6, { form: 'alpha', monsterId: 'giant-shark' });
-  assert.equal(alpha.name, 'ALPHA GIANT SHARK');
+  assert.equal(alpha.name, 'ALPHA GIGANTOFIN');
   assert.equal(alpha.alpha.scale, 2);
   // Same strength as the standard summit boss; mixed forms from the chapter's own monsters.
   assert.equal(alpha.max, crabs.max);

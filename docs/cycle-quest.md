@@ -205,16 +205,19 @@ grinding makes a rider tougher, not stronger.
 `chapters.js`: each chapter has 8 monsters of its own and, from Chapter 2 on, 4 of the
 previous chapter's 8 carry over (12 per chapter). Every chapter boss and mini-boss, and nearly
 every monster, is drawn on its own. Only close cousins are FF6-style recolors (`RECOLORS` in
-`monsters.js`): giant scorpion (scorpion), ice troll (troll), obsidian gargoyle (gargoyle), and
-the adult brass and silver dragons (adult gold dragon). No human enemies.
+`monsters.js`): Giant Stingaling (Stingaling), Frostgrunt (Gruntroll), Glassgrowl (Gargrowl), and
+Brasswing and Silverwing (Goldwing). No human enemies.
 
-| Ch | Monsters (8 new per chapter) |
+The owner's own names (Dec 30) are shown to riders; ids and art files keep the old creature
+names (`wolf`, `monster-wolf.png`), except `heatgrouch`, which replaced the ogre zombie.
+
+| Ch | Monsters (own to each chapter) |
 |---|---|
-| 1 | hawk, raven, bat, wolf, giant shark, crab, octopus, merfolk (all drawn) |
-| 2 | owlbear, basilisk, boar, scorpion, worg, giant eagle, giant scorpion (+ the ram, drawn) |
-| 3 | griffon, harpy, zombie, hill giant, hippogriff, ghast, ogre zombie (+ the cougar, drawn) |
-| 4 | troll, mammoth, wraith, saber-toothed tiger, frost giant, winter wolf, ice troll, snow tiger |
-| 5 | green dragon wyrmling, hydra, gargoyle, bone devil, adult brass, silver and gold dragons, obsidian gargoyle |
+| 1 | Galehawk, Gravenbeak, Batface, Howlfang, Gigantofin, Crabcakes, Octoslash, Merhawk |
+| 2 | Grizzlehoot, Basilick, Oinker, Stingaling, Ramalam, Murder Bear, Talonbeak, Giant Stingaling |
+| 3 | Griffmane, Harpshriek, Brainrotter, Clubber, Clawgar, Neighbeak, Ghaston, Heatgrouch, Anacobra |
+| 4 | Gruntroll, Wooltusk, Wraithful, Fangycat, Brrrute, Howlfrost, Frostgrunt, Purrrmafrost |
+| 5 | Green Drakelet, Thrycedra, Gargrowl, Bonerdemon, Brasswing, Silverwing, Goldwing, Glassgrowl |
 
 Summit bosses come from a fixed list of 12 (`SUMMIT_BOSSES`).
 

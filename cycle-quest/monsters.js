@@ -20,7 +20,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'bat',
-    name: 'Bat',
+    name: 'Batface',
     type: 'beast',
     tier: 1,
     baseHP: 7400,
@@ -55,7 +55,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'scorpion',
-    name: 'Scorpion',
+    name: 'Stingaling',
     type: 'beast',
     tier: 1,
     baseHP: 7400,
@@ -73,7 +73,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'raven',
-    name: 'Raven',
+    name: 'Gravenbeak',
     type: 'beast',
     tier: 1,
     baseHP: 7400,
@@ -91,7 +91,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'hawk',
-    name: 'Golden Hawk',
+    name: 'Galehawk',
     type: 'beast',
     tier: 1,
     baseHP: 7400,
@@ -127,7 +127,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'crab',
-    name: 'Crab',
+    name: 'Crabcakes',
     type: 'beast',
     tier: 1,
     baseHP: 7900,
@@ -178,7 +178,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'octopus',
-    name: 'Octopus',
+    name: 'Octoslash',
     type: 'beast',
     tier: 1,
     baseHP: 8700,
@@ -212,7 +212,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'goat',
-    name: 'Ram',
+    name: 'Ramalam',
     type: 'beast',
     tier: 1,
     baseHP: 9300,
@@ -337,7 +337,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'merfolk',
-    name: 'Merfolk',
+    name: 'Merhawk',
     type: 'humanoid',
     tier: 2,
     baseHP: 9500,
@@ -446,7 +446,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'boar',
-    name: 'Boar',
+    name: 'Oinker',
     type: 'beast',
     tier: 3,
     baseHP: 8400,
@@ -465,7 +465,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'wolf',
-    name: 'Wolf',
+    name: 'Howlfang',
     type: 'beast',
     tier: 3,
     baseHP: 8400,
@@ -483,7 +483,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'giant-poisonous-snake',
-    name: 'Giant Poisonous Snake',
+    name: 'Anacobra',
     type: 'beast',
     tier: 3,
     baseHP: 8400,
@@ -654,7 +654,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'zombie',
-    name: 'Zombie',
+    name: 'Brainrotter',
     type: 'undead',
     tier: 3,
     baseHP: 9800,
@@ -1000,7 +1000,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'hippogriff',
-    name: 'Hippogriff',
+    name: 'Neighbeak',
     type: 'monstrosity',
     tier: 5,
     baseHP: 8200,
@@ -1060,7 +1060,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'giant-eagle',
-    name: 'Giant Eagle',
+    name: 'Talonbeak',
     type: 'beast',
     tier: 5,
     baseHP: 8800,
@@ -1088,7 +1088,7 @@ export const MONSTERS = Object.freeze([
   {
     // Not in SRD 5.1: the mountain lion of Serpent Canyon, built on the Lion's stats.
     id: 'cougar',
-    name: 'Cougar',
+    name: 'Clawgar',
     type: 'beast',
     tier: 5,
     baseHP: 8800,
@@ -1158,7 +1158,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'harpy',
-    name: 'Harpy',
+    name: 'Harpshriek',
     type: 'monstrosity',
     tier: 5,
     baseHP: 9600,
@@ -1275,7 +1275,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'ghast',
-    name: 'Ghast',
+    name: 'Ghaston',
     type: 'undead',
     tier: 8,
     baseHP: 8400,
@@ -1293,7 +1293,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'green-dragon-wyrmling',
-    name: 'Green Dragon Wyrmling',
+    name: 'Green Drakelet',
     type: 'dragon',
     tier: 8,
     baseHP: 8500,
@@ -1405,7 +1405,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'gargoyle',
-    name: 'Gargoyle',
+    name: 'Gargrowl',
     type: 'elemental',
     tier: 8,
     baseHP: 9200,
@@ -1423,7 +1423,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'saber-toothed-tiger',
-    name: 'Saber-Toothed Tiger',
+    name: 'Fangycat',
     type: 'beast',
     tier: 8,
     baseHP: 9200,
@@ -1448,7 +1448,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'griffon',
-    name: 'Griffon',
+    name: 'Griffmane',
     type: 'monstrosity',
     tier: 8,
     baseHP: 9500,
@@ -1530,8 +1530,8 @@ export const MONSTERS = Object.freeze([
     baseAttack: 0.2
   },
   {
-    id: 'ogre-zombie',
-    name: 'Ogre Zombie',
+    id: 'heatgrouch',
+    name: 'Heatgrouch',
     type: 'undead',
     tier: 8,
     baseHP: 10200,
@@ -1566,7 +1566,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'giant-scorpion',
-    name: 'Giant Scorpion',
+    name: 'Giant Stingaling',
     type: 'beast',
     tier: 11,
     baseHP: 8700,
@@ -1575,7 +1575,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'basilisk',
-    name: 'Basilisk',
+    name: 'Basilick',
     type: 'monstrosity',
     tier: 11,
     baseHP: 8700,
@@ -1637,7 +1637,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'owlbear',
-    name: 'Owlbear',
+    name: 'Grizzlehoot',
     type: 'monstrosity',
     tier: 11,
     baseHP: 9000,
@@ -1671,7 +1671,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'winter-wolf',
-    name: 'Winter Wolf',
+    name: 'Howlfrost',
     type: 'monstrosity',
     tier: 11,
     baseHP: 9500,
@@ -1779,7 +1779,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'wraith',
-    name: 'Wraith',
+    name: 'Wraithful',
     type: 'undead',
     tier: 17,
     baseHP: 8200,
@@ -1814,7 +1814,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'troll',
-    name: 'Troll',
+    name: 'Gruntroll',
     type: 'giant',
     tier: 17,
     baseHP: 8700,
@@ -1890,7 +1890,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'hill-giant',
-    name: 'Hill Giant',
+    name: 'Clubber',
     type: 'giant',
     tier: 17,
     baseHP: 9100,
@@ -1956,7 +1956,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'giant-shark',
-    name: 'Giant Shark',
+    name: 'Gigantofin',
     type: 'beast',
     tier: 17,
     baseHP: 9500,
@@ -2034,7 +2034,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'mammoth',
-    name: 'Mammoth',
+    name: 'Wooltusk',
     type: 'beast',
     tier: 20,
     baseHP: 9300,
@@ -2169,7 +2169,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'frost-giant',
-    name: 'Frost Giant',
+    name: 'Brrrute',
     type: 'giant',
     tier: 26,
     baseHP: 9300,
@@ -2188,7 +2188,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'hydra',
-    name: 'Hydra',
+    name: 'Thrycedra',
     type: 'monstrosity',
     tier: 26,
     baseHP: 9800,
@@ -2213,7 +2213,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'bone-devil',
-    name: 'Bone Devil',
+    name: 'Bonerdemon',
     type: 'fiend',
     tier: 29,
     baseHP: 8800,
@@ -2398,7 +2398,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'adult-brass-dragon',
-    name: 'Adult Brass Dragon',
+    name: 'Brasswing',
     type: 'dragon',
     tier: 41,
     baseHP: 8900,
@@ -2523,7 +2523,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'adult-silver-dragon',
-    name: 'Adult Silver Dragon',
+    name: 'Silverwing',
     type: 'dragon',
     tier: 50,
     baseHP: 9300,
@@ -2540,7 +2540,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'adult-gold-dragon',
-    name: 'Adult Gold Dragon',
+    name: 'Goldwing',
     type: 'dragon',
     tier: 53,
     baseHP: 8900,
@@ -2700,7 +2700,7 @@ export const MONSTERS = Object.freeze([
   // Five-chapter monsters with no SRD entry of their own.
   {
     id: 'ice-troll',
-    name: 'Ice Troll',
+    name: 'Frostgrunt',
     type: 'giant',
     tier: 18,
     baseHP: 8800,
@@ -2709,7 +2709,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'snow-tiger',
-    name: 'Snow Tiger',
+    name: 'Purrrmafrost',
     type: 'beast',
     tier: 9,
     baseHP: 9200,
@@ -2718,7 +2718,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'obsidian-gargoyle',
-    name: 'Obsidian Gargoyle',
+    name: 'Glassgrowl',
     type: 'elemental',
     tier: 10,
     baseHP: 9300,
