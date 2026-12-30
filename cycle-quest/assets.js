@@ -91,6 +91,7 @@ export const QUEST_ASSETS = Object.freeze({
   // 3/4 battlefield backgrounds, 320 × 120 per chapter (game.js → BATTLE_BACKGROUNDS).
   'battle-bg-ch1.png': 'image/png',
   'battle-bg-ch2.png': 'image/png',
+  'battle-bg-ch4.png': 'image/png',
   'fx/barrier-gold-48.png': 'image/png',
   'fx/blast-fire-48.png': 'image/png',
   'fx/buff-fire-48.png': 'image/png',
