@@ -1276,7 +1276,7 @@ export const MONSTERS = Object.freeze([
   },
   {
     id: 'ghast',
-    name: 'Ghaston',
+    name: 'Ghastung',
     type: 'undead',
     tier: 8,
     baseHP: 8400,

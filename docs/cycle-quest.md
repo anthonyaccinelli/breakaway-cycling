@@ -215,7 +215,7 @@ names (`wolf`, `monster-wolf.png`), except `heatgrouch`, which replaced the ogre
 |---|---|
 | 1 | Galehawk, Gravenbeak, Batface, Howlfang, Gigantofin, Crabcakes, Octoslash, Merhawk |
 | 2 | Grizzlehoot, Basilick, Oinker, Stingaling, Ramalam, Murder Bear, Talonbeak, Giant Stingaling |
-| 3 | Griffmane, Harpshriek, Brainrotter, Clubber, Clawgar, Neighbeak, Ghaston, Heatgrouch, Anacobra |
+| 3 | Griffmane, Harpshriek, Brainrotter, Clubber, Clawgar, Neighbeak, Ghastung, Heatgrouch, Anacobra |
 | 4 | Gruntroll, Wooltusk, Wraithful, Fangycat, Brrrute, Howlfrost, Frostgrunt, Purrrmafrost |
 | 5 | Green Drakelet, Thrycedra, Gargrowl, Bonerdemon, Brasswing, Silverwing, Goldwing, Glassgrowl |
 
