@@ -3819,11 +3819,12 @@ function rescueDue(b) {
   );
 }
 // Ironhoof on the battlefield while he charges: in from the left over 1.5 s, then beside the
-// boss. Drawn from his own art (monster-ironhoof.png), or a labelled box until it exists.
+// boss. His art (monster-ironhoof.png) faces left, for his own boss fight, so here it is mirrored
+// (ride-hud.css); a labelled box stands in without it.
 function ironhoofMarkup(b) {
   if (b?.rescue?.phase !== 'charge') return '';
   const art = monsterArt('ironhoof'),
-    [w, h] = [128, 112],
+    [w, h] = art ? [art.width, art.height] : [128, 112],
     x = Math.round(-w + Math.min(1, b.rescue.t / 1.5) * (w + 150));
   return (
     '<div class="cq-fld-ironhoof" style="--x:' +

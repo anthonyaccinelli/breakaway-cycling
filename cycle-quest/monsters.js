@@ -635,7 +635,8 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 9500,
     baseAttack: 0.22,
-    size: [128, 112]
+    size: [106, 98],
+    art: { file: 'monster-ironhoof.png', width: 106, height: 98 }
   },
   {
     id: 'steam-mephit',
@@ -660,7 +661,8 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 9800,
     baseAttack: 0.19,
-    size: [48, 48]
+    size: [48, 48],
+    art: { file: 'monster-zombie.png', width: 48, height: 48 }
   },
   {
     id: 'giant-bat',
@@ -1007,7 +1009,8 @@ export const MONSTERS = Object.freeze([
     baseHP: 8200,
     baseAttack: 0.21,
     size: [64, 64],
-    flies: true
+    flies: true,
+    art: { file: 'monster-hippogriff.png', width: 64, height: 64 }
   },
   {
     id: 'dryad',
@@ -1129,7 +1132,8 @@ export const MONSTERS = Object.freeze([
     tier: 5,
     baseHP: 9300,
     baseAttack: 0.19,
-    size: [64, 112]
+    size: [153, 99],
+    art: { file: 'monster-animated-armor.png', width: 153, height: 99 }
   },
   {
     id: 'brown-bear',
@@ -1164,8 +1168,9 @@ export const MONSTERS = Object.freeze([
     tier: 5,
     baseHP: 9600,
     baseAttack: 0.19,
-    size: [48, 48],
-    flies: true
+    size: [64, 64],
+    flies: true,
+    art: { file: 'monster-harpy.png', width: 64, height: 64 }
   },
   {
     id: 'death-dog',
@@ -1281,7 +1286,8 @@ export const MONSTERS = Object.freeze([
     tier: 8,
     baseHP: 8400,
     baseAttack: 0.2,
-    size: [48, 48]
+    size: [64, 64],
+    art: { file: 'monster-ghast.png', width: 64, height: 64 }
   },
   {
     id: 'swarm-of-poisonous-snakes',
@@ -1429,7 +1435,8 @@ export const MONSTERS = Object.freeze([
     tier: 8,
     baseHP: 9200,
     baseAttack: 0.2,
-    size: [64, 64]
+    size: [64, 64],
+    art: { file: 'monster-saber-toothed-tiger.png', width: 64, height: 64 }
   },
   {
     id: 'mimic',
@@ -1455,7 +1462,8 @@ export const MONSTERS = Object.freeze([
     baseHP: 9500,
     baseAttack: 0.2,
     size: [64, 64],
-    flies: true
+    // Drawn standing on all fours, so it doesn't bob.
+    art: { file: 'monster-griffon.png', width: 64, height: 64 }
   },
   {
     id: 'ogre',
@@ -1787,7 +1795,9 @@ export const MONSTERS = Object.freeze([
     tier: 17,
     baseHP: 8200,
     baseAttack: 0.21,
-    size: [64, 64]
+    size: [64, 64],
+    flies: true,
+    art: { file: 'monster-wraith.png', width: 64, height: 64 }
   },
   {
     id: 'unicorn',
@@ -1822,7 +1832,8 @@ export const MONSTERS = Object.freeze([
     tier: 17,
     baseHP: 8700,
     baseAttack: 0.19,
-    size: [64, 64]
+    size: [64, 64],
+    art: { file: 'monster-troll.png', width: 64, height: 64 }
   },
   {
     id: 'giant-crocodile',
@@ -1898,7 +1909,8 @@ export const MONSTERS = Object.freeze([
     tier: 17,
     baseHP: 9100,
     baseAttack: 0.21,
-    size: [64, 64]
+    size: [64, 64],
+    art: { file: 'monster-hill-giant.png', width: 64, height: 64 }
   },
   {
     id: 'barbed-devil',
@@ -2042,7 +2054,8 @@ export const MONSTERS = Object.freeze([
     tier: 20,
     baseHP: 9300,
     baseAttack: 0.22,
-    size: [64, 64]
+    size: [64, 64],
+    art: { file: 'monster-mammoth.png', width: 64, height: 64 }
   },
   {
     id: 'medusa',
@@ -2084,7 +2097,8 @@ export const MONSTERS = Object.freeze([
     tier: 23,
     baseHP: 8900,
     baseAttack: 0.21,
-    size: [96, 112]
+    size: [144, 101],
+    art: { file: 'monster-stone-giant.png', width: 144, height: 101 }
   },
   {
     id: 'young-black-dragon',
@@ -2759,7 +2773,17 @@ const byId = new Map(MONSTERS.map(m => [m.id, m]));
 export const RECOLORS = Object.freeze({
   // Only close cousins: everything else, and every boss and mini-boss, is drawn on its own.
   'giant-scorpion': { of: 'scorpion', colorize: { hue: 8, sat: 0.55, light: -0.08 } },
-  'ice-troll': { of: 'troll', colorize: { hue: 195, sat: 0.4, light: 0.1 } },
+  // Frostgrunt: the green skin turns icy blue; the torch, trousers, eyes and outline stay as drawn.
+  'ice-troll': {
+    of: 'troll',
+    palette: {
+      '#324c1e': '#24506e',
+      '#314b1e': '#24506e',
+      '#669a3c': '#4a90b8',
+      '#65983b': '#4a90b8',
+      '#8cb665': '#9fd4ea'
+    }
+  },
   // Howlfrost in snow white (owner, Dec 30): only the greys change, so the black outline, the
   // red eyes and the mouth stay as drawn.
   'winter-wolf': {
@@ -2773,7 +2797,22 @@ export const RECOLORS = Object.freeze({
       '#c5c5c5': '#ffffff'
     }
   },
-  'snow-tiger': { of: 'saber-toothed-tiger', colorize: { hue: 205, sat: 0.12, light: 0.25 } },
+  // Purrrmafrost: white fur with slate stripes; the eyes, fangs and outline stay as drawn.
+  'snow-tiger': {
+    of: 'saber-toothed-tiger',
+    palette: {
+      '#a5562d': '#93a9c0',
+      '#a3552c': '#93a9c0',
+      '#dd733c': '#dfe9f2',
+      '#dc733c': '#dfe9f2',
+      '#ea9f6e': '#ffffff',
+      '#e99e6e': '#ffffff',
+      '#e49b6b': '#ffffff',
+      '#a5352d': '#465c78',
+      '#dd473c': '#7088a4',
+      '#ea796e': '#9db1c6'
+    }
+  },
   'obsidian-gargoyle': { of: 'gargoyle', colorize: { hue: 260, sat: 0.2, light: -0.25 } },
   'adult-brass-dragon': { of: 'adult-gold-dragon', shift: { hue: -8, sat: 0.7, light: -0.08 } },
   'adult-silver-dragon': { of: 'adult-gold-dragon', colorize: { hue: 210, sat: 0.1, light: 0.15 } }

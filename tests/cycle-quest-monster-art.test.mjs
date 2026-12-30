@@ -111,7 +111,7 @@ test('recolors are only close cousins, borrowing a drawn sprite until they get a
     for (const id of c.newMonsters)
       if (!RECOLORS[id]) assert(!monsterArt(id)?.recolor, id + ' is drawn on its own');
   // A base without art yet: the recolor waits too, and takes the base's size once shown.
-  assert.equal(monsterArt('ice-troll'), null);
-  assert.deepEqual(monsterSize('ice-troll'), monsterSize('troll'));
+  assert.equal(monsterArt('obsidian-gargoyle'), null);
+  assert.deepEqual(monsterSize('obsidian-gargoyle'), monsterSize('gargoyle'));
   assert.equal(monsterArt('worg'), null);
 });
