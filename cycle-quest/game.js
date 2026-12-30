@@ -182,9 +182,10 @@ import {
   fighterFilter,
   washGradient
 } from '/api/cycle-quest?asset=day-cycle.js';
-import { FirstPersonRoad } from '/api/cycle-quest?asset=road-fpv.js';
+import { FirstPersonRoad, glowShades } from '/api/cycle-quest?asset=road-fpv.js';
 import { RIDER_ART } from '/api/cycle-quest?asset=rider-fpv-art.js';
 import {
+  GLOW_COLORS,
   RoadRenderer,
   drawCyclist,
   ROAD_GRADE_PALETTES,
@@ -5330,7 +5331,7 @@ let roadShown = null,
 // (sky.png, whose window rows start at row 70) continues upward behind POWER and HEART RATE.
 const ROAD_WHEEL_ROW = 180,
   ROAD_WHEEL_GAP = 10;
-const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4' };
+const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4', lair: '#3a2a5c' };
 function fitRoad() {
   const rect = roadHost.getBoundingClientRect();
   if (!rect.width || !roadHost.offsetWidth) return;
@@ -5451,6 +5452,39 @@ function lightRoad() {
     x: w * (first ? 0.5 : roadRiderFraction),
     y: first ? (box.floor / cell) * 0.6 : box.wheels / cell - 10
   });
+}
+// Lava, hot mud and the blue light under the rocks shine through the dark: their pixels are
+// copied from the finished picture onto a canvas above the light.
+const roadGlow = roadHost.querySelector('.cq-day-glow');
+let glowSet = null,
+  glowFor = '';
+function glowRoad() {
+  const biome = roadBiome(),
+    colours = GLOW_COLORS[artSet(biome)],
+    first = roadView === 'first' && !!roadFpv,
+    src = first ? roadFpvCanvas : roadWorld;
+  roadGlow.hidden = !colours;
+  if (!colours) return;
+  if (glowFor !== biome) {
+    glowFor = biome;
+    glowSet = new Set(glowShades(biome, colours));
+  }
+  if (roadGlow.width !== src.width) roadGlow.width = src.width;
+  if (roadGlow.height !== src.height) roadGlow.height = src.height;
+  for (const k of ['width', 'height', 'top']) roadGlow.style[k] = src.style[k];
+  roadGlow.style.objectFit = first ? getComputedStyle(src).objectFit : '';
+  roadGlow.style.objectPosition = first ? getComputedStyle(src).objectPosition : '';
+  const img = src.getContext('2d').getImageData(0, 0, src.width, src.height),
+    d = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < d.length; i++) if (!glowSet.has(d[i])) d[i] = 0;
+  const g = roadGlow.getContext('2d');
+  g.putImageData(img, 0, 0);
+  if (!first) {
+    // Riders stand in front of the glow.
+    g.globalCompositeOperation = 'destination-out';
+    g.drawImage(roadSprites, 0, 0, roadGlow.width, roadGlow.height);
+    g.globalCompositeOperation = 'source-over';
+  }
 }
 // A battle's light covers the scenery; riders and enemies stand in it with a lighter wash of
 // their own (--day-fighter), and health bars, names and effects stay at full brightness.
@@ -5632,6 +5666,7 @@ function roadFrame(t) {
     })
       ? 'live'
       : 'loading';
+    glowRoad();
     return;
   }
   road.render({
@@ -5661,6 +5696,7 @@ function roadFrame(t) {
         }))
       : null
   });
+  glowRoad();
 }
 setRoadView(
   new URLSearchParams(location.search).get('roadView') ||

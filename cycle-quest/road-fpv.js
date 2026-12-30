@@ -111,6 +111,22 @@ const DRESS = {
       ['boulder', 0.16],
       ['tuft', 0.1]
     ]
+  },
+  lair: {
+    grass: ['#7a6878', '#69586a', '#927f8e', '#524457'],
+    road: ['#b3a2a6', '#9b8a92', '#cfc0c2', '#75666f'],
+    haze: '#a85c70',
+    hor: { far: 196, mid: 211, near: 238 },
+    density: 0.62,
+    props: [
+      ['spire', 0.38],
+      ['vent', 0.12],
+      ['ribs', 0.03],
+      ['skull', 0.05],
+      ['ember', 0.16],
+      ['mud', 0.14],
+      ['rubble', 0.12]
+    ]
   }
 };
 
@@ -179,7 +195,7 @@ const drift = (x, row) => {
     t = f * f * (3 - 2 * f);
   return (noise(i, row) * (1 - t) + noise(i + 1, row) * t) / 255;
 };
-const BIG = /pine|fir|juniper/;
+const BIG = /pine|fir|juniper|spire|vent|ribs/;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const FOAM = [hex('#f4fbff'), hex('#a9d8f0')];
 const HAZE_STEPS = [0, 0.14, 0.3, 0.46, 0.6];
@@ -190,7 +206,16 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 // Close-up versions of the side-view props in the same colours (the side-view ones are 15 px
 // wide, too small to fill a first-person view). Drawn once. To use hand-drawn art instead, put
 // a PNG at road/<art set>/fpv/<name>.png and list it in FPV_ART below: it replaces these.
-export const FPV_ART = {}; // e.g. { pine: { files: ['forest/fpv/pine-a.png'], metres: 9 } }
+const lairArt = (metres, ...files) => ({ files: files.map(f => 'lair/fpv/' + f + '.png'), metres });
+export const FPV_ART = {
+  spire: lairArt(9.5, 'spire-a', 'spire-b', 'spire-c'),
+  vent: lairArt(5.5, 'vent-a', 'vent-b'),
+  ribs: lairArt(4.6, 'ribs-a'),
+  skull: lairArt(2.2, 'skull-a'),
+  ember: lairArt(1.7, 'ember-a', 'glow-a'),
+  mud: lairArt(0.95, 'mud-a', 'mud-b'),
+  rubble: lairArt(0.6, 'rubble-a')
+}; // e.g. { pine: { files: ['forest/fpv/pine-a.png'], metres: 9 } }
 
 function sheet(w, h) {
   const d = new Uint32Array(w * h);
@@ -504,6 +529,11 @@ function trailRamps(biome) {
     ramp(floor, woods ? 0.06 : 0),
     ramp(floor, woods ? 0.42 : 0.14)
   ];
+}
+// The glowing colours as they appear at every distance (faded toward the haze).
+export function glowShades(biome, colours) {
+  const to = rgb(dressOf(biome).haze);
+  return colours.flatMap(c => HAZE_STEPS.map(t => mix(hex(c), to, t)));
 }
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.

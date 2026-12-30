@@ -76,6 +76,28 @@ export const ROAD_MANIFEST = Object.freeze({
         { name: 'front-flowers', weight: 0.12, files: ['props/front-flowers-a.png'] }
       ],
       cycle: {}
+    },
+    // The dragon's lair (proposal, Dec 29). cycle.far: the lava on the volcanoes flows.
+    lair: {
+      clouds: ['clouds/cloud-1.png', 'clouds/cloud-2.png', 'clouds/cloud-3.png'],
+      back: [
+        {
+          name: 'spire',
+          weight: 0.3,
+          files: ['props/spire-a.png', 'props/spire-b.png', 'props/spire-c.png'],
+          cluster: [0, 1]
+        },
+        { name: 'vent', weight: 0.09, files: ['props/vent-a.png'] },
+        { name: 'bones', weight: 0.05, files: ['props/bones-a.png'] },
+        { name: 'skull', weight: 0.03, files: ['props/skull-a.png'] },
+        { name: 'ember', weight: 0.12, files: ['props/ember-a.png', 'props/glow-a.png'] },
+        { name: 'mud', weight: 0.08, files: ['props/mud-a.png', 'props/mud-b.png'] }
+      ],
+      front: [
+        { name: 'front-rubble', weight: 0.3, files: ['props/front-rubble-a.png'] },
+        { name: 'front-embers', weight: 0.14, files: ['props/front-embers-a.png'] }
+      ],
+      cycle: { far: ['#ff5a1f', '#ff8a2a', '#ffb03c', '#ffd45e'] }
     }
   }
 });
@@ -89,7 +111,7 @@ export const BIOMES = Object.freeze({
   forest: { art: 'forest' },
   redrock: { art: 'desert', placeholder: true },
   mountain: { art: 'mountain' },
-  dragonlair: { art: 'mountain', placeholder: true }
+  dragonlair: { art: 'lair' }
 });
 export const ROAD_BIOMES = Object.freeze(Object.keys(BIOMES));
 // The art set a biome draws (an art set's own name passes through).
@@ -145,8 +167,13 @@ const ART_GRADE_PALETTES = {
   forest: ['#5f9a6a', '#8cbf8a', ...RACE_CLIMB],
   coast: ['#e3cfa0', '#efdfb8', ...RACE_CLIMB],
   mountain: ['#eef2f7', '#dbe4ee', ...RACE_CLIMB],
-  desert: ['#b86b4b', '#d39a6c', ...RACE_CLIMB]
+  desert: ['#b86b4b', '#d39a6c', ...RACE_CLIMB],
+  lair: ['#715c74', '#8d7686', ...RACE_CLIMB]
 };
+// Colours that glow: day and night never darkens them (game.js glowRoad). Per art set.
+export const GLOW_COLORS = Object.freeze({
+  lair: ['#ff5a1f', '#ff8a2a', '#ffb03c', '#ffd45e', '#37a4ff', '#9fe4ff', '#d9812a', '#ffb347', '#7fae34', '#c4e05a', '#8f4a1c', '#4b6a24']
+});
 // By art set and by biome (a biome uses its art set's colours).
 export const ROAD_GRADE_PALETTES = Object.freeze({
   ...ART_GRADE_PALETTES,
@@ -285,7 +312,8 @@ const GROUND = {
   forest: ['rock', 'bush', 'flowers'],
   coast: ['drift', 'beachgrass', 'flowers'],
   desert: ['rock', 'sage', 'rabbitbrush'],
-  mountain: ['boulder', 'flowers']
+  mountain: ['boulder', 'flowers'],
+  lair: ['mud', 'ember', 'skull', 'mud']
 };
 export const ROAD_RIDER = Object.freeze({ x: RX * S, width: ROAD_SCREEN.width });
 
