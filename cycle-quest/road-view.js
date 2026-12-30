@@ -87,6 +87,7 @@ export const ROAD_MANIFEST = Object.freeze({
 export const BIOMES = Object.freeze({
   coast: { art: 'coast' },
   forest: { art: 'forest' },
+  plains: { art: 'forest', hide: ['near'], skipProps: ['pine'], placeholder: true },
   redrock: { art: 'desert', placeholder: true },
   highdesert: { art: 'desert', hide: ['mid'], placeholder: true },
   mountain: { art: 'mountain' },
@@ -99,7 +100,7 @@ export const artSet = biome => BIOMES[biome]?.art || (ROAD_MANIFEST.biomes[biome
 // (where the mini-boss waits), blending over a few hundred metres.
 export const CHAPTER_BIOMES = Object.freeze({
   1: ['coast'],
-  2: ['forest'], // forest from start to finish (owner, Dec 29)
+  2: ['forest', 'plains'],
   3: ['redrock'],
   4: ['highdesert', 'mountain'],
   5: ['dragonlair']

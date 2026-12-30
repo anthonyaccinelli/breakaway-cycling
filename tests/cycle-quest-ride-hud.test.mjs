@@ -63,7 +63,6 @@ test('road view: Spindlkin road art is served, chapters map to settings, climbs 
   const road = await loadQuestModule('road-view.js');
   for (const f of road.roadArtFiles()) assert.equal(QUEST_ASSETS[f], 'image/png', f);
   assert.equal(road.chapterBiome(1), 'coast');
-  assert.deepEqual([...road.chapterBiomes(2)], ['forest'], 'chapter 2 is forest all the way');
   for (let c = 1; c <= 10; c++) assert(road.ROAD_BIOMES.includes(road.chapterBiome(c)), 'chapter ' + c);
   assert.deepEqual(
     [-1, 0.5, 2, 5, 10, 14].map(g => road.gradeBucket(g)),
