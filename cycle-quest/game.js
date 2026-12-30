@@ -274,7 +274,7 @@ const fx = createFx(questAssetUrl),
 const festive = () => new Date().getMonth() === 11;
 // Where things stand on the field, in field pixels: the rider, Maren and Dame Tamsin by their
 // fixed slots (anchored at the feet), enemies from the field's own markup.
-const FIELD_SPOTS = { you: { x: 64, feet: 88 }, healer: { x: 97, feet: 72 }, knight: { x: 125, feet: 82 } };
+const FIELD_SPOTS = { you: { x: 64, feet: 88 }, healer: { x: 94, feet: 72 }, knight: { x: 120, feet: 82 } };
 function fieldFoes() {
   const foes = [];
   for (const el of hud.element.querySelectorAll('.cq-fld-foe')) {
@@ -5907,11 +5907,14 @@ const FIELD_SLOTS = {
 // as side bleed that shows on screens wider than 16:9 instead of repeating the picture. The
 // middle 320 px is always on screen; the sky colour fills the screen above it. Chapters
 // without their own art keep the plain sky and grass.
+// `clear` is where the trees or rocks at the right edge begin (native x). Owner's rule (Dec 30):
+// nobody stands on scenery, so enemies that would overlap it all move forward together
+// (fieldShift). On the left, the rider and party positions keep clear of it (ride-hud.css).
 const BATTLE_BACKGROUNDS = {
   1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' },
-  2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d' },
+  2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d', clear: 304 },
   3: { file: 'battle-bg-ch3.png', width: 320, sky: '#e2987d' },
-  4: { file: 'battle-bg-ch4.png', width: 320, sky: '#111d12' }
+  4: { file: 'battle-bg-ch4.png', width: 320, sky: '#111d12', clear: 270 }
 };
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a
 // flipped copy, side by side), so the edges join without a seam and nothing looks doubled.
@@ -5998,6 +6001,16 @@ function enrageLevel(b) {
   const enragedFor = Math.max(0, (Number(b.mech?.t) || 0) - BOSS_RULES.enrageAfter);
   return Math.min(5, Math.max(byHealth, 1 + Math.floor(enragedFor / 120)));
 }
+// How far forward (left) the whole enemy group moves so that no one stands on the scenery at the
+// right edge: the same for every enemy, just enough, and never into the party (Dame Tamsin ends
+// at x 132, a co-op teammate at 144). boxes: [left, right] of every enemy, the fallen included,
+// so the group doesn't slide back as they fall.
+function fieldShift(boxes, clear, front) {
+  if (!clear || !boxes.length) return 0;
+  const over = Math.max(...boxes.map(([, right]) => right)) - clear,
+    room = Math.min(...boxes.map(([left]) => left)) - front;
+  return Math.max(0, Math.min(over, room));
+}
 function hudField(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const boss = b.kind !== 'enemy',
@@ -6005,6 +6018,16 @@ function hudField(b) {
     alpha = b.form === 'alpha' ? b.alpha : null;
   const slots = horde ? hordeSlots(all.length) : FIELD_SLOTS[Math.min(3, all.length)] || FIELD_SLOTS[1],
     bg = BATTLE_BACKGROUNDS[battleChapter()];
+  // Every enemy's width and centre before the shift: right edge by x 316.
+  const place = all.map((e, i) => {
+    const w = monsterSize(e.id || e.monsterId, boss && !horde && !alpha)[0] * (alpha ? alpha.scale || 2 : 1);
+    return { w, x: Math.min((slots[i] || slots[0])[0], 316 - w / 2) };
+  });
+  const shift = fieldShift(
+    place.map(({ w, x }) => [x - w / 2, x + w / 2]),
+    bg?.clear,
+    partyOn() ? 146 : 134
+  );
   const counts = new Map();
   for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
   const seen = new Map();
@@ -6027,8 +6050,8 @@ function hudField(b) {
         flies = monsterFlies(id);
       let [x, feet] = slots[i] || slots[0];
       if (all.length === 1) feet = h > 80 ? 113 : feet;
-      // Keep every enemy inside the field: right edge by x 316, top at y 2 or lower.
-      x = Math.min(x, 316 - w / 2);
+      // Clear of the scenery at the right edge; top at y 2 or lower.
+      x = place[i].x - shift;
       const lift = flies ? (h > 80 ? 3 : 6) : 0;
       feet = Math.max(feet, h + lift + 2);
       const label = e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '');

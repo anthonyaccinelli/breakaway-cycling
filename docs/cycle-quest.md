@@ -397,6 +397,11 @@ largest whole number of screen pixels at which the field fits, so the art stays 
 * Slots (center x, feet y): one enemy at (225, 104), or feet at 113 when taller than 80 px (room for its HP bar);
   two at (196, 106) and (268, 68); three at (192, 83), (269, 56) and (269, 110). A fallen
   enemy leaves its slot empty. The enemy being fought has a blinking gold marker.
+* Nobody stands on scenery (owner's rule, Dec 30). A battle background with trees or rocks at its
+  right edge says where they begin (`clear` in `BATTLE_BACKGROUNDS`); when an enemy would overlap
+  them, the whole group moves forward by the same amount (`fieldShift`), stopping before the
+  party. The rider and the party stand clear of what the left edge holds. Set `clear` with every
+  new background.
 * Monsters with `flies` bob 2 px over a shadow, each out of step with the others.
 * Chapter battlefield art (`BATTLE_BACKGROUNDS` in `game.js`, 320 × 120) sits behind the fight,
   repeated sideways on wider screens, with its sky colour above. Chapter 1 has the coast;

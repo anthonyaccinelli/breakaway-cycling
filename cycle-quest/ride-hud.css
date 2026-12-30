@@ -2674,7 +2674,7 @@
 }
 
 /* The party (techs.js): Maren stands in front of the rider and Dame Tamsin in front of her, 24 × 32
-   field px. They end at x 137: the widest enemies start at x 145. Keep the rider and the party
+   field px. They end at x 132, and enemies stop at x 134 (game.js fieldShift). Keep the rider and the party
    clear of the scenery drawn at the left edge (the Chapter 2 tree reaches x 37). */
 #cq-preview .cq-fld-ally {
   position: absolute;
@@ -2683,11 +2683,11 @@
   height: calc(32 * var(--fp));
 }
 #cq-preview .cq-fld-healer {
-  left: calc(85 * var(--fp));
+  left: calc(82 * var(--fp));
   top: calc(40 * var(--fp));
 }
 #cq-preview .cq-fld-knight {
-  left: calc(113 * var(--fp));
+  left: calc(108 * var(--fp));
   top: calc(50 * var(--fp));
 }
 #cq-preview .cq-fld-ally img {
