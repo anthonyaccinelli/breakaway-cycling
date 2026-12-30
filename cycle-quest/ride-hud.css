@@ -1376,7 +1376,7 @@
    y 88, facing the enemies, with a shadow under the wheels. */
 #cq-preview .cq-fld-rider {
   position: absolute;
-  left: calc(37 * var(--fp));
+  left: calc(47 * var(--fp));
   top: calc(56 * var(--fp));
   width: calc(34 * var(--fp));
   height: calc(32 * var(--fp));
@@ -2080,7 +2080,7 @@
 /* Brace meter over the rider. */
 #cq-preview .cq-fld-meter {
   position: absolute;
-  left: calc(54 * var(--fp));
+  left: calc(64 * var(--fp));
   bottom: calc((120 - 54) * var(--fp));
   transform: translateX(-50%);
   z-index: 3;
@@ -2673,8 +2673,9 @@
   outline: calc(2 * var(--fp)) solid #ffe14d;
 }
 
-/* The party (techs.js): Maren stands behind the rider, Dame Tamsin in front, 24 × 32 field px,
-   feet on the rider's ground line (y 88). */
+/* The party (techs.js): Maren stands in front of the rider and Dame Tamsin in front of her, 24 × 32
+   field px. They end at x 137: the widest enemies start at x 145. Keep the rider and the party
+   clear of the scenery drawn at the left edge (the Chapter 2 tree reaches x 37). */
 #cq-preview .cq-fld-ally {
   position: absolute;
   top: calc(56 * var(--fp));
@@ -2682,12 +2683,12 @@
   height: calc(32 * var(--fp));
 }
 #cq-preview .cq-fld-healer {
-  left: calc(10 * var(--fp));
-  top: calc(50 * var(--fp));
+  left: calc(85 * var(--fp));
+  top: calc(40 * var(--fp));
 }
 #cq-preview .cq-fld-knight {
-  left: calc(76 * var(--fp));
-  top: calc(60 * var(--fp));
+  left: calc(113 * var(--fp));
+  top: calc(50 * var(--fp));
 }
 #cq-preview .cq-fld-ally img {
   display: block;
@@ -2732,12 +2733,12 @@
   height: calc(32 * var(--fp));
 }
 #cq-preview .cq-fld-mate.cq-fld-a {
-  left: calc(4 * var(--fp));
-  top: calc(48 * var(--fp));
+  left: calc(82 * var(--fp));
+  top: calc(24 * var(--fp));
 }
 #cq-preview .cq-fld-mate.cq-fld-b {
-  left: calc(72 * var(--fp));
-  top: calc(62 * var(--fp));
+  left: calc(110 * var(--fp));
+  top: calc(52 * var(--fp));
 }
 #cq-preview .cq-fld-matebike {
   display: block;

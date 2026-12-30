@@ -274,7 +274,7 @@ const fx = createFx(questAssetUrl),
 const festive = () => new Date().getMonth() === 11;
 // Where things stand on the field, in field pixels: the rider, Maren and Dame Tamsin by their
 // fixed slots (anchored at the feet), enemies from the field's own markup.
-const FIELD_SPOTS = { you: { x: 54, feet: 88 }, healer: { x: 22, feet: 82 }, knight: { x: 88, feet: 92 } };
+const FIELD_SPOTS = { you: { x: 64, feet: 88 }, healer: { x: 97, feet: 72 }, knight: { x: 125, feet: 82 } };
 function fieldFoes() {
   const foes = [];
   for (const el of hud.element.querySelectorAll('.cq-fld-foe')) {
@@ -6154,7 +6154,7 @@ function hudField(b) {
     '</div>'
   );
 }
-// The party on the battlefield: Maren behind the rider, Dame Tamsin in front. Each shows its
+// The party on the battlefield: Maren in front of the rider, Dame Tamsin in front of her. Each shows its
 // art when drawn (PARTY_ART) and a black box with the name until then.
 const PARTY_ART = {};
 function partyMarkup() {
