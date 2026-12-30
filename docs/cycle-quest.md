@@ -639,7 +639,7 @@ red rock canyon → snowy mountains → dragon's lair (`BIOMES` in `cycle-quest/
 | 2 · The Emberwood | forest | forest |
 | 3 · Serpent Canyon | redrock | borrows desert |
 | 4 · The Frostcrown | mountain | mountain |
-| 5 · Dragonmire | dragonlair | borrows mountain |
+| 5 · Dragonmire | dragonlair | lair (drawn by Claude, Dec 29; barren, nothing on the road, lava and embers glow in the dark: `GLOW_COLORS`) |
 
 - **Mid-chapter switch:** two-biome chapters change at the chapter midpoint (where the mini-boss
   waits); other routes change at their own midpoint, endless routes keep the first biome.

@@ -560,7 +560,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE BOILING LAND',
     overlay: ['Steam rises from every crack in the earth.', 'The ground is too hot to touch.'],
     text: [
-      "You ride into Dragonmire, the dragon's lair. Steam pours from vents on both sides of the road, and the mud bubbles in shades of orange and green.",
+      "You ride into Dragonmire, the dragon's lair. Steam pours from vents on both sides of the road, and the mud bubbles, thick and orange.",
       'Every few minutes the ground shudders. Each shudder is stronger than the last.'
     ]
   },
@@ -604,7 +604,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'INTO THE CALDERA',
     overlay: ["The road drops into the volcano's heart.", 'Lightning flickers under the ground.'],
     text: [
-      "The last road winds down into the caldera, an old volcano so big you can't see the far rim. Blue light flickers under the rocks.",
+      "The last road winds down into the caldera, an old volcano so big you can't see the far rim. Red light flickers under the rocks.",
       'The Pit has come for its prize. Devils and demons pour out of the vents, all of them heading for the center.'
     ]
   },
@@ -1119,7 +1119,7 @@ export const STORY_LINES = Object.freeze({
   5: {
     quiet: [
       [
-        'Mud pools bubble orange and green beside the road.',
+        'A pool of orange mud bubbles beside the road.',
         'Steam vents roar, then fall silent.',
         'The ground shudders. Each shudder is stronger.',
         'The air tastes of iron and old eggs.',
@@ -1202,7 +1202,7 @@ export const STORY_LINES = Object.freeze({
       'A geyser fires beside you and soaks you in warm rain.',
       'The voice under the road sighs as you pass over it.',
       'The road spirals down into the caldera. Your brakes smell hot.',
-      'Blue light pulses below, brighter with every turn.',
+      'Red light pulses below, brighter with every turn.',
       'The wind drags you down, as if the Storm is pulling you in.',
       'Rocks tumble beside you, racing you to the bottom.',
       'You drop through a cloud of steam and come out soaked.',

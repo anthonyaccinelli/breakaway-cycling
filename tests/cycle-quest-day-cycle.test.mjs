@@ -47,7 +47,24 @@ test('day keeps the scenery close to its own colours', () => {
 test('battles are lit too, and the readouts are not', () => {
   const read = f => readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8');
   assert.equal(read('game.js').match(/FIELD_LIGHT \+/g).length, 4, 'fight, victory, both fell screens');
-  assert.match(read('ride-hud.css'), /\.cq-fld:not\(\.cq-fld-art\)::before \{[^}]*#2e8649/, 'plain grass is lit, not white');
+  assert.match(
+    read('ride-hud.css'),
+    /\.cq-fld:not\(\.cq-fld-art\)::before \{[^}]*#2e8649/,
+    'plain grass is lit, not white'
+  );
   assert.match(read('assets.js'), /'day-cycle',/);
   assert.match(read('highlights.js'), /flattenLight\(c\)/);
+});
+
+test('the lair is barren, glows red and orange, and keeps its road clear', async () => {
+  const road = await import('../cycle-quest/road-view.js'),
+    lair = road.ROAD_MANIFEST.biomes.lair;
+  assert.equal(road.artSet('dragonlair'), 'lair');
+  assert.ok(road.BIOMES.dragonlair.clear);
+  assert.ok(lair.back.reduce((n, p) => n + p.weight, 0) < 0.2, 'long empty stretches');
+  for (const c of road.GLOW_COLORS.lair) {
+    const [r, , b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    assert.ok(r > b + 60, c + ' is warm');
+  }
+  assert.doesNotMatch(JSON.stringify(lair), /bones|ribs|glow-/);
 });
