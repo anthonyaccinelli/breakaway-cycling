@@ -9,7 +9,7 @@ import { chapterMiles } from '/api/cycle-quest?asset=chapters.js';
 // Inn names per chapter, in road order; the last is the inn before the boss. Edit freely.
 export const INN_NAMES = Object.freeze({
   1: ['The Gull & Anchor', 'Saltwind House', 'The Last Lantern'],
-  2: ['The Pinecone', 'Emberwood Lodge', 'The Dry Well'],
+  2: ['The Pinecone', 'Emberwood Lodge', 'The Hollow Tree'],
   3: ['The Ferryman', 'Canyon Rest', 'The Serpent’s Coil', 'The Bridge Inn'],
   4: ['The Shepherd’s Fire', 'Highland Hearth', 'The Frozen Flagon', 'Crown Pass Inn'],
   5: ['The Bog Lamp', 'The Sunken Bell', 'Mirewatch', 'The Ember & Ash', 'The Dragon’s Doorstep']

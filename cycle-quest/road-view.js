@@ -87,22 +87,21 @@ export const ROAD_MANIFEST = Object.freeze({
 export const BIOMES = Object.freeze({
   coast: { art: 'coast' },
   forest: { art: 'forest' },
-  plains: { art: 'forest', hide: ['near'], skipProps: ['pine'], placeholder: true },
   redrock: { art: 'desert', placeholder: true },
-  highdesert: { art: 'desert', hide: ['mid'], placeholder: true },
   mountain: { art: 'mountain' },
   dragonlair: { art: 'mountain', placeholder: true }
 });
 export const ROAD_BIOMES = Object.freeze(Object.keys(BIOMES));
 // The art set a biome draws (an art set's own name passes through).
 export const artSet = biome => BIOMES[biome]?.art || (ROAD_MANIFEST.biomes[biome] ? biome : 'forest');
-// Each chapter's biomes, in riding order. A chapter with two changes biome at its midpoint
+// Each chapter's biomes, in riding order: one place per chapter (owner, Dec 29), and the story
+// text keeps to it. A chapter with two would change biome at its midpoint
 // (where the mini-boss waits), blending over a few hundred metres.
 export const CHAPTER_BIOMES = Object.freeze({
   1: ['coast'],
-  2: ['forest', 'plains'],
+  2: ['forest'],
   3: ['redrock'],
-  4: ['highdesert', 'mountain'],
+  4: ['mountain'],
   5: ['dragonlair']
 });
 export const chapterBiomes = chapter => CHAPTER_BIOMES[chapter] || ['forest'];

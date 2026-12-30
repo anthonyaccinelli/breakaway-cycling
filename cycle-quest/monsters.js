@@ -1074,7 +1074,7 @@ export const MONSTERS = Object.freeze([
     size: [72, 48]
   },
   {
-    // Not in SRD 5.1: the mountain lion of the Serpent River country, built on the Lion's stats.
+    // Not in SRD 5.1: the mountain lion of Serpent Canyon, built on the Lion's stats.
     id: 'cougar',
     name: 'Cougar',
     type: 'beast',

@@ -356,8 +356,8 @@ trainer or the ride.
   warmup choice; the after-boss scene (and, after Chapter 5, the ending) once the victory
   screen closes. Mini-bosses have a scene before the fight and one after it.
 * The story was folded from ten chapters into five: 1 the Saltmarch coast and Redd; 2 the Emberwood,
-  Spindle, the Ashfall Flats and Ironhoof; 3 the Serpent River, Gorrath's pact, and Sir Callum in
-  the canyon; 4 the highlands, the knights, Skarr the Ice Devil, and Brannoc at the pass;
+  Spindle, the burned wood and Ironhoof; 3 Serpent Canyon, Gorrath's pact, and Sir Callum in
+  the canyon; 4 the Frostcrown, the knights, Skarr the Ice Devil, and Brannoc at the pass;
   5 Dragonmire, the King, the empty tower and Vharrok. A scene stays up for at least 25 s or reading time (3 words a second),
   or until KEEP RIDING; random encounters wait while it is open. Some scenes offer two
   choices: they only change the words that follow and are saved in `story.choices`.
@@ -630,15 +630,15 @@ loss and rematch.
 
 ## Biomes (Dec 9)
 
-The road rides through seven biomes in story order: coast → forest → plains → red rock river →
-high desert → snow-capped mountains → dragon's lair (`BIOMES` in `cycle-quest/road-view.js`).
+One place per chapter, and the story text keeps to it (owner, Dec 29): coast → forest →
+red rock canyon → snowy mountains → dragon's lair (`BIOMES` in `cycle-quest/road-view.js`).
 
 | Chapter | Biomes | Art now |
 | --- | --- | --- |
 | 1 · Coastal Beginnings | coast | coast |
-| 2 · Emberwood to the Ashfall Flats | forest → plains | forest; plains borrows forest without the near pines |
-| 3 · Serpent River Country | redrock | borrows desert |
-| 4 · Highlands to the Frostcrown | highdesert → mountain | highdesert borrows desert without the mid mesas; mountain |
+| 2 · The Emberwood | forest | forest |
+| 3 · Serpent Canyon | redrock | borrows desert |
+| 4 · The Frostcrown | mountain | mountain |
 | 5 · Dragonmire | dragonlair | borrows mountain |
 
 - **Mid-chapter switch:** two-biome chapters change at the chapter midpoint (where the mini-boss

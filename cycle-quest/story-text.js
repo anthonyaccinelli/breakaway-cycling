@@ -30,7 +30,7 @@ export const STORY_SCENES = Object.freeze([
     ],
     text: [
       'A dying woman has pressed a glass vial of silver liquid into your hand. "Deliver this to the Healer," she whispered, "... and no one else." Then her hand fell still.',
-      'Salt hangs heavy in the morning air, and the coastal road bends inland into fog.',
+      'Salt hangs heavy in the morning air, and the coast road bends away into fog.',
       "The vial is cold, and heavier than glass should be. The torn courier insignia on her coat bears the King's seal.",
       'Somewhere beyond the fog, the bells keep tolling. Whoever did this is still on the road.'
     ]
@@ -43,7 +43,7 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['The royal bells are tolling behind you.', 'Hooves strike the stones somewhere in the mist.'],
     text: [
       'The bells have not stopped. Each toll carries farther across the empty coastal road.',
-      'You hear riders behind you, but the fog conceals their number. A royal search has begun. You pedal toward the inland road.'
+      'You hear riders behind you, but the fog conceals their number. A royal search has begun. You pedal on along the cliffs.'
     ]
   },
   {
@@ -65,7 +65,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE EDGE OF THE WILDS',
     overlay: ['Something rustles through the undergrowth.', 'The road ahead is no longer safe.'],
     text: [
-      'The coastal road narrows into a forest track. Claw marks score the bark of the trees.',
+      'The coast road narrows to a track along the bluffs. Claw marks score the trunks of the pines.',
       'A low growl answers from the brush. You reach for your handlebars and ride on.'
     ]
   },
@@ -74,9 +74,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 1,
     mile: 10,
     title: 'TEN MILES FROM HOME',
-    overlay: ['The sea has vanished behind the pines.', 'Only the road and the Healer lie ahead.'],
+    overlay: ['Open sea on one side, dark pines on the other.', 'Only the road and the Healer lie ahead.'],
     text: [
-      'The air loses its salt. Tall pines surround the trail, swallowing the sound of the sea.',
+      'The villages have thinned out. There is only the surf, the tall pines and the road between them.',
       "For the first time, you understand that returning home is no longer an option. You have become the King's enemy."
     ]
   },
@@ -110,7 +110,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'CAMPFIRE SMOKE',
     overlay: ['Smoke rises from the bluff ahead.', 'Someone is waiting on the only road east.'],
     text: [
-      'The road leaves the coast and climbs toward the first ridge. A thin line of smoke rises from the bluff above it.',
+      'The road climbs the last headland on the coast. A thin line of smoke rises from the top.',
       'Whoever lit that fire wants to be seen, and wants you to know they got here first.'
     ]
   },
@@ -132,7 +132,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'WHAT REDD KNEW',
     overlay: ['Redd flees into the trees.', 'He drops a letter bearing the royal seal.'],
     text: [
-      "Redd limps into the forest, swearing he'll see you again. In the mud lies the letter he dropped.",
+      "Redd limps off into the pines, swearing he'll see you again. In the mud lies the letter he dropped.",
       "It's an order in the King's own hand: The vial must never reach the Healer. Burn it, bury it, drown it. My friends below grow impatient. You wonder who the King's friends below could be."
     ]
   },
@@ -140,11 +140,11 @@ export const STORY_SCENES = Object.freeze([
     id: '2-the-first-pass',
     chapter: 2,
     share: 0,
-    title: 'THE FIRST PASS',
-    overlay: ['Snow clings to the high road.', 'Behind you, hounds are baying.'],
+    title: 'INTO THE EMBERWOOD',
+    overlay: ['The trees close over the road.', 'Behind you, hounds are baying.'],
     text: [
-      'The coast is gone. The road switchbacks up into the Emberwood, and the air turns sharp and thin.',
-      "Far below, torches move along the road you just rode. The King's mastiffs have your scent."
+      'The coast is gone. The road runs into the Emberwood, under trees so tall that noon looks like evening.',
+      "Behind you, torches move between the trunks. The King's mastiffs have your scent."
     ]
   },
   {
@@ -152,9 +152,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     share: 0.15,
     title: 'EYES IN THE DARK',
-    overlay: ['Pale figures watch from a cave mouth.', 'They do not serve the King.'],
+    overlay: ['Pale figures watch from a hollow in the roots.', 'They do not serve the King.'],
     text: [
-      'A drow scout steps out from under the rocks and studies the vial at your belt. "The surface folk are fools," she says. "They think the shaking comes from the mountains."',
+      'A drow scout steps out from under the roots of a fallen tree and studies the vial at your belt. "The surface folk are fools," she says. "They think the shaking comes from the mountains."',
       "She doesn't explain. Before you can ask, she's gone."
     ]
   },
@@ -165,7 +165,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'SPINDLE',
     overlay: ['A raven lands on your handlebars.', 'A silver drop is painted on its leg band.'],
     text: [
-      'A big black raven drops out of the falling snow and lands on your handlebars as if it owns them. It tilts its head at the vial in your coat.',
+      'A big black raven drops out of the dark branches and lands on your handlebars as if it owns them. It tilts its head at the vial in your coat.',
       'A tiny tube is tied to its leg, stamped with the Order\'s silver drop. Inside is a note in Wren\'s handwriting: "Spindle, find whoever carries the vial. Help them."',
       'Spindle clacks its beak, drops a silver coin in your palm, and settles on your shoulder. You have a friend in the sky.'
     ]
@@ -174,21 +174,21 @@ export const STORY_SCENES = Object.freeze([
     id: '2-the-summit',
     chapter: 2,
     share: 0.4,
-    title: 'THE SUMMIT',
-    overlay: ['The pass tops out above the clouds.', 'You can see the desert for the first time.'],
+    title: 'THE OLD GROWTH',
+    overlay: ['The trees here are older than the kingdom.', 'Nothing sings in them.'],
     text: [
-      'At the summit the clouds break. To the east, the land goes brown and flat, all the way to the horizon.',
-      'The road drops toward it in long, fast switchbacks. Behind you, the pass is quiet. For now.'
+      'The road tops a rise, and for a moment you can see over the Emberwood. It runs to the horizon on every side, black and green.',
+      'Then the road drops back under the branches. The trunks are as wide as houses now, and the birds have stopped singing.'
     ]
   },
   {
     id: '2-sage-and-stone',
     chapter: 2,
     share: 0.5,
-    title: 'SAGE AND STONE',
-    overlay: ['Juniper and sage line the road.', 'The ground is warm beneath your tires.'],
+    title: 'THE BURNED WOOD',
+    overlay: ['Black trunks line the road.', 'The ground is warm beneath your tires.'],
     text: [
-      'The Ashfall Flats smell like sage and rain that never falls. Old lava fields run black on both sides of the road.',
+      'This part of the Emberwood burned long ago. Black trunks stand among the living trees, and ash lifts behind your wheels.',
       'The ground is warm, even in the shade. Something deep below is awake enough to keep it warm.'
     ]
   },
@@ -211,7 +211,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE APPRENTICE',
     overlay: ['A girl in a grey cloak waves you down.', 'A silver drop is pinned at her throat.'],
     text: [
-      'A girl in a dusty grey cloak steps out of the sage and waves both arms until you stop. A silver drop is pinned at her throat, and she is staring at your coat.',
+      'A girl in a dusty grey cloak steps out from behind a burned trunk and waves both arms until you stop. A silver drop is pinned at her throat, and she is staring at your coat.',
       '"That\'s Wren\'s vial," she says. "I\'m Maren. I was her apprentice at the tower. She left for the coast and never came back." Her voice wobbles, then steadies.',
       "\"I can't brew the Stillwater alone, but I can keep you standing until you get it there. I took the Order's oath. I'm keeping it.\"",
       'She falls in behind you. Spindle lands on her shoulder as if they are old friends.'
@@ -222,7 +222,7 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     share: 0.72,
     title: 'THE DEAD WALK',
-    overlay: ['Shapes shuffle across the lava field.', 'They walk east, the same way you ride.'],
+    overlay: ['Shapes shuffle between the black trunks.', 'They walk east, the same way you ride.'],
     text: [
       "The dead are walking: farmers, miners, a soldier in old armor. They don't chase you. They all just walk east.",
       'The journal has a word for this: dreaming. When the Storm dreams, the dead hear him and come.'
@@ -233,9 +233,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     share: 0.85,
     title: 'THE IRON CAGE',
-    overlay: ['A wagon of black iron crosses the lava flats.', 'It is built to hold one prisoner.'],
+    overlay: ['A wagon of black iron rolls between the trees.', 'It is built to hold one prisoner.'],
     text: [
-      "Out on the lava flats, a huge wagon grinds along the road behind you. It's a cage on wheels, empty and waiting.",
+      "A huge wagon grinds along the forest road behind you. It's a cage on wheels, empty and waiting.",
       "It's pulled by a centaur, bigger than any horse you've ever seen, a man from the waist up. He wears iron plates and an iron collar, and chains run from the collar to the wagon. His shoes spark on the stone. The soldiers call him Ironhoof.",
       'He looks at you once as he passes. Then he looks away.'
     ]
@@ -245,7 +245,7 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     at: 'boss',
     title: 'IRONHOOF',
-    overlay: ['The iron wagon thunders across the flats.', '"Forgive me, rider. The chains choose for me."'],
+    overlay: ['The iron wagon thunders out of the trees.', '"Forgive me, rider. The chains choose for me."'],
     text: [
       "The soldiers have jumped clear. A mage on the wagon shouts one word, and Ironhoof's collar glows red. He turns toward you, dragging the empty cage.",
       '"Forgive me, rider," he says through his teeth. "The chains choose for me." Spindle dives at the collar. Outride him or be run down.'
@@ -256,21 +256,21 @@ export const STORY_SCENES = Object.freeze([
     chapter: 2,
     at: 'after',
     title: 'THE BROKEN CAGE',
-    overlay: ['The cage lies smashed. The collar cracks in two.', 'Then the whole desert shakes.'],
+    overlay: ['The cage lies smashed. The collar cracks in two.', 'Then the whole forest shakes.'],
     text: [
-      'The wagon has jumped the road and split open on the black rock. The red collar cracks in two. Ironhoof stands, pulls off the harness and looks at you a long moment. "I owe you a life, rider," he says. "I will pay it." Then he is gone into the sage at a gallop.',
-      'Then the whole desert shakes, a long slow roll. For a second you hear something under it, like breathing, hundreds of miles away. The vial in your coat goes cold.'
+      'The wagon has jumped the road and split open against a great black trunk. The red collar cracks in two. Ironhoof stands, pulls off the harness and looks at you a long moment. "I owe you a life, rider," he says. "I will pay it." Then he is gone into the trees at a gallop.',
+      'Then the whole forest shakes, a long slow roll. For a second you hear something under it, like breathing, hundreds of miles away. The vial in your coat goes cold.'
     ]
   },
   {
     id: '3-green-country',
     chapter: 3,
     share: 0,
-    title: 'GREEN COUNTRY',
-    overlay: ['The canyon opens onto a wide river.', 'Farms and orchards line the road.'],
+    title: 'RED COUNTRY',
+    overlay: ['The forest ends at a wall of red rock.', 'One road leads down into it.'],
     text: [
-      'After the desert, the Serpent River lowlands look unreal: green fields, orchards and a slow brown river.',
-      "The farmers wave as you ride past. None of them have heard of you yet. That won't last."
+      'After the Emberwood, Serpent Canyon looks unreal: red walls, a strip of blue sky, and a thin river far below.',
+      "The goat herders wave as you ride past. None of them have heard of you yet. That won't last."
     ]
   },
   {
@@ -278,10 +278,10 @@ export const STORY_SCENES = Object.freeze([
     chapter: 3,
     share: 0.12,
     title: 'WINGS OVER THE RIVER',
-    overlay: ['Hippogriffs circle the river.', 'Harpies sing from the willows.'],
+    overlay: ['Hippogriffs circle the river.', 'Harpies sing from the ledges.'],
     text: [
-      'The sky over the river is full of wings. Hippogriffs dive for fish, and harpies sing from the willows in sweet, wrong voices.',
-      'A farm boy keeps pace with you on the levee. "They came down from the mountains last month," he says. "Ma says the mountains are too hot for them now."'
+      'The sky over the river is full of wings. Hippogriffs dive for fish, and harpies sing from the ledges in sweet, wrong voices.',
+      'A herder\'s boy keeps pace with you along the rim. "They came down from the mountains last month," he says. "Ma says the mountains are too hot for them now."'
     ]
   },
   {
@@ -289,20 +289,20 @@ export const STORY_SCENES = Object.freeze([
     chapter: 3,
     share: 0.25,
     title: "THE SATYR'S SONG",
-    overlay: ['Pipes play somewhere in the willows.', 'A satyr grins down from a fence rail.'],
+    overlay: ['Pipes play somewhere in the rocks.', 'A satyr grins down from a ledge.'],
     text: [
-      'A satyr sits on a fence rail above the river, playing a tune that makes your legs feel lighter.',
-      '"The devils are buying up the hills," he says. "Every bear, every wolf, every snake. Paying them to watch the road for a rider with silver." He tips his head. "I don\'t sell."'
+      'A satyr sits on a ledge above the road, playing a tune that makes your legs feel lighter.',
+      '"The devils are buying up the canyon," he says. "Every bear, every wolf, every snake. Paying them to watch the road for a rider with silver." He tips his head. "I don\'t sell."'
     ]
   },
   {
     id: '3-smoke-on-the-hills',
     chapter: 3,
     share: 0.35,
-    title: 'SMOKE ON THE HILLS',
-    overlay: ['The foothills are burning in places.', 'Nothing natural lit those fires.'],
+    title: 'SMOKE ON THE MESAS',
+    overlay: ['The mesas are burning in places.', 'Nothing natural lit those fires.'],
     text: [
-      'The road climbs into rolling foothills. Small fires burn on the ridges, in perfect circles, and none of them spread.',
+      'The road climbs onto the mesas. Small fires burn along the rim, in perfect circles, and none of them spread.',
       "Wren's journal calls them summoning rings. Someone has been opening doors."
     ]
   },
@@ -313,7 +313,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE TOLL',
     overlay: ['A red figure waits at a burning toll gate.', 'It is holding a contract.'],
     text: [
-      'At the top of the last hill, a toll gate burns without being consumed. A figure with red skin and a wiry beard leans against it, reading from a long scroll.',
+      'At the top of the last mesa, a toll gate burns without being consumed. A figure with red skin and a wiry beard leans against it, reading from a long scroll.',
       '"Courier," it says, without looking up. "Your name isn\'t in here, which is a shame. Everyone else\'s is."'
     ]
   },
@@ -344,10 +344,10 @@ export const STORY_SCENES = Object.freeze([
     chapter: 3,
     share: 0.62,
     title: 'THE WYRMLING',
-    overlay: ['A small green dragon blocks a gate.', 'It is no bigger than a pony.'],
+    overlay: ['A small green dragon blocks the road.', 'It is no bigger than a pony.'],
     text: [
-      "A green dragon the size of a pony is curled on a farm gate, hissing at the sheep. It's very young and very confused.",
-      'An old shepherd watches from his porch. "Hatched in March. Eggs that sat in the hills for a hundred years, all hatching at once. Something\'s calling them."'
+      "A green dragon the size of a pony is curled in the road, hissing at the goats. It's very young and very confused.",
+      'An old shepherd watches from his doorway in the cliff. "Hatched in March. Eggs that sat in the rocks for a hundred years, all hatching at once. Something\'s calling them."'
     ]
   },
   {
@@ -355,9 +355,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 3,
     share: 0.72,
     title: 'THE LONG DROP',
-    overlay: ['The road falls into the great canyon.', 'Shadows here move on their own.'],
+    overlay: ['The road falls to the canyon floor.', 'Shadows here move on their own.'],
     text: [
-      'The foothills break apart into the great canyon of the Snake. The road follows it down, mile after mile.',
+      'The mesas break apart, and the road drops into the deepest part of Serpent Canyon. It follows the walls down, mile after mile.',
       "In the canyon walls your shadow stretches, and some of the other shadows don't match anything that casts them."
     ]
   },
@@ -404,7 +404,7 @@ export const STORY_SCENES = Object.freeze([
     overlay: ['Iron shoes ring on the canyon road.', '"A life for a life, rider."'],
     text: [
       "The King's Judgment fell and the world went white. Then a sound you know: iron shoes sparking on stone. Ironhoof came over the ridge at a full gallop and hit the armor so hard it folded in half.",
-      'He offers you a hand up. "A life for a life, rider," he says. "We are even. Ride well." Then he turns back toward the Ashfall Flats and is gone.'
+      'He offers you a hand up. "A life for a life, rider," he says. "We are even. Ride well." Then he turns back toward the Emberwood and is gone.'
     ]
   },
   {
@@ -423,9 +423,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 4,
     share: 0,
     title: 'COLD COUNTRY',
-    overlay: ['Frost on the high meadows.', 'Wolves the color of snow watch from the ridges.'],
+    overlay: ['The red rock ends. The snow begins.', 'Wolves the color of snow watch from the ridges.'],
     text: [
-      'The highlands are cold even in the afternoon. Winter wolves pace along the ridgelines, white against the dark pines.',
+      'The Frostcrown is cold even at noon. Winter wolves pace along the snowy ridges, white against the dark pines.',
       "They follow you for an hour without coming closer. They're waiting to see who else is hunting you."
     ]
   },
@@ -445,7 +445,7 @@ export const STORY_SCENES = Object.freeze([
     chapter: 4,
     share: 0.3,
     title: 'THE LAST PAGES',
-    overlay: ["A note is sewn into the journal's cover.", '"Read this if you reach the highlands."'],
+    overlay: ["A note is sewn into the journal's cover.", '"Read this if you reach the snow."'],
     text: [
       "A thread has come loose on the journal cover. Inside is a folded letter in Wren's handwriting, addressed to whoever carries this.",
       'If the tower is empty when you arrive, do not despair. Read the last page of this journal then, and not before. You flip to the back. The last page is sealed with wax. You close the journal. The wax holds.'
@@ -492,7 +492,7 @@ export const STORY_SCENES = Object.freeze([
     chapter: 4,
     share: 0.6,
     title: 'THE WALL OF THE WORLD',
-    overlay: ['The Frostcrown rises ahead like a wall.', 'One road climbs through them.'],
+    overlay: ['The highest peaks rise ahead like a wall.', 'One road climbs through them.'],
     text: [
       "The mountains fill the whole sky. There's only one pass through, and the old stories say it has a keeper.",
       'The journal confirms it: Brannoc lets no one through who has not earned it. Not even us.'
@@ -503,9 +503,9 @@ export const STORY_SCENES = Object.freeze([
     chapter: 4,
     share: 0.7,
     title: 'THE UNICORN',
-    overlay: ['A white shape stands in the meadow.', 'It bows its horn to the vial.'],
+    overlay: ['A white shape stands in the snow.', 'It bows its horn to the vial.'],
     text: [
-      'In a high meadow, a unicorn steps out of the mist and lowers its horn, not toward you, but toward the vial in your coat.',
+      'In a quiet snowfield, a unicorn steps out of the mist and lowers its horn, not toward you, but toward the vial in your coat.',
       'For a moment the silver inside glows. Your legs stop aching. Then the unicorn is gone, and the mist closes behind it.'
     ]
   },
@@ -560,7 +560,7 @@ export const STORY_SCENES = Object.freeze([
     title: 'THE BOILING LAND',
     overlay: ['Steam rises from every crack in the earth.', 'The ground is too hot to touch.'],
     text: [
-      'You ride onto the Dragonmire plateau. Steam pours from vents on both sides of the road, and the mud bubbles in shades of orange and green.',
+      "You ride into Dragonmire, the dragon's lair. Steam pours from vents on both sides of the road, and the mud bubbles in shades of orange and green.",
       'Every few minutes the ground shudders. Each shudder is stronger than the last.'
     ]
   },
@@ -680,7 +680,7 @@ export const STORY_LINES = Object.freeze({
     quiet: [
       [
         "The bells are fainter now. You ride until you can't hear them at all.",
-        'Fog beads on your sleeves. The coast road curls inland.',
+        'Fog beads on your sleeves. The coast road curls around the bay.',
         'The vial sits heavy in your coat. You keep a hand near it.',
         'A fishing boat drifts offshore with no one at the oars.',
         "You think of the courier's face. You never learned her name.",
@@ -709,7 +709,7 @@ export const STORY_LINES = Object.freeze({
         'A stranger at a well fills his flask and studies your bicycle too long.',
         "The bells have stopped for good. Somehow that's worse.",
         "You catch yourself talking to the vial. It doesn't answer. Probably.",
-        'The sea is behind you now. You smell pine for the first time.'
+        'The tide is going out. The wind smells of salt and pine.'
       ],
       [
         'Smoke on the bluff. Thin, steady, patient.',
@@ -719,7 +719,7 @@ export const STORY_LINES = Object.freeze({
         'A crow flies ahead of you, landing, waiting, landing again.',
         'You hear someone whistling a tavern song up the hill.',
         'Crown after crown, flipped and caught. You can almost hear it.',
-        'The first ridge rises ahead. The smoke rises from the top.'
+        'The last headland rises ahead. The smoke rises from the top.'
       ]
     ],
     downhill: [
@@ -737,61 +737,61 @@ export const STORY_LINES = Object.freeze({
   2: {
     quiet: [
       [
-        'Snow squeaks under your tires. Your breath hangs in the air.',
-        'A mastiff howls somewhere below. Another answers.',
-        'The air thins. Every pedal stroke counts double.',
-        'Pine branches sag under fresh snow, then drop it all at once.',
+        'Pine needles hush your tires. Mist hangs between the trunks.',
+        'A mastiff howls somewhere behind you. Another answers.',
+        'The road climbs over roots as thick as barrels. Every pedal stroke counts double.',
+        'Rain gathers in the branches, then falls all at once.',
         "You pass a cairn topped with a carved silver drop. Wren's people were here.",
-        'The vial frosts over, then clears in your hand.',
+        'The vial mists over, then clears in your hand.',
         "A soldier's lost glove lies in the road. Still warm.",
-        'You count torches below. Twelve. Then fifteen.',
-        'Pale handprints mark a rock face. Someone climbed out of the mountain.',
+        'You count torches through the trees. Twelve. Then fifteen.',
+        'Pale handprints mark a hollow trunk. Someone climbed up out of the ground here.',
         "The drow's words stick with you: they think the shaking comes from the mountains.",
-        'Ice cracks on a frozen tarn beside the road.',
-        'Something small skitters into a cave mouth as you pass.',
-        'Old mine carts lie tipped by the road, filled with snow.',
-        'The ground shivers. Snow slides off a ledge above you.',
+        'Something turns over in a black pond beside the road.',
+        'Something small skitters into a hollow log as you pass.',
+        'Old logging carts lie tipped by the road, filled with moss.',
+        'The ground shivers. Dead needles come down like rain.',
         'A drow arrow is lodged in a tree, wrapped in a strip of black silk.',
         'You feel watched from below, not behind.',
-        'Far down the slope, iron wheels grind on stone.'
+        'Far back in the trees, iron wheels grind on stone.'
       ],
       [
         'The cage on wheels haunts you. It was built for one rider. You.',
         "Ironhoof's iron shoes spark on every stone. His chains ring for miles.",
-        'A soldier\'s song drifts up the mountain: "Catch the thief, earn the gold."',
-        'Your fingers are numb. You flex them on the bars.',
+        'A soldier\'s song drifts through the trees: "Catch the thief, earn the gold."',
+        'Your sleeves are soaked through. You flex your fingers on the bars.',
         "Ravens follow the iron wagon like it's a feast on wheels.",
-        'The boar tracks in the snow are larger than your wheels.',
+        'The boar tracks in the mud are larger than your wheels.',
         'You find an iron horseshoe, warped by heat, lying in the road.',
-        'Snow starts to fall. Good. It will hide your tracks.',
-        'The summit sign is buried to its last letter: S.',
-        'You can see the desert now, brown and flat to the end of the world.',
+        'Rain starts to fall. Good. It will wash out your tracks.',
+        'Moss has covered the road sign down to its last letter: S.',
+        'Through a gap in the trees you see more trees, all the way to the end of the world.',
         'Somewhere behind you, the hoofbeats speed up.',
         'The air smells of hot iron and horse.',
-        'A rockfall has half-blocked the road. You squeeze through.',
+        'A fallen tree has half-blocked the road. You squeeze through.',
         "The soldiers' shouts have stopped. Only the hooves remain.",
-        'Your heart pounds. So does the mountain.',
+        'Your heart pounds. So does the ground.',
         'You check the vial. It is calm. It has more faith than you do.',
-        'The switchback below you shakes with every hoofbeat.'
+        'The road behind you shakes with every hoofbeat.'
       ],
       [
-        'Heat rises off the black rock in waves.',
+        'Heat rises off the black ground in waves.',
         'The ground hums. You feel it through the pedals.',
-        'Sage crushes under your tires and fills the air.',
+        'Ash crunches under your tires and hangs in the air.',
         'Old wagon ruts run beside the road, older than the King.',
-        'A lizard watches you from a lava stone, perfectly still.',
-        'There is no shade. There is only the road and the sun.',
+        'An owl watches you from a burned stump, perfectly still.',
+        'No wind, no birdsong. Only the trees and the road between them.',
         "The vial's silver swirls faster here, restless.",
         'A dry wind carries the smell of sulfur from the east.',
         "The key in your pocket grows warmer. You're close to something.",
         'Wren\'s journal, page one: "Mistress Ondine says I have steady hands. I hope she is right."',
         'Wren writes about brewing Stillwater: salt from seven tides, stirred by moonlight.',
         '"The Storm has slept nine hundred years. We keep him sleeping. That is all we do."',
-        'A crow lands on a fence post and follows you for a mile.',
+        'A crow lands on a burned branch, then follows you for a mile.',
         'Wren\'s journal: "Ondine\'s letters come less often now. The tower is very far."',
         '"Every courier carries the vial once. I am the only courier left."',
         'Wren drew the dragon in the margin. Huge. Curled. Asleep. Smiling, almost.',
-        "Wren's journal says the desert used to be cold every night.",
+        "Wren's journal says the burned trees were green when she was a girl.",
         '"If the Storm wakes, the sky over the whole kingdom breaks."'
       ],
       [
@@ -804,39 +804,39 @@ export const STORY_LINES = Object.freeze({
         'Wren\'s journal: "Do not stop them. Do not follow them. Ride."',
         'The ground is warm enough to feel through your soles.',
         'The lullaby the dead were humming is stuck in your head.',
-        "A fisherman's boat lies overturned on the shore, cracked in half.",
-        "The water steams harder as you get close. It knows you're here.",
-        'You hear something huge breathing under the steam.'
+        "A woodcutter's cart lies overturned in the ferns, cracked in half.",
+        "A black pool steams harder as you get close. It knows you're here.",
+        'You hear something huge breathing under the roots.'
       ]
     ],
     downhill: [
-      'The switchbacks unwind below you like a dropped ribbon.',
+      'The road unwinds through the trees like a dropped ribbon.',
       'Cold wind roars past your ears. Your eyes water.',
-      'You can see the brown desert far below, shimmering.',
-      'A hawk keeps pace with you down the mountain.',
-      'Ice on the shoulder. You hold your line and breathe.',
-      'The snow thins to slush, then to mud, then to dust.',
-      'You fly past a frozen waterfall, blue inside like a gem.',
+      'Mist fills the valley below. The treetops stand out of it like islands.',
+      'A hawk keeps pace with you, just above the branches.',
+      'Wet roots across the road. You hold your line and breathe.',
+      'Ferns whip past on both sides, close enough to touch.',
+      'You fly past a waterfall, dark and loud under the trees.',
       'The air warms with every bend. Your fingers come back to life.',
-      'The road falls into a dry wash. Gravel hisses under you.',
-      'You coast past a lava tube, black and breathing warm air.',
-      'Juniper shadows flick across the road like fingers.',
-      'The horizon stretches so far it bends.',
-      'Dust devils spin on the plain below.',
-      'The road levels. The heat waits for you at the bottom.',
+      'The road falls into a hollow. Wet needles hiss under you.',
+      'You coast past a hollow trunk as wide as a barn, breathing warm air.',
+      'Pine shadows flick across the road like fingers.',
+      'The trees blur into one long green wall.',
+      'Ash lifts off the forest floor and spins beside you.',
+      'The road levels. The dark waits for you at the bottom.',
       'A dead shepherd walks beside you for a few strides, then falls behind.',
       "Wren's journal flutters open in the wind to a drawing of a dragon."
     ],
     spindle: [
       [],
       [
-        'Spindle rides on your shoulder, glaring at the soldiers below.',
-        'Spindle drops a frozen coin into your glove. Where does it find these?',
-        'Spindle caws once, sharp. Hooves on the switchback.',
-        'Spindle circles above the pass, watching the iron wagon.'
+        'Spindle rides on your shoulder, glaring at the soldiers behind you.',
+        'Spindle drops a muddy coin into your glove. Where does it find these?',
+        'Spindle caws once, sharp. Hooves on the road behind.',
+        'Spindle circles above the treetops, watching the iron wagon.'
       ],
       [
-        'Spindle flies with its beak open in the heat. Ravens do that.',
+        'Spindle flies with its beak open over the warm ash. Ravens do that.',
         "Spindle brings you a shiny pebble. It's not a coin. Spindle insists it is.",
         "Spindle perches on Wren's journal and croaks at her handwriting.",
         "Spindle finds a drawing of itself in the journal's margin and preens."
@@ -844,35 +844,35 @@ export const STORY_LINES = Object.freeze({
       [
         "Spindle won't land anywhere near the walking dead.",
         "Spindle drops a small red potion at your feet, taken from a dead miner's belt.",
-        'Spindle circles the crater lake, calling warnings.'
+        'Spindle circles the black pool, calling warnings.'
       ]
     ]
   },
   3: {
     quiet: [
       [
-        'Orchards in bloom. Petals stick to your tires.',
-        'A farm dog runs beside you, tail up, barking happily.',
-        'The river slides past, brown and patient.',
-        'Wren\'s journal: "The lowlands are kind. Do not stay."',
-        'A child holds out an apple as you pass. You take it.',
-        'The fields smell of cut hay and coming rain.',
-        'A windmill turns slowly, creaking a greeting.',
+        'Red dust settles on your tires, your legs, your teeth.',
+        'A herding dog runs beside you, tail up, barking happily.',
+        'The river slides past far below, slow and patient.',
+        'Wren\'s journal: "The canyon people are kind. Do not stay."',
+        'A child holds out a prickly pear as you pass. You take it, carefully.',
+        'The air smells of hot stone and coming rain.',
+        'A rope bridge sways high overhead, creaking a greeting.',
         "You realize you haven't been afraid for almost an hour.",
         'Wren\'s journal: "Ondine grew up here. She said the river taught her patience."',
-        "Harpies sing from the willows. You don't listen too closely.",
+        "Harpies sing from the ledges. You don't listen too closely.",
         'Hippogriff feathers drift down from the sky.',
-        'A farmer shouts across the field: "Watch the willows, traveler!"',
+        'A herder shouts across the canyon: "Watch the ledges, traveler!"',
         'Wren\'s journal: "Harpies sing what you most want to hear. Ride faster."',
         "A harpy sings your name. You've never told anyone your name here.",
-        "The farm boy's words ride with you: the mountains are too hot now.",
+        "The herder boy's words ride with you: the mountains are too hot now.",
         'Wren\'s journal: "Ondine\'s last letter was short. Her hand shook."',
         'Swallows skim the river. The harpies leave them alone.',
-        'You pass a scarecrow wearing a royal tunic. Someone has a sense of humor.'
+        'You pass a cactus wearing a royal tunic. Someone has a sense of humor.'
       ],
       [
         'Wren\'s journal: "Bandits are just hungry men who found a sword."',
-        'A royal banner hangs from a farmhouse. The farmer looks ashamed of it.',
+        'A royal banner hangs from a house in the cliff. The owner looks ashamed of it.',
         'Wren\'s journal: "Rivers are older than kingdoms. Trust the river."',
         'A fire ring smolders on a ridge. Nothing grows inside it.',
         'The grass is golden and dry. It whispers like a crowd.',
@@ -880,35 +880,35 @@ export const STORY_LINES = Object.freeze({
         'Scorch marks run along the road in a perfect line.',
         'The smoke smells of burning hair. You know what that means now.',
         'A burned wagon sits by the road, its owners long gone.',
-        'The hills roll on. Every crest shows another fire.',
+        'The mesas go on and on. Every one shows another fire.',
         "The vial is hot now, not warm. It doesn't like this place."
       ],
       [
         "A wyrmling's roar echoes, high and squeaky.",
         "The shepherd's words stay with you: something's calling them.",
         'Wren\'s journal: "Dragon eggs sleep until the Storm stirs. Then they all wake."',
-        'A cracked eggshell, big as a barrel, lies in a ditch.',
+        'A cracked eggshell, big as a barrel, lies in a dry wash.',
         'You hear a voice under the road, slow and far away: "So... tired..."',
         'Wren\'s journal: "The Storm talks in his sleep. Couriers hear it. Do not answer."',
-        'Two wyrmlings squabble over a dead sheep. They ignore you.',
+        'Two wyrmlings squabble over a dead goat. They ignore you.',
         'The ground rumbles. The wyrmlings all look east at once.',
         '"So tired," says the voice again. You pedal harder.',
         "Will-o'-wisps flicker on the horizon, even in daylight.",
         "A wisp sounds like Wren. You know it isn't. It still hurts.",
         'Wren\'s journal: "The wisps feed on hope. Give them nothing."',
         "You find a coin in the dust. It's hot to the touch.",
-        'Marsh water bubbles. Something under it is breathing fire.',
+        'A mud pool bubbles by the road. Something under it is breathing fire.',
         'Wren\'s journal: "My mother was a courier. She never came home."',
         'Wren\'s journal: "I am not afraid of the road. I am afraid of arriving too late."',
         "The voice under the road hums the dead's lullaby.",
         'A wisp floats close, glowing the exact color of the vial.',
-        'A toll gate burns on the last hill. It does not burn down.',
+        'A toll gate burns on the last mesa. It does not burn down.',
         'Paper ash drifts on the wind. Names, written in red.',
         'The smell of brimstone is so strong your eyes water.',
         'Wren\'s journal: "Devils keep their word. That is what makes them dangerous."',
         'A scroll flaps in the wind ahead, longer than the road.',
         'You hear a pen scratching. Somehow, over the wind, you hear a pen.',
-        'The hills fall silent. Even the fires stop crackling.',
+        'The canyon falls silent. Even the fires stop crackling.',
         'Someone at the gate is reading names aloud. Thousands of them.'
       ],
       [
@@ -924,7 +924,7 @@ export const STORY_LINES = Object.freeze({
         "Wren's warning plays in your head: do not stop at the Warden's Rest.",
         'Somewhere behind you, armor clanks. Or you imagine it.',
         'Wren\'s journal: "Callum wore the silver drop on his shield. So did the Order before him."',
-        'The air goes cold for a moment, in the middle of the desert.',
+        'The air goes cold for a moment, in the middle of a hot canyon.',
         'Heavy footsteps, evenly spaced, somewhere ahead of you.',
         "A vulture circles the canyon floor. It's waiting for something.",
         'Wren\'s journal: "If they ever wake him, Callum will hate it."',
@@ -939,42 +939,42 @@ export const STORY_LINES = Object.freeze({
       ]
     ],
     downhill: [
-      'The road rolls down to the riverbank. Mist on the water.',
-      'You coast between rows of apple trees, branches heavy.',
+      'The road drops toward the river. Cool air comes up to meet you.',
+      'You coast between two red walls, close enough to touch both.',
       'A heron lifts off the shallows as you pass.',
       'The river widens below you, silver in the sun.',
-      'Cows watch you fly by, unimpressed.',
+      'Goats watch you fly by, unimpressed.',
       'At the bottom, the frogs fall silent all at once.',
-      'An orchard boy cheers as you fly past. You wave without looking.',
-      'The wind smells of apples and river mud.',
+      'A herder boy cheers as you fly past. You wave without looking.',
+      'The wind smells of sage and river mud.',
       'Down through golden grass, the wind tugging at you.',
       'Smoke drifts across the road and you plunge through it.',
       'A fire ring flares as you pass, then dies.',
-      "The valley below is green. The fires haven't reached it.",
+      "The river bend below is green. The fires haven't reached it.",
       'You hear bells again, faint. Imagination, surely.',
       'At the bottom, a creek. You fill your bottle gratefully.',
       'A wyrmling glides beside you, wings wobbling, then lands in a heap.',
       "Ash swirls behind your wheels like a comet's tail.",
       'The canyon swallows the road. You fly down into red shade.',
       'Your tires sing on smooth sandstone.',
-      'The walls close in, then open on a long, falling valley.',
+      'The walls close in, then open on a long, falling bend.',
       'Cool air rises from the canyon floor.',
       'You pass a waterfall of sand pouring off a ledge.',
-      'The descent goes on and on. The desert is giving way.',
+      'The descent goes on and on. The walls only get taller.',
       'Your echo races you down the canyon and wins.',
       'A hawk drops past you into the gorge, then rises again.'
     ],
     spindle: [
       [
-        'Spindle steals an apple from an orchard and drops it in your lap.',
-        'Spindle rides on a hay cart for a mile, then catches up.',
+        'Spindle steals a fig from a market basket and drops it in your lap.',
+        'Spindle rides on a goat for a mile, then catches up.',
         'Spindle dives at the harpies until they scatter.',
-        'Spindle brings a healing potion from a farmhouse windowsill. You leave a coin.'
+        'Spindle brings a healing potion from a windowsill in the cliff. You leave a coin.'
       ],
       [
         'Spindle flies high above the smoke and calls down what it sees.',
         'Spindle coughs. Even ravens hate brimstone.',
-        'Spindle chases a wyrmling across a field. The wyrmling runs.',
+        'Spindle chases a wyrmling across a mesa. The wyrmling runs.',
         "Spindle brings a green dragon scale, still warm. It's worth a lot."
       ],
       [
@@ -997,9 +997,9 @@ export const STORY_LINES = Object.freeze({
         'Frost on your handlebars. Your fingers ache.',
         "The pact's terms ride with you: the coast and all who live there.",
         'Winter wolves pace the ridge, white against the pines.',
-        'The King sold everyone you passed. The fisherman. The farm boy. Everyone.',
+        'The King sold everyone you passed. The fisherman. The herder boy. Everyone.',
         'A frozen waterfall hangs like glass.',
-        'Wren\'s journal: "The highlands are honest. They want to kill you, and they say so."',
+        'Wren\'s journal: "The mountains are honest. They want to kill you, and they say so."',
         'Your breath freezes into tiny crystals.',
         'An owl calls once, then silence.',
         'The stars come out early here, sharp and cold.',
@@ -1028,7 +1028,7 @@ export const STORY_LINES = Object.freeze({
         'Wren\'s journal: "Barbed devils hunt for sport. Do not run in a straight line."',
         "The knights' horses gallop past, riderless.",
         'Flames drip from the trees ahead like burning sap.',
-        'Frost creeps across the road ahead, where frost should not be.',
+        'Blue frost creeps across the road ahead, against the wind.',
         'A blue glow on the snow ahead. Too bright, too cold.',
         'Something laughs in the cold. It sounds pleased to see you.'
       ],
@@ -1044,10 +1044,10 @@ export const STORY_LINES = Object.freeze({
         'Wind screams through the pass ahead.',
         "The unicorn's silver light still tingles in your legs.",
         'Wren\'s journal: "Unicorns bow only to the Healer\'s work."',
-        'A ring of white flowers grows where the unicorn stood.',
+        'A ring of white flowers grows through the snow where the unicorn stood.',
         'You feel lighter. Not stronger. Lighter.',
         'Wren\'s journal: "Ondine met a unicorn once. She never told me what it said."',
-        'Clouds part on a valley of wildflowers, impossibly bright.',
+        'Clouds part on a valley of untouched snow, impossibly bright.',
         "Your bike seems quieter, smoother, as if it's been tuned.",
         'A deer and a wolf drink side by side at a stream. Neither looks at you.',
         'Wren\'s journal: "Some things on this road will help you. Let them."'
@@ -1081,11 +1081,11 @@ export const STORY_LINES = Object.freeze({
       'Northern lights ripple overhead, green and violet.',
       'Your tires crunch through a crust of ice, then find bare road.',
       'The road plunges between granite walls. Your speed climbs.',
-      'A marmot whistles a warning as you fly past.',
+      'A white fox lifts its head as you fly past.',
       'Snowmelt streams across the road. Spray hits your shins.',
       'Far below, a lake sits like a dropped mirror.',
       'You lean into a hairpin and feel the mountain lean with you.',
-      'Pine, warm stone, and nothing but the hiss of your tires.',
+      'Pine, cold stone, and nothing but the hiss of your tires.',
       "Brannoc's laugh echoes down the pass after you.",
       'The air thickens. Each breath is a gift again.'
     ],
