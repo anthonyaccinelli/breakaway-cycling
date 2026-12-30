@@ -67,7 +67,7 @@ function badgeMarkup(kind:'climb'|'rolling'){
  const layer=(gear:string,icon:string,id='')=>'<path'+(id?' class="rcx-g"':'')+' d="'+a.gear+'" fill="'+gear+'" fill-rule="evenodd"/><path d="'+a.icon+'" fill="'+icon+'" fill-rule="evenodd"/>'+(cut?'<path'+(id?' class="rcx-g"':'')+' d="'+cut+'" fill="'+gear+'"/>':'');
  return '<svg viewBox="0 0 357 357" aria-hidden="true"><defs><clipPath id="rcxReveal"><path class="rcx-reveal" d="M0,0Z"/></clipPath>'+
   '<radialGradient id="rcxGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" class="rcx-gc" stop-opacity=".55"/><stop offset="1" class="rcx-gc" stop-opacity="0"/></radialGradient></defs>'+
-  '<g class="rcx-rays" opacity="0" style="transform-origin:178.5px 178.5px">'+Array.from({length:18},(_,i)=>{const t=i/18*Math.PI*2,w=.09,p=(r:number,b:number)=>(178.5+Math.cos(b)*r).toFixed(1)+','+(178.5+Math.sin(b)*r).toFixed(1);return '<polygon points="178.5,178.5 '+p(900,t-w)+' '+p(900,t+w)+'" fill="#ffe08a" opacity="'+(i%2?.1:.2)+'"/>';}).join('')+'</g>'+
+  '<g class="rcx-rays" opacity="0" style="transform-origin:178.5px 178.5px">'+Array.from({length:18},(_,i)=>{const t=i/18*Math.PI*2,w=.09,p=(r:number,b:number)=>(178.5+Math.cos(b)*r).toFixed(1)+','+(178.5+Math.sin(b)*r).toFixed(1);return '<polygon points="178.5,178.5 '+p(2400,t-w)+' '+p(2400,t+w)+'" fill="#ffe08a" opacity="'+(i%2?.1:.2)+'"/>';}).join('')+'</g>'+
   '<circle class="rcx-glow" cx="178.5" cy="178.5" r="300" fill="url(#rcxGlow)" opacity="0"/><g class="rcx-rings"></g>'+
   '<g class="rcx-spin" style="transform-origin:178.5px 178.5px"><g class="rcx-base">'+layer('#000','#13201f')+'</g><g clip-path="url(#rcxReveal)">'+layer(GOLD,'#fff','x')+'</g></g></svg>';
 }
