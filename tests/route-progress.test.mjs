@@ -45,12 +45,19 @@ test('a tiny start is not worth keeping, start over forgets the position, and ro
  assert.equal(P.routeProgress('x',{getItem:()=>'not json',setItem(){}}),null);
 });
 
-test('the ride saves its position as it goes and when it finishes, and a catalogue pick can start part-way', ()=>{
+test('nothing is saved during a ride; the end of the ride asks, and a ride to the end earns the badge', ()=>{
  const main=read('src/main.ts');
- assert.match(main,/function saveRideRecovery\(\)\{[^\n]*\n saveCatalogueProgress\(\);/);
- assert.match(main,/rideAwaitingPedaling=false;\n saveCatalogueProgress\(\);/);
- assert.match(main,/catalogueRoute\.points!==points/);
+ assert.doesNotMatch(main,/function saveRideRecovery\(\)\{[^\n]*\n saveCatalogueProgress/);
+ assert.match(main,/const card=catalogueRideEndCard\(\);if\(card\)\$\('rideSummary'\)\.append\(card\)/);
+ const end=main.slice(main.indexOf('function catalogueRideEndCard'),main.indexOf('const escapeText'));
+ assert.match(end,/if\(at>=end-50\)\{\n  saveRouteProgress\(id,at,end\);/);
+ assert.match(end,/save\.onclick=\(\)=>\{saveRouteProgress\(id,at,end\)/);
+ assert.doesNotMatch(end.slice(end.indexOf('skip.onclick')),/saveRouteProgress/);
+ assert.match(end,/Save progress/);assert.match(end,/Don’t save/);
+ // A crash mid-ride keeps which catalogue route it was, so the question still comes at the end.
+ assert.match(main,/catalogueRouteId:catalogueRoute&&catalogueRoute\.points===points\?catalogueRoute\.id:null/);
+ assert.match(main,/catalogueRoute=c\.catalogueRouteId\?\{id:c\.catalogueRouteId/);
  assert.match(main,/distance=startMeters;resetRideMetrics\(\)/);
  const ui=read('src/route-catalogue.ts');
- assert.match(ui,/Continue from mile/);assert.match(ui,/Start over/);assert.match(ui,/mi ridden/);
+ assert.match(ui,/Continue from mile/);assert.match(ui,/Start over/);assert.match(ui,/mi left · saved /);
 });

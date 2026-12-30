@@ -41,7 +41,7 @@ test('every route in the list has a start, a top, published figures and a known 
 test('the Classic route screen opens the catalogue, and picks load like an upload', ()=>{
  assert.match(read('src/classic-route-reference.ts'),/class="cr-catalogue"/);
  const main=read('src/main.ts');
- assert.match(main,/mountRouteCatalogue\(\(gpx,name,id,startMeters\)=>\{try\{\n loadRouteText\(gpx,name\)/);
+ assert.match(main,/mountRouteCatalogue\(\(gpx,name,id,startMeters,kind\)=>\{try\{\n loadRouteText\(gpx,name\)/);
  assert.match(main,/loadRouteText\(await file\.text\(\),file\.name\)/);
  assert.match(read('src/route-catalogue.ts'),/OpenStreetMap contributors/);
 });

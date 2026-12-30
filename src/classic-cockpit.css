@@ -611,3 +611,11 @@ body[data-ride-experience="classic"].cc-cockpit-mounted #screenRide .cc-status{b
 body[data-ride-experience="classic"].cc-cockpit-mounted #screenRide .sc-ride-controls{background:#fff!important;border-color:#b7c5e3!important;color:#142449!important}
 body[data-ride-experience="classic"].cc-cockpit-mounted #screenRide .sc-ride-control-label{color:#455777!important}
 body[data-ride-experience="classic"].cc-cockpit-mounted #screenRide .ride-dashboard .metrics .metric{background:#fff!important;border-color:#d5dff0!important}
+/* End-of-ride card for catalogue routes: save your place, or the badge you just earned. */
+.route-save-card{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:16px 0;padding:16px 18px;border:1px solid #00e5a3;border-radius:12px;background:#0d3b38;color:#f1f5f9}
+.route-save-card>div:not(.rsc-actions):not(.rsc-badge){flex:1 1 300px}
+.route-save-card h3{margin:0 0 4px;font-size:18px;color:#f1f5f9}
+.route-save-card p{margin:0;color:#dce6e7;font-size:15px}
+.route-save-card .rsc-actions{display:flex;gap:10px;flex-wrap:wrap}
+.route-save-card button{min-height:44px;padding:0 16px}
+.route-save-card .rsc-done{flex-basis:100%;font-weight:700;color:#7df5d0}

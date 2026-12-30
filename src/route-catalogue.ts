@@ -12,10 +12,11 @@ const MI=1.609344,FT=3.28084;
 const CONTINENTS=['Europe','North America','South America','Asia','Africa','Oceania'];
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 
-/** "18.0 of 43.0 mi ridden" for a route in progress, "Finished" once ridden to the end. */
+const savedOn=(t:number)=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+/** "7.7 mi left · saved Dec 12" for a route with a save point, "Finished" once ridden to the end. */
 function progressLine(id:string){
  const p=routeProgress(id),at=resumableMeters(p);
- if(at)return '<span class="rc-progress">'+(at/1609.344).toFixed(1)+' of '+(p!.total/1609.344).toFixed(1)+' mi ridden</span>';
+ if(at)return '<span class="rc-progress">'+((p!.total-at)/1609.344).toFixed(1)+' mi left · saved '+savedOn(p!.savedAt)+(p!.finishedAt?' · ✓ finished before':'')+'</span>';
  return p?.finishedAt?'<span class="rc-progress">✓ Finished</span>':'';
 }
 
@@ -68,7 +69,7 @@ dialog.rc-dialog .rc-foot{padding:10px 20px 14px!important;border-top:1px solid 
 @media(max-width:640px){dialog.rc-dialog .rc-route{grid-template-columns:minmax(0,1fr) auto!important}dialog.rc-dialog .rc-route svg{display:none!important}}
 `;
 
-export function mountRouteCatalogue(load:(gpx:string,name:string,id:string,startMeters:number)=>void){
+export function mountRouteCatalogue(load:(gpx:string,name:string,id:string,startMeters:number,kind:'climb'|'rolling')=>void){
  const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
  const dialog=document.createElement('dialog');dialog.className='rc-dialog';dialog.setAttribute('aria-labelledby','rcTitle');
  dialog.innerHTML='<div class="rc-head"><h2 id="rcTitle">Route catalogue</h2><button type="button" class="rc-close" aria-label="Close">✕</button></div>'+
@@ -115,7 +116,7 @@ export function mountRouteCatalogue(load:(gpx:string,name:string,id:string,start
   if(!at)return void start(route,0);
   // Part-way through this route: carry on, or start again from the beginning.
   const p=routeProgress(route.id)!,left=Math.max(0,p.total-at);
-  resume.innerHTML='<p>You’re <strong>'+(at/1609.344).toFixed(1)+' mi</strong> into '+esc(route.name)+', with <strong>'+(left/1609.344).toFixed(1)+' mi</strong> to go.</p>'+
+  resume.innerHTML='<p>You saved '+esc(route.name)+' on '+savedOn(p.savedAt)+' at mile <strong>'+(at/1609.344).toFixed(1)+'</strong>, with <strong>'+(left/1609.344).toFixed(1)+' mi</strong> to go. Continue from there?</p>'+
    '<button type="button" class="rc-go">Continue from mile '+(at/1609.344).toFixed(1)+'</button><button type="button" class="rc-over">Start over</button>';
   resume.hidden=false;
   resume.querySelector<HTMLButtonElement>('.rc-go')!.onclick=()=>void start(route,at);
@@ -126,7 +127,7 @@ export function mountRouteCatalogue(load:(gpx:string,name:string,id:string,start
   note.textContent='Loading '+route.name+'…';
   try{
    const r=await fetch('/catalogue/'+encodeURIComponent(route.id)+'.gpx');if(!r.ok)throw new Error();
-   load(await r.text(),route.name,route.id,at);note.textContent='';resume.hidden=true;dialog.close();
+   load(await r.text(),route.name,route.id,at,(route.kind||'climb'));note.textContent='';resume.hidden=true;dialog.close();
   }catch{note.textContent=route.name+' couldn’t load. Try again.';}
  }
  return {open};

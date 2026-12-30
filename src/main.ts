@@ -59,7 +59,8 @@ import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
 import {easeOverlayView,overlayTarget,type OverlayView} from './overlay-window';
 import {mountRouteCatalogue} from './route-catalogue';
-import {saveRouteProgress} from './route-progress';
+import {resumableMeters,routeProgress,saveRouteProgress} from './route-progress';
+import {badgeSvg,mountRouteBadges} from './route-badges';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -362,8 +363,8 @@ let rideSamples:RideSample[]=[];let lastSampleSecond=-1;
 // v409: local, versioned crash-recovery checkpoint. Never stores Bluetooth credentials.
 const RIDE_RECOVERY_KEY='breakaway-ride-recovery-v409';
 // The catalogue route being ridden, so its position can be kept for next time (declared early: ride autosave reads it).
-let catalogueRoute:{id:string;points:Point[]}|null=null;
-type RideCheckpoint={mode?:RideExperience;questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
+let catalogueRoute:{id:string;kind?:'climb'|'rolling';points:Point[]}|null=null;
+type RideCheckpoint={catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';mode?:RideExperience;questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
 let recoveryWriteFailed=false;
 let pendingQuestRideRecovery:RideCheckpoint|null=null;
 function recoveryMode(c:RideCheckpoint):RideExperience{
@@ -374,9 +375,8 @@ function recoveryMode(c:RideCheckpoint):RideExperience{
 }
 function clearRideRecovery(){try{localStorage.removeItem(RIDE_RECOVERY_KEY);}catch{}}
 function saveRideRecovery(){if(typeof logRideProgress==='function')logRideProgress();
- saveCatalogueProgress();
  if(!rideStart||!points.length)return;
- const checkpoint:RideCheckpoint={mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
+ const checkpoint:RideCheckpoint={catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
  try{localStorage.setItem(RIDE_RECOVERY_KEY,JSON.stringify(checkpoint));recoveryWriteFailed=false;}
  catch(error){if(!recoveryWriteFailed){console.warn('Ride autosave unavailable',error);status('Ride autosave unavailable — storage full or blocked. Export your TCX when finished.');}recoveryWriteFailed=true;}
 }
@@ -390,7 +390,7 @@ function restoreRideRecovery(c:RideCheckpoint){
  // A restored ride is always paused. No resistance/control command is sent until the rider reconnects and presses Resume.
  running=false;rideAwaitingPedaling=false;pedalSince=0;cycleQuestHold=false;questHoldFlat=false;questBossGrade=0;questBossActive=false;questReward=false;
  surviveOn=false;surviveCaught=false;surviveFailScreen.hidden=true;surviveVictoryScreen.hidden=true;
- rideStart=c.rideStart;rideEnd=c.rideEnd||null;routeName=c.routeName;points=c.points;distance=c.distance;speed=0;
+ rideStart=c.rideStart;rideEnd=c.rideEnd||null;routeName=c.routeName;points=c.points;catalogueRoute=c.catalogueRouteId?{id:c.catalogueRouteId,kind:c.catalogueRouteKind,points}:null;distance=c.distance;speed=0;
  procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
  retiredGainMeters=c.retiredGainMeters||0;retiredLossMeters=c.retiredLossMeters||0;elevationHistory=c.elevationHistory||[];historyStride=c.historyStride||400;
  rideSessionStartDistance=Number.isFinite(c.rideSessionStartDistance)?Math.max(0,c.rideSessionStartDistance!):c.rideSamples[0]?.distance||0;rideOdometer=checkpointOdometer(c);activeRideMs=c.activeRideMs;energyKcal=c.energyKcal;avgPowerEnergy=c.avgPowerEnergy;avgPowerDuration=c.avgPowerDuration;rideSamples=c.rideSamples;lastSampleSecond=rideSamples.at(-1)?.seconds??-1;powerHistory=[];lastActiveTick=0;stationarySince=0;stationaryPromptShown=false;
@@ -617,7 +617,6 @@ function finishRide(){
  pauseRide();setRideFocus(false);
  rideEnd=new Date().toISOString();
  rideAwaitingPedaling=false;
- saveCatalogueProgress();
  saveRideRecovery(); // Preserve final stats until archival succeeds.
  $('start').textContent='Let’s Ride!';syncManualFinishButton();
  try{showRideSummary();}
@@ -633,6 +632,7 @@ function finishRide(){
  if(workoutReview){const intro=$('rideSummary').querySelector(':scope>p');if(intro)intro.after(workoutReview);else $('rideSummary').append(workoutReview);}
  try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,workoutBonus:workoutReview?.dataset.bonus==='1',legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){$('rideSummary').append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
  catch(error){console.warn('Shared character award failed',error);}
+ try{const card=catalogueRideEndCard();if(card)$('rideSummary').append(card);}catch(error){console.warn('Route progress card failed',error);}
  const completedRideId=rideStart;
  void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
  status('Ride complete');
@@ -1309,10 +1309,34 @@ function tick(now:number){
  surviveFailTick(now);
  requestAnimationFrame(tick);
 }
-function saveCatalogueProgress(){
- if(!catalogueRoute||catalogueRoute.points!==points||!rideStart||!points.length)return;
- saveRouteProgress(catalogueRoute.id,distance,points.at(-1)!.distance);
+/**
+ * End of a catalogue ride: a ride to the end earns the route's badge; otherwise the
+ * rider chooses whether to keep this spot for next time. Nothing is saved without that choice.
+ */
+function catalogueRideEndCard():HTMLElement|null{
+ if(!catalogueRoute||catalogueRoute.points!==points||!points.length)return null;
+ const id=catalogueRoute.id,end=points.at(-1)!.distance,at=distance,mi=(m:number)=>(m/METERS_PER_MILE).toFixed(1);
+ const card=document.createElement('section');card.className='route-save-card';card.setAttribute('aria-live','polite');
+ if(at>=end-50){
+  saveRouteProgress(id,at,end);
+  card.innerHTML='<div class="rsc-badge">'+badgeSvg(catalogueRoute.kind||'climb',true,72)+'</div><div><h3>'+escapeText(routeName)+' finished</h3><p>Your badge is gold now.</p></div>';
+  const view=document.createElement('button');view.type='button';view.textContent='See your route badges';view.onclick=()=>void routeBadges.open();card.append(view);
+  return card;
+ }
+ const before=resumableMeters(routeProgress(id));
+ card.innerHTML='<div><h3>Save your place on '+escapeText(routeName)+'?</h3><p>You stopped at mile '+mi(at)+', with '+mi(end-at)+' mi to go.'+
+  (before?' Your last save is at mile '+mi(before)+'; not saving keeps that one.':' If you don’t save, this route starts from the beginning next time.')+'</p></div>';
+ const actions=document.createElement('div');actions.className='rsc-actions';
+ const save=document.createElement('button');save.type='button';save.textContent='Save progress';
+ const skip=document.createElement('button');skip.type='button';skip.className='secondary';skip.textContent='Don’t save';
+ const done=(text:string)=>{actions.remove();const p=document.createElement('p');p.className='rsc-done';p.textContent=text;card.append(p);};
+ save.onclick=()=>{saveRouteProgress(id,at,end);done('Saved. Next time you pick '+routeName+', you can continue from mile '+mi(at)+'.');};
+ skip.onclick=()=>done(before?'Not saved. Your save at mile '+mi(before)+' is kept.':'Not saved.');
+ actions.append(save,skip);card.append(actions);
+ return card;
 }
+const escapeText=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
+
 // One loader for an uploaded file and a catalogue pick.
 function loadRouteText(text:string,name:string){
  const parsed=parseGPX(text);
@@ -1322,8 +1346,9 @@ function loadRouteText(text:string,name:string){
 }
 $('gpx').addEventListener('change',async e=>{try{const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;loadRouteText(await file.text(),file.name);}catch(err){status(String(err));}});
 // The route catalogue: famous climbs, opened from the button beside Upload GPX Route.
-const routeCatalogue=mountRouteCatalogue((gpx,name,id,startMeters)=>{try{
- loadRouteText(gpx,name);catalogueRoute={id,points};
+const routeBadges=mountRouteBadges();
+const routeCatalogue=mountRouteCatalogue((gpx,name,id,startMeters,kind)=>{try{
+ loadRouteText(gpx,name);catalogueRoute={id,kind,points};
  const end=points.at(-1)!.distance;
  if(startMeters>0&&startMeters<end){
   // Carry on from the last ride: the route position moves, this ride's own distance starts at zero.
@@ -1332,7 +1357,7 @@ const routeCatalogue=mountRouteCatalogue((gpx,name,id,startMeters)=>{try{
   studioRouteFeedback.textContent=name+' ready — you’ll pick up at mile '+(startMeters/METERS_PER_MILE).toFixed(1)+'.';
  }else studioRouteFeedback.textContent=name+' loaded from the catalogue — review the route preview below.';
 }catch(err){status(String(err));}});
-document.addEventListener('click',event=>{if((event.target as HTMLElement).closest('.cr-catalogue'))routeCatalogue.open();});
+document.addEventListener('click',event=>{const t=event.target as HTMLElement;if(t.closest('.cr-catalogue'))routeCatalogue.open();else if(t.closest('.cr-badges'))void routeBadges.open();});
 // Wahoo SNAP compatibility phase 1: read-only Cycling Power Service discovery.
 // Never issue undocumented Wahoo resistance commands.
 function parseCyclingPowerMeasurement(v:DataView){
