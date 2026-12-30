@@ -12,15 +12,22 @@ const SIZE=357;
 const MI=1.609344,FT=3.28084;
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 
-/** The badge for a route: the mountain for a climb, the wave for a rolling route. */
-export function badgeSvg(kind:'climb'|'rolling',earned:boolean,size=84){
- const art=kind==='rolling'?WAVE:MOUNTAIN,gear=earned?'#f9b00b':'#000',icon=earned?'#fff':'#141b1b';
+export type BadgeTier='gold'|'silver';
+export const BADGE_COLORS={gold:'#f9b00b',silver:'#cfe6f8'} as const;
+export const BADGE_ART={mountain:MOUNTAIN,wave:WAVE,size:SIZE};
+
+/** The badge for a route: the mountain for a climb, the wave for a rolling route. Gold for one ride, blue for several. */
+export function badgeSvg(kind:'climb'|'rolling',earned:boolean|BadgeTier,size=84){
+ const tier:BadgeTier|null=earned===true?'gold':earned||null;
+ const art=kind==='rolling'?WAVE:MOUNTAIN,gear=tier?BADGE_COLORS[tier]:'#000',icon=tier?'#fff':'#141b1b';
  return '<svg viewBox="0 0 '+SIZE+' '+SIZE+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+
   '<path d="'+art.gear+'" fill="'+gear+'" fill-rule="evenodd"/><path d="'+art.icon+'" fill="'+icon+'" fill-rule="evenodd"/>'+
   ('cut' in art?'<path d="'+(art as typeof MOUNTAIN).cut+'" fill="'+gear+'"/>':'')+'</svg>';
 }
 
 export function isFinished(id:string){return !!routeProgress(id)?.finishedAt;}
+/** Gold for a route finished in one ride, blue for one finished over several, null if not finished. */
+export function badgeTier(id:string):BadgeTier|null{const p=routeProgress(id);return p?.finishedAt?(p.finishedHow==='several'?'silver':'gold'):null;}
 
 const CSS=`
 .rb-board{position:fixed!important;inset:0!important;z-index:2147483000!important;display:block!important;background:#0b1516!important;overflow:hidden!important}
@@ -67,8 +74,8 @@ export function mountRouteBadges(){
   routes=[...routes.filter(r=>(r.kind||'climb')==='climb'),...routes.filter(r=>r.kind==='rolling')];
   const done=routes.filter(r=>isFinished(r.id)).length;
   count.innerHTML='<b>'+done+'</b> of '+routes.length+' routes finished';
-  grid.innerHTML=routes.map(r=>{const earned=isFinished(r.id),kind=(r.kind||'climb') as 'climb'|'rolling';
-   return '<li aria-label="'+esc(r.name)+', '+(r.km/MI).toFixed(1)+' miles, '+(earned?'finished':'not finished yet')+'">'+badgeSvg(kind,earned,66)+
+  grid.innerHTML=routes.map(r=>{const tier=badgeTier(r.id),earned=!!tier,kind=(r.kind||'climb') as 'climb'|'rolling';
+   return '<li aria-label="'+esc(r.name)+', '+(r.km/MI).toFixed(1)+' miles, '+(tier==='gold'?'finished in one ride':tier?'finished over several rides':'not finished yet')+'">'+badgeSvg(kind,tier||false,66)+
     '<span class="rb-name">'+esc(boardName(r.name))+'</span><span class="rb-stats">'+(r.km/MI).toFixed(1)+' mi – '+Math.round(r.gain*FT).toLocaleString()+' ft</span></li>';}).join('');
  }
  return {open,close};

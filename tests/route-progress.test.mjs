@@ -50,8 +50,8 @@ test('nothing is saved during a ride; the end of the ride asks, and a ride to th
  assert.doesNotMatch(main,/function saveRideRecovery\(\)\{[^\n]*\n saveCatalogueProgress/);
  assert.match(main,/const card=catalogueRideEndCard\(\);if\(card\)\$\('rideSummary'\)\.append\(card\)/);
  const end=main.slice(main.indexOf('function catalogueRideEndCard'),main.indexOf('const escapeText'));
- assert.match(end,/if\(at>=end-50\)\{\n  saveRouteProgress\(id,at,end\);/);
- assert.match(end,/save\.onclick=\(\)=>\{saveRouteProgress\(id,at,end\)/);
+ assert.match(end,/if\(at>=end-50\)\{[\s\S]*?const finish=finishRoute\(id,end,\{seconds,resumed\}\);/);
+ assert.match(end,/save\.onclick=\(\)=>\{saveRouteProgress\(id,at,end,undefined,undefined,\{seconds,resumed\}\)/);
  assert.doesNotMatch(end.slice(end.indexOf('skip.onclick')),/saveRouteProgress/);
  assert.match(end,/Save progress/);assert.match(end,/Don’t save/);
  // A crash mid-ride keeps which catalogue route it was, so the question still comes at the end.
