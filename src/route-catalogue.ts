@@ -3,7 +3,7 @@
  * OpenStreetMap. Pick one and it loads like an uploaded GPX.
  * The list and the GPX files are built by scripts/build-catalogue.mjs.
  */
-export type CatalogueRoute={id:string;name:string;from:string;country:string;region:string;continent:string;
+export type CatalogueRoute={id:string;kind?:'climb'|'rolling';section?:string|null;name:string;from:string;country:string;region:string;continent:string;
  km:number;gain:number;top:number;grade:number;profile:number[];checked:boolean};
 
 const MI=1.609344,FT=3.28084;
@@ -11,8 +11,9 @@ const CONTINENTS=['Europe','North America','South America','Asia','Africa','Ocea
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 
 /** Matches a search against the name, start, region, country and continent. */
-export function matchesRoute(r:CatalogueRoute,query:string,continent:string){
+export function matchesRoute(r:CatalogueRoute,query:string,continent:string,kind=''){
  if(continent&&r.continent!==continent)return false;
+ if(kind&&(r.kind||'climb')!==kind)return false;
  const words=query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).filter(Boolean);
  const hay=[r.name,r.from,r.region,r.country,r.continent].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  return words.every(w=>hay.includes(w));
@@ -56,21 +57,22 @@ export function mountRouteCatalogue(load:(gpx:string,name:string)=>void){
  const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
  const dialog=document.createElement('dialog');dialog.className='rc-dialog';dialog.setAttribute('aria-labelledby','rcTitle');
  dialog.innerHTML='<div class="rc-head"><h2 id="rcTitle">Route catalogue</h2><button type="button" class="rc-close" aria-label="Close">✕</button></div>'+
-  '<div class="rc-tools"><input class="rc-search" type="search" placeholder="Search climbs, places or countries" aria-label="Search the catalogue"/>'+
-  '<div role="group" aria-label="Continent" style="display:contents"><button type="button" class="rc-chip" data-continent="" aria-pressed="true">All</button>'+
-  CONTINENTS.map(c=>'<button type="button" class="rc-chip" data-continent="'+c+'" aria-pressed="false">'+c+'</button>').join('')+'</div></div>'+
+  '<div class="rc-tools"><input class="rc-search" type="search" placeholder="Search routes, places or countries" aria-label="Search the catalogue"/>'+
+  '<div role="group" aria-label="Kind of route" style="display:contents"><button type="button" class="rc-chip rc-kind" data-kind="" aria-pressed="true">All routes</button><button type="button" class="rc-chip rc-kind" data-kind="climb" aria-pressed="false">Climbs</button><button type="button" class="rc-chip rc-kind" data-kind="rolling" aria-pressed="false">Rolling</button></div>'+
+  '<div role="group" aria-label="Continent" style="display:contents"><button type="button" class="rc-chip rc-cont" data-continent="" aria-pressed="true">Everywhere</button>'+
+  CONTINENTS.map(c=>'<button type="button" class="rc-chip rc-cont" data-continent="'+c+'" aria-pressed="false">'+c+'</button>').join('')+'</div></div>'+
   '<p class="rc-status" aria-live="polite"></p><ul class="rc-list"></ul><div class="rc-foot">Routes © OpenStreetMap contributors, traced with BRouter.</div>';
  document.body.append(dialog);
  const list=dialog.querySelector<HTMLUListElement>('.rc-list')!,search=dialog.querySelector<HTMLInputElement>('.rc-search')!,note=dialog.querySelector<HTMLElement>('.rc-status')!;
- let routes:CatalogueRoute[]|null=null,continent='';
+ let routes:CatalogueRoute[]|null=null,continent='',kind='';
  const render=()=>{
   if(!routes)return;
-  const shown=routes.filter(r=>matchesRoute(r,search.value,continent));
+  const shown=routes.filter(r=>matchesRoute(r,search.value,continent,kind));
   const groups=CONTINENTS.map(c=>[c,shown.filter(r=>r.continent===c)] as const).filter(([,rs])=>rs.length);
   list.innerHTML=groups.map(([c,rs])=>'<li class="rc-group">'+c+'</li>'+rs.map(r=>
-   '<li><button type="button" class="rc-route" data-id="'+esc(r.id)+'"><span><span class="rc-name">'+esc(r.name)+'</span><span class="rc-where">from '+esc(r.from)+' · '+esc(r.region)+', '+esc(r.country)+'</span></span>'+
-   sparkline(r.profile)+'<span class="rc-stats"><b>'+(r.km/MI).toFixed(1)+' mi</b>'+Math.round(r.gain*FT).toLocaleString()+' ft · '+r.grade.toFixed(1)+'%</span></button></li>').join('')).join('')
-   ||'<li class="rc-empty">No routes match. Try a country or a climb’s name.</li>';
+   '<li><button type="button" class="rc-route" data-id="'+esc(r.id)+'"><span><span class="rc-name">'+esc(r.name)+'</span><span class="rc-where">from '+esc(r.from)+' · '+esc(r.region)+', '+esc(r.country)+'</span>'+(r.section?'<span class="rc-where">Rides '+esc(r.section)+'</span>':'')+'</span>'+
+   sparkline(r.profile)+'<span class="rc-stats"><b>'+(r.km/MI).toFixed(1)+' mi</b>'+Math.round(r.gain*FT).toLocaleString()+' ft'+((r.kind||'climb')==='climb'?' · '+r.grade.toFixed(1)+'%':' · rolling')+'</span></button></li>').join('')).join('')
+   ||'<li class="rc-empty">No routes match. Try a country or a route’s name.</li>';
  };
  const open=async()=>{
   dialog.showModal();search.focus();
@@ -84,8 +86,11 @@ export function mountRouteCatalogue(load:(gpx:string,name:string)=>void){
  dialog.querySelector('.rc-close')!.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
  search.addEventListener('input',render);
- dialog.querySelectorAll<HTMLButtonElement>('.rc-chip').forEach(chip=>chip.addEventListener('click',()=>{
-  continent=chip.dataset.continent||'';dialog.querySelectorAll('.rc-chip').forEach(c=>c.setAttribute('aria-pressed',String(c===chip)));render();
+ dialog.querySelectorAll<HTMLButtonElement>('.rc-cont').forEach(chip=>chip.addEventListener('click',()=>{
+  continent=chip.dataset.continent||'';dialog.querySelectorAll('.rc-cont').forEach(c=>c.setAttribute('aria-pressed',String(c===chip)));render();
+ }));
+ dialog.querySelectorAll<HTMLButtonElement>('.rc-kind').forEach(chip=>chip.addEventListener('click',()=>{
+  kind=chip.dataset.kind||'';dialog.querySelectorAll('.rc-kind').forEach(c=>c.setAttribute('aria-pressed',String(c===chip)));render();
  }));
  list.addEventListener('click',async e=>{
   const pick=(e.target as HTMLElement).closest<HTMLButtonElement>('.rc-route');if(!pick||!routes)return;

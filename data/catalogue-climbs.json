@@ -1,5 +1,5 @@
 {
- "about": "Famous climbs for the route catalogue. Each is traced on OpenStreetMap roads by BRouter from its start to its top through the listed points ([lat, lon]). km and gain are the published figures, used only to check the traced route.",
+ "about": "Famous climbs and rolling routes for the route catalogue. Each is traced on OpenStreetMap roads by BRouter through the listed points ([lat, lon]). km and gain are the published figures, used only to check the traced route; gain is null where no single published figure exists.",
  "climbs": [
   {
    "id": "alpe-dhuez",
@@ -19,7 +19,8 @@
     ]
    ],
    "km": 13.8,
-   "gain": 1120
+   "gain": 1120,
+   "kind": "climb"
   },
   {
    "id": "mont-ventoux",
@@ -39,7 +40,8 @@
     ]
    ],
    "km": 21.5,
-   "gain": 1610
+   "gain": 1610,
+   "kind": "climb"
   },
   {
    "id": "col-du-tourmalet",
@@ -59,7 +61,8 @@
     ]
    ],
    "km": 19.0,
-   "gain": 1404
+   "gain": 1404,
+   "kind": "climb"
   },
   {
    "id": "col-du-galibier",
@@ -79,7 +82,8 @@
     ]
    ],
    "km": 18.0,
-   "gain": 1245
+   "gain": 1245,
+   "kind": "climb"
   },
   {
    "id": "col-dizoard",
@@ -99,7 +103,8 @@
     ]
    ],
    "km": 19.0,
-   "gain": 1100
+   "gain": 1100,
+   "kind": "climb"
   },
   {
    "id": "col-de-la-madeleine",
@@ -119,7 +124,8 @@
     ]
    ],
    "km": 19.2,
-   "gain": 1522
+   "gain": 1522,
+   "kind": "climb"
   },
   {
    "id": "col-daubisque",
@@ -139,7 +145,8 @@
     ]
    ],
    "km": 16.6,
-   "gain": 1190
+   "gain": 1190,
+   "kind": "climb"
   },
   {
    "id": "passo-dello-stelvio",
@@ -159,7 +166,8 @@
     ]
    ],
    "km": 24.3,
-   "gain": 1808
+   "gain": 1808,
+   "kind": "climb"
   },
   {
    "id": "passo-del-mortirolo",
@@ -179,7 +187,8 @@
     ]
    ],
    "km": 12.4,
-   "gain": 1300
+   "gain": 1300,
+   "kind": "climb"
   },
   {
    "id": "passo-gavia",
@@ -199,7 +208,8 @@
     ]
    ],
    "km": 17.3,
-   "gain": 1363
+   "gain": 1363,
+   "kind": "climb"
   },
   {
    "id": "monte-zoncolan",
@@ -219,7 +229,8 @@
     ]
    ],
    "km": 10.1,
-   "gain": 1210
+   "gain": 1210,
+   "kind": "climb"
   },
   {
    "id": "passo-giau",
@@ -240,7 +251,8 @@
    ],
    "km": 9.9,
    "gain": 922,
-   "trim": true
+   "trim": true,
+   "kind": "climb"
   },
   {
    "id": "tre-cime-di-lavaredo",
@@ -260,7 +272,8 @@
     ]
    ],
    "km": 7.0,
-   "gain": 570
+   "gain": 570,
+   "kind": "climb"
   },
   {
    "id": "angliru",
@@ -280,7 +293,8 @@
     ]
    ],
    "km": 12.5,
-   "gain": 1266
+   "gain": 1266,
+   "kind": "climb"
   },
   {
    "id": "lagos-de-covadonga",
@@ -300,7 +314,8 @@
     ]
    ],
    "km": 12.5,
-   "gain": 900
+   "gain": 900,
+   "kind": "climb"
   },
   {
    "id": "sa-calobra",
@@ -320,7 +335,8 @@
     ]
    ],
    "km": 9.4,
-   "gain": 682
+   "gain": 682,
+   "kind": "climb"
   },
   {
    "id": "gotthard-tremola",
@@ -340,7 +356,8 @@
     ]
    ],
    "km": 12.9,
-   "gain": 930
+   "gain": 930,
+   "kind": "climb"
   },
   {
    "id": "mur-de-huy",
@@ -365,7 +382,8 @@
    ],
    "km": 1.3,
    "gain": 128,
-   "trim": true
+   "trim": true,
+   "kind": "climb"
   },
   {
    "id": "bealach-na-ba",
@@ -385,7 +403,8 @@
     ]
    ],
    "km": 9.1,
-   "gain": 626
+   "gain": 626,
+   "kind": "climb"
   },
   {
    "id": "hardknott-pass",
@@ -406,7 +425,8 @@
    ],
    "km": 2.2,
    "gain": 298,
-   "trim": true
+   "trim": true,
+   "kind": "climb"
   },
   {
    "id": "mount-diablo",
@@ -427,7 +447,8 @@
    ],
    "km": 17.5,
    "gain": 1100,
-   "trim": true
+   "trim": true,
+   "kind": "climb"
   },
   {
    "id": "old-la-honda",
@@ -448,7 +469,8 @@
    ],
    "km": 5.4,
    "gain": 393,
-   "trim": true
+   "trim": true,
+   "kind": "climb"
   },
   {
    "id": "haleakala",
@@ -468,7 +490,8 @@
     ]
    ],
    "km": 57.0,
-   "gain": 3050
+   "gain": 3050,
+   "kind": "climb"
   },
   {
    "id": "mount-blue-sky",
@@ -488,7 +511,8 @@
     ]
    ],
    "km": 44.0,
-   "gain": 2130
+   "gain": 2130,
+   "kind": "climb"
   },
   {
    "id": "mount-washington",
@@ -508,7 +532,8 @@
     ]
    ],
    "km": 12.2,
-   "gain": 1420
+   "gain": 1420,
+   "kind": "climb"
   },
   {
    "id": "going-to-the-sun",
@@ -528,7 +553,8 @@
     ]
    ],
    "km": 34.0,
-   "gain": 1100
+   "gain": 1100,
+   "kind": "climb"
   },
   {
    "id": "mount-lemmon",
@@ -552,7 +578,8 @@
     ]
    ],
    "km": 39.0,
-   "gain": 1900
+   "gain": 1900,
+   "kind": "climb"
   },
   {
    "id": "mckenzie-pass",
@@ -572,7 +599,8 @@
     ]
    ],
    "km": 24.0,
-   "gain": 650
+   "gain": 650,
+   "kind": "climb"
   },
   {
    "id": "mount-buller",
@@ -593,7 +621,8 @@
    ],
    "km": 16.0,
    "gain": 1000,
-   "trim": true
+   "trim": true,
+   "kind": "climb"
   },
   {
    "id": "mount-fuji-subaru",
@@ -613,7 +642,8 @@
     ]
    ],
    "km": 29.5,
-   "gain": 1450
+   "gain": 1450,
+   "kind": "climb"
   },
   {
    "id": "alto-de-letras",
@@ -634,7 +664,1375 @@
    ],
    "km": 80.0,
    "gain": 4400,
+   "profile": "car-fast",
+   "kind": "climb"
+  },
+  {
+   "id": "flanders-bergs",
+   "name": "Flanders bergs loop",
+   "from": "Oudenaarde",
+   "country": "Belgium",
+   "region": "East Flanders",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     50.8456,
+     3.6097
+    ],
+    [
+     50.7843,
+     3.5281
+    ],
+    [
+     50.779,
+     3.5514
+    ],
+    [
+     50.8133,
+     3.6143
+    ],
+    [
+     50.8456,
+     3.6097
+    ]
+   ],
+   "km": 35,
+   "gain": null
+  },
+  {
+   "id": "amstel-limburg",
+   "name": "Amstel Gold hills (Cauberg loop)",
+   "from": "Valkenburg",
+   "country": "Netherlands",
+   "region": "Limburg",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     50.865,
+     5.83
+    ],
+    [
+     50.815,
+     5.89
+    ],
+    [
+     50.77,
+     6.017
+    ],
+    [
+     50.865,
+     5.83
+    ]
+   ],
+   "km": 50,
+   "gain": null
+  },
+  {
+   "id": "chianti-classico",
+   "name": "Chianti Classico",
+   "from": "Siena",
+   "country": "Italy",
+   "region": "Tuscany",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     43.3188,
+     11.3308
+    ],
+    [
+     43.4705,
+     11.287
+    ],
+    [
+     43.487,
+     11.374
+    ],
+    [
+     43.4665,
+     11.435
+    ],
+    [
+     43.3188,
+     11.3308
+    ]
+   ],
+   "km": 95,
+   "gain": null
+  },
+  {
+   "id": "amalfi-coast",
+   "name": "Amalfi Coast",
+   "from": "Positano",
+   "country": "Italy",
+   "region": "Campania",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     40.628,
+     14.485
+    ],
+    [
+     40.634,
+     14.6027
+    ],
+    [
+     40.649,
+     14.64
+    ]
+   ],
+   "km": 25,
+   "gain": null,
    "profile": "car-fast"
+  },
+  {
+   "id": "mallorca-ma10",
+   "name": "Serra de Tramuntana (Ma-10)",
+   "from": "Sóller",
+   "country": "Spain",
+   "region": "Mallorca",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     39.766,
+     2.715
+    ],
+    [
+     39.823,
+     2.885
+    ],
+    [
+     39.877,
+     3.016
+    ]
+   ],
+   "km": 55,
+   "gain": null
+  },
+  {
+   "id": "yorkshire-dales",
+   "name": "Yorkshire Dales (Buttertubs loop)",
+   "from": "Hawes",
+   "country": "United Kingdom",
+   "region": "England",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     54.304,
+     -2.197
+    ],
+    [
+     54.341,
+     -2.227
+    ],
+    [
+     54.377,
+     -2.139
+    ],
+    [
+     54.388,
+     -1.944
+    ],
+    [
+     54.314,
+     -2.082
+    ],
+    [
+     54.304,
+     -2.197
+    ]
+   ],
+   "km": 55,
+   "gain": null
+  },
+  {
+   "id": "lake-tahoe",
+   "name": "Lake Tahoe loop",
+   "from": "South Lake Tahoe",
+   "country": "United States",
+   "region": "California & Nevada",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     38.9399,
+     -119.9772
+    ],
+    [
+     38.954,
+     -120.11
+    ],
+    [
+     39.1677,
+     -120.1452
+    ],
+    [
+     39.2513,
+     -119.9729
+    ],
+    [
+     39.198,
+     -119.93
+    ],
+    [
+     39.006,
+     -119.948
+    ],
+    [
+     38.9399,
+     -119.9772
+    ]
+   ],
+   "km": 116,
+   "gain": null
+  },
+  {
+   "id": "big-sur",
+   "name": "Pacific Coast Highway (Big Sur)",
+   "from": "Carmel-by-the-Sea",
+   "country": "United States",
+   "region": "California",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     36.5552,
+     -121.9233
+    ],
+    [
+     36.2704,
+     -121.8081
+    ]
+   ],
+   "km": 45,
+   "gain": null,
+   "profile": "car-fast"
+  },
+  {
+   "id": "icefields-parkway",
+   "name": "Icefields Parkway",
+   "from": "Lake Louise",
+   "country": "Canada",
+   "region": "Alberta",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     51.4254,
+     -116.1773
+    ],
+    [
+     51.713,
+     -116.498
+    ],
+    [
+     51.967,
+     -116.721
+    ]
+   ],
+   "km": 80,
+   "gain": null,
+   "profile": "car-fast"
+  },
+  {
+   "id": "seven-lakes",
+   "name": "Ruta de los Siete Lagos",
+   "from": "San Martín de los Andes",
+   "country": "Argentina",
+   "region": "Neuquén",
+   "continent": "South America",
+   "kind": "rolling",
+   "points": [
+    [
+     -40.157,
+     -71.353
+    ],
+    [
+     -40.763,
+     -71.646
+    ]
+   ],
+   "km": 110,
+   "gain": null,
+   "profile": "car-fast"
+  },
+  {
+   "id": "cape-town-cycle-tour",
+   "name": "Cape Town Cycle Tour (Cape Peninsula)",
+   "from": "Cape Town",
+   "country": "South Africa",
+   "region": "Western Cape",
+   "continent": "Africa",
+   "kind": "rolling",
+   "points": [
+    [
+     -33.9249,
+     18.4241
+    ],
+    [
+     -34.1083,
+     18.469
+    ],
+    [
+     -34.192,
+     18.433
+    ],
+    [
+     -34.201,
+     18.374
+    ],
+    [
+     -34.088,
+     18.36
+    ],
+    [
+     -33.951,
+     18.378
+    ],
+    [
+     -33.9249,
+     18.4241
+    ]
+   ],
+   "km": 110,
+   "gain": null
+  },
+  {
+   "id": "great-ocean-road",
+   "name": "Great Ocean Road",
+   "from": "Torquay",
+   "country": "Australia",
+   "region": "Victoria",
+   "continent": "Oceania",
+   "kind": "rolling",
+   "points": [
+    [
+     -38.331,
+     144.326
+    ],
+    [
+     -38.542,
+     143.975
+    ]
+   ],
+   "km": 48,
+   "gain": null,
+   "profile": "car-fast"
+  },
+  {
+   "id": "shimanami-kaido",
+   "name": "Shimanami Kaido",
+   "from": "Onomichi",
+   "country": "Japan",
+   "region": "Hiroshima & Ehime",
+   "continent": "Asia",
+   "kind": "rolling",
+   "points": [
+    [
+     34.409,
+     133.205
+    ],
+    [
+     34.066,
+     132.997
+    ]
+   ],
+   "km": 70,
+   "gain": null
+  },
+  {
+   "id": "bow-valley-parkway",
+   "name": "Bow Valley Parkway",
+   "from": "Banff",
+   "country": "Canada",
+   "region": "Alberta",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     51.1784,
+     -115.5708
+    ],
+    [
+     51.2453,
+     -115.84
+    ],
+    [
+     51.4254,
+     -116.1773
+    ]
+   ],
+   "km": 58,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "cabot-trail",
+   "name": "Cabot Trail (Chéticamp to Pleasant Bay)",
+   "from": "Chéticamp",
+   "country": "Canada",
+   "region": "Nova Scotia",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     46.64,
+     -60.95
+    ],
+    [
+     46.828,
+     -60.798
+    ]
+   ],
+   "km": 43,
+   "gain": null,
+   "profile": "car-fast",
+   "section": "the highlands section of the 298 km loop"
+  },
+  {
+   "id": "vancouver-seawall",
+   "name": "Vancouver Seawall",
+   "from": "Canada Place",
+   "country": "Canada",
+   "region": "British Columbia",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     49.2888,
+     -123.1111
+    ],
+    [
+     49.314,
+     -123.141
+    ],
+    [
+     49.2867,
+     -123.1428
+    ],
+    [
+     49.2734,
+     -123.1038
+    ],
+    [
+     49.2888,
+     -123.1111
+    ]
+   ],
+   "km": 22,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "crater-lake-rim",
+   "name": "Crater Lake Rim Drive",
+   "from": "Rim Village",
+   "country": "United States",
+   "region": "Oregon",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     42.911,
+     -122.145
+    ],
+    [
+     42.945,
+     -122.169
+    ],
+    [
+     42.98,
+     -122.083
+    ],
+    [
+     42.884,
+     -122.088
+    ],
+    [
+     42.911,
+     -122.145
+    ]
+   ],
+   "km": 53,
+   "gain": null,
+   "profile": "car-fast"
+  },
+  {
+   "id": "katy-trail",
+   "name": "Katy Trail (Rocheport to Hartsburg)",
+   "from": "Rocheport",
+   "country": "United States",
+   "region": "Missouri",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     38.979,
+     -92.545
+    ],
+    [
+     38.694,
+     -92.307
+    ]
+   ],
+   "km": 45,
+   "gain": null,
+   "profile": "trekking",
+   "section": "a day section of the 384 km trail"
+  },
+  {
+   "id": "blue-ridge-parkway",
+   "name": "Blue Ridge Parkway (Linn Cove Viaduct)",
+   "from": "Blowing Rock",
+   "country": "United States",
+   "region": "North Carolina",
+   "continent": "North America",
+   "kind": "rolling",
+   "points": [
+    [
+     36.135,
+     -81.678
+    ],
+    [
+     36.088,
+     -81.815
+    ],
+    [
+     36.065,
+     -81.871
+    ]
+   ],
+   "km": 30,
+   "gain": null,
+   "profile": "car-fast",
+   "section": "the Grandfather Mountain section"
+  },
+  {
+   "id": "elbe-saxon-switzerland",
+   "name": "Elbe Cycle Route (Dresden to Bad Schandau)",
+   "from": "Dresden",
+   "country": "Germany",
+   "region": "Saxony",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     51.0504,
+     13.7373
+    ],
+    [
+     50.962,
+     13.94
+    ],
+    [
+     50.918,
+     14.153
+    ]
+   ],
+   "km": 45,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the Saxon Switzerland section"
+  },
+  {
+   "id": "danube-wachau",
+   "name": "Danube Cycle Path (Wachau)",
+   "from": "Melk",
+   "country": "Austria",
+   "region": "Lower Austria",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     48.227,
+     15.333
+    ],
+    [
+     48.41,
+     15.6
+    ]
+   ],
+   "km": 36,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the Wachau valley section"
+  },
+  {
+   "id": "loire-a-velo",
+   "name": "Loire à Vélo (Blois to Tours)",
+   "from": "Blois",
+   "country": "France",
+   "region": "Centre-Val de Loire",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     47.586,
+     1.336
+    ],
+    [
+     47.413,
+     0.982
+    ],
+    [
+     47.394,
+     0.685
+    ]
+   ],
+   "km": 65,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the châteaux section"
+  },
+  {
+   "id": "rhine-gorge",
+   "name": "Rhine Cycle Route (Bingen to Koblenz)",
+   "from": "Bingen",
+   "country": "Germany",
+   "region": "Rhineland-Palatinate",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     49.967,
+     7.899
+    ],
+    [
+     50.357,
+     7.598
+    ]
+   ],
+   "km": 62,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the Middle Rhine gorge"
+  },
+  {
+   "id": "aare-route",
+   "name": "Aare Route (Thun to Bern)",
+   "from": "Thun",
+   "country": "Switzerland",
+   "region": "Bern",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     46.758,
+     7.628
+    ],
+    [
+     46.948,
+     7.447
+    ]
+   ],
+   "km": 30,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "drava-route",
+   "name": "Drava Cycle Route (Lienz to Spittal)",
+   "from": "Lienz",
+   "country": "Austria",
+   "region": "Tyrol & Carinthia",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     46.829,
+     12.769
+    ],
+    [
+     46.796,
+     13.495
+    ]
+   ],
+   "km": 70,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "alpe-adria",
+   "name": "Alpe-Adria Cycle Route (Tarvisio to Venzone)",
+   "from": "Tarvisio",
+   "country": "Italy",
+   "region": "Friuli",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     46.505,
+     13.578
+    ],
+    [
+     46.332,
+     13.138
+    ]
+   ],
+   "km": 60,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the old railway through the Canal Valley"
+  },
+  {
+   "id": "parenzana",
+   "name": "Parenzana (Motovun to Buje)",
+   "from": "Motovun",
+   "country": "Croatia",
+   "region": "Istria",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     45.3365,
+     13.829
+    ],
+    [
+     45.379,
+     13.723
+    ],
+    [
+     45.409,
+     13.66
+    ]
+   ],
+   "km": 35,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "lake-constance",
+   "name": "Lake Constance (Lindau to Romanshorn)",
+   "from": "Lindau",
+   "country": "Germany, Austria & Switzerland",
+   "region": "Lake Constance",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     47.546,
+     9.684
+    ],
+    [
+     47.503,
+     9.747
+    ],
+    [
+     47.478,
+     9.49
+    ],
+    [
+     47.565,
+     9.378
+    ]
+   ],
+   "km": 45,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the three-country east shore"
+  },
+  {
+   "id": "chiemsee-loop",
+   "name": "Chiemsee Loop",
+   "from": "Prien",
+   "country": "Germany",
+   "region": "Bavaria",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     47.856,
+     12.346
+    ],
+    [
+     47.938,
+     12.48
+    ],
+    [
+     47.888,
+     12.524
+    ],
+    [
+     47.82,
+     12.48
+    ],
+    [
+     47.856,
+     12.346
+    ]
+   ],
+   "km": 60,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "altmuhl-valley",
+   "name": "Altmühl Valley (Eichstätt to Beilngries)",
+   "from": "Eichstätt",
+   "country": "Germany",
+   "region": "Bavaria",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     48.89,
+     11.184
+    ],
+    [
+     48.949,
+     11.393
+    ],
+    [
+     49.034,
+     11.472
+    ]
+   ],
+   "km": 40,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "hessen-vulkanradweg",
+   "name": "Hessen Railway Route (Vulkanradweg)",
+   "from": "Glauburg",
+   "country": "Germany",
+   "region": "Hesse",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     50.333,
+     9.006
+    ],
+    [
+     50.487,
+     9.249
+    ]
+   ],
+   "km": 45,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "worthersee-loop",
+   "name": "Carinthian Lakes (Wörthersee loop)",
+   "from": "Klagenfurt",
+   "country": "Austria",
+   "region": "Carinthia",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     46.617,
+     14.262
+    ],
+    [
+     46.637,
+     14.166
+    ],
+    [
+     46.613,
+     14.042
+    ],
+    [
+     46.618,
+     14.164
+    ],
+    [
+     46.617,
+     14.262
+    ]
+   ],
+   "km": 50,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "enns-route",
+   "name": "Enns Cycle Route (Radstadt to Gröbming)",
+   "from": "Radstadt",
+   "country": "Austria",
+   "region": "Salzburg & Styria",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     47.384,
+     13.459
+    ],
+    [
+     47.394,
+     13.687
+    ],
+    [
+     47.445,
+     13.904
+    ]
+   ],
+   "km": 45,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "jura-route",
+   "name": "Jura Route (La Chaux-de-Fonds to La Brévine)",
+   "from": "La Chaux-de-Fonds",
+   "country": "Switzerland",
+   "region": "Neuchâtel",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     47.1,
+     6.827
+    ],
+    [
+     47.056,
+     6.748
+    ],
+    [
+     46.98,
+     6.607
+    ]
+   ],
+   "km": 30,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "tuscany-strade-bianche",
+   "name": "Tuscany gravel (Montalcino strade bianche)",
+   "from": "Buonconvento",
+   "country": "Italy",
+   "region": "Tuscany",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     43.136,
+     11.483
+    ],
+    [
+     43.058,
+     11.489
+    ],
+    [
+     43.001,
+     11.515
+    ]
+   ],
+   "km": 30,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "eurovelo-10-usedom",
+   "name": "EuroVelo 10 Baltic Coast (Usedom)",
+   "from": "Ahlbeck",
+   "country": "Germany",
+   "region": "Mecklenburg-Vorpommern",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     53.942,
+     14.19
+    ],
+    [
+     54.076,
+     13.912
+    ]
+   ],
+   "km": 35,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the Usedom island section"
+  },
+  {
+   "id": "danish-castle-route",
+   "name": "Castle Route (Egeskov to Nyborg)",
+   "from": "Egeskov",
+   "country": "Denmark",
+   "region": "Funen",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     55.177,
+     10.49
+    ],
+    [
+     55.312,
+     10.789
+    ]
+   ],
+   "km": 40,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "kinderdijk-windmills",
+   "name": "Kinderdijk Windmill Route",
+   "from": "Alblasserdam",
+   "country": "Netherlands",
+   "region": "South Holland",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     51.864,
+     4.66
+    ],
+    [
+     51.884,
+     4.639
+    ],
+    [
+     51.886,
+     4.683
+    ],
+    [
+     51.864,
+     4.66
+    ]
+   ],
+   "km": 20,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "van-gogh-path",
+   "name": "Van Gogh-Roosegaarde Cycle Path",
+   "from": "Eindhoven",
+   "country": "Netherlands",
+   "region": "North Brabant",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     51.4416,
+     5.4697
+    ],
+    [
+     51.471,
+     5.547
+    ],
+    [
+     51.4416,
+     5.4697
+    ]
+   ],
+   "km": 20,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "camel-trail",
+   "name": "Camel Trail",
+   "from": "Padstow",
+   "country": "United Kingdom",
+   "region": "Cornwall",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     50.542,
+     -4.939
+    ],
+    [
+     50.517,
+     -4.836
+    ],
+    [
+     50.471,
+     -4.725
+    ]
+   ],
+   "km": 28,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "nc500-assynt",
+   "name": "North Coast 500 (Lochinver to Kylesku)",
+   "from": "Lochinver",
+   "country": "United Kingdom",
+   "region": "Scotland",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     58.148,
+     -5.243
+    ],
+    [
+     58.258,
+     -5.023
+    ]
+   ],
+   "km": 40,
+   "gain": null,
+   "profile": "car-fast",
+   "section": "the Assynt coast road"
+  },
+  {
+   "id": "harris-golden-road",
+   "name": "Hebrides: Golden Road, Harris",
+   "from": "Tarbert",
+   "country": "United Kingdom",
+   "region": "Scotland",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     57.898,
+     -6.8
+    ],
+    [
+     57.768,
+     -7.025
+    ]
+   ],
+   "km": 35,
+   "gain": null,
+   "profile": "car-fast"
+  },
+  {
+   "id": "mizmal-mizen",
+   "name": "MizMal (Mizen Head to Schull)",
+   "from": "Mizen Head",
+   "country": "Ireland",
+   "region": "County Cork",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     51.45,
+     -9.816
+    ],
+    [
+     51.526,
+     -9.543
+    ]
+   ],
+   "km": 30,
+   "gain": null,
+   "profile": "car-fast",
+   "section": "the Mizen end of the Mizen-to-Malin ride"
+  },
+  {
+   "id": "camino-perdon",
+   "name": "Camino de Santiago (Pamplona to Puente la Reina)",
+   "from": "Pamplona",
+   "country": "Spain",
+   "region": "Navarre",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     42.8125,
+     -1.6458
+    ],
+    [
+     42.672,
+     -1.814
+    ]
+   ],
+   "km": 24,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the Alto del Perdón stage"
+  },
+  {
+   "id": "provence-valensole",
+   "name": "Provence lavender (Valensole plateau)",
+   "from": "Valensole",
+   "country": "France",
+   "region": "Alpes-de-Haute-Provence",
+   "continent": "Europe",
+   "kind": "rolling",
+   "points": [
+    [
+     43.837,
+     5.983
+    ],
+    [
+     43.818,
+     6.093
+    ],
+    [
+     43.87,
+     6.13
+    ]
+   ],
+   "km": 25,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "hokkaido-biei",
+   "name": "Hokkaido: Biei patchwork hills",
+   "from": "Biei",
+   "country": "Japan",
+   "region": "Hokkaido",
+   "continent": "Asia",
+   "kind": "rolling",
+   "points": [
+    [
+     43.588,
+     142.467
+    ],
+    [
+     43.455,
+     142.467
+    ],
+    [
+     43.588,
+     142.467
+    ]
+   ],
+   "km": 40,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "riesling-trail",
+   "name": "Riesling Trail",
+   "from": "Auburn",
+   "country": "Australia",
+   "region": "South Australia",
+   "continent": "Oceania",
+   "kind": "rolling",
+   "points": [
+    [
+     -34.029,
+     138.686
+    ],
+    [
+     -33.833,
+     138.61
+    ]
+   ],
+   "km": 25,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "lilydale-warburton",
+   "name": "Lilydale to Warburton Rail Trail",
+   "from": "Lilydale",
+   "country": "Australia",
+   "region": "Victoria",
+   "continent": "Oceania",
+   "kind": "rolling",
+   "points": [
+    [
+     -37.757,
+     145.35
+    ],
+    [
+     -37.754,
+     145.69
+    ]
+   ],
+   "km": 38,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "otago-rail-trail",
+   "name": "Otago Central Rail Trail (Poolburn Gorge)",
+   "from": "Lauder",
+   "country": "New Zealand",
+   "region": "Otago",
+   "continent": "Oceania",
+   "kind": "rolling",
+   "points": [
+    [
+     -45.043,
+     169.683
+    ],
+    [
+     -45.005,
+     169.88
+    ]
+   ],
+   "km": 35,
+   "gain": null,
+   "profile": "trekking",
+   "section": "the Poolburn Gorge section"
+  },
+  {
+   "id": "alps-to-ocean",
+   "name": "Alps 2 Ocean (Lake Ohau to Omarama)",
+   "from": "Lake Ohau Lodge",
+   "country": "New Zealand",
+   "region": "Canterbury",
+   "continent": "Oceania",
+   "kind": "rolling",
+   "points": [
+    [
+     -44.242,
+     169.854
+    ],
+    [
+     -44.486,
+     169.969
+    ]
+   ],
+   "km": 40,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "hauraki-rail-trail",
+   "name": "Hauraki Rail Trail (Thames to Paeroa)",
+   "from": "Thames",
+   "country": "New Zealand",
+   "region": "Waikato",
+   "continent": "Oceania",
+   "kind": "rolling",
+   "points": [
+    [
+     -37.141,
+     175.541
+    ],
+    [
+     -37.379,
+     175.671
+    ]
+   ],
+   "km": 33,
+   "gain": null,
+   "profile": "trekking"
+  },
+  {
+   "id": "carretera-austral",
+   "name": "Carretera Austral (Coyhaique to Cerro Castillo)",
+   "from": "Coyhaique",
+   "country": "Chile",
+   "region": "Aysén",
+   "continent": "South America",
+   "kind": "rolling",
+   "points": [
+    [
+     -45.571,
+     -72.068
+    ],
+    [
+     -46.122,
+     -72.158
+    ]
+   ],
+   "km": 95,
+   "gain": null,
+   "profile": "car-fast",
+   "section": "the Cuesta del Diablo section"
   }
  ]
 }

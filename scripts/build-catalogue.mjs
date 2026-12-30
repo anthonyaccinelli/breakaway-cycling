@@ -69,13 +69,14 @@ for (const c of climbs) {
   const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Spokebound route catalogue" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${c.name}</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright></metadata><trk><name>${c.name}</name><trkseg>` +
     pts.map(p => `<trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele}</ele></trkpt>`).join('') + '</trkseg></trk></gpx>\n';
   await writeFile(new URL(c.id + '.gpx', OUT), gpx);
-  const offKm = Math.abs(s.km - c.km) / c.km, offGain = Math.abs(s.gain - c.gain) / c.gain;
-  if (offKm > .15 || offGain > .2) problems.push(`${c.id}: traced ${s.km.toFixed(1)} km / ${Math.round(s.gain)} m, published ${c.km} km / ${c.gain} m`);
-  const entry = {id: c.id, name: c.name, from: c.from, country: c.country, region: c.region, continent: c.continent,
+  const offKm = Math.abs(s.km - c.km) / c.km, offGain = c.gain ? Math.abs(s.gain - c.gain) / c.gain : 0;
+  const kmTol = c.kind === 'rolling' ? .3 : .15; // a rolling route's published length is rougher than a climb's
+  if (offKm > kmTol || offGain > .2) problems.push(`${c.id}: traced ${s.km.toFixed(1)} km / ${Math.round(s.gain)} m, published ${c.km} km / ${c.gain ?? '?'} m`);
+  const entry = {id: c.id, kind: c.kind || 'climb', name: c.name, from: c.from, country: c.country, region: c.region, continent: c.continent,
     km: +s.km.toFixed(1), gain: Math.round(s.gain), top: Math.round(s.top), grade: +(100 * (s.top - s.start) / (s.km * 1000)).toFixed(1), profile: s.profile,
-    checked: offKm <= .15 && offGain <= .2};
+    checked: offKm <= kmTol && offGain <= .2, section: c.section || null};
   index = index.filter(x => x.id !== c.id).concat(entry);
-  console.log(`${c.id.padEnd(22)} ${s.km.toFixed(1).padStart(5)} km ${String(Math.round(s.gain)).padStart(5)} m   (published ${c.km} km, ${c.gain} m)`);
+  console.log(`${c.id.padEnd(22)} ${s.km.toFixed(1).padStart(5)} km ${String(Math.round(s.gain)).padStart(5)} m   (published ${c.km} km, ${c.gain ?? '?'} m)`);
   await new Promise(r => setTimeout(r, 1200)); // be gentle with the free server
 }
 const order = climbs.map(c => c.id);
