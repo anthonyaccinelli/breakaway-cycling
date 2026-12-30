@@ -188,7 +188,8 @@
    ],
    "km": 12.4,
    "gain": 1300,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 20
   },
   {
    "id": "passo-gavia",
@@ -230,7 +231,8 @@
    ],
    "km": 10.1,
    "gain": 1210,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 25
   },
   {
    "id": "passo-giau",
@@ -273,7 +275,8 @@
    ],
    "km": 7.0,
    "gain": 570,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 22
   },
   {
    "id": "angliru",
@@ -294,7 +297,8 @@
    ],
    "km": 12.5,
    "gain": 1266,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 25
   },
   {
    "id": "lagos-de-covadonga",
@@ -383,7 +387,8 @@
    "km": 1.3,
    "gain": 128,
    "trim": true,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 26
   },
   {
    "id": "bealach-na-ba",
@@ -404,7 +409,8 @@
    ],
    "km": 9.1,
    "gain": 626,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 22
   },
   {
    "id": "hardknott-pass",
@@ -426,7 +432,8 @@
    "km": 2.2,
    "gain": 298,
    "trim": true,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 35
   },
   {
    "id": "mount-diablo",
@@ -448,7 +455,8 @@
    "km": 17.5,
    "gain": 1100,
    "trim": true,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 18
   },
   {
    "id": "old-la-honda",
@@ -470,7 +478,8 @@
    "km": 5.4,
    "gain": 393,
    "trim": true,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 18
   },
   {
    "id": "haleakala",
@@ -533,7 +542,8 @@
    ],
    "km": 12.2,
    "gain": 1420,
-   "kind": "climb"
+   "kind": "climb",
+   "maxGrade": 25
   },
   {
    "id": "going-to-the-sun",
@@ -698,7 +708,8 @@
     ]
    ],
    "km": 35,
-   "gain": null
+   "gain": null,
+   "maxGrade": 25
   },
   {
    "id": "amstel-limburg",
@@ -727,7 +738,8 @@
     ]
    ],
    "km": 50,
-   "gain": null
+   "gain": null,
+   "maxGrade": 25
   },
   {
    "id": "chianti-classico",
@@ -786,7 +798,8 @@
    ],
    "km": 25,
    "gain": null,
-   "profile": "car-fast"
+   "profile": "car-fast",
+   "maxGrade": 22
   },
   {
    "id": "mallorca-ma10",
@@ -848,7 +861,8 @@
     ]
    ],
    "km": 55,
-   "gain": null
+   "gain": null,
+   "maxGrade": 22
   },
   {
    "id": "lake-tahoe",
@@ -1000,7 +1014,8 @@
     ]
    ],
    "km": 110,
-   "gain": null
+   "gain": null,
+   "profile": "car-fast"
   },
   {
    "id": "great-ocean-road",
@@ -1628,7 +1643,8 @@
    ],
    "km": 30,
    "gain": null,
-   "profile": "trekking"
+   "profile": "trekking",
+   "maxGrade": 20
   },
   {
    "id": "eurovelo-10-usedom",
