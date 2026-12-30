@@ -96,7 +96,8 @@ test('recolors are only close cousins, borrowing a drawn sprite until they get a
     'adult-silver-dragon',
     'giant-scorpion',
     'ice-troll',
-    'obsidian-gargoyle'
+    'obsidian-gargoyle',
+    'snow-tiger'
   ]);
   const ids = new Set(MONSTERS.map(m => m.id));
   for (const [id, r] of Object.entries(RECOLORS)) {

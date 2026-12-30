@@ -205,8 +205,8 @@ grinding makes a rider tougher, not stronger.
 `chapters.js`: each chapter has 8 monsters of its own and, from Chapter 2 on, 4 of the
 previous chapter's 8 carry over (12 per chapter). Every chapter boss and mini-boss, and nearly
 every monster, is drawn on its own. Only close cousins are FF6-style recolors (`RECOLORS` in
-`monsters.js`): Giant Stingaling (Stingaling), Frostgrunt (Gruntroll), Glassgrowl (Gargrowl), and
-Brasswing and Silverwing (Goldwing). No human enemies.
+`monsters.js`): Giant Stingaling (Stingaling), Frostgrunt (Gruntroll), Purrrmafrost (Fangycat),
+Glassgrowl (Gargrowl), and Brasswing and Silverwing (Goldwing). No human enemies.
 
 The owner's own names (Dec 30) are shown to riders; ids and art files keep the old creature
 names (`wolf`, `monster-wolf.png`), except `heatgrouch`, which replaced the ogre zombie.

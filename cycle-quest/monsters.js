@@ -2757,6 +2757,7 @@ export const RECOLORS = Object.freeze({
   // Only close cousins: everything else, and every boss and mini-boss, is drawn on its own.
   'giant-scorpion': { of: 'scorpion', colorize: { hue: 8, sat: 0.55, light: -0.08 } },
   'ice-troll': { of: 'troll', colorize: { hue: 195, sat: 0.4, light: 0.1 } },
+  'snow-tiger': { of: 'saber-toothed-tiger', colorize: { hue: 205, sat: 0.12, light: 0.25 } },
   'obsidian-gargoyle': { of: 'gargoyle', colorize: { hue: 260, sat: 0.2, light: -0.25 } },
   'adult-brass-dragon': { of: 'adult-gold-dragon', shift: { hue: -8, sat: 0.7, light: -0.08 } },
   'adult-silver-dragon': { of: 'adult-gold-dragon', colorize: { hue: 210, sat: 0.1, light: 0.15 } }
