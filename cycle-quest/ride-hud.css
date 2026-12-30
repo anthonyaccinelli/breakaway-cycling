@@ -2993,3 +2993,9 @@
 #cq-preview .cq-fld-matebike {
   filter: var(--day-fighter, none);
 }
+#cq-preview .cq-day-glow {
+  pointer-events: none;
+  image-rendering: pixelated;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 7px rgb(255 140 60 / 45%));
+}

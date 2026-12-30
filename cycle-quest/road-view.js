@@ -76,12 +76,35 @@ export const ROAD_MANIFEST = Object.freeze({
         { name: 'front-flowers', weight: 0.12, files: ['props/front-flowers-a.png'] }
       ],
       cycle: {}
+    },
+    // The dragon's lair (proposal, Dec 29). cycle.far: the lava on the volcanoes flows.
+    lair: {
+      clouds: ['clouds/cloud-1.png', 'clouds/cloud-2.png', 'clouds/cloud-3.png'],
+      // Barren (owner, Dec 29): long empty stretches, and nothing ever on the road.
+      back: [
+        {
+          name: 'spire',
+          weight: 0.055,
+          files: ['props/spire-a.png', 'props/spire-b.png', 'props/spire-c.png']
+        },
+        { name: 'vent', weight: 0.02, files: ['props/vent-a.png'] },
+        { name: 'skull', weight: 0.03, files: ['props/skull-a.png', 'props/skull-b.png'] },
+        { name: 'ember', weight: 0.04, files: ['props/ember-a.png', 'props/ember-b.png'] },
+        { name: 'mud', weight: 0.012, files: ['props/mud-a.png'] }
+      ],
+      front: [
+        { name: 'front-rubble', weight: 0.1, files: ['props/front-rubble-a.png'] },
+        { name: 'front-embers', weight: 0.03, files: ['props/front-embers-a.png'] }
+      ],
+      cycle: { far: ['#ff5a1f', '#ff8a2a', '#ffb03c', '#ffd45e'] }
     }
   }
 });
 // The world's biomes, in the order the story rides through them (Dec 9). Each draws one art
 // set from ROAD_MANIFEST (cycle-quest/road/<art>/). Biomes still waiting for their own art
 // borrow the closest set (placeholder), and may hide layers or props that don't fit:
+//   ground: how often something lies in front of the road (0.34 when unset).
+//   clear: true keeps every prop's whole width off the road, on any slope and in both views.
 //   hide: big layers left out ('far', 'mid' or 'near'); skipProps: back props left out.
 // When a biome's own art arrives: add its folder to ROAD_MANIFEST and set `art` to it.
 export const BIOMES = Object.freeze({
@@ -89,7 +112,7 @@ export const BIOMES = Object.freeze({
   forest: { art: 'forest' },
   redrock: { art: 'desert', placeholder: true },
   mountain: { art: 'mountain' },
-  dragonlair: { art: 'mountain', placeholder: true }
+  dragonlair: { art: 'lair', ground: 0.05, clear: true }
 });
 export const ROAD_BIOMES = Object.freeze(Object.keys(BIOMES));
 // The art set a biome draws (an art set's own name passes through).
@@ -145,8 +168,13 @@ const ART_GRADE_PALETTES = {
   forest: ['#5f9a6a', '#8cbf8a', ...RACE_CLIMB],
   coast: ['#e3cfa0', '#efdfb8', ...RACE_CLIMB],
   mountain: ['#eef2f7', '#dbe4ee', ...RACE_CLIMB],
-  desert: ['#b86b4b', '#d39a6c', ...RACE_CLIMB]
+  desert: ['#b86b4b', '#d39a6c', ...RACE_CLIMB],
+  lair: ['#715c74', '#8d7686', ...RACE_CLIMB]
 };
+// Colours that glow: day and night never darkens them (game.js glowRoad). Per art set.
+export const GLOW_COLORS = Object.freeze({
+  lair: ['#ff5a1f', '#ff8a2a', '#ffb03c', '#ffd45e', '#ff3d1c', '#d9812a', '#ffb347', '#8f4a1c']
+});
 // By art set and by biome (a biome uses its art set's colours).
 export const ROAD_GRADE_PALETTES = Object.freeze({
   ...ART_GRADE_PALETTES,
@@ -285,7 +313,8 @@ const GROUND = {
   forest: ['rock', 'bush', 'flowers'],
   coast: ['drift', 'beachgrass', 'flowers'],
   desert: ['rock', 'sage', 'rabbitbrush'],
-  mountain: ['boulder', 'flowers']
+  mountain: ['boulder', 'flowers'],
+  lair: ['ember', 'skull']
 };
 export const ROAD_RIDER = Object.freeze({ x: RX * S, width: ROAD_SCREEN.width });
 
@@ -844,7 +873,14 @@ export class RoadRenderer {
         : entry
           ? entry.v[Math.floor(hash2(k, 3, this.seed + 13) * entry.v.length)] || null
           : null;
-      if (sp) this.blit(buf, sp, x - Math.round(sp.w / 2), ry[xc] - 2 - sp.h);
+      if (sp) {
+        // The road's highest row under the whole prop, so a wide one never dips into it on a slope.
+        let top = ry[xc];
+        if (BIOMES[colB(x)]?.clear)
+          for (let q = xc - (sp.w >> 1); q <= xc + (sp.w >> 1); q++)
+            top = Math.min(top, ry[Math.max(0, Math.min(W - 1, q))]);
+        this.blit(buf, sp, x - Math.round(sp.w / 2), top - 2 - sp.h);
+      }
     }
     // Road texture, then grade-coloured ground below it.
     for (let x = 0; x < W; x++) {
@@ -878,10 +914,11 @@ export class RoadRenderer {
     // Ground objects over the grade bars (nearer = lower = drawn later).
     const items = [];
     for (let k = Math.floor(camM / 4) - 4; k <= Math.floor((camM + W * MPP) / 4) + 2; k++) {
-      if (hash2(k, 21, this.seed) > 0.34) continue;
       const m = k * 4 + hash2(k, 22, this.seed) * 3,
         x = Math.round(m / MPP) - camPx,
         xc = Math.max(0, Math.min(W - 1, x));
+      const spec = BIOMES[colB(x)] || {};
+      if (hash2(k, 21, this.seed) > (spec.ground ?? 0.34)) continue;
       const ga = this.biomeArt(colB(x)),
         list = ga.back.filter(p => ga.ground.includes(p.name));
       if (!list.length) continue;
@@ -898,7 +935,11 @@ export class RoadRenderer {
       }
       const sp = pick.v[Math.floor(hash2(k, 24, this.seed) * pick.v.length)];
       if (!sp) continue;
-      const y = ry[xc] + rT[xc] + 4 + Math.floor(Math.pow(hash2(k, 25, this.seed), 1.4) * 70);
+      let low = ry[xc];
+      if (spec.clear)
+        for (let q = xc - (sp.w >> 1); q <= xc + (sp.w >> 1); q++)
+          low = Math.max(low, ry[Math.max(0, Math.min(W - 1, q))] + 4);
+      const y = low + rT[xc] + 4 + Math.floor(Math.pow(hash2(k, 25, this.seed), 1.4) * 70);
       items.push({ sp, x, y });
     }
     items.sort((p, q) => p.y - q.y);
