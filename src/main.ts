@@ -62,6 +62,7 @@ import {mountRouteCatalogue} from './route-catalogue';
 import {finishRoute,resumableMeters,routeProgress,saveRouteProgress,type RouteFinish} from './route-progress';
 import {bestTwentyMinutes,showRouteComplete} from './route-complete';
 import {badgeSvg,isFinished,mountRouteBadges} from './route-badges';
+import {buildTcx,clock as reportClock,gainFeet as partGainFeet,renderRideReport,shareCalories,splitSamples,type ReportPart,type ReportSample,type WorkoutResult} from './ride-report';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -365,7 +366,7 @@ let rideSamples:RideSample[]=[];let lastSampleSecond=-1;
 const RIDE_RECOVERY_KEY='breakaway-ride-recovery-v409';
 // The catalogue route being ridden, so its position can be kept for next time (declared early: ride autosave reads it).
 let catalogueRoute:{id:string;kind?:'climb'|'rolling';resumed?:boolean;points:Point[]}|null=null;
-type RideCheckpoint={catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';catalogueRouteResumed?:boolean;mode?:RideExperience;questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
+type RideCheckpoint={workoutSplit?:number|null;workoutResult?:WorkoutResult|null;catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';catalogueRouteResumed?:boolean;mode?:RideExperience;questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
 let recoveryWriteFailed=false;
 let pendingQuestRideRecovery:RideCheckpoint|null=null;
 function recoveryMode(c:RideCheckpoint):RideExperience{
@@ -377,7 +378,7 @@ function recoveryMode(c:RideCheckpoint):RideExperience{
 function clearRideRecovery(){try{localStorage.removeItem(RIDE_RECOVERY_KEY);}catch{}}
 function saveRideRecovery(){if(typeof logRideProgress==='function')logRideProgress();
  if(!rideStart||!points.length)return;
- const checkpoint:RideCheckpoint={catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,catalogueRouteResumed:!!catalogueRoute?.resumed,mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
+ const checkpoint:RideCheckpoint={workoutSplit,workoutResult:workoutDone?.result||null,catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,catalogueRouteResumed:!!catalogueRoute?.resumed,mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
  try{localStorage.setItem(RIDE_RECOVERY_KEY,JSON.stringify(checkpoint));recoveryWriteFailed=false;}
  catch(error){if(!recoveryWriteFailed){console.warn('Ride autosave unavailable',error);status('Ride autosave unavailable — storage full or blocked. Export your TCX when finished.');}recoveryWriteFailed=true;}
 }
@@ -394,6 +395,7 @@ function restoreRideRecovery(c:RideCheckpoint){
  rideStart=c.rideStart;rideEnd=c.rideEnd||null;routeName=c.routeName;points=c.points;catalogueRoute=c.catalogueRouteId?{id:c.catalogueRouteId,kind:c.catalogueRouteKind,resumed:!!c.catalogueRouteResumed,points}:null;distance=c.distance;speed=0;
  procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
  retiredGainMeters=c.retiredGainMeters||0;retiredLossMeters=c.retiredLossMeters||0;elevationHistory=c.elevationHistory||[];historyStride=c.historyStride||400;
+ workoutSplit=Number.isFinite(c.workoutSplit)?c.workoutSplit!:null;workoutDone=c.workoutResult?{result:c.workoutResult,card:null,bonus:false}:null;
  rideSessionStartDistance=Number.isFinite(c.rideSessionStartDistance)?Math.max(0,c.rideSessionStartDistance!):c.rideSamples[0]?.distance||0;rideOdometer=checkpointOdometer(c);activeRideMs=c.activeRideMs;energyKcal=c.energyKcal;avgPowerEnergy=c.avgPowerEnergy;avgPowerDuration=c.avgPowerDuration;rideSamples=c.rideSamples;lastSampleSecond=rideSamples.at(-1)?.seconds??-1;powerHistory=[];lastActiveTick=0;stationarySince=0;stationaryPromptShown=false;
  resetSimController();setRideFocus(false);$('start').textContent=rideEnd?'Let’s Ride!':'Resume ride';syncManualFinishButton();svg();update();
  const mode=recoveryMode(c);
@@ -427,6 +429,7 @@ function sessionGainFeet(){
  return rideSamples.reduce((total,s,i)=>total+(i?Math.max(0,s.elevation-rideSamples[i-1].elevation):0),0)*FEET_PER_METER;
 }
 function tcxEscape(v:string){return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));}
+// The whole ride as one file (still used by checks on session distance); the summary saves one file per part.
 function buildRideTcx(){
  if(!rideStart||!rideEnd||rideSamples.length<2)throw Error('Not enough recorded ride data to upload.');
  const startMs=Date.parse(rideStart),start=new Date(startMs).toISOString();
@@ -464,7 +467,7 @@ function rideById(id:string):Promise<SavedRide|undefined>{return rideTransaction
 function deleteRide(id:string):Promise<void>{return rideTransaction('readwrite',(store,done)=>{store.delete(id);done(undefined);});}
 function downloadTcx(ride:SavedRide){
  const url=URL.createObjectURL(new Blob([ride.tcx],{type:'application/vnd.garmin.tcx+xml;charset=utf-8'}));
- const link=document.createElement('a');link.href=url;link.download='breakaway-'+ride.start.replace(/[:.]/g,'-')+'.tcx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ const link=document.createElement('a');link.href=url;link.download='spokebound-'+ride.start.slice(0,16).replace(/[:.]/g,'-')+(ride.name?'-'+ride.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40):'')+'.tcx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function renderRideHistory(){
  const list=document.getElementById('localRideHistory');if(!list)return;
@@ -506,14 +509,13 @@ function logRideProgress(){
 async function archiveFinishedRide(){
  if(!rideStart||!rideEnd||rideSamples.length<2)throw Error('Not enough recorded data to archive ride.');
  try{
-  const gain=sessionGainFeet();
-  const ride:SavedRide={id:rideStart,start:rideStart,end:rideEnd,name:routeName,mode:rideExperience,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:avgPowerDuration>0?avgPowerEnergy/avgPowerDuration:null,tcx:buildRideTcx()};
-  await saveRide(ride);
+  // A workout and the free ride after it are kept as two rides, each with its own TCX.
+  for(const ride of savedRideParts())await saveRide(ride);
   await renderRideHistory();
  }catch(e){status('Could not save ride locally: '+String(e));throw e;}
 }
 
-function resetRideMetrics(){rideSessionStartDistance=distance;rideOdometer=0;rideSamples=[];lastSampleSecond=-1;powerHistory=[];energyKcal=0;activeRideMs=0;lastActiveTick=0;avgPowerEnergy=0;avgPowerDuration=0;}
+function resetRideMetrics(){endedAtWorkout=false;workoutSplit=null;workoutDone=null;closeWorkoutComplete();rideSessionStartDistance=distance;rideOdometer=0;rideSamples=[];lastSampleSecond=-1;powerHistory=[];energyKcal=0;activeRideMs=0;lastActiveTick=0;avgPowerEnergy=0;avgPowerDuration=0;}
 function threeSecondWatts(){
  return realTelemetry?timeWeightedPower(powerHistory,performance.now(),POWER_WINDOW_MS):null;
 }
@@ -544,46 +546,118 @@ function checkStationaryRide(now:number){
 let avgPowerEnergy=0, avgPowerDuration=0;
 function showRideSummary(){
  const root=$('rideSummary');
- const gain=(()=>{try{return sessionGainFeet();}catch{return 0;}})();
- const elapsed=rideClock();
- const values:[string,string][]=[
-  ['Distance',`${(sessionDistanceMeters()/METERS_PER_MILE).toFixed(2)} mi`],
-  ['Ride time',elapsed],
-  ['Elevation gain',`${Math.round(gain).toLocaleString()} ft`],
-  ['Estimated calories',`${Math.round(energyKcal)} kcal`],
-  ['Average power',avgPowerDuration>0?`${Math.round(avgPowerEnergy/avgPowerDuration)} W`:'—'],
-  ['Average speed',activeRideMs>0?`${(sessionDistanceMeters()/(activeRideMs/1000)*MPH_PER_MPS).toFixed(1)} mph`:'—'],
-  ['Maximum power',rideSamples.length?`${rideSamples.reduce((max,s)=>Math.max(max,s.power),0)} W`:'—'],
-  ['Average cadence',rideSamples.some(s=>s.cadence>0)?`${Math.round(rideSamples.reduce((a,s)=>a+s.cadence,0)/rideSamples.length)} rpm`:'—'],
-  ['Maximum cadence',rideSamples.length?`${rideSamples.reduce((max,s)=>Math.max(max,s.cadence),0)} rpm`:'—'],
-  ['Average heart rate',rideSamples.some(s=>s.heartRate!==null)?`${Math.round(rideSamples.filter(s=>s.heartRate!==null).reduce((a,s)=>a+(s.heartRate||0),0)/rideSamples.filter(s=>s.heartRate!==null).length)} bpm`:'—'],
-  ['Maximum heart rate',rideSamples.some(s=>s.heartRate!==null)?`${rideSamples.reduce((max,s)=>Math.max(max,s.heartRate||0),0)} bpm`:'—']
- ];
  root.replaceChildren();
- const title=document.createElement('h2');title.textContent='Ride complete';root.append(title);
- const rideName=document.createElement('p');rideName.textContent=routeName;root.append(rideName);
- const grid=document.createElement('div');grid.className='ride-summary-grid';
- for(const [label,value] of values){const item=document.createElement('div');item.className='ride-summary-stat';const small=document.createElement('small');small.textContent=label;const strong=document.createElement('strong');strong.textContent=value;item.append(small,strong);grid.append(item);}
- root.append(grid);
- renderAdvancedRideCharts(root,rideSamples,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250);
- const saveTcx=document.createElement('button');saveTcx.type='button';saveTcx.className='secondary';saveTcx.textContent='Download TCX';saveTcx.onclick=()=>{try{downloadTcx({id:rideStart||'',start:rideStart||'',end:rideEnd||'',name:routeName,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:null,tcx:buildRideTcx()});}catch(e){status(String(e));}};root.append(saveTcx);
- const garminBox=document.createElement('section');garminBox.className='garmin-export-card';garminBox.setAttribute('aria-label','Garmin Connect export');
- const garminTitle=document.createElement('h3');garminTitle.textContent='Garmin Connect';
- const garminInfo=document.createElement('p');garminInfo.className='note';garminInfo.textContent='Automatic activity upload is not connected yet. Garmin’s standard Activity API imports rides from Garmin into partner apps; sending Spokebound rides to Garmin requires a separately approved upload integration. For now, export this ride and import it into Garmin Connect.';
- const garminActions=document.createElement('div');garminActions.className='garmin-export-actions';
- const garminDownload=document.createElement('button');garminDownload.type='button';garminDownload.className='secondary';garminDownload.textContent='Download / Upload to Garmin Connect';
- garminDownload.addEventListener('click',()=>{
-  // Open in the user gesture before initiating the file download, avoiding popup blockers.
-  const connectTab=window.open('https://connect.garmin.com/modern/activities','_blank','noopener,noreferrer');
-  try{downloadTcx({id:rideStart||'',start:rideStart||'',end:rideEnd||'',name:routeName,meters:sessionDistanceMeters(),elapsed:activeRideMs/1000,kcal:energyKcal,gain,avgPower:null,tcx:buildRideTcx()});}
-  catch(e){status('Could not download ride: '+String(e));}
-  if(!connectTab)status('Ride download started. Allow pop-ups to open Garmin Connect automatically.');
+ const parts=reportParts(),ftp=Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250;
+ const workout=parts.find(p=>p.kind==='workout'),free=parts.some(p=>p.kind==='free');
+ const buttons:HTMLElement[]=[];
+ const button=(text:string,go:()=>void,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(cls)b.className=cls;b.addEventListener('click',go);buttons.push(b);return b;};
+ button('Done — new ride',()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen','rr-root');root.replaceChildren();setRideFocus(false);distance=0;speed=0;rideStart=null;rideEnd=null;resetRideMetrics();resetSimController();$('start').textContent='Let’s Ride!';syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');},'rr-go');
+ const saved=()=>{try{return savedRideParts();}catch(e){status(String(e));return [];}};
+ if(parts.length>1)parts.forEach((p,i)=>button('⤓ '+(p.kind==='workout'?'Workout':'Free ride')+' TCX',()=>{const r=saved()[i];if(r)downloadTcx(r);}));
+ else button('⤓ TCX',()=>{const r=saved()[0];if(r)downloadTcx(r);});
+ const garmin=button('Garmin ↗',()=>{
+  // Open in the user gesture before the download, avoiding popup blockers.
+  const tab=window.open('https://connect.garmin.com/modern/activities','_blank','noopener,noreferrer');
+  for(const r of saved())downloadTcx(r);
+  status(parts.length>1?'Both TCX files downloaded. In Garmin Connect: cloud upload icon → Import Data → choose each file.':'TCX downloaded. In Garmin Connect: cloud upload icon → Import Data → choose the file.');
+  if(!tab)status('Ride download started. Allow pop-ups to open Garmin Connect automatically.');
  });
- const garminHelp=document.createElement('p');garminHelp.className='note';garminHelp.textContent='Downloads your .tcx ride file and opens Garmin Connect in a new tab. In Garmin Connect, use the cloud upload icon → Import Data → choose the downloaded file.';
- garminActions.append(garminDownload);garminBox.append(garminTitle,garminInfo,garminActions,garminHelp);root.append(garminBox);
- const note=document.createElement('p');note.className='note';note.textContent='Your ride history is saved with your account and follows you to every device where you sign in.';root.append(note);
- const done=document.createElement('button');done.type='button';done.textContent='Done — new ride';done.addEventListener('click',()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');setRideFocus(false);distance=0;speed=0;rideStart=null;rideEnd=null;resetRideMetrics();resetSimController();$('start').textContent='Let’s Ride!';syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');});root.append(done);
- document.body.append(root);root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';root.scrollTop=0;
+ garmin.title='Downloads your .tcx '+(parts.length>1?'files':'file')+' and opens Garmin Connect. Upload with the cloud icon → Import Data.';
+ renderRideReport(root,{
+  kicker:workout?'Ride complete · Workout'+(free?' + free ride':''):'Ride complete',
+  heading:workout?.workout?.name||displayRouteName(),
+  parts,all:reportSamples(parts.length>1||!workoutSplit?rideSamples:splitSamples(rideSamples,workoutSplit)[0]),split:parts.length>1?workoutSplit:null,ftp,actions:buttons
+ });
+ document.body.append(root);root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';
+}
+/** Where extra end-of-ride cards go: the reward, the route save, an FTP test result. */
+function summaryExtras(){const root=$('rideSummary');return root.querySelector<HTMLElement>('.rr-extras')||root;}
+const displayRouteName=()=>routeName.replace(/\s*\(seed \d+\)\s*$/,'');
+function reportSamples(list:RideSample[]):ReportSample[]{return list.map(s=>({seconds:s.seconds,odometer:sampleOdometer(s),elevation:s.elevation,power:s.power,hasPower:s.hasPower,cadence:s.cadence,heartRate:s.heartRate}));}
+/** The ride as the summary shows it: the workout and the free ride after it, or the workout alone, or the ride. */
+function reportParts():ReportPart[]{
+ const all=reportSamples(rideSamples),workout=workoutDone?.result||endingWorkout?.result||null;
+ if(workoutSplit!==null&&workout){
+  const [w,f]=splitSamples(all,workoutSplit);
+  const span=(list:ReportSample[])=>list.length>1?list[list.length-1].seconds-list[0].seconds:0;
+  const meters=(list:ReportSample[])=>list.length>1?Math.max(0,list[list.length-1].odometer-list[0].odometer):0;
+  // A free ride under a minute is just the rider stopping: the ride is the workout.
+  const keep=!endedAtWorkout&&span(f)>=60;
+  const [kw,kf]=keep?shareCalories(energyKcal,[w,f]):[energyKcal*(span(w)/Math.max(1,span(all))),0];
+  // Times come from the ride clock, so the workout reads the same as its own clock (44:00, not 43:59).
+  const parts:ReportPart[]=[{kind:'workout',title:'Workout',samples:w,seconds:workoutSplit,meters:meters(w),gainFeet:partGainFeet(w),kcal:kw,workout}];
+  if(keep)parts.push({kind:'free',title:'Free ride',samples:f,seconds:Math.max(0,activeRideMs/1000-workoutSplit),meters:meters(f),gainFeet:partGainFeet(f),kcal:kf});
+  return parts;
+ }
+ const base={samples:all,seconds:activeRideMs/1000,meters:sessionDistanceMeters(),gainFeet:(()=>{try{return sessionGainFeet();}catch{return 0;}})(),kcal:energyKcal};
+ return [workout?{kind:'workout',title:'Workout',...base,workout}:{kind:'ride',title:displayRouteName(),...base}];
+}
+/** One saved ride (and TCX file) per part. */
+function savedRideParts():SavedRide[]{
+ if(!rideStart||!rideEnd)throw Error('Not enough recorded ride data to upload.');
+ const startMs=Date.parse(rideStart),parts=reportParts();
+ return parts.map((p,i)=>{
+  const t0=p.samples[0]?.seconds||0,t1=p.samples[p.samples.length-1]?.seconds||0;
+  const name=p.kind==='workout'?(p.workout?.name||routeName):p.kind==='free'?'Free ride after '+(parts[0].workout?.name||'workout'):routeName;
+  const start=new Date(startMs+t0*1000).toISOString(),end=i===parts.length-1?rideEnd!:new Date(startMs+t1*1000).toISOString();
+  const pw=p.samples.filter(s=>s.hasPower!==false);
+  return {id:i?start:rideStart!,start,end,name,mode:rideExperience,meters:p.meters,elapsed:p.seconds,kcal:p.kcal,gain:p.gainFeet,
+   avgPower:pw.length?pw.reduce((a,s)=>a+Math.max(0,s.power),0)/pw.length:null,tcx:buildTcx(p.samples,{startMs,name,kcal:p.kcal,gainFeet:p.gainFeet})};
+ });
+}
+
+// ---- Workout complete: the workout's own screen, with two minutes to keep riding or stop.
+let workoutSplit:number|null=null;
+let workoutDone:{result:WorkoutResult;card:HTMLElement|null;bonus:boolean}|null=null;
+let endingWorkout:{result:WorkoutResult;card:HTMLElement|null;bonus:boolean}|null=null;
+let workoutCountdown=0;
+/** Set when the ride ends from the Workout complete screen: the time spent on it is not a free ride. */
+let endedAtWorkout=false;
+const WORKOUT_COUNTDOWN_SECONDS=120;
+function closeWorkoutComplete(){if(workoutCountdown)clearInterval(workoutCountdown);workoutCountdown=0;document.getElementById('workoutCompleteScreen')?.remove();}
+// Pedaling means turning the cranks: a coasting bike still shows speed.
+const stillPedaling=()=>running&&(cadence>=20||power>=15);
+function workoutFinished(){
+ if(!rideStart||rideEnd||typeof workoutRuntime==='undefined'||!workoutRuntime)return;
+ try{recordRideSample();}catch{/* the split still holds */}
+ const host=workoutRuntime.finish(); // Hands the trainer back and clears the workout panel: what's left is a free ride.
+ if(!host)return;
+ workoutSplit=Math.round(activeRideMs/1000);
+ workoutDone={result:JSON.parse(host.dataset.result||'null'),card:host.dataset.test==='1'?host:null,bonus:host.dataset.bonus==='1'};
+ saveRideRecovery();
+ showWorkoutComplete();
+}
+function showWorkoutComplete(){
+ closeWorkoutComplete();
+ if(!workoutDone||workoutSplit===null)return;
+ const screen=document.createElement('div');screen.id='workoutCompleteScreen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Workout complete');
+ const [w]=splitSamples(reportSamples(rideSamples),workoutSplit);
+ const span=w.length>1?w[w.length-1].seconds-w[0].seconds:0,meters=w.length>1?Math.max(0,w[w.length-1].odometer-w[0].odometer):0;
+ const part:ReportPart={kind:'workout',title:'Workout',samples:w,seconds:workoutSplit,meters,gainFeet:partGainFeet(w),kcal:energyKcal,workout:workoutDone.result};
+ const banner=document.createElement('section');banner.className='rr-countdown';banner.setAttribute('aria-live','polite');
+ banner.innerHTML='<b data-cd-title></b><span data-cd-text></span><div class="rr-track"><i data-cd-bar style="width:100%"></i></div>';
+ const keep=document.createElement('button');keep.type='button';keep.className='rr-go';keep.textContent='Keep riding';
+ const stop=document.createElement('button');stop.type='button';stop.textContent='End ride';
+ keep.onclick=()=>{closeWorkoutComplete();status('Free ride. Finish whenever you’re done.');};
+ stop.onclick=()=>{closeWorkoutComplete();endedAtWorkout=true;finishRide();};
+ const ftp=Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250;
+ const extras=renderRideReport(screen,{kicker:'Workout complete',heading:workoutDone.result.name,parts:[part],all:w,split:null,ftp,actions:[keep,stop],banner});
+ if(workoutDone.card)extras.append(workoutDone.card);
+ document.body.append(screen);keep.focus();
+ let left=WORKOUT_COUNTDOWN_SECONDS;
+ const draw=()=>{
+  const on=stillPedaling();
+  banner.querySelector('[data-cd-title]')!.textContent=(on?'Free ride in ':'Ride ends in ')+reportClock(left);
+  banner.querySelector('[data-cd-text]')!.textContent=on?'Keep pedaling and this closes into a free ride. Stop pedaling to end the ride here.':'You’ve stopped pedaling, so the ride ends when this runs out. Pedal to keep riding.';
+  (banner.querySelector('[data-cd-bar]') as HTMLElement).style.width=(left/WORKOUT_COUNTDOWN_SECONDS*100)+'%';
+ };
+ draw();
+ workoutCountdown=window.setInterval(()=>{
+  left=Math.max(0,left-1);draw();
+  if(left>0)return;
+  if(stillPedaling()){closeWorkoutComplete();status('Free ride. Finish whenever you’re done.');}
+  else{closeWorkoutComplete();endedAtWorkout=true;finishRide();}
+ },1000);
 }
 function setRideFocus(active:boolean){
  document.body.classList.toggle('ride-focus-active',active);
@@ -620,6 +694,9 @@ function finishRide(){
  rideAwaitingPedaling=false;
  saveRideRecovery(); // Preserve final stats until archival succeeds.
  $('start').textContent='Let’s Ride!';syncManualFinishButton();
+ closeWorkoutComplete();
+ const workoutReview=typeof workoutRuntime==='undefined'?null:workoutRuntime?.finish();
+ endingWorkout=workoutReview?{result:JSON.parse(workoutReview.dataset.result||'null'),card:workoutReview.dataset.test==='1'?workoutReview:null,bonus:workoutReview.dataset.bonus==='1'}:null;
  try{showRideSummary();}
  catch(error){
   console.error('Ride summary error',error);
@@ -629,11 +706,10 @@ function finishRide(){
   const reset=document.createElement('button');reset.textContent='Done — New Ride';reset.onclick=()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();resetSimController();syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');};root.append(reset);
   root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';
  }
- const workoutReview=typeof workoutRuntime==='undefined'?null:workoutRuntime?.finish();
- if(workoutReview){const intro=$('rideSummary').querySelector(':scope>p');if(intro)intro.after(workoutReview);else $('rideSummary').append(workoutReview);}
- try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,workoutBonus:workoutReview?.dataset.bonus==='1',legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){$('rideSummary').append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
+ const testCard=endingWorkout?.card||workoutDone?.card;if(testCard)summaryExtras().append(testCard);
+ try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,workoutBonus:!!(endingWorkout?.bonus||workoutDone?.bonus),legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){summaryExtras().append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
  catch(error){console.warn('Shared character award failed',error);}
- try{const card=catalogueRideEndCard();if(card)$('rideSummary').append(card);}catch(error){console.warn('Route progress card failed',error);}
+ try{const card=catalogueRideEndCard();if(card)summaryExtras().append(card);}catch(error){console.warn('Route progress card failed',error);}
  const completedRideId=rideStart;
  void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
  status('Ride complete');
@@ -3788,6 +3864,7 @@ workoutRuntime=mountWorkoutBuilder({
   input.dispatchEvent(new Event('change',{bubbles:true}));
  },
  isRiding:()=>running||!!(rideStart&&!rideEnd),
+ onDone:()=>workoutFinished(),
  getFtp:riderFtp,
  setFtp:setRiderFtp
 });

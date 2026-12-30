@@ -20,7 +20,7 @@ test('only rides with real trainer power and at least a minute are logged', () =
 });
 
 test('a ready-made workout ridden to the end earns the x1.25 XP bonus; changed, skipped or self-built ones earn normal XP', () => {
-  assert.match(main, /workoutBonus:workoutReview\?\.dataset\.bonus==='1'/);
+  assert.match(main, /workoutBonus:!!\(endingWorkout\?\.bonus\|\|workoutDone\?\.bonus\)/);
   const ui = readFileSync(new URL('../src/workout-builder.ts', import.meta.url), 'utf8');
   assert.match(ui, /host\.dataset\.bonus=readyMade&&r\.complete&&!s\.skipped\?'1':'0'/);
   const sc = readFileSync(new URL('../src/shared-character.ts', import.meta.url), 'utf8');

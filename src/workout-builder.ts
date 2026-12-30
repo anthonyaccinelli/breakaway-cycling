@@ -25,6 +25,8 @@ export type WorkoutBridge={
  getPower?():number|null;
  /** Open the overlay layout picker next to a button on the workout panel. */
  showOverlay?(anchor:HTMLElement):void;
+ /** The workout just reached its end (not skipped to the end by Finish). The ride goes on. */
+ onDone?():void;
 };
 export type WorkoutSnapshot={name:string;control:Control;remaining:string;target:number|null;done:boolean;
  /** Share of the current interval already ridden, 0–1. */progress:number;next:string;left:string;
@@ -380,7 +382,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   if(act==='overlay'){bridge.showOverlay?.((event.target as HTMLElement).closest('button')!);return;}
   else if(act==='coach'){const i=COACH_TONES.findIndex(t=>t[0]===coachTone);setCoachTone(COACH_TONES[(i+1)%COACH_TONES.length][0]);}
   else if(act==='end')stop();
-  else if(act==='skip'){session.skip();if(session.done){release();record();}else sendTarget();}
+  else if(act==='skip'){session.skip();if(session.done){release();record();queueMicrotask(()=>bridge.onDone?.());}else sendTarget();}
   else{session.nudge(act==='up'?1:-1);sendTarget();}
   renderHud();
  });
@@ -391,7 +393,7 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   get active(){return !!session;},
   tick(dt:number,watts:number,hasPower:boolean){
    if(!session||session.ended||session.done)return;
-   if(session.tick(dt,watts,hasPower)){if(session.done){release();record();}else sendTarget();}
+   if(session.tick(dt,watts,hasPower)){if(session.done){release();record();queueMicrotask(()=>bridge.onDone?.());}else sendTarget();}
    listen(hasPower?bridge.getPower?.()??watts:null);
    renderHud();
   },
@@ -409,6 +411,8 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    if(test)card.querySelector('button')!.addEventListener('click',event=>{bridge.setFtp(test.ftp);const b=event.currentTarget as HTMLButtonElement;b.disabled=true;b.textContent='FTP set to '+test.ftp+' W';});
    const host=isolate('',card).host;
    host.dataset.bonus=readyMade&&r.complete&&!s.skipped?'1':'0';
+   host.dataset.test=r.test?'1':'0';
+   host.dataset.result=JSON.stringify({name:s.workout.name,elapsed:Math.round(s.elapsed),total:Math.round(s.total),avg:r.averageWatts,onTarget:r.inRangePercent,complete:r.complete});
    clear();
    return host;
   },

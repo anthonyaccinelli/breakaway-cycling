@@ -48,7 +48,7 @@ test('a tiny start is not worth keeping, start over forgets the position, and ro
 test('nothing is saved during a ride; the end of the ride asks, and a ride to the end earns the badge', ()=>{
  const main=read('src/main.ts');
  assert.doesNotMatch(main,/function saveRideRecovery\(\)\{[^\n]*\n saveCatalogueProgress/);
- assert.match(main,/const card=catalogueRideEndCard\(\);if\(card\)\$\('rideSummary'\)\.append\(card\)/);
+ assert.match(main,/const card=catalogueRideEndCard\(\);if\(card\)summaryExtras\(\)\.append\(card\)/);
  const end=main.slice(main.indexOf('function catalogueRideEndCard'),main.indexOf('const escapeText'));
  assert.match(end,/if\(at>=end-50\)\{[\s\S]*?const finish=finishRoute\(id,end,\{seconds,resumed\}\);/);
  assert.match(end,/save\.onclick=\(\)=>\{saveRouteProgress\(id,at,end,undefined,undefined,\{seconds,resumed\}\)/);
