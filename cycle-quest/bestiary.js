@@ -26,7 +26,7 @@ export const LORE = Object.freeze({
   boar: 'Charges anything that moves through the ferns. Including you.',
   scorpion: 'Hides under loose bark and strikes at spinning spokes.',
   goat: 'Butts heads with anything on its hill, bikes included.',
-  'giant-poisonous-snake': 'A rattler as long as your bike. Sleeps on warm ground and wakes up angry.',
+  'murder-bear': 'Somebody’s teddy bear, once. Nobody asks about the knife.',
   'giant-eagle': 'Wings wider than a pickup. Rules the treetops and the wind above them.',
   'giant-scorpion': 'The scorpion that ate the other scorpions.',
   ironhoof: "Chained to the King's prison wagon and made to fight. Free now, and he keeps his word.",
@@ -39,6 +39,7 @@ export const LORE = Object.freeze({
   hippogriff: 'The griffon’s gentler cousin. Gentler is relative.',
   ghast: 'A zombie with a hunger it remembers. Smells worse than a long ride.',
   'ogre-zombie': 'An ogre that kept walking after it should have stopped.',
+  'giant-poisonous-snake': 'A rattler as long as your bike. Sleeps on hot red rock and wakes up angry.',
   'bearded-devil': 'Gorrath. Carries a saw-toothed glaive and a scroll it should not have.',
   'animated-armor': 'Sir Callum’s empty armor, still holding the road. Steady blows win long fights.',
   // Chapter 4 · The Frostcrown

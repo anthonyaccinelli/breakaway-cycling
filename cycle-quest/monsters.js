@@ -488,9 +488,21 @@ export const MONSTERS = Object.freeze([
     tier: 3,
     baseHP: 8400,
     baseAttack: 0.21,
-    // Chapter 2's desert rattler (took the Worg's place, Dec 8): drawn rearing, up to two.
+    // Chapter 3's canyon rattler, in red rock colours (owner, Dec 29; the green original is
+    // monster-giant-poisonous-snake.png, not served): drawn rearing, up to two.
     size: [64, 64],
-    art: { file: 'monster-giant-poisonous-snake.png', width: 64, height: 64 }
+    art: { file: 'monster-giant-poisonous-snake-red-rock.png', width: 64, height: 64 }
+  },
+  {
+    id: 'murder-bear',
+    name: 'Murder Bear',
+    type: 'beast',
+    tier: 3,
+    baseHP: 8400,
+    baseAttack: 0.21,
+    // Owner's art, Dec 29 (took the snake's place in Chapter 2): 64 px original, drawn at 32.
+    size: [32, 32],
+    art: { file: 'monster-murder-bear.png', width: 32, height: 32 }
   },
   {
     id: 'giant-badger',

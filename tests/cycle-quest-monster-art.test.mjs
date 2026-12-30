@@ -22,6 +22,12 @@ test('Wolf starts on the coast in Chapter 1 and stays through Chapter 2; the coa
       assert(!chapterRoster(chapter).includes(id), id + ' is not inland in chapter ' + chapter);
 });
 
+test('Murder Bear hunts the Emberwood; the giant snake lives in the red rock', () => {
+  assert(chapterRoster(2).includes('murder-bear') && !chapterRoster(2).includes('giant-poisonous-snake'));
+  assert(chapterRoster(3).includes('giant-poisonous-snake') && !chapterRoster(3).includes('murder-bear'));
+  assert.deepEqual(MONSTERS.find(m => m.id === 'murder-bear').size, [32, 32]);
+});
+
 test('monster art is a listed PNG whose real size matches, within the battle limits', async () => {
   const withArt = MONSTERS.filter(m => m.art);
   assert(withArt.some(m => m.id === 'wolf'));

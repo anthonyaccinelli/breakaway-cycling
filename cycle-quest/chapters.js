@@ -44,7 +44,7 @@ export const CHAPTERS = Object.freeze([
       'boar',
       'scorpion',
       'goat',
-      'giant-poisonous-snake',
+      'murder-bear',
       'giant-eagle',
       'giant-scorpion'
     ],
@@ -57,7 +57,17 @@ export const CHAPTERS = Object.freeze([
     chapter: 3,
     title: 'SERPENT CANYON',
     route: { seed: 829101005, miles: 45, gainFeet: 1800, terrain: 'rolling' },
-    newMonsters: ['griffon', 'harpy', 'zombie', 'hill-giant', 'cougar', 'hippogriff', 'ghast', 'ogre-zombie'],
+    newMonsters: [
+      'griffon',
+      'harpy',
+      'zombie',
+      'hill-giant',
+      'cougar',
+      'hippogriff',
+      'ghast',
+      'ogre-zombie',
+      'giant-poisonous-snake'
+    ],
     carriedOver: ['owlbear', 'basilisk', 'boar', 'giant-eagle'],
     miniBoss: { id: 'bearded-devil', name: 'GORRATH', rule: 6, share: 0.5 },
     boss: 'animated-armor',

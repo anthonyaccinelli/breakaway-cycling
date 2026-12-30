@@ -85,12 +85,13 @@ test('chapter levels are fixed per chapter and rise through the chapter', () => 
     [6, 10, 15, 20, 26]
   );
 });
-test('rosters: 8 of its own per chapter (new or returning); 4 carry over from the last chapter for 12', () => {
+test('rosters: 8 of its own per chapter (new or returning), 9 in chapter 3; 4 carry over from the last chapter for 12', () => {
   assert.equal(CHAPTERS.length, 5);
   const seenNew = new Set();
   for (const c of CHAPTERS) {
     const returning = c.returning || [];
-    assert.equal(c.newMonsters.length + returning.length, 8);
+    // Chapter 3 has a ninth since the snake moved there (owner, Dec 29).
+    assert.equal(c.newMonsters.length + returning.length, c.chapter === 3 ? 9 : 8);
     for (const id of returning) assert(seenNew.has(id), id + ' must be introduced before it returns');
     for (const id of c.newMonsters) {
       assert(!seenNew.has(id), 'repeated new monster ' + id);
@@ -98,7 +99,7 @@ test('rosters: 8 of its own per chapter (new or returning); 4 carry over from th
       assert(species(id), id);
     }
     assert(species(c.boss), c.boss);
-    assert.equal(chapterRoster(c.chapter).length, c.chapter === 1 ? 8 : 12);
+    assert.equal(chapterRoster(c.chapter).length, c.chapter === 1 ? 8 : c.chapter === 3 ? 13 : 12);
     if (c.chapter > 1) {
       assert.equal(c.carriedOver.length, 4);
       const before = CHAPTERS[c.chapter - 2],
