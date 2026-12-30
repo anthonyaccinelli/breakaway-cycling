@@ -18,6 +18,45 @@ import {
   gradeAt
 } from '/api/cycle-quest?asset=road-view.js';
 
+// ---- Pedalborn's own places -----------------------------------------------------------------
+// Only Pedalborn has these, so they stay above the drawing code it shares with Spindlkin.
+// The dragon's lair (chapter 5): barren ash, black rock, embers. big: stands well off the road.
+const OWN_DRESS = {
+  lair: {
+    grass: ['#7a6878', '#69586a', '#927f8e', '#524457'],
+    road: ['#b3a2a6', '#9b8a92', '#cfc0c2', '#75666f'],
+    haze: '#a85c70',
+    hor: { far: 196, mid: 211, near: 238 },
+    density: 0.13,
+    props: [
+      ['spire', 0.34],
+      ['vent', 0.08],
+      ['skull', 0.2],
+      ['ember', 0.16],
+      ['mud', 0.05],
+      ['rubble', 0.17]
+    ]
+  }
+};
+const lairArt = (metres, files, big = false) => ({
+  files: files.map(f => 'lair/fpv/' + f + '.png'),
+  metres,
+  big
+});
+const OWN_ART = {
+  spire: lairArt(9.5, ['spire-a', 'spire-b', 'spire-c'], true),
+  vent: lairArt(5.5, ['vent-a', 'vent-b'], true),
+  skull: lairArt(0.62, ['skull-a', 'skull-b', 'skull-c']),
+  ember: lairArt(1.7, ['ember-a', 'ember-b']),
+  mud: lairArt(0.95, ['mud-a']),
+  rubble: lairArt(0.6, ['rubble-a'])
+};
+// The glowing colours as they appear at every distance (faded toward the haze).
+export function glowShades(biome, colours) {
+  const to = rgb(dressOf(biome).haze);
+  return colours.flatMap(c => HAZE_STEPS.map(t => mix(hex(c), to, t)));
+}
+
 export const FPV_SCREEN = Object.freeze({ width: 480, height: 180 }); // ×4 = the road's 1920 × 720
 
 // ---- Tuning ------------------------------------------------------------------------------
@@ -111,7 +150,8 @@ const DRESS = {
       ['boulder', 0.16],
       ['tuft', 0.1]
     ]
-  }
+  },
+  ...OWN_DRESS
 };
 
 // A biome still waiting for its own art borrows the dress of the set it draws (redrock: desert).
@@ -190,7 +230,8 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 // Close-up versions of the side-view props in the same colours (the side-view ones are 15 px
 // wide, too small to fill a first-person view). Drawn once. To use hand-drawn art instead, put
 // a PNG at road/<art set>/fpv/<name>.png and list it in FPV_ART below: it replaces these.
-export const FPV_ART = {}; // e.g. { pine: { files: ['forest/fpv/pine-a.png'], metres: 9 } }
+// Each piece loads with its own art set. e.g. pine: { files: ['forest/fpv/pine-a.png'], metres: 9 }
+export const FPV_ART = { ...OWN_ART };
 
 function sheet(w, h) {
   const d = new Uint32Array(w * h);
@@ -575,7 +616,7 @@ export class FirstPersonRoad {
         ...M.biomes[set].clouds.map(f => this.pix(set + '/' + f))
       ]);
       for (const [name, a] of Object.entries(FPV_ART))
-        if (!a.ready) {
+        if (!a.ready && a.files[0].startsWith(set + '/')) {
           a.ready = true;
           this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map(s => [s, a.metres]);
         }
@@ -1189,7 +1230,7 @@ export class FirstPersonRoad {
               break;
             }
           if (!name || (BIOMES[biome]?.skipProps || []).includes(name)) continue;
-          const big = BIG.test(name),
+          const big = BIG.test(name) || !!FPV_ART[name]?.big,
             huge = name === 'mesa',
             r = hash(k, 3, s);
           let u = ROAD_HALF + (huge ? 22 + r * 40 : big ? 2.6 + r * r * 26 : 1 + r * r * 14);
@@ -1212,9 +1253,12 @@ export class FirstPersonRoad {
           if (at < a.v || at >= b.v) continue;
           list.push([name, side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v)]);
         }
-    for (const [name, u, r, t] of list) {
+    for (const [name, u0, r, t] of list) {
       const set = (this.sprites[name] ||= SPRITES[name]()),
         [s, metres] = set[Math.floor(r * set.length)];
+      // Where the road is kept clear, a prop's whole width stands off its edge.
+      const edge = a.half + 0.9 + (metres * 1.12 * s.w) / s.h / 2,
+        u = BIOMES[biome]?.clear && name !== 'marker' ? Math.sign(u0) * Math.max(Math.abs(u0), edge) : u0;
       const z = a.z + (b.z - a.z) * t; // its real place in the slice
       const w = (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z || 1),
         off = (u * F) / z,

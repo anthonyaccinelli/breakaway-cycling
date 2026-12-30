@@ -14,7 +14,10 @@ test('every chapter has an opening, scenes through both halves, a boss scene and
       at = road.map(s => story.sceneMile(s, L) / L);
     assert.equal(at[0], 0, 'chapter ' + ch + ' opens at mile 0');
     assert.ok(road.length >= 4, 'chapter ' + ch + ' has at least 4 road scenes');
-    assert.ok(at.some(x => x > 0 && x < 0.5) && at.some(x => x >= 0.5), 'chapter ' + ch + ' scenes in both halves');
+    assert.ok(
+      at.some(x => x > 0 && x < 0.5) && at.some(x => x >= 0.5),
+      'chapter ' + ch + ' scenes in both halves'
+    );
     assert.equal(!!story.chapterScene(ch, 'mini'), !!chapterMiniBoss(ch), 'mini-boss scene ' + ch);
     assert.equal(!!story.chapterScene(ch, 'mini-after'), !!chapterMiniBoss(ch), 'after the mini-boss ' + ch);
     assert.ok(story.chapterScene(ch, 'boss'), 'boss scene ' + ch);
@@ -125,10 +128,18 @@ test('Pedalborn has no story choices: scenes are read while riding, and old save
   assert.ok(STORY_SCENES.every(scene => !scene.choices));
   assert.equal(story.chooseInScene, undefined);
   // An old save's answers are ignored, never needed.
-  assert.doesNotThrow(() => story.storyFor({ story: { seen: { '1-fallen-courier': true }, choices: { '1-fallen-courier': 'conceal' } } }));
+  assert.doesNotThrow(() =>
+    story.storyFor({
+      story: { seen: { '1-fallen-courier': true }, choices: { '1-fallen-courier': 'conceal' } }
+    })
+  );
   const fs = await import('node:fs');
   for (const f of ['game.js', 'handheld-overlay.js', 'guide-text.js', 'game.css', 'ride-hud.css'])
-    assert.doesNotMatch(fs.readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8'), /story-?choice|pickStory|mini-choices/i, f);
+    assert.doesNotMatch(
+      fs.readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8'),
+      /story-?choice|pickStory|mini-choices/i,
+      f
+    );
   // Later chapters rely on these: they are part of the scenes now.
   assert.match(story.sceneById('4-the-last-pages').text.at(-1), /The wax holds/);
   assert.match(story.sceneById('2-the-apprentice').text.at(-1), /falls in behind you/);
@@ -136,6 +147,21 @@ test('Pedalborn has no story choices: scenes are read while riding, and old save
 
 test('the Journal lists reached scenes in story order', () => {
   const list = story.journalEntries({ seen: { '1-fog-bells': true, '1-fallen-courier': true } });
-  assert.deepEqual(list.map(e => e.scene.id), ['1-fallen-courier', '1-fog-bells']);
+  assert.deepEqual(
+    list.map(e => e.scene.id),
+    ['1-fallen-courier', '1-fog-bells']
+  );
   assert.deepEqual(story.journalEntries({ seen: {} }), []);
+});
+
+test('each chapter keeps to its one place', () => {
+  const said = ch =>
+    JSON.stringify([
+      STORY_SCENES.filter(s => s.chapter === ch).map(({ id, ...words }) => words),
+      STORY_LINES[ch]
+    ]);
+  assert.doesNotMatch(said(1), /desert|snow|canyon|lava/i);
+  assert.doesNotMatch(said(2), /desert|snow|frozen|\bice\b|\bsage\b|juniper|lava|canyon|Ashfall|switchback/i);
+  assert.doesNotMatch(said(3), /orchard|willow|farm|lowland|foothill|marsh|\bsnow/i);
+  assert.doesNotMatch(said(4), /meadow|wildflower|desert|highland|canyon/i);
 });

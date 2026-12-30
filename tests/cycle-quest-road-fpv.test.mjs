@@ -48,6 +48,11 @@ const drawing = f => {
 test('both games draw the same road and trail', () => {
   assert.equal(drawing('games/spindlkin/src/spindlkin-road-fpv.ts'), drawing('cycle-quest/road-fpv.js'));
 });
+// Owner, Dec 29: chapter 5 is Pedalborn's alone; Spindlkin never borrows it.
+test('nothing of the dragon lair is in Spindlkin', () => {
+  const code = readFileSync(new URL('../games/spindlkin/src/spindlkin-road-fpv.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(code, /lair|spire|skull|ember|lava/i);
+});
 async function roadClass() {
   globalThis.Image ??= class {};
   const view = await import('../cycle-quest/road-view.js');

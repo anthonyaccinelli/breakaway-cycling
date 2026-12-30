@@ -20,17 +20,17 @@ export const LORE = Object.freeze({
   octopus: 'Eight arms, one plan: take your bottle cage.',
   merfolk: 'Guards the tide pools and sings the wrong directions to travelers.',
   bandit: 'Captain of the coast road. Flips a stolen crown and hates to lose a race.',
-  // Chapter 2 · Emberwood to the Ashfall Flats
+  // Chapter 2 · The Emberwood
   owlbear: 'Half owl, half bear, all bad temper. Hunts by the light of the Emberwood moon.',
-  basilisk: 'Basks on hot desert rock. Do not meet its eyes; meet its pace.',
-  boar: 'Charges anything that moves through the juniper. Including you.',
-  scorpion: 'Hides under sagebrush and strikes at spinning spokes.',
-  goat: 'Butts heads with anything on its mountain, bikes included.',
-  'giant-poisonous-snake': 'A rattler as long as your bike. Sleeps on hot asphalt and wakes up angry.',
-  'giant-eagle': 'Wings wider than a pickup. Rules the rimrock and the thermals above it.',
+  basilisk: 'Basks on warm ash. Do not meet its eyes; meet its pace.',
+  boar: 'Charges anything that moves through the ferns. Including you.',
+  scorpion: 'Hides under loose bark and strikes at spinning spokes.',
+  goat: 'Butts heads with anything on its hill, bikes included.',
+  'giant-poisonous-snake': 'A rattler as long as your bike. Sleeps on warm ground and wakes up angry.',
+  'giant-eagle': 'Wings wider than a pickup. Rules the treetops and the wind above them.',
   'giant-scorpion': 'The scorpion that ate the other scorpions.',
   ironhoof: "Chained to the King's prison wagon and made to fight. Free now, and he keeps his word.",
-  // Chapter 3 · Serpent River Country
+  // Chapter 3 · Serpent Canyon
   griffon: 'Nests in the canyon walls and swoops on riders who climb too slow.',
   harpy: 'Shrieks down the river gorge. Earplugs do not help.',
   zombie: 'Shuffles along the old wagon ruts, still headed west.',
@@ -41,7 +41,7 @@ export const LORE = Object.freeze({
   'ogre-zombie': 'An ogre that kept walking after it should have stopped.',
   'bearded-devil': 'Gorrath. Carries a saw-toothed glaive and a scroll it should not have.',
   'animated-armor': 'Sir Callum’s empty armor, still holding the road. Steady blows win long fights.',
-  // Chapter 4 · Highlands to the Frostcrown
+  // Chapter 4 · The Frostcrown
   troll: 'Regrows what you take from it. Keep the pressure on.',
   mammoth: 'A walking hillside of fur and tusk. Does not move for bikes.',
   wraith: 'Drifts through the high passes when the light goes thin.',
