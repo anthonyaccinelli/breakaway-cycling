@@ -5909,6 +5909,7 @@ const FIELD_SLOTS = {
 const BATTLE_BACKGROUNDS = {
   1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' },
   2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d' },
+  3: { file: 'battle-bg-ch3.png', width: 320, sky: '#e2987d' },
   4: { file: 'battle-bg-ch4.png', width: 320, sky: '#111d12' }
 };
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a

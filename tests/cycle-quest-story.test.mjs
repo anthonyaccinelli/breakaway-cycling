@@ -142,7 +142,7 @@ test('Pedalborn has no story choices: scenes are read while riding, and old save
     );
   // Later chapters rely on these: they are part of the scenes now.
   assert.match(story.sceneById('4-the-last-pages').text.at(-1), /The wax holds/);
-  assert.match(story.sceneById('2-the-apprentice').text.at(-1), /falls in behind you/);
+  assert.match(story.sceneById('2-the-apprentice').text.at(-1), /rides out ahead of you/);
 });
 
 test('the Journal lists reached scenes in story order', () => {

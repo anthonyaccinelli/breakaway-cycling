@@ -214,7 +214,7 @@ export const STORY_SCENES = Object.freeze([
       'A girl in a dusty grey cloak steps out from behind a burned trunk and waves both arms until you stop. A silver drop is pinned at her throat, and she is staring at your coat.',
       '"That\'s Wren\'s vial," she says. "I\'m Maren. I was her apprentice at the tower. She left for the coast and never came back." Her voice wobbles, then steadies.',
       "\"I can't brew the Stillwater alone, but I can keep you standing until you get it there. I took the Order's oath. I'm keeping it.\"",
-      'She falls in behind you. Spindle lands on her shoulder as if they are old friends.'
+      'She rides out ahead of you. Spindle lands on her shoulder as if they are old friends.'
     ]
   },
   {
