@@ -69,22 +69,21 @@ export function loadSceneArt(biome:BiomeId):Promise<SceneArt|null>{
  }
  return known;
 }
-/** Battlefield scenes for the minimal encounter screen (owner, Dec 31): Pedalborn's battle art
- * for the matching chapter (forest 2, coast 1, desert 3, mountain 4), at least 240x135. The
- * encounter shows 135 rows (from row y, else the bottom ones), starting at column x, which keeps the creature clear of
- * bushes, bones and logs. The owner's 320x120 art is untouched in every file; the ground below it
- * (and the forest above it) is stand-in until the owner's 320x180 versions replace the files (mountain: done, Dec 31). */
-export const FIELD_SCENES:Partial<Record<BiomeId,{file:string;x:number;y?:number}>>={
- forest:{file:'forest-field.png',x:78},coast:{file:'coast-field.png',x:40},
- desert:{file:'desert-field.png',x:63},mountain:{file:'mountain-field.png',x:40,y:20}};
+/** Battlefield scenes for the minimal encounter screen (owner, Dec 31): the owner's 320x180
+ * Pedalborn battlefields for the matching chapter (coast 1, forest 2, desert 3, mountain 4; the
+ * same files as cycle-quest/battle-bg-ch1-4.png). The encounter shows 240x135 of one from x, y,
+ * which keeps the creature clear of trees, bushes, bones and logs. */
+export const FIELD_SCENES:Partial<Record<BiomeId,{file:string;x:number;y:number}>>={
+ forest:{file:'forest-field.png',x:78,y:36},coast:{file:'coast-field.png',x:40,y:20},
+ desert:{file:'desert-field.png',x:63,y:20},mountain:{file:'mountain-field.png',x:40,y:20}};
 const fieldCache=new Map<BiomeId,Promise<SceneArt|null>>();
 export function loadFieldArt(biome:BiomeId):Promise<SceneArt|null>{
  const field=FIELD_SCENES[biome];
  if(!field)return loadSceneArt(biome);
  let known=fieldCache.get(biome);
  if(!known){
-  known=probe(appPath('pedalkin/biomes/'+field.file)).then(art=>art&&art.width>=field.x+ENCOUNTER_FRAME.width&&art.height>=ENCOUNTER_FRAME.height
-   ?{...art,kind:'scene' as const,crop:{x:field.x,y:field.y??art.height-ENCOUNTER_FRAME.height,w:ENCOUNTER_FRAME.width,h:ENCOUNTER_FRAME.height}}:loadSceneArt(biome));
+  known=probe(appPath('pedalkin/biomes/'+field.file)).then(art=>art&&art.width>=field.x+ENCOUNTER_FRAME.width&&art.height>=field.y+ENCOUNTER_FRAME.height
+   ?{...art,kind:'scene' as const,crop:{x:field.x,y:field.y,w:ENCOUNTER_FRAME.width,h:ENCOUNTER_FRAME.height}}:loadSceneArt(biome));
   fieldCache.set(biome,known);
  }
  return known;

@@ -42,13 +42,16 @@ test('bottom corners: what each screen shows', () => {
   assert.match(game, /if \(!b \|\| b\.kind === 'enemy'\) return '';/, 'only bosses and hordes take the top');
 });
 
-test("the snow battlefield is the owner's 320 × 180 art, the same in Spindlkin, and leaves Brannoc clear of the party", () => {
+test("every battlefield is the owner's 320 × 180 art, the same file in Spindlkin, and leaves room for the bosses", () => {
   const rd = f => readFileSync(new URL('../' + f, import.meta.url)),
-    png = rd('cycle-quest/battle-bg-ch4.png');
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [320, 180]);
-  assert.ok(png.equals(rd('games/spindlkin/public/pedalkin/biomes/mountain-field.png')));
-  const js = rd('cycle-quest/game.js').toString(),
-    clear = Number(js.match(/battle-bg-ch4\.png', width: 320, rows: 180, sky: '[^']+', clear: (\d+)/)[1]);
+    js = rd('cycle-quest/game.js').toString();
+  for (const [ch, set] of [[1, 'coast'], [2, 'forest'], [3, 'desert'], [4, 'mountain']]) {
+    const png = rd(`cycle-quest/battle-bg-ch${ch}.png`);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [320, 180], set);
+    assert.ok(png.equals(rd(`games/spindlkin/public/pedalkin/biomes/${set}-field.png`)), set);
+    assert.match(js, new RegExp(`battle-bg-ch${ch}\\.png', width: 320, rows: 180,`));
+  }
+  const clear = Number(js.match(/battle-bg-ch4\.png'.*?clear: (\d+)/)[1]);
   assert.ok(clear - 144 >= 134, 'Brannoc (144 wide) fits between Dame Tamsin and the trees');
 });
 

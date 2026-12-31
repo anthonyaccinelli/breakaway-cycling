@@ -137,7 +137,7 @@ const DRESS = {
   desert: {
     grass: ['#e68b3c', '#de8237', '#e5b073', '#c26a2c'],
     road: ['#e5b073', '#d69a58', '#f1d2a8', '#995c28'],
-    haze: '#e2987d',
+    haze: '#d9b591',
     hor: { far: 176, mid: 214, near: 214 },
     density: 0.6,
     props: [

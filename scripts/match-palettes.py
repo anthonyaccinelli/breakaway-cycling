@@ -39,8 +39,8 @@ MAPS = {
       5c422a 4f3825  a49c8a 8d6a47  438a30 459b6a  c4b08e a08a70  608c3c 4a8b4c
       5a3f2a 5f432c  4a3322 4b3e30  76543a 7c583a  77705f 5a4a39  163626 0c250d  24503a 183519""",
     'desert': """
-      f2bf7c edb08e  e6d6b0 e2987d  8fbde3 d88e7e  5d9fd6 cd8070  fff3c4 f7f7f7  ffd98a f1d2a8  f0d9c0 f1d2a8
-      c39fae bb7264  d2b0b6 c9806f  ddc0bd f1d2a8
+      f2bf7c c6dedd  e6d6b0 b2d3d7  8fbde3 b2d3d7  5d9fd6 9cc4ca  fff3c4 e2ba56  ffd98a efc05e  f0d9c0 f1d2a8
+      c39fae d98f55  d2b0b6 e0a068  ddc0bd f1d2a8
       c0703f bb5442  a75c33 a34a3c  8a4626 8d4639  d48553 e5b073
       4c6b48 565530  34503a 3f3f22  6f8f62 827c48  5b3a24 57441a
       d2b43c b3ae83  f2d14c e5d9a0  a88e2c 826126  8e9a76 827c48  6f7c5e 565530  b2bd98 b3ae83  c9c99a b3ae83

@@ -3,11 +3,11 @@
 // instead, whatever its health, and faster every 2 minutes it stays enraged.
 export const FLASH = Object.freeze({
   from: 0.75, // share of health where the flashing starts
-  // Flashes a second at the very end. Never raise it: more than 3 a second, above all in red and
-  // on a large screen, can set off seizures (WCAG 2.3.1).
-  fastest: 3,
+  // Flashes a second at the very end. Never raise it: more than 3 flashes a second, above all in red
+  // and on a large screen, can set off seizures (WCAG 2.3.1), and the flash of each hit adds one.
+  fastest: 2,
   steepness: 3.2, // e^-3.2x: about twice as fast for every 22% of health lost
-  seconds: 0.16 // how long each flash stays on: half of the fastest beat
+  seconds: 0.16 // how long each flash stays on: under a third of the fastest beat
 });
 export function flashRate(share, enraged = null) {
   const hp = Math.min(1, Math.max(0, Number(share) || 0));

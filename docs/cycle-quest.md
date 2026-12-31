@@ -132,7 +132,7 @@ when it lands, what it costs, or what the boss does back. The battle screen alwa
 to do next, with a countdown and a sound cue. Every chapter boss enrages after 20 minutes
 (its attack grows 1.6×), so fights end. Like Turtles in Time bosses, every enemy flashes red from
 75% health, exponentially faster as it runs out; an enraged boss flashes orange, also faster every
-2 minutes (`enemy-flash.js`; capped at 3 flashes a second for photosensitive riders).
+2 minutes (`enemy-flash.js`; at most 2 a second, 3 with the hit flash, for photosensitive riders).
 
 | Ch | Boss | Mechanic (rule) |
 |---|---|---|

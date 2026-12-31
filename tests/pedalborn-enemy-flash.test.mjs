@@ -9,12 +9,12 @@ test('enemies flash red from 75% health, exponentially faster as it runs out', (
   assert.equal(flashRate(0), 0, 'a beaten enemy stops');
   const at = [0.75, 0.6, 0.45, 0.3, 0.15].map(hp => flashRate(hp)),
     grow = at.slice(1).map((r, i) => r / at[i]);
-  assert.ok(at[0] > 0.2 && at[0] < 0.4);
+  assert.ok(at[0] > 0.15 && at[0] < 0.3);
   for (const g of grow) assert.ok(Math.abs(g - grow[0]) < 1e-9 && g > 1.5, 'the same step up each time: exponential');
 });
-test('never more than 3 flashes a second, enraged or not (photosensitive riders)', () => {
-  assert.equal(FLASH.fastest, 3);
-  for (let hp = 0; hp <= 1; hp += 0.01) for (const rage of [null, 0, 600, 99999]) assert.ok(flashRate(hp, rage) <= 3);
+test('never more than 2 flashes a second, which with the hit flash makes 3, enraged or not (photosensitive riders)', () => {
+  assert.equal(FLASH.fastest, 2);
+  for (let hp = 0; hp <= 1; hp += 0.01) for (const rage of [null, 0, 600, 99999]) assert.ok(flashRate(hp, rage) <= 2);
   assert.ok(flashRate(0.9, 0) > 0, 'an enraged boss flashes at any health');
   assert.ok(flashRate(0.9, 240) > flashRate(0.9, 0), 'and faster the longer it rages');
 });
@@ -28,7 +28,7 @@ test('the flasher counts out the beat, and reduced motion gets a steady tint', (
     if (el.style.opacity && !last) flashes++;
     last = el.style.opacity;
   }
-  assert.ok(flashes >= 26 && flashes <= 30, flashes + ' flashes in 10 s near the end');
+  assert.ok(flashes >= 17 && flashes <= 20, flashes + ' flashes in 10 s near the end');
   const calm = createFlasher({ still: () => true });
   calm(root, 1);
   assert.equal(el.style.opacity, '0.35');

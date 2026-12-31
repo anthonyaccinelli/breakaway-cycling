@@ -6036,9 +6036,9 @@ const FIELD_SLOTS = {
 // screen instead, which leaves out some of its sides (ride-hud.js fieldView).
 // `prompt`: the colour of the fight's instructions, one that stands out on that picture (owner, Dec 31).
 const BATTLE_BACKGROUNDS = {
-  1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff', prompt: '#ffe14a' },
-  2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d', clear: 304, prompt: '#ffe14a' },
-  3: { file: 'battle-bg-ch3.png', width: 320, sky: '#e2987d', prompt: '#7df3ff' },
+  1: { file: 'battle-bg-ch1.png', width: 320, rows: 180, sky: '#85fcff', prompt: '#ffe14a' },
+  2: { file: 'battle-bg-ch2.png', width: 320, rows: 180, sky: '#0c250d', clear: 304, prompt: '#ffe14a' },
+  3: { file: 'battle-bg-ch3.png', width: 320, rows: 180, sky: '#b2d3d7', prompt: '#7df3ff' },
   4: { file: 'battle-bg-ch4.png', width: 320, rows: 180, sky: '#111d12', clear: 284, prompt: '#ffd91a' } // owner's 320 × 180 art, Dec 31
 };
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a
