@@ -1,7 +1,8 @@
 // One original, used by every game. These files live in src/; the games load them from their own
 // folders, so each build, test and dev run puts fresh copies there. The copies are not in git:
 // edit the one in src/ and run any npm script (or `node scripts/copy-shared.mjs`).
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CQ = 'cycle-quest/', CD = 'games/chainring-dungeons/', SK = 'games/spindlkin/src/';
@@ -22,3 +23,22 @@ export const SHARED = {
 };
 const at = path => fileURLToPath(new URL('../' + path, import.meta.url));
 for (const [file, places] of Object.entries(SHARED)) for (const place of places) copyFileSync(at('src/' + file), at(place + file));
+
+// One world (owner, Dec 30): Pedalborn's road and scenery art is also Spindlkin's. Draw or upload
+// a file once in cycle-quest/road/<set>/ and each build copies it to Spindlkin's
+// public/pedalkin/biomes/side/<set>/. The dragon's lair (chapter 5) stays Pedalborn's alone.
+// Only changed files are written. These copies are kept in git, as Spindlkin's art always was.
+export const SHARED_ART_SETS = ['coast', 'common', 'desert', 'forest', 'mountain'];
+const ART_FROM = 'cycle-quest/road/', ART_TO = 'games/spindlkin/public/pedalkin/biomes/side/';
+function* pngs(dir) {
+  for (const e of readdirSync(at(dir), { withFileTypes: true }))
+    if (e.isDirectory()) yield* pngs(dir + e.name + '/');
+    else if (e.name.endsWith('.png')) yield dir + e.name;
+}
+for (const set of SHARED_ART_SETS)
+  for (const file of pngs(ART_FROM + set + '/')) {
+    const to = ART_TO + file.slice(ART_FROM.length);
+    if (existsSync(at(to)) && readFileSync(at(to)).equals(readFileSync(at(file)))) continue;
+    mkdirSync(dirname(at(to)), { recursive: true });
+    copyFileSync(at(file), at(to));
+  }

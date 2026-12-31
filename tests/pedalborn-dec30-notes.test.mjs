@@ -153,3 +153,18 @@ test('the forest road art is the same file in Pedalborn and Spindlkin, and shrin
   assert.match(fpv, /zones = edges \? \[edgePx, p\.w - 2 \* edgePx, edgePx\] : \[p\.w\]/);
   assert.match(fpv, /\} else if \(!surf\?\.edges && au < ROAD_HALF \+ 0\.42 \+ r\.wob \* 0\.6 \+ rag\)/);
 });
+
+test('one world: every road and scenery picture Pedalborn has (but the lair) is the same in Spindlkin', async () => {
+  const { readFileSync: rf, readdirSync, existsSync } = await import('node:fs');
+  const { SHARED_ART_SETS } = await import('../scripts/copy-shared.mjs');
+  assert.deepEqual(SHARED_ART_SETS, ['coast', 'common', 'desert', 'forest', 'mountain']);
+  const root = new URL('../', import.meta.url),
+    walk = dir => readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(dir + e.name + '/') : e.name.endsWith('.png') ? [dir + e.name] : []));
+  for (const set of SHARED_ART_SETS)
+    for (const file of walk('cycle-quest/road/' + set + '/')) {
+      const to = 'games/spindlkin/public/pedalkin/biomes/side/' + file.slice('cycle-quest/road/'.length);
+      assert.ok(existsSync(new URL(to, root)), to);
+      assert.ok(rf(new URL(file, root)).equals(rf(new URL(to, root))), to + ' matches');
+    }
+  assert.ok(!existsSync(new URL('games/spindlkin/public/pedalkin/biomes/side/lair', root)), 'the lair stays Pedalborn only');
+});
