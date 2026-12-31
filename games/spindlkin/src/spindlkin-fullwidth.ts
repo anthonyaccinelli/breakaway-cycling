@@ -23,7 +23,7 @@ import type {CancelStep} from './spindlkin-frame';
 import {BIOME_BACKGROUNDS,ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId,BiomeTimeline} from './spindlkin-biome-journey';
-import {loadSceneArt,encounterFraming} from './spindlkin-scenes';
+import {loadFieldArt,loadSceneArt,encounterFraming} from './spindlkin-scenes';
 import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
@@ -75,6 +75,8 @@ const ROAD_VIEW_KEY='spindlkin-road-view-v1';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
 const INK='#102f36',CREAM='#fcf0d6';
+// Minimal encounter screen: how far the creature stands below the old spot, and the space over it.
+const MIN_DROP=80,MIN_BAR_GAP=46;
 const FONT=(px:number)=>'bold '+px+'px "Pedalkin Minecraft", monospace';
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
 /** The rider's FTP from the shared Spokebound character, if one is set. */
@@ -103,15 +105,15 @@ const icon=(cls:string,vb:string,edge:string,fill:string)=>`<svg class="${cls}" 
 const HEART=icon('pk-min-heart','-1 -1 11 10','M0 -1h4v1h1v-1h4v1h1v5h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-5h1z','M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z');
 const PEAK=icon('pk-min-peak','-1 -1 13 9','M4 -1h3v1h1v1h1v1h1v1h1v1h1v4H-1V4h1V3h1V2h1V1h1V0h1z','M5 0h1v1h1v1h1v1h1v1h1v1h1v2H0V5h1V4h1V3h1V2h1V1h1z');
 /* Minimal ride screen (owner, Dec 31). Riding: heart rate and the buddy's friendship bottom left;
-   time, distance and ascent bottom right; the route top right. Encounters: Taming, Patience and
-   the name under the creature, heart rate bottom left, and the effort gauge at the bottom. */
+   time, distance and ascent bottom right; the route top right. Encounters: the name, Taming
+   and Patience over the creature, heart rate bottom left, and the effort gauge at the bottom. */
 const MIN_MARKUP=`  <div class="pk-min" data-pk-min>
    <canvas class="pk-min-route" width="640" height="124" aria-label="Your route" role="img"></canvas>
    <div class="pk-min-tools"><div class="pk-min-buttons"></div><span class="pk-min-more"></span></div>
    <div class="pk-min-left"><span class="pk-min-hr">${HEART}<b>—</b></span>
     <div class="pk-min-buddy"><div><b></b><span></span></div><div class="pk-min-bar" role="img"><i></i></div></div></div>
    <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div>${PEAK}<span class="pk-min-ascent"></span></div></div>
-   <div class="pk-min-creature"><div class="pk-min-bar pk-min-taming" role="img"><i></i></div><div class="pk-min-bar pk-min-patience" role="img"><i></i></div><b></b></div>
+   <div class="pk-min-creature"><b></b><div class="pk-min-bar pk-min-taming" role="img"><i></i></div><div class="pk-min-bar pk-min-patience" role="img"><i></i></div></div>
    <div class="pk-min-gauge" role="img"><b><span></span><em></em></b><div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div></div>
   </div>`;
 
@@ -693,7 +695,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   creature.classList.remove('pk-fw-pop');creature.style.opacity='0';shadow.style.opacity='0';
   tamed.hidden=true;transitioning=true;root.dataset.transition='in';
   window.setTimeout(()=>{if(current==='encounter'){root.dataset.encounterHud='true';paintEncounter();}},300);
-  void loadSceneArt(biome).then(found=>{
+  void (min?loadFieldArt:loadSceneArt)(biome).then(found=>{
    if(current!=='encounter')return;
    sceneArt=found;
    if(!sceneArt){finishEnter(null);return;}
@@ -709,11 +711,12 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   root.dataset.encounterHud='true';
   if(a){
    const {f}=framingFor(a);
-   const size=f.spriteSize,cx=U/2,feet=720-f.feetFromBottom;
+   // Minimal screen (owner, Dec 31): lower, so it is centred between its bars and the gauge.
+   const size=f.spriteSize,cx=U/2,feet=720-f.feetFromBottom+(min?MIN_DROP:0);
    creature.style.left=u(cx-size/2);creature.style.top=u(feet-size);creature.style.width=u(size);creature.style.height=u(size);
    shadow.style.left=u(cx-size*.3);shadow.style.top=u(feet-size*.04);shadow.style.width=u(size*.6);shadow.style.height=u(size*.08);
-   shadow.style.opacity='1';
-   if(min)q<HTMLElement>('.pk-min-creature').style.top=u(feet+16);
+   shadow.style.opacity=min?'0':'1';
+   creatureBox={top:feet-size,size};placeMinBars();
   }
   void creature.offsetWidth;creature.style.opacity='';creature.classList.add('pk-fw-pop');
   const name=(snapshot?.name||speciesShown?.name||'Spindlkin').toUpperCase();
@@ -736,6 +739,20 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    });
   },250);
  }
+ // Name, Taming and Patience sit just above the creature's highest drawn row, whatever its height.
+ let creatureBox:{top:number;size:number}|null=null;
+ function placeMinBars(){
+  if(!min||!creatureBox)return;
+  let empty=0;
+  try{
+   const c=document.createElement('canvas'),n=creature.naturalHeight;c.width=creature.naturalWidth;c.height=n;
+   const g=c.getContext('2d',{willReadFrequently:true})!;g.drawImage(creature,0,0);
+   const a=g.getImageData(0,0,c.width,n).data;let first=a.findIndex((v,i)=>i%4===3&&v>127);
+   if(first>=0){first=Math.floor(first/4/c.width);empty=first/n;}
+  }catch{/* not drawn yet: the bars sit over the whole sprite */}
+  q<HTMLElement>('.pk-min-creature').style.bottom=u(1080-(creatureBox.top+empty*creatureBox.size)+MIN_BAR_GAP);
+ }
+ creature.addEventListener('load',placeMinBars);
  let lastOutcome:string|null=null;
  function paintEncounter(){
   if(current!=='encounter')return;

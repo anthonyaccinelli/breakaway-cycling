@@ -71,7 +71,7 @@ test('First person rests the handlebars on the bottom of the screen',async({page
  expect(stem).toBeGreaterThan(3);
 });
 
-test('Encounters: the painting fills the screen, the bars sit under the creature and the gauge below',async({page})=>{
+test('Encounters: the scene fills the screen, the name and bars sit over the creature and the gauge below',async({page})=>{
  await page.goto('/?pedalkinPreview=encounter&testInput=power');
  await expect(page.locator('.pk-min-creature')).toHaveCSS('opacity','1',{timeout:20000});
  await expect(page.locator('.pk-min-creature>b')).not.toHaveText('');
@@ -82,6 +82,9 @@ test('Encounters: the painting fills the screen, the bars sit under the creature
  const m=await page.evaluate(()=>{const r=q=>{const b=document.querySelector(q).getBoundingClientRect();return {t:b.top,b:b.bottom};};
   return {screen:r('.pk-fw-screen'),bg:r('.pk-fw-scene-bg'),art:r('.pk-fw-creature'),bars:r('.pk-min-creature'),gauge:r('.pk-min-gauge')};});
  expect(m.bg.b).toBeGreaterThanOrEqual(m.screen.b);expect(m.bg.t).toBeLessThanOrEqual(m.screen.t);
- expect(m.bars.t).toBeGreaterThan(m.art.b-20);expect(m.bars.b).toBeLessThanOrEqual(m.gauge.t+2);expect(m.gauge.b).toBeLessThanOrEqual(m.screen.b);
+ expect(m.bars.t).toBeGreaterThan(m.screen.t);expect(m.bars.b).toBeLessThan(m.art.t+40);expect(m.art.b).toBeLessThanOrEqual(m.gauge.t+2);
+ // Pine Forest is Pedalborn's Chapter 2 battlefield; no shadow under the creature.
+ expect(await page.locator('.pk-fw-scene-bg').getAttribute('src')).toContain('forest-field.png');
+ await expect(page.locator('.pk-fw-scene-shadow')).toHaveCSS('opacity','0');expect(m.gauge.b).toBeLessThanOrEqual(m.screen.b);
  await expect(page.locator('.pk-min-right')).toBeHidden();await expect(page.locator('.pk-min-route')).toBeHidden();
 });

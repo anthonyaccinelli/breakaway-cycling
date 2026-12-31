@@ -441,11 +441,11 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-min-right{position:absolute;right:calc(var(--u) * 56);bottom:calc(var(--u) * 40);display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * 14);white-space:nowrap}
 .pk-min-right>div{display:flex;align-items:center;gap:calc(var(--u) * 12)}
 .pk-min-right>div:first-child{gap:calc(var(--u) * 32);align-items:baseline}
-/* Under the creature. */
-.pk-min-creature{position:absolute;left:50%;transform:translateX(-50%);width:calc(var(--u) * 420);display:flex;flex-direction:column;gap:calc(var(--u) * 14);text-align:center;font-size:calc(var(--u) * 56)}
-.pk-min-taming{height:calc(var(--u) * 12)}
-.pk-min-taming i{background:#6fc24a}
-.pk-min-patience{height:calc(var(--u) * 6)}
+/* Over the creature. */
+.pk-min-creature{position:absolute;left:50%;transform:translateX(-50%);width:calc(var(--u) * 460);display:flex;flex-direction:column;gap:calc(var(--u) * 16);text-align:center;font-size:calc(var(--u) * 64);white-space:nowrap}
+.pk-min-taming{height:calc(var(--u) * 14)}
+.pk-min-taming i{background:#c4f552}
+.pk-min-patience{height:calc(var(--u) * 8)}
 .pk-min-patience i{background:#ffd35c}
 /* The effort gauge: the target in green, a marker for the rider and the rider's number over it. */
 .pk-min-gauge{position:absolute;left:50%;bottom:calc(var(--u) * 40);transform:translateX(-50%);width:calc(var(--u) * 720);text-align:center}
@@ -453,7 +453,7 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-fw[data-zone="below"] .pk-min-gauge>b{color:#ffd35c}
 .pk-fw[data-zone="above"] .pk-min-gauge>b{color:#ff7a6b}
 .pk-min-track{position:relative;height:calc(var(--u) * 22);margin-top:calc(var(--u) * 14);background:rgba(8,14,22,.55);outline:calc(var(--u) * 4) solid rgba(8,14,22,.55)}
-.pk-min-track i{position:absolute;top:0;bottom:0;background:#6fc24a;transition:left .2s linear,width .2s linear}
+.pk-min-track i{position:absolute;top:0;bottom:0;background:#c4f552;transition:left .2s linear,width .2s linear}
 .pk-min-track u{position:absolute;top:calc(var(--u) * -12);bottom:calc(var(--u) * -12);width:calc(var(--u) * 14);margin-left:calc(var(--u) * -7);background:#fff;outline:calc(var(--u) * 4) solid var(--ink);transition:left .2s linear}
 .pk-min-target{position:relative;height:calc(var(--u) * 40);margin-top:calc(var(--u) * 18);font-size:calc(var(--u) * 40)}
 .pk-min-target span{position:absolute;transform:translateX(-70%);transition:left .2s linear}

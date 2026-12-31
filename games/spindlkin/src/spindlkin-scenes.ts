@@ -69,6 +69,23 @@ export function loadSceneArt(biome:BiomeId):Promise<SceneArt|null>{
  }
  return known;
 }
+/** Battlefield scenes for the minimal encounter screen (owner, Dec 31): Pedalborn's battle art,
+ * 320x180, framed by the 240x135 window at x, y. Biomes without one keep their painting.
+ * forest-field.png is the owner's Chapter 2 battlefield with stand-in rows above and below it
+ * until the owner's own 320x180 version replaces the file. */
+export const FIELD_SCENES:Partial<Record<BiomeId,{file:string;x:number;y:number}>>={forest:{file:'forest-field.png',x:78,y:45}};
+const fieldCache=new Map<BiomeId,Promise<SceneArt|null>>();
+export function loadFieldArt(biome:BiomeId):Promise<SceneArt|null>{
+ const field=FIELD_SCENES[biome];
+ if(!field)return loadSceneArt(biome);
+ let known=fieldCache.get(biome);
+ if(!known){
+  known=probe(appPath('pedalkin/biomes/'+field.file)).then(art=>art&&art.width>=field.x+ENCOUNTER_FRAME.width&&art.height>=field.y+ENCOUNTER_FRAME.height
+   ?{...art,kind:'scene' as const,crop:{x:field.x,y:field.y,w:ENCOUNTER_FRAME.width,h:ENCOUNTER_FRAME.height}}:loadSceneArt(biome));
+  fieldCache.set(biome,known);
+ }
+ return known;
+}
 /** Synchronous view of an already-loaded scene (undefined = not loaded yet). */
 export function sceneArtNow(biome:BiomeId):SceneArt|null|undefined{return settled.get(biome);}
 export function preloadSceneArt():void{for(const biome of BIOMES)void loadSceneArt(biome);}
