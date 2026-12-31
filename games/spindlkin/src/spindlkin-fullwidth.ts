@@ -98,12 +98,32 @@ export function fullwidthLayoutEnabled(params=new URLSearchParams(location.searc
  return !['legacy','encounter-03'].includes(artboard)&&params.get('spokemonDynamic')!=='1';
 }
 
+// Pixel icons for the minimal readouts, each with its own dark edge.
+const icon=(cls:string,vb:string,edge:string,fill:string)=>`<svg class="${cls}" viewBox="${vb}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="${edge}"/><path fill="#fff" d="${fill}"/></svg>`;
+const HEART=icon('pk-min-heart','-1 -1 11 10','M0 -1h4v1h1v-1h4v1h1v5h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-5h1z','M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z');
+const PEAK=icon('pk-min-peak','-1 -1 13 9','M4 -1h3v1h1v1h1v1h1v1h1v1h1v4H-1V4h1V3h1V2h1V1h1V0h1z','M5 0h1v1h1v1h1v1h1v1h1v1h1v2H0V5h1V4h1V3h1V2h1V1h1z');
+/* Minimal ride screen (owner, Dec 31). Riding: heart rate and the buddy's friendship bottom left;
+   time, distance and ascent bottom right; the route top right. Encounters: Taming, Patience and
+   the name under the creature, heart rate bottom left, and the effort gauge at the bottom. */
+const MIN_MARKUP=`  <div class="pk-min" data-pk-min>
+   <canvas class="pk-min-route" width="640" height="124" aria-label="Your route" role="img"></canvas>
+   <div class="pk-min-tools"><div class="pk-min-buttons"></div><span class="pk-min-more"></span></div>
+   <div class="pk-min-left"><span class="pk-min-hr">${HEART}<b>—</b></span>
+    <div class="pk-min-buddy"><div><b></b><span></span></div><div class="pk-min-bar" role="img"><i></i></div></div></div>
+   <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div>${PEAK}<span class="pk-min-ascent"></span></div></div>
+   <div class="pk-min-creature"><div class="pk-min-bar pk-min-taming" role="img"><i></i></div><div class="pk-min-bar pk-min-patience" role="img"><i></i></div><b></b></div>
+   <div class="pk-min-gauge" role="img"><b><span></span><em></em></b><div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div></div>
+  </div>`;
+
 export function mountSpindlkinFullwidth(options:{
  host:HTMLElement;
  active:()=>boolean;
  hitspots:{journal:HTMLElement|null;buddy:HTMLElement|null;stats:HTMLElement|null;save:HTMLElement|null;buddyArt:HTMLElement|null};
 }){
  const {host,active}=options;
+ // The minimal ride screen is the default (owner, Dec 31): the picture fills the screen and the
+ // readouts keep to the corners. ?exploreBand= still shows the older bands (trail, route, ...).
+ const min=!new URLSearchParams(location.search).get('exploreBand');
  host.dataset.pkFullwidth='true';
  const root=document.createElement('section');
  root.className='pk-fw';root.id='pk-fullwidth';root.hidden=true;
@@ -132,6 +152,7 @@ export function mountSpindlkinFullwidth(options:{
    <div class="pk-fw-pause-hint">PRESS ESC TO KEEP RIDING</div>
   </div>
   <div class="pk-fw-banner" role="status" aria-live="polite"></div>
+${min?MIN_MARKUP:''}
   <div class="pk-fw-tamed" hidden role="dialog" aria-label="Tamed">
    <div class="pk-fw-tamed-title">TAMED!</div>
    <div class="pk-fw-tamed-name"></div>
@@ -186,7 +207,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  const screen=q<HTMLElement>('[data-pk-fw-screen]');
  // Spokebound level ring (shared character level, XP ring, coins), top-left while exploring.
  const levelRing=(globalThis as unknown as {LevelRing?:{mount:(h:HTMLElement,o:object)=>unknown}}).LevelRing;
- levelRing?.mount(screen,{
+ if(!min)levelRing?.mount(screen,{
   theme:'spindlkin',left:24,top:24,
   shown:()=>!root.hidden&&root.dataset.scene==='explore'&&q<HTMLElement>('.pk-fw-pause').hidden&&q<HTMLElement>('.pk-fw-tamed').hidden
  });
@@ -212,6 +233,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   if(first&&!fpv){
    fpv=new FirstPersonRoad(fpvCanvas,(path:string)=>new URL('pedalkin/biomes/side/'+path,document.baseURI).pathname,{width:480,height:270,view:180} as never) as unknown as RoadFpv;
    fpv.setRider(RIDER_ART);
+   // The bars rest on the bottom of the picture at every grade.
+   (fpv as unknown as {barsDown:boolean}).barsDown=min;
   }
   fpvCanvas.hidden=!first;roadCanvas.hidden=spriteCanvas.hidden=first;
   root.dataset.roadView=roadView;
@@ -285,9 +308,10 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  // a 2x2 menu. The menu's MENU opens the PAUSED box, which holds SAVE & CLOSE.
  if(trail){
   const band=q<HTMLElement>('.pk-fw-explore-band');
+  if(min)root.dataset.hud='min';
   const frame=document.createElement('div');frame.className='pk-fw-statframe pk-fw-wood';frame.setAttribute('aria-hidden','true');
   band.prepend(frame);
-  for(const el of [q<HTMLElement>('[data-fw-slot="0"]'),q<HTMLElement>('[data-fw-slot="1"]'),q<HTMLElement>('.pk-fw-bud'),q<HTMLElement>('.pk-fw-side .pk-fw-menu'),q<HTMLElement>('.pk-fw-msgbar'),q<HTMLElement>('.pk-fw-logo'),viewButton])el.classList.add('pk-fw-wood');
+  for(const el of [q<HTMLElement>('[data-fw-slot="0"]'),q<HTMLElement>('[data-fw-slot="1"]'),q<HTMLElement>('.pk-fw-bud'),q<HTMLElement>('.pk-fw-side .pk-fw-menu'),q<HTMLElement>('.pk-fw-msgbar'),q<HTMLElement>('.pk-fw-logo'),viewButton])if(!min)el.classList.add('pk-fw-wood');
   const menu=q<HTMLElement>('.pk-fw-side .pk-fw-menu'),save=q<HTMLElement>('[data-fw-menu="save"]');
   const more=document.createElement('button');more.type='button';more.className='pk-fw-slot pk-fw-more';more.dataset.fwMenu='menu';more.innerHTML='<span>MENU</span>';
   more.addEventListener('click',()=>setPause(pauseBy?null:'key'));
@@ -295,9 +319,9 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   q<HTMLElement>('.pk-fw-pause-title').after(save);
   // Level and XP in a wooden box at the top left, the coins floating under it.
   const lv=document.createElement('div');lv.className='pk-fw-lvhud';lv.setAttribute('role','status');
-  lv.innerHTML='<div class="pk-fw-lvbox pk-fw-wood"><b class="pk-fw-lv">LV 1</b><span class="pk-fw-lvbar"><i></i></span></div>'+
+  if(!min)lv.innerHTML='<div class="pk-fw-lvbox pk-fw-wood"><b class="pk-fw-lv">LV 1</b><span class="pk-fw-lvbar"><i></i></span></div>'+
    '<div class="pk-fw-coins"><i class="rb-coin" aria-hidden="true"></i><span class="pk-fw-coin-n">0</span></div>';
-  screen.append(lv);
+  if(!min)screen.append(lv);
   const paintLv=()=>{
    const RC=(globalThis as unknown as {RideCharacter?:{load():{xp?:number;coins?:number;coinsBank?:number};levelInfo(x:number):{rawLevel:number;level?:number;paragon?:number};levelCost(l:number):number;xpToReach(l:number):number;awardRide?:(o:object)=>{coins?:number}}}).RideCharacter;
    lv.hidden=!RC||root.hidden||root.dataset.scene!=='explore';
@@ -311,12 +335,23 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     lv.setAttribute('aria-label',label+', '+Math.floor(into).toLocaleString('en-US')+' of '+need.toLocaleString('en-US')+' XP, '+coins+' coins');
    }catch{}
   };
-  paintLv();setInterval(paintLv,500);
+  if(!min){paintLv();setInterval(paintLv,500);}
+  // The minimal screen shows Pedalborn's level ring, with this ride's coins counting up in it.
+  else levelRing?.mount(screen,{theme:'spindlkin',left:24,top:24,
+   shown:()=>!root.hidden&&root.dataset.scene==='explore'&&q<HTMLElement>('.pk-fw-pause').hidden&&q<HTMLElement>('.pk-fw-tamed').hidden,
+   coins:()=>{const RC=(globalThis as unknown as {RideCharacter:{load():{coins?:number;coinsBank?:number};awardRide?:(o:object)=>{coins?:number}}}).RideCharacter,c=RC.load();
+    return liveCoins((Number(c.coins)||0)+(Number(c.coinsBank)||0),RC);}});
   // The cog opens the Game Controls panel (test ride, start, pause, save, cadence).
-  const cog=document.createElement('button');cog.type='button';cog.className='pk-fw-cog pk-fw-wood';cog.setAttribute('aria-label','Settings');
+  const cog=document.createElement('button');cog.type='button';cog.className='pk-fw-cog'+(min?'':' pk-fw-wood');cog.setAttribute('aria-label','Settings');
   cog.innerHTML='<svg viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h3v2h2v1h1v2h2v3h-2v2h-1v1H8v2H5v-2H3v-1H2V8H0V5h2V3h1V2h2zM5 5v3h3V5z"/></svg>';
   cog.addEventListener('click',()=>{const d=document.querySelector<HTMLDetailsElement>('.pk-game-toolbar details');if(d){d.open=!d.open;if(d.open)d.querySelector<HTMLElement>('summary')?.focus();}cog.blur();});
   screen.append(cog);
+  if(min){
+   // Menu, camera and settings: under the route, only when the mouse moves or the ride is stopped.
+   q<HTMLElement>('.pk-min-buttons').append(menu,viewButton,cog);
+   let awake=0;
+   window.addEventListener('pointermove',()=>{if(root.hidden)return;root.dataset.awake='true';clearTimeout(awake);awake=window.setTimeout(()=>{delete root.dataset.awake;},3000);});
+  }
  }
  // The map draws in design units (1 u = 1 canvas px), so a wide strip gets a
  // canvas of its own shape instead of a stretched 560x210 one.
@@ -441,6 +476,26 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   if(want!==typedMessage){typedMessage=want;typed=0;}
   q<HTMLElement>('.pk-fw-msg').dataset.alert=String(isAlertPrompt(want));
  }
+ const setText=(sel:string,text:string)=>{const el=q<HTMLElement>(sel);if(el.textContent!==text)el.textContent=text;};
+ const setUnit=(sel:string,value:string,unit:string)=>{const el=q<HTMLElement>(sel),html=value+'<em>'+unit+'</em>';if(el.innerHTML!==html)el.innerHTML=html;};
+ const minHeart=(bpm:unknown)=>setText('.pk-min-hr>b',finite(bpm)&&bpm>0?String(Math.round(bpm)):'—');
+ function paintMinExplore(h:FullwidthHud){
+  const f=h.frame,b=h.buddy;
+  minHeart(f.heartRateBpm);
+  setText('.pk-min-time',fmtClock(f.elapsedSeconds||0).replace(/^0:/,''));
+  setUnit('.pk-min-distance',((f.distanceMeters||0)/METERS_PER_MILE).toFixed(1),'mi');
+  setUnit('.pk-min-ascent',readoutValue('ascent',h).value,'ft');
+  const g=finite(f.gradePercent)?(f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%':'—';
+  setText('.pk-min-more',[BIOME_LABEL[h.biome],g,readoutValue('cadence',h).value+' rpm',h.virtualShifting?'gear '+readoutValue('gear',h).value:''].filter(Boolean).join(' · '));
+  // The buddy: name, level (or its rarity while still an egg) and friendship, in its rarity colour.
+  const bud=q<HTMLElement>('.pk-min-buddy');
+  bud.dataset.rarity=b?.egg?'egg':b?.rarity||'none';
+  setText('.pk-min-buddy b',b?b.name:'No buddy yet');
+  setText('.pk-min-buddy span',!b?'':b.egg?'Egg':'Lv '+b.level);
+  const pct=b?clamp(h.xpRatio,0,1)*100:0,bar=q<HTMLElement>('.pk-min-buddy .pk-min-bar');
+  bar.hidden=!b;bar.setAttribute('aria-label','Friendship '+Math.round(pct)+' percent');
+  bar.querySelector<HTMLElement>('i')!.style.width=pct+'%';
+ }
  function typeMessage(dt:number){
   const text=q<HTMLElement>('.pk-fw-msg-text');
   typed=Math.min(typedMessage.length,typed+Math.max(1,Math.round(dt*45)));
@@ -476,6 +531,51 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   INF_ROWS.forEach((row,r)=>[...row].forEach((c,i)=>{if(c==='#')mg.fillRect(Math.round(left+wa+gap)+i*cell,top+r*cell,cell,cell);}));
   mg.textAlign=align;
  }
+ /** The stretch of road the map shows: the route, ten miles of an endless one, or a categorized
+  * climb coming up or underway, eased so a zoom reads as a camera move. Shared by both maps. */
+ function mapWindow(f:FullwidthFrame,route:RouteShape,dt:number){
+  const L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
+  const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
+  if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
+  const rider=clamp(shownRider,0,L);
+  const focus=categorizedClimbInFocus(climbs,rider);
+  // Endless (owner, Dec 27): ten miles at a time, sliding with the rider (2 mi
+  // behind, 8 ahead) as the route keeps generating, not the whole 100+ miles.
+  const ENDLESS_WINDOW=10*METERS_PER_MILE;
+  const base=f.endless?(()=>{const st=Math.max(0,Math.min(L-ENDLESS_WINDOW,rider-2*METERS_PER_MILE));return {start:st,end:Math.min(L,st+ENDLESS_WINDOW)};})():{start:0,end:L};
+  const target=focus?climbMapWindow(focus.climb,rider,L):base;
+  // Ease the window so the zoom reads as a camera move, not a cut.
+  const k=mapWin?1-Math.exp(-dt*3):1;
+  mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
+  // The road's vertical exaggeration eases up a little on a climb.
+  vex+=((focus?.onClimb?6:5)-vex)*Math.min(1,dt*1.5);
+  return {L,rider,focus,base,a0:mapWin.start,a1:Math.max(mapWin.start+100,mapWin.end)};
+ }
+ /** Minimal screen: the hills by grade, the rider's line, and a climb's name and distance. */
+ function drawMinRoute(f:FullwidthFrame,dt:number){
+  const c=q<HTMLCanvasElement>('.pk-min-route'),g=c.getContext('2d')!,w=c.width,h=c.height;
+  g.clearRect(0,0,w,h);
+  if(!Array.isArray(f.samples)||f.samples.length<2||!finite(f.totalMeters)||f.totalMeters<=0)return;
+  const route=routeOf(f),{rider,focus,base,a0,a1}=mapWindow(f,route,dt);
+  const x0=20,iw=w-40,floor=h-18,top=focus?44:24,M=(i:number)=>a0+(a1-a0)*(i+.5)/iw;
+  const pts:number[]=[];for(let i=0;i<iw;i++)pts.push(elevationAt(route,M(i)));
+  const lo=Math.min(...pts),span=Math.max((a1-a0)<(base.end-base.start)*.95?20:30,Math.max(...pts)-lo);
+  const Y=(v:number)=>floor-8-Math.round((v-lo)/span*(floor-8-top));
+  let last=Y(pts[0]);
+  for(let i=0;i<iw;i++){
+   const m=M(i),y=Y(pts[i]),grade=(elevationAt(route,m+15)-elevationAt(route,m-15))/30*100;
+   g.fillStyle=ROAD_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)];g.fillRect(x0+i,y,1,floor-y);
+   g.fillStyle=CREAM;g.fillRect(x0+i,Math.min(y,last)-1,1,Math.abs(y-last)+3);last=y;
+  }
+  const x=x0+Math.round(clamp((rider-a0)/(a1-a0),0,1)*(iw-1));
+  g.fillStyle='#f6d58c';g.fillRect(x-2,8,4,h-16);
+  if(focus){
+   g.font='32px "Jersey 10", "Pedalkin Minecraft", monospace';g.textBaseline='top';g.textAlign='right';g.fillStyle='#fff';
+   const miles=(focus.onClimb?focus.climb.endMeters-rider:focus.climb.startMeters-rider)/METERS_PER_MILE;
+   g.fillText(climbCategoryLabel(focus.category).replace('CAT','Cat').replace('CLIMB','climb')+(focus.onClimb?', ':' in ')+Math.max(0,miles).toFixed(1)+' mi'+(focus.onClimb?' to top':''),w-20,8);
+  }
+  c.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';c.dataset.window=Math.round(a0)+','+Math.round(a1);c.dataset.riderX=String(x);
+ }
  function drawMini(f:FullwidthFrame,dt:number){
   const iw=miniCanvas.width,ih=miniCanvas.height;
   // Wide strip (middle box): the title reads down a panel at the left and
@@ -506,20 +606,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    mg.fillText(gradeText,panel+(gradeW+16)/2,Math.round(ih/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2));mg.textAlign='left';mg.textBaseline='top';}
   miniCanvas.dataset.grade=gradeText;
   miniCanvas.dataset.gradeColumn=gradeText?panel+','+(panel+gradeW+16):'';
-  const route=routeOf(f),L=Math.max(1000,(f.totalMeters||0)-(f.endless?0:200));
-  const key=f.samples.length+'|'+f.totalMeters+'|'+f.samples[0]+'|'+f.samples[f.samples.length-1];
-  if(key!==climbKey){climbs=findClimbs(route);climbKey=key;mapWin=null;}
-  const rider=clamp(shownRider,0,L);
-  const focus=categorizedClimbInFocus(climbs,rider);
-  // Endless (owner, Dec 27): ten miles at a time, sliding with the rider (2 mi
-  // behind, 8 ahead) as the route keeps generating, not the whole 100+ miles.
-  const ENDLESS_WINDOW=10*METERS_PER_MILE;
-  const base=f.endless?(()=>{const st=Math.max(0,Math.min(L-ENDLESS_WINDOW,rider-2*METERS_PER_MILE));return {start:st,end:Math.min(L,st+ENDLESS_WINDOW)};})():{start:0,end:L};
-  const target=focus?climbMapWindow(focus.climb,rider,L):base;
-  // Ease the window so the zoom reads as a camera move, not a cut.
-  const k=mapWin?1-Math.exp(-dt*3):1;
-  mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
-  const a0=mapWin.start,a1=Math.max(a0+100,mapWin.end);
+  const route=routeOf(f),{L,rider,focus,base,a0,a1}=mapWindow(f,route,dt);
   const zoomed=(a1-a0)<(base.end-base.start)*.95;
   miniCanvas.dataset.window=Math.round(a0)+','+Math.round(a1);
   const M=(i:number)=>a0+(a1-a0)*(i+.5)/w;
@@ -570,8 +657,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   miniCanvas.dataset.category=focus?focus.category:'';
   miniCanvas.dataset.windowStart=a0.toFixed(1);miniCanvas.dataset.windowEnd=a1.toFixed(1);
   miniCanvas.dataset.riderX=String(fx);
-  // The road's vertical exaggeration eases up a little on a climb.
-  vex+=((focus?.onClimb?6:5)-vex)*Math.min(1,dt*1.5);
  }
  // ---- encounter: zoom into the biome painting ----
  const sceneBiome=():BiomeId=>{
@@ -581,7 +666,9 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  };
  const roomLights=()=>(globalThis as unknown as {RideLights?:{place(game:string,biome:string):void;gauge(game:string,zone:string):void;moment(game:string,what:string):void}}).RideLights;
  type Framing={l:number;t:number;w:number;h:number};
- const exploreFraming=(a:SceneArt):Framing=>{const sc=Math.max(U/a.width,720/a.height);return {w:a.width*sc,h:a.height*sc,l:(U-a.width*sc)/2,t:(720-a.height*sc)/2};};
+ // The painting's window: the whole screen on the minimal screen, else above the readout band.
+ const sceneH=min?1080:720,cover=min?1100:720;
+ const exploreFraming=(a:SceneArt):Framing=>{const sc=Math.max(U/a.width,cover/a.height);return {w:a.width*sc,h:a.height*sc,l:(U-a.width*sc)/2,t:(sceneH-a.height*sc)/2};};
  const framingFor=(a:SceneArt)=>{const fr=encounterFraming(U,720,a,64);return {l:fr.imgLeft,t:fr.imgTop,w:fr.imgWidth,h:fr.imgHeight,f:fr};};
  const placeBg=(p:Framing)=>{sceneBg.style.left=u(p.l);sceneBg.style.top=u(p.t);sceneBg.style.width=u(p.w);sceneBg.style.height=u(p.h);};
  const ease=(t:number)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -626,10 +713,11 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    creature.style.left=u(cx-size/2);creature.style.top=u(feet-size);creature.style.width=u(size);creature.style.height=u(size);
    shadow.style.left=u(cx-size*.3);shadow.style.top=u(feet-size*.04);shadow.style.width=u(size*.6);shadow.style.height=u(size*.08);
    shadow.style.opacity='1';
+   if(min)q<HTMLElement>('.pk-min-creature').style.top=u(feet+16);
   }
   void creature.offsetWidth;creature.style.opacity='';creature.classList.add('pk-fw-pop');
   const name=(snapshot?.name||speciesShown?.name||'Spindlkin').toUpperCase();
-  showBanner('A WILD '+name+' APPEARS!',2600);
+  showBanner(min?'A wild '+(snapshot?.name||speciesShown?.name||'Spindlkin')+' appears!':'A WILD '+name+' APPEARS!',2600);
   paintEncounter();
  }
  function leaveEncounter(){
@@ -699,12 +787,26 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const zone=!hasTarget||s?.outcome?'none':effort<low?'below':effort>high?'above':'in';
   root.dataset.zone=zone;
   roomLights()?.gauge('spindlkin',zone==='none'?'':zone);
+  const shownEffort=measured??(finite(s?.effort)?s!.effort:null);
   const trust=clamp(finite(s?.trust)?s!.trust:0,0,100);
   q<HTMLElement>('[data-fw-etile="taming"] .v').innerHTML=Math.floor(trust)+'<em>%</em>';
   q<HTMLElement>('.pk-fw-meter-tame').style.width=trust+'%';
   const pMax=Math.max(1,finite(s?.patienceMax)?s!.patienceMax:90),pat=clamp(finite(s?.patience)?s!.patience:pMax,0,pMax);
   q<HTMLElement>('[data-fw-etile="patience"] .v').innerHTML=Math.ceil(pat)+'<em>S</em>';
   q<HTMLElement>('.pk-fw-meter-patience').style.width=(pat/pMax*100)+'%';
+  if(min){
+   minHeart(f?.heartRateBpm??hud?.frame.heartRateBpm);
+   setText('.pk-min-creature>b',who);
+   const tb=q<HTMLElement>('.pk-min-taming'),pb=q<HTMLElement>('.pk-min-patience');
+   tb.querySelector<HTMLElement>('i')!.style.width=trust+'%';tb.setAttribute('aria-label','Taming '+Math.floor(trust)+' percent');
+   pb.querySelector<HTMLElement>('i')!.style.width=(pat/pMax*100)+'%';pb.setAttribute('aria-label','Patience '+Math.ceil(pat)+' seconds');
+   setText('.pk-min-gauge>b>span',shownEffort===null?'—':fmtT(shownEffort));setText('.pk-min-gauge>b>em',unit==='W'?'W':unit.toLowerCase());
+   const track=q<HTMLElement>('.pk-min-track'),zoneEl=track.querySelector<HTMLElement>('i')!,at=track.querySelector<HTMLElement>('u')!;
+   zoneEl.style.left=pa+'%';zoneEl.style.width=(pbb-pa)+'%';at.style.left=P(effort)+'%';at.hidden=!hasTarget;
+   const [lowEl,highEl]=Array.from(root.querySelectorAll<HTMLElement>('.pk-min-target>span'));
+   lowEl.textContent=hasTarget?fmtT(low):'';highEl.textContent=hasTarget?fmtT(high):'';lowEl.style.left=pa+'%';highEl.style.left=pbb+'%';
+   q<HTMLElement>('.pk-min-gauge').setAttribute('aria-label',(shownEffort===null?'No reading':fmtT(shownEffort)+' '+unit)+(hasTarget?', target '+inLabel:''));
+  }
   // Outcome: the TAMED card (with Keep / Stow) sits over the scene; an
   // escape gets a short banner. The game still decides both.
   const outcome=s?.outcome||null;
@@ -721,7 +823,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     q<HTMLElement>('.pk-fw-tamed-hint').textContent='CLICK + / −  ·  STOWING IN '+choice.secondsLeft+'s'+(choice.keeps?' — '+choice.keeps.toUpperCase()+' KEEPS LEVELING':'');
    }
    banner.dataset.show='false';
-  }else if(outcome==='escaped'&&lastOutcome!=='escaped')showBanner(who.toUpperCase()+' WANDERED OFF...',2400);
+  }else if(outcome==='escaped'&&lastOutcome!=='escaped')showBanner(min?who+' wandered off...':who.toUpperCase()+' WANDERED OFF...',2400);
   if(outcome==='captured'&&lastOutcome!=='captured')roomLights()?.moment('spindlkin','catch');
   lastOutcome=outcome;
  }
@@ -774,7 +876,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     setFrameTint(mixHex(BIOME_BACKGROUNDS[bd.from as BiomeId]||INK,BIOME_BACKGROUNDS[bd.to as BiomeId]||INK,bd.t));
    }
    miniDt+=dt;
-   if(now>=miniDue){miniDue=now+250;drawMini(f,miniDt);miniDt=0;}
+   if(now>=miniDue){miniDue=now+250;(min?drawMinRoute:drawMini)(f,miniDt);miniDt=0;}
    typeMessage(dt);
   }
   roomLights()?.place('spindlkin',sceneBiome());
@@ -807,7 +909,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  }
  function updatePause(h:FullwidthHud){
   const now=performance.now();
-  if(moving(h.frame)){stoppedSince=0;if(pauseBy==='idle')setPause(null);return;}
+  const going=moving(h.frame);root.dataset.stopped=going?'':'true';
+  if(going){stoppedSince=0;if(pauseBy==='idle')setPause(null);return;}
   if(!stoppedSince)stoppedSince=now;
   if(!pauseBy&&now-stoppedSince>=PAUSE_AFTER_MS)setPause('idle');
  }
@@ -849,6 +952,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   }
   trackCoins(detail);
   updatePause(detail);
+  if(min)paintMinExplore(detail);
   paintExploreReadouts(detail);
   buddySprite.sync(detail.buddy);
   kick();

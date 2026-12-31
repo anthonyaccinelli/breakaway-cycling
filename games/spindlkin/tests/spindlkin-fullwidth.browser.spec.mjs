@@ -47,7 +47,7 @@ test('No 5-mile profile: the road sits low with ground under it, staying inside 
 });
 
 test('Full-route map zooms into a categorized climb ahead and while riding it, then zooms back out',async({page})=>{
- await page.goto('/?pedalkinPreview=explore');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);
  const map=page.locator('.pk-fw-mini');
@@ -94,7 +94,7 @@ test('Following Buddy is mirrored only when listed (or ?flipBuddy=all), never th
 
 test('Encounter zooms into the biome scene and fills the same 1920x720 window as the road',async({page})=>{
  await page.setViewportSize({width:1600,height:900});
- await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await page.mouse.move(800,600);
  await page.keyboard.press('e');
@@ -129,7 +129,7 @@ test('Encounter zooms into the biome scene and fills the same 1920x720 window as
 
 test('Explore and Encounter readouts swap places in the bottom third',async({page})=>{
  await page.setViewportSize({width:1600,height:900});
- await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await page.mouse.move(800,600);
  const placement=()=>page.evaluate(()=>{
@@ -217,7 +217,7 @@ test('TAMED card over the scene offers Keep / Stow and sends the same choice as 
 
 test('SPINDLKIN logo text is centred in its pill, horizontally and vertically',async({page})=>{
  await page.setViewportSize({width:1640,height:1025});
- await page.goto('/?pedalkinPreview=explore');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail');
  const logo=page.locator('.pk-fw-logo');
  await expect(logo).toBeVisible({timeout:20000});
  await page.evaluate(()=>document.fonts.ready);
@@ -271,7 +271,7 @@ test('Rider and Buddy pitch with the road: level on the flat, nose up on the cli
 });
 
 test('Readouts are swappable from the tile and the choice is saved for the next ride',async({page})=>{
- await page.goto('/?pedalkinPreview=explore&testInput=power');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail&testInput=power');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const labels=()=>page.locator('.pk-fw-explore-band .pk-fw-tile .k').allTextContents();
  await expect.poll(labels).toEqual(['POWER','HEART RATE','RPM','GEAR','TIME','DISTANCE']);
@@ -560,7 +560,8 @@ test('Dec 20: the road switches to first person and back, and the choice survive
  await expect(side).toBeVisible();await expect(fpv).toBeHidden();
  const saves=()=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k!=='spindlkin-road-view-v1').sort()));
  const before=await saves();
- // A real click: nothing invisible may sit over the button.
+ // A real click: nothing invisible may sit over the button. Moving the mouse brings it up (Dec 31).
+ await page.mouse.move(300,300);
  await button.click();
  await expect(fpv).toBeVisible();await expect(side).toBeHidden();await expect(page.locator('.pk-fw-sprites')).toBeHidden();
  await expect.poll(()=>data(page,'roadFpv'),{timeout:15000}).toBe('live');
@@ -571,11 +572,12 @@ test('Dec 20: the road switches to first person and back, and the choice survive
  await page.reload();
  await expect(fw(page)).toBeVisible({timeout:20000});
  await expect(page.locator('.pk-fw-fpv')).toBeVisible();
+ await page.mouse.move(320,320);
  await page.locator('[data-fw-view]').click();
  await expect(page.locator('.pk-fw-road')).toBeVisible();await expect(page.locator('.pk-fw-fpv')).toBeHidden();
 });
 
-for(const [band,query] of [['route','&exploreBand=route'],['trail','']])
+for(const [band,query] of [['route','&exploreBand=route'],['trail','&exploreBand=trail']])
 test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the lower row, and the side view shows the gradient on it',async({page})=>{
  await blockGameHud(page);
  await page.goto('/?pedalkinPreview=explore'+query);
@@ -661,7 +663,7 @@ test('Dec 20: HOME refuses to leave a ride that is not saved yet',async({page})=
 test('Dec 24 trail band (owner approved C3): wooden boxes, TIME | RPM | GEAR, POWER and HEART RATE centred, Buddy, 2x2 menu',async({page})=>{
  await page.setViewportSize({width:1344,height:756});
  await blockGameHud(page);
- await page.goto('/?pedalkinPreview=explore');
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await expect(fw(page)).toHaveAttribute('data-explore-band','trail');
  await driveMidRide(page);

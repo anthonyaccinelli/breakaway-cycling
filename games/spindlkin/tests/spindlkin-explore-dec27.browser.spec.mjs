@@ -28,7 +28,7 @@ async function drive(page,ride){
 }
 async function open(page,query=''){
  await blockGameHud(page);
- await page.goto('/?pedalkinPreview=explore'+query);
+ await page.goto('/?pedalkinPreview=explore&exploreBand=trail'+query); // the wooden band, before the minimal screen (Dec 31)
  await expect(fw(page)).toBeVisible({timeout:20000});
  await expect(fw(page)).toHaveAttribute('data-explore-band','trail');
 }
