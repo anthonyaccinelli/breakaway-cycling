@@ -30,6 +30,7 @@ export interface RoadFpv{
  setRider(art:Record<string,{pivot:number[];src:string}>):void;
  /** The rider's jersey and skin, from Rider Settings. */
  wear(kit:RiderKit):void;
+ fitBars(tier:number,tiers:{pivot:number[];src:string}[]):void;
  /** False until the road art has loaded. */
  render(frame:FpvFrame):boolean;
  lastBackdrop:{from:string;to:string;t:number};
@@ -1542,31 +1543,43 @@ export class FirstPersonRoad {
     const layers = {},
       names = Object.keys(JOINTS).concat('bars'),
       wanted = (this.wanted = art);
-    for (const name of names) {
-      const image = new Image();
-      image.onload = () => {
+    this.barSets = null;
+    for (const name of names)
+      this.loadLayer(art[name], JOINTS[name], layer => {
         if (this.wanted !== wanted) return;
-        const c = this.doc.createElement('canvas');
-        c.width = image.width;
-        c.height = image.height;
-        const g = c.getContext('2d');
-        g.drawImage(image, 0, 0);
-        layers[name] = this.rig(
-          {
-            w: c.width,
-            h: c.height,
-            d: new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer),
-            pivot: art[name].pivot
-          },
-          JOINTS[name]
-        );
+        layers[name] = layer;
         if (names.every(n => layers[n])) {
           this.paint(layers.hoods);
           this.rider = layers;
         }
-      };
-      image.src = art[name].src;
+      });
+  }
+  // The handlebars for the rider's gear tier: -1 is the plain bars, 0 the first of `tiers`
+  // (rider-fpv-art's TIER_BARS). A tier without art of its own rides the best drawn below it.
+  // Cheap to call every frame; a tier's art is loaded once, the first time it is ridden.
+  fitBars(tier, tiers) {
+    if (!this.rider) return;
+    const sets = (this.barSets ||= new Map([[-1, this.rider.bars]])),
+      n = Math.max(-1, Math.min(tiers.length - 1, Number.isInteger(tier) ? tier : -1));
+    if (sets.get(n)) this.rider.bars = sets.get(n);
+    else if (!sets.has(n)) {
+      sets.set(n, null);
+      this.loadLayer(tiers[n], null, layer => sets.set(n, layer));
     }
+  }
+  // One drawn layer, read into pixels and rigged.
+  loadLayer(art, joints, done) {
+    const image = new Image();
+    image.onload = () => {
+      const c = this.doc.createElement('canvas');
+      c.width = image.width;
+      c.height = image.height;
+      const g = c.getContext('2d');
+      g.drawImage(image, 0, 0);
+      const d = new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer);
+      done(this.rig({ w: c.width, h: c.height, d, pivot: art.pivot }, joints));
+    };
+    image.src = art.src;
   }
   // Lays a net of points over the drawing and works out how strongly the elbow and shoulder pull
   // on each one. The pull is a thin-plate spline, the shape a springy sheet takes, so the arms

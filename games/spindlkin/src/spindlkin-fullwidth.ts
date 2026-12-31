@@ -30,7 +30,7 @@ import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
 import {SpindlkinRoadRenderer,riderKit} from './spindlkin-road-renderer';
 import {FirstPersonRoad} from './spindlkin-road-fpv';
 import type {RoadFpv} from './spindlkin-road-fpv';
-import {RIDER_ART} from './spindlkin-rider-art';
+import {RIDER_ART,TIER_BARS} from './spindlkin-rider-art';
 import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
 import {createBuddySprite} from './spindlkin-buddy-sprite';
@@ -868,6 +868,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
      fpv.setSeed(seed);
      fpv.still=!!reducedMotion?.matches;
      fpv.wear(riderKit());
+     // The handlebars the rider owns: gear is shared by every game.
+     fpv.fitBars((globalThis as unknown as {RideCharacter?:{gearTier?(part:string):number}}).RideCharacter?.gearTier?.('handlebars')??-1,TIER_BARS);
      root.dataset.roadFpv=fpv.render({route:routeOf(f),riderMeters:shownRider,dt:Math.min(.25,roadDt),
       cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE})?'live':'loading';
      roadDt=0;

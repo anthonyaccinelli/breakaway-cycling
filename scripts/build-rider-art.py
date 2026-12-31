@@ -47,14 +47,20 @@ def layer(*names):
     return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
 
 
+# Handlebars by gear tier (owner, Dec 31), lowest first. Add 'mithral' and 'dragonbone' when their art arrives.
+TIERS = ['bronze', 'silver', 'gold']
+tier_bars = [layer('handlebars-' + t) for t in TIERS]
 bars, arms = layer('handlebars'), layer('left-arm', 'right-arm', 'left-hand', 'right-hand')
 note = ("// Anthony's first-person rider art (Dec 26), built from art/rider-fpv/ by scripts/build-rider-art.py.\n"
         '// Two transparent layers: the handlebars, and the arms with hands on the hoods.\n'
-        '// `pivot` is the point in each layer that the bike leans around.\n')
+        '// `pivot` is the point in each layer that the bike leans around.\n'
+        '// TIER_BARS: the handlebars for each gear tier (bronze, silver, gold); plain bars are in RIDER_ART.\n')
 with open(os.path.join(ROOT, 'cycle-quest/rider-fpv-art.js'), 'w') as f:
     f.write(note + 'export const RIDER_ART = {\n' + ',\n'.join(
-        "  %s: {\n    pivot: [%d, %d],\n    src: '%s'\n  }" % (k, *PIVOT, v) for k, v in (('bars', bars), ('hoods', arms))) + '\n};\n')
+        "  %s: {\n    pivot: [%d, %d],\n    src: '%s'\n  }" % (k, *PIVOT, v) for k, v in (('bars', bars), ('hoods', arms))) + '\n};\n'
+            + 'export const TIER_BARS = [\n' + ',\n'.join("  { pivot: [%d, %d], src: '%s' }" % (*PIVOT, v) for v in tier_bars) + '\n];\n')
 with open(os.path.join(ROOT, 'games/spindlkin/src/spindlkin-rider-art.ts'), 'w') as f:
     f.write(note + 'export const RIDER_ART:Record<string,{pivot:number[];src:string}>= {\n' + ''.join(
-        "  %s: { pivot: [%d, %d], src: '%s' },\n" % (k, *PIVOT, v) for k, v in (('bars', bars), ('hoods', arms))) + '};\n')
+        "  %s: { pivot: [%d, %d], src: '%s' },\n" % (k, *PIVOT, v) for k, v in (('bars', bars), ('hoods', arms))) + '};\n'
+            + 'export const TIER_BARS:{pivot:number[];src:string}[]=[\n' + ''.join("  { pivot: [%d, %d], src: '%s' },\n" % (*PIVOT, v) for v in tier_bars) + '];\n')
 print('bars', len(bars), 'arms', len(arms))

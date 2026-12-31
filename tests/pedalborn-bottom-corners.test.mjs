@@ -70,3 +70,16 @@ test('health colours: your HP is green like the party, enemies are red, stamina 
   assert.equal(js.match(/battle-bg-ch\d\.png'.*prompt: '#/g).length, 4, 'every battlefield names its prompt colour');
   assert.match(js, /battle-bg-ch4\.png'.*prompt: '#ffd91a'/, 'yellow on snow');
 });
+
+test("handlebars follow the rider's gear tier in both games: bronze, silver and gold are the owner's art", async () => {
+  const rd = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const { TIER_BARS, RIDER_ART } = await import('../cycle-quest/rider-fpv-art.js');
+  assert.equal(TIER_BARS.length, 3);
+  assert.equal(new Set([RIDER_ART.bars, ...TIER_BARS].map(b => b.src)).size, 4);
+  for (const b of TIER_BARS) {
+    assert.deepEqual(b.pivot, RIDER_ART.bars.pivot);
+    assert.ok(rd('games/spindlkin/src/spindlkin-rider-art.ts').includes(b.src), 'the same art in Spindlkin');
+  }
+  assert.match(rd('cycle-quest/game.js'), /roadFpv\.fitBars\(s\.gear\?\.you\?\.handlebars \?\? -1, TIER_BARS\)/);
+  assert.match(rd('games/spindlkin/src/spindlkin-fullwidth.ts'), /gearTier\?\.\('handlebars'\)\?\?-1,TIER_BARS/);
+});

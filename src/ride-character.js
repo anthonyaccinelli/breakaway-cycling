@@ -113,6 +113,20 @@
     }
     return out;
   }
+  /* The gear tier the rider has in a slot: 0 bronze, 1 silver, 2 gold, 3 mithral, 4 carbon dragonbone, -1
+     none. The better of the Pedalborn save and what was bought at the home shop. Asked for on every frame,
+     so it is read once a second at most. */
+  var tierCache = null;
+  function gearTier(part) {
+    var now = Date.now();
+    if (!tierCache || now - tierCache.at >= 1000 || now < tierCache.at) {
+      var own = null;
+      try { own = JSON.parse(localStorage.getItem('cycle-quest-character-v1')).gear.you; } catch (e) { /* no save yet */ }
+      tierCache = { at: now, own: own || {}, hub: load().hubGear || {} };
+    }
+    var a = tierCache.own[part], b = tierCache.hub[part];
+    return Math.max(Number.isInteger(a) ? a : -1, Number.isInteger(b) ? b : -1);
+  }
   /* What the games draw with: [jersey, jersey shade, helmet, skin]. skin.light and skin.shade are the
      first-person arms; face, arm, near and far (the legs) are the side view's. Drawn 30 times a second, so
      it is worked out once a second at most. */
@@ -640,6 +654,7 @@
     look: look,
     setLook: setLook,
     kit: kit,
+    gearTier: gearTier,
     POWER_STEP: POWER_STEP,
     load: load,
     save: save,

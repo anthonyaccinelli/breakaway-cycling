@@ -3,7 +3,7 @@
 // (ride-character.js), so Pedalborn and Spindlkin both use them.
 type Kind='skin'|'jersey'|'helmet';
 type Kit=[string,string,string,{light:string;shade:string}];
-type RC={LOOKS:Record<Kind,{id:string;name:string;c:string[]}[]>;look():Record<Kind,string>;setLook(kind:Kind,id:string):boolean;kit():Kit};
+type RC={LOOKS:Record<Kind,{id:string;name:string;c:string[]}[]>;look():Record<Kind,string>;setLook(kind:Kind,id:string):boolean;kit():Kit;gearTier?(part:string):number};
 type Art=Record<'bars'|'hoods',{src:string}>;
 const ROWS:[Kind,string][]=[['skin','Skin tone'],['jersey','Jacket'],['helmet','Helmet']];
 const rc=()=>(globalThis as unknown as {RideCharacter?:RC}).RideCharacter||null;
@@ -22,9 +22,11 @@ export function mountRiderLook(root:HTMLElement):{paint():void}{
   try{
    const [road,art]=['road-view.js','rider-fpv-art.js'].map(f=>'/api/cycle-quest?asset='+f);
    draw=(await import(/* @vite-ignore */ road)).drawCyclist;paint();
-   const A=(await import(/* @vite-ignore */ art)).RIDER_ART as Art;
+   const mod=await import(/* @vite-ignore */ art) as {RIDER_ART:Art;TIER_BARS?:{src:string}[]},A=mod.RIDER_ART;
+   // The handlebars the rider owns (a tier not drawn yet shows the best one below it).
+   const sets=mod.TIER_BARS||[],own=Math.min(sets.length-1,rc()?.gearTier?.('handlebars')??-1);
    const image=async(src:string)=>{const i=new Image();i.src=src;await i.decode();return i;};
-   const hoods=await image(A.hoods.src);bars=await image(A.bars.src);
+   const hoods=await image(A.hoods.src);bars=await image(own>=0?sets[own].src:A.bars.src);
    const c=document.createElement('canvas');c.width=hoods.width;c.height=hoods.height;const g=c.getContext('2d')!;g.drawImage(hoods,0,0);
    arms=g.getImageData(0,0,c.width,c.height);paint();
   }catch(error){asked=false;console.warn('Rider preview unavailable',error);}

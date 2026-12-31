@@ -185,7 +185,7 @@ import {
 } from '/api/cycle-quest?asset=day-cycle.js';
 import { createFlasher } from '/api/cycle-quest?asset=enemy-flash.js';
 import { FirstPersonRoad, glowShades } from '/api/cycle-quest?asset=road-fpv.js';
-import { RIDER_ART } from '/api/cycle-quest?asset=rider-fpv-art.js';
+import { RIDER_ART, TIER_BARS } from '/api/cycle-quest?asset=rider-fpv-art.js';
 import {
   GLOW_COLORS,
   RoadRenderer,
@@ -5774,6 +5774,7 @@ function roadFrame(t) {
     roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
     roadFpv.still = !!roadReducedMotion?.matches;
     roadFpv.wear(partyOn() ? riderKit('you') : myKit());
+    roadFpv.fitBars(s.gear?.you?.handlebars ?? -1, TIER_BARS);
     if (roadFpv.H !== roadFpvRows) roadFpv.resize({ width: 480, height: roadFpvRows, view: 180 });
     roadHost.dataset.roadFpv = roadFpv.render({
       route: rr.shape,
