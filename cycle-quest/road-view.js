@@ -38,8 +38,9 @@ export const ROAD_MANIFEST = Object.freeze({
     coast: {
       clouds: ['clouds/cloud-1.png', 'clouds/cloud-2.png', 'clouds/cloud-3.png'],
       back: [
-        { name: 'cpine', weight: 0.26, files: ['props/cpine-a.png', 'props/cpine-b.png'], cluster: [0, 1] },
-        { name: 'beachgrass', weight: 0.34, files: ['props/beachgrass-a.png'] },
+        // About 2.6 times the pines (owner, Dec 30: the Oregon coast): picked more often, in bigger clusters.
+        { name: 'cpine', weight: 0.4, files: ['props/cpine-a.png', 'props/cpine-b.png'], cluster: [1, 2] },
+        { name: 'beachgrass', weight: 0.3, files: ['props/beachgrass-a.png'] },
         { name: 'drift', weight: 0.06, files: ['props/drift-a.png'] },
         { name: 'flowers', weight: 0.06, files: ['props/flowers-a.png'] }
       ],
@@ -299,14 +300,18 @@ export function climbMapWindow(c, riderMeters, totalMeters) {
 
 // ---- Renderer -------------------------------------------------------------------------
 export const ROAD_SCREEN = Object.freeze({ width: 1920, height: 720 });
+// Rows of ground drawn under the composed picture, so the scene runs on behind the readouts to
+// the bottom of the screen (owner, Dec 30). The road keeps its place in the composed 240 rows.
+export const ROAD_DEPTH = 80;
 const S = 3,
   W = ROAD_SCREEN.width / S,
-  H = ROAD_SCREEN.height / S;
+  H0 = ROAD_SCREEN.height / S,
+  H = H0 + ROAD_DEPTH;
 const K = S / 2;
 const MPP = 0.6; // metres per world pixel along the road
 const LAYER_TOP = 70; // manifest row at the top of the window
 const RX = Math.min(170, Math.round(W * 0.3)); // rider column
-const BASE_ROW = Math.round(H * (0.649 - 0.21 * 0.357));
+const BASE_ROW = Math.round(H0 * (0.649 - 0.21 * 0.357));
 const MILE = METERS_PER_MILE;
 const GROUND_ROWS = 44;
 const GROUND = {
@@ -380,7 +385,8 @@ export function drawCyclist(
   wheel = 0,
   jersey = ['#9f7355', '#543a27', '#f4d17d'],
   pack = false,
-  tire = '#1b1d22'
+  tire = '#1b1d22',
+  lamp = 0 // the headlight on the bars, lit at dusk and night (owner, Dec 30)
 ) {
   const rg = canvas.getContext('2d'),
     skin = jersey[3] || SKIN;
@@ -446,6 +452,11 @@ export function drawCyclist(
   line(P, ht[0], ht[1] - 1, ht[0] + 2, ht[1] - 1, '#2b2f38');
   P(ht[0] + 2, ht[1], '#2b2f38');
   P(ht[0] + 1, ht[1] + 1, '#2b2f38');
+  if (lamp > 0.05) {
+    P(ht[0] + 3, ht[1] + 1, '#2b2f38');
+    P(ht[0] + 4, ht[1] + 1, lamp > 0.4 ? '#fff6cf' : '#d9d2b2');
+    P(ht[0] + 4, ht[1], '#3a3f4a');
+  }
   const sh = [20, G - 21];
   line(P, 12, G - 16, sh[0], sh[1], jersey[0]);
   line(P, 12, G - 17, sh[0], sh[1] - 1, jersey[0]);
@@ -505,7 +516,7 @@ export class RoadRenderer {
     target.width = W;
     target.height = H;
     spriteLayer.width = ROAD_SCREEN.width;
-    spriteLayer.height = ROAD_SCREEN.height;
+    spriteLayer.height = H * S;
     this.ctx = target.getContext('2d');
     this.sprites = spriteLayer.getContext('2d');
     this.sprites.imageSmoothingEnabled = false;
@@ -714,8 +725,8 @@ export class RoadRenderer {
     const p = this.pickEntry(list, q);
     return p ? p.v[Math.floor(near * p.v.length)] || null : null;
   }
-  drawRider(jersey, tire) {
-    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey, !!this.pack, tire);
+  drawRider(jersey, tire, lamp = 0) {
+    drawCyclist(this.riderCanvas, this.crank, this.wheel, jersey, !!this.pack, tire, lamp);
   }
   // f: { route, riderMeters, dt, cadenceRpm, speedMps, verticalExaggeration, pack, speedScale }
   // speedScale (default 1) makes the road look faster without moving the rider: the world
@@ -762,7 +773,7 @@ export class RoadRenderer {
     // Keep GROUND_ROWS of ground under the road's lowest point: rise quickly, settle slowly.
     {
       let off = 1e9;
-      for (let x = 0; x < W; x++) off = Math.min(off, H - GROUND_ROWS - (ry[x] + rT[x]) - 2);
+      for (let x = 0; x < W; x++) off = Math.min(off, H0 - GROUND_ROWS - (ry[x] + rT[x]) - 2);
       if (!Number.isFinite(this.lift)) this.lift = off;
       this.lift += (off - this.lift) * Math.min(1, f.dt * (off < this.lift ? 8 : 1.5));
       const sh = Math.floor(Math.min(this.lift, off));
@@ -966,7 +977,7 @@ export class RoadRenderer {
       return Math.max(-0.5, Math.min(0.5, Math.atan2(b - a, 2 * half)));
     };
     this.riderAngle += (slopeAt(RX, 9) - this.riderAngle) * Math.min(1, f.dt * 8);
-    sp.clearRect(0, 0, ROAD_SCREEN.width, ROAD_SCREEN.height);
+    sp.clearRect(0, 0, ROAD_SCREEN.width, H * S);
     // Party riders (f.mates: { gap, jersey, name, phase }): single file behind the rider, each
     // pitched to the road under its own wheels, with a name tag.
     (Array.isArray(f.mates) ? f.mates : []).forEach((m, i) => {
@@ -1018,7 +1029,7 @@ export class RoadRenderer {
         sp.restore();
       }
     });
-    this.drawRider(f.jersey || ['#9f7355', '#543a27', '#f4d17d'], f.tire);
+    this.drawRider(f.jersey || ['#9f7355', '#543a27', '#f4d17d'], f.tire, f.headlight || 0);
     const rgy = (ry[RX] + 7) * S;
     sp.save();
     sp.translate(RX * S, rgy);

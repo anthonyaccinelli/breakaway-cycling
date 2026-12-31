@@ -379,19 +379,17 @@ export function mountRideHud(
     const toast = !!model.text.toast;
     if (changed('toast', toast)) el.querySelector('.cq-hud-toast').classList.toggle('cq-show', toast);
   }
-  // Battlefield scale: whole screen pixels per field pixel, large enough to cover the full
-  // width (the sides crop a little on wide screens) so the picture never repeats. On screens
-  // shorter than 16:9 that crops some sky off the top, at most the 20-row sky band; past that the
-  // field steps down a size instead.
+  // Battlefield scale: whole screen pixels per field pixel, as large as fits the whole field.
   function fitField() {
     const field = el.querySelector('.cq-hud-field');
     if (!field || el.dataset.mode !== 'cockpit' || !el.classList.contains('cq-hud-field-on')) return;
     const r = field.getBoundingClientRect();
     if (!r.width || !r.height || !field.offsetWidth) return;
     const k = r.width / field.offsetWidth;
-    let fp = Math.max(1, Math.ceil(r.width / 320 - 0.01));
-    if (120 * fp - r.height > 20 * fp)
-      fp = Math.max(1, Math.floor(Math.min(r.width / 320, (r.height + 16) / 120)));
+    // The whole field is always in view (owner, Dec 30): zoomed out, whole pixels, until all 120
+    // rows fit, so big enemies and the victory panel are never cut off at the top. The backdrop
+    // repeats out to the sides and the sky runs up above it.
+    const fp = Math.max(1, Math.floor(Math.min(r.width / 320, r.height / 120) + 0.01));
     const value = (fp / k).toFixed(4) + 'px';
     if (changed('field-fp', value)) field.style.setProperty('--field-fp', value);
   }

@@ -190,6 +190,7 @@ import {
   drawCyclist,
   ROAD_GRADE_PALETTES,
   ROAD_RIDER,
+  ROAD_DEPTH,
   chapterBiomes,
   biomeStops,
   biomeAt,
@@ -4113,7 +4114,8 @@ function syncBossGrade() {
 }
 // Damage numbers: rider damage is gathered into a hit about every 0.6 s; Spindle's dives and
 // boss heals show on their own.
-const POP_EVERY = 0.6,
+// Once a second, so a hit reads as your watts (owner, Dec 30: 197 W showed as 125).
+const POP_EVERY = 1,
   HEAL_EVERY = 1.5;
 let popDamage = 0,
   popHeal = 0,
@@ -5321,7 +5323,8 @@ roadViewButton?.addEventListener('click', () => {
   setRoadView(roadView === 'first' ? 'side' : 'first', true);
   roadViewButton.blur();
 });
-let roadShown = null,
+let roadFpvRows = 180,
+  roadShown = null,
   roadDrawn = 0,
   roadLast = 0,
   roadDue = 0,
@@ -5334,21 +5337,33 @@ const ROAD_WHEEL_ROW = 180,
   ROAD_WHEEL_GAP = 10;
 const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4', lair: '#3a2a5c' };
 function fitRoad() {
-  const rect = roadHost.getBoundingClientRect();
+  // The picture runs on below the scene box, behind the readouts, to the bottom of the screen
+  // (owner, Dec 30: as in Spindlkin). The road is still fitted to the box, so it stays clear of
+  // the readouts; the extra rows are more ground.
+  const boxEl = roadHost.parentElement,
+    hudBox = hud.element.getBoundingClientRect(),
+    sceneBox = boxEl.getBoundingClientRect();
+  if (!sceneBox.width || !roadHost.offsetWidth) return;
+  const k0 = sceneBox.width / roadHost.offsetWidth,
+    below = Math.max(0, Math.round((hudBox.bottom - sceneBox.bottom) / k0));
+  if (roadHost.style.getPropertyValue('--road-below') !== below + 'px')
+    roadHost.style.setProperty('--road-below', below + 'px');
+  const rect = roadHost.getBoundingClientRect(),
+    boxHeight = sceneBox.height;
   if (!rect.width || !roadHost.offsetWidth) return;
   const k = rect.width / roadHost.offsetWidth,
     sky = (parseFloat(getComputedStyle(roadHost).getPropertyValue('--road-sky')) || 0) * k,
-    height = Math.max(1, rect.height - sky),
+    height = Math.max(1, boxHeight - sky),
     scale = Math.max(1, Math.ceil(rect.width / 640 - 0.01), Math.ceil(height / 240 - 0.01));
   // The XP strip lies over the bottom of the road box: on a wide, short screen the 78% line
   // falls under it, so the road is raised until the wheels (row 180 on flat ground) clear it.
   const strip = hud.element.querySelector('.cq-hud-xpstrip')?.getBoundingClientRect(),
-    floor = strip && strip.height ? strip.top - rect.top - ROAD_WHEEL_GAP : rect.height;
+    floor = strip && strip.height ? strip.top - rect.top - ROAD_WHEEL_GAP : boxHeight;
   // ...and then 10% of the road box higher still, so the road sits clear of the strip (Dec 12),
   // never so high that the canvas's ground runs out above the bottom edge.
   const lift = Math.round(height * 0.1),
     top = Math.max(
-      rect.height - 240 * scale,
+      rect.height - (240 + ROAD_DEPTH) * scale,
       Math.min(
         sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale)),
         Math.floor(floor - ROAD_WHEEL_ROW * scale)
@@ -5360,11 +5375,15 @@ function fitRoad() {
   roadFit = key;
   // First person fills the box down to the XP strip, cropped from the sides when the box is
   // taller than the picture (its horizon and the bars stay in view).
+  // First person: the picture is composed for the box (180 rows), and the rows under it, as far
+  // as the bottom of the screen, show more of the trail.
+  const fpvView = Math.max(1, Math.min(boxHeight, floor));
   roadFpvCanvas.style.width = '100%';
-  roadFpvCanvas.style.height = Math.max(1, Math.min(rect.height, floor)) / k + 'px';
+  roadFpvCanvas.style.height = rect.height / k + 'px';
+  roadFpvRows = Math.max(180, Math.round((180 * rect.height) / fpvView));
   for (const c of [roadWorld, roadSprites]) {
     c.style.width = (640 * scale) / k + 'px';
-    c.style.height = (240 * scale) / k + 'px';
+    c.style.height = ((240 + ROAD_DEPTH) * scale) / k + 'px';
     c.style.top = top / k + 'px';
   }
   roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[artSet(biome)] || '#3f8fd0');
@@ -5379,7 +5398,7 @@ function fitRoad() {
     scale,
     width: rect.width,
     height: rect.height,
-    floor: Math.max(1, Math.min(rect.height, floor)),
+    floor: fpvView,
     wheels: top + 172 * scale
   };
   roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
@@ -5450,6 +5469,7 @@ function lightRoad() {
     view: first ? 'first' : 'side',
     w,
     h,
+    vh: box.floor / cell,
     x: w * (first ? 0.5 : roadRiderFraction),
     y: first ? (box.floor / cell) * 0.6 : box.wheels / cell - 10
   });
@@ -5656,6 +5676,7 @@ function roadFrame(t) {
     roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
     roadFpv.still = !!roadReducedMotion?.matches;
     roadFpv.wear(partyOn() ? riderKit('you') : myKit());
+    if (roadFpv.H !== roadFpvRows) roadFpv.resize({ width: 480, height: roadFpvRows, view: 180 });
     roadHost.dataset.roadFpv = roadFpv.render({
       route: rr.shape,
       startMeters: s.route.windowStart || 0,
@@ -5663,7 +5684,8 @@ function roadFrame(t) {
       dt,
       cadenceRpm: running ? Number(live.cadence) || 0 : 0,
       speedMps: speed,
-      speedScale: ROAD_SPEED_SCALE
+      speedScale: ROAD_SPEED_SCALE,
+      headlight: light ? light[38] || 0 : 0
     })
       ? 'live'
       : 'loading';
@@ -5683,6 +5705,7 @@ function roadFrame(t) {
     speedScale: ROAD_SPEED_SCALE,
     jersey: partyOn() ? riderKit('you') : myKit(),
     tire: tireColor(),
+    headlight: light ? light[38] || 0 : 0,
     tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null,
     // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.
     mates: partyOn()
@@ -6122,6 +6145,12 @@ function hudField(b) {
               Math.max(0, Math.min(100, stagPct)).toFixed(1) +
               '%"></i></div>'
             : '') +
+          // Its name under its health bar (owner, Dec 30), below the stagger bar when there is one.
+          '<div class="cq-fld-foename' +
+          (canStagger ? ' cq-fld-foename-low' : '') +
+          '" aria-hidden="true">' +
+          safeText(label) +
+          '</div>' +
           '</div>'
       ];
     })
@@ -7508,6 +7537,8 @@ if (globalThis.LevelRing)
       !s.battle &&
       !s.reward &&
       !fell &&
+      // nor over the level-up screen (owner, Dec 30)
+      !levelUp &&
       !document.fullscreenElement?.matches?.('.cq-overlay'),
     coins: () => s.coins || 0,
     xp: () => s.xp

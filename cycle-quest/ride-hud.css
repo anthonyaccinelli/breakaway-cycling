@@ -1572,6 +1572,29 @@
   outline: calc(1 * var(--fp)) solid #000;
   transform: translateX(-50%);
 }
+/* The enemy's name under its health bar (owner, Dec 30). */
+#cq-preview .cq-fld-foename {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7.5 * var(--fp));
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: calc(6 * var(--fp));
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    calc(0.6 * var(--fp)) 0 0 #000,
+    calc(-0.6 * var(--fp)) 0 0 #000,
+    0 calc(0.6 * var(--fp)) 0 #000,
+    0 calc(-0.6 * var(--fp)) 0 #000;
+  pointer-events: none;
+}
+#cq-preview .cq-fld-foename-low {
+  top: calc(100% + 10.5 * var(--fp));
+}
+#cq-preview .cq-fld:has(.cq-fld-hordebar) .cq-fld-foename {
+  display: none;
+}
 #cq-preview .cq-fld-hp i {
   display: block;
   height: 100%;
@@ -3000,4 +3023,71 @@
   image-rendering: pixelated;
   opacity: 0.92;
   filter: drop-shadow(0 0 7px rgb(255 140 60 / 45%));
+}
+
+/* ---- Owner's notes, Dec 30 ---------------------------------------------------------------
+   No thin XP strip under the scene: the level ring in the top left already shows level and XP. */
+#cq-preview .cq-hud-xpstrip {
+  display: none;
+}
+/* Readability: the smallest readouts enlarged. Ride: the units (MI, FT, W, BPM), the note beside
+   a label (103% FTP) and the route box's label. Battle: the note under the prompt (CRIT +16% ·
+   EXHAUSTED −40%), now allowed two lines instead of being cut off, and the tile heads (POWER,
+   116% · GEAR 6). */
+#cq-preview .cq-hud-stats > .cq-hud-stat strong em {
+  font-size: 36px;
+}
+#cq-preview .cq-hud-stats > .cq-hud-slot .cq-hud-sub,
+#cq-preview .cq-hud-slot .cq-hud-sub {
+  font-size: 32px;
+}
+#cq-preview .cq-hud-routelabel {
+  font-size: 34px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
+  font-size: 38px;
+  line-height: 1;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
+  font-size: 44px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
+  font-size: 38px;
+}
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-head .cq-hud-gold,
+#cq-preview .cq-hud.cq-hud-field-on .cq-hud-title {
+  font-size: 42px;
+}
+/* The scene runs on behind the readouts to the bottom of the screen (owner, Dec 30: like
+   Spindlkin). game.js sets --road-below to the distance from the scene box to the screen's
+   bottom edge; the readouts sit over it on see-through panels. */
+#cq-preview .cq-hud[data-mode='road'] .cq-hud .cq-hud-road-profile.cq-hud-window,
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road-profile.cq-hud-window {
+  overflow: visible;
+  border-bottom: 0;
+}
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-roadart {
+  bottom: calc(-1 * var(--road-below, 0px));
+}
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road > :not(.cq-hud-road-profile):not(.cq-hud-top) {
+  position: relative;
+  z-index: 3;
+}
+#cq-preview .cq-hud[data-mode='road'] {
+  background: #07132f;
+}
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road > :not(.cq-hud-road-profile) .cq-hud-window,
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road > .cq-hud-window:not(.cq-hud-road-profile),
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-routebox {
+  background: rgba(7, 19, 47, 0.42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road > :not(.cq-hud-road-profile):not(.cq-hud-top) {
+  text-shadow: 3px 3px 0 #04102a, -2px -2px 0 #04102a, 2px -2px 0 #04102a, -2px 2px 0 #04102a;
 }

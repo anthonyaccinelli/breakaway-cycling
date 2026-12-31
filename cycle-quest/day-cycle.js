@@ -11,6 +11,8 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 // reaches (share of the screen) in each view. lamp: the light's colour and strength; soft: how
 // it falls off; rise: how much sooner it fades upward; ahead: how much farther it reaches
 // ahead of the rider (side view). fighter: saturate, brightness, sepia for riders and enemies.
+// beam: how much the lamp is the bike's headlight, a short beam on the trail just ahead, rather
+// than a pool of light around the rider (owner, Dec 30: on at dusk and night).
 const LOOKS = {
   day: {
     grade: [0.95, 0.98, 1.03],
@@ -22,31 +24,34 @@ const LOOKS = {
     soft: [0.5, 0.5],
     rise: [1, 1],
     ahead: 0,
-    fighter: [1, 1, 0]
+    fighter: [1, 1, 0],
+    beam: 0
   },
   dusk: {
     grade: [0.6, 1, 1.18],
     tint: ['#3a1a4a', '#a02f50', '#ff8a45', '#a8564c', '#553047'],
-    edge: ['#12040c', 0.92],
+    edge: ['#12040c', 0.46], // halved (owner, Dec 30: claustrophobic)
     side: [0.42, 0.8],
     first: [0.33, 0.6],
     lamp: ['#ffc48a', 0.6],
     soft: [0.5, 0.5],
     rise: [1, 1],
     ahead: 0.15,
-    fighter: [1.05, 0.94, 0.22]
+    fighter: [1.05, 0.94, 0.22],
+    beam: 1
   },
   night: {
     grade: [0.6, 1.08, 1.12],
     tint: ['#22346e', '#384f91', '#4461a8', '#405a9c', '#38508c'],
-    edge: ['#02040d', 0.97],
+    edge: ['#02040d', 0], // no dark ring at night: the blue wash is the dark (owner, Dec 30)
     side: [0.25, 0.62],
     first: [0.27, 0.52],
     lamp: ['#ffd79a', 1],
     soft: [0.8, 0.5],
     rise: [3.2, 1.7],
     ahead: 0.75,
-    fighter: [0.9, 0.9, 0.12]
+    fighter: [0.9, 0.9, 0.12],
+    beam: 1
   },
   dawn: {
     grade: [0.72, 1, 1.08],
@@ -58,7 +63,8 @@ const LOOKS = {
     soft: [0.6, 0.5],
     rise: [1.4, 1.2],
     ahead: 0.2,
-    fighter: [0.95, 0.98, 0.08]
+    fighter: [0.95, 0.98, 0.08],
+    beam: 0.5
   }
 };
 export const DAY_PARTS = Object.freeze(Object.keys(LOOKS));
@@ -76,7 +82,8 @@ const flat = l =>
     ...l.soft, // 30–31
     ...l.rise, // 32–33
     l.ahead, // 34
-    ...l.fighter // 35–37
+    ...l.fighter, // 35–37
+    l.beam // 38
   ]);
 const FLAT = Object.fromEntries(DAY_PARTS.map(k => [k, flat(LOOKS[k])]));
 const blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -149,7 +156,9 @@ const TINT_AT = [0, 0.28, 0.5, 0.65, 1];
 // Draws the light into a canvas that is multiplied over the picture: white leaves a pixel as it
 // is. at: { x, y } the light's centre in canvas pixels; w, h: the part of the canvas on screen
 // (x0, y0 its corner). view: 'side', 'first' or 'field' (a battle, lit wide enough for everyone).
-export function paintLight(canvas, l, { x, y, w, h, x0 = 0, y0 = 0, view = 'side' }) {
+// vh: the rows the picture is composed for, when the canvas runs on below them (first person
+// under the readouts): the lamp's pool and the headlight keep to the composed rows.
+export function paintLight(canvas, l, { x, y, w, h, vh = h, x0 = 0, y0 = 0, view = 'side', lamp = { x: 12, y: 7, reach: 72 } }) {
   const W = canvas.width,
     H = canvas.height,
     g = canvas.getContext('2d'),
@@ -159,15 +168,42 @@ export function paintLight(canvas, l, { x, y, w, h, x0 = 0, y0 = 0, view = 'side
     field = view === 'field',
     // A battle's light always reaches the rider on one side and the enemies on the other.
     rx = Math.max(1, (field ? Math.max(0.6, l[22] * 1.45) : l[first ? 24 : 22]) * w),
-    ry = Math.max(1, l[first ? 25 : 23] * h * (field ? 1.2 : 1)),
+    ry = Math.max(1, l[first ? 25 : 23] * vh * (field ? 1.2 : 1)),
     soft = l[30 + first],
     rise = first ? l[33] : field ? 1 + (l[32] - 1) * 0.5 : l[32],
     ahead = view === 'side' ? 1 + l[34] : 1,
-    lampX = first || field ? 1 : 1.1;
+    lampX = first || field ? 1 : 1.1,
+    beam = field ? 0 : clamp01(l[38] || 0);
+  // The headlight: a beam from the lamp on the bars that lights the trail a few bike lengths
+  // ahead (10 to 15 feet), and a faint glow on the rider. Side view: the lamp is lamp.x, lamp.y
+  // in canvas pixels and the beam reaches beam.reach pixels to the right. First person: the
+  // lit patch of trail just past the bars.
+  const headlight = (px, py) => {
+    if (first) {
+      const u = (px - x) / (w * 0.3),
+        v = (py - (y0 + vh * 0.8)) / (vh * 0.22),
+        patch = Math.max(0, 1 - Math.sqrt(u * u * (v < 0 ? 1 + -v * 0.6 : 1) + v * v));
+      return Math.min(1, Math.pow(patch, 0.7) * 1.15);
+    }
+    const lx0 = x + lamp.x,
+      ly0 = y + lamp.y,
+      ax = px - lx0,
+      glow = Math.max(0, 1 - Math.hypot((px - x) / 22, (py - y) / 20)) * 0.45;
+    if (ax <= 0) return glow;
+    const along = ax / lamp.reach,
+      mid = ly0 + ax * 0.12, // aimed a little down, onto the trail
+      // narrow above the beam's line, wider below it where it falls on the ground
+      half = py < mid ? 1.5 + ax * 0.09 : 2 + ax * 0.26,
+      across = Math.abs(py - mid) / half,
+      cone = along < 1 && across < 1 ? Math.pow(1 - along, 0.8) * (1 - across * across) : 0,
+      // where it lands: a bright patch on the ground ahead
+      spot = Math.max(0, 1 - Math.hypot((ax - lamp.reach * 0.62) / (lamp.reach * 0.42), (py - (y + 10)) / 5));
+    return Math.min(1, Math.max(glow, cone * 1.1, spot));
+  };
   for (let py = 0; py < H; py++) {
     const dy = (py + 0.5 - y) / ry,
       up = dy < 0 ? dy * rise : dy,
-      v = (py + 0.5 - y0) / h;
+      v = (py + 0.5 - y0) / vh;
     for (let px = 0; px < W; px++) {
       const dt = DITHER[(py % 4) * 4 + (px % 4)],
         o = (py * W + px) * 4;
@@ -180,9 +216,10 @@ export function paintLight(canvas, l, { x, y, w, h, x0 = 0, y0 = 0, view = 'side
       const raw = (px + 0.5 - x) / rx,
         dx = raw > 0 ? raw / ahead : raw,
         lx = raw / (raw > 0 ? lampX + ahead - 1 : lampX),
+        pool = Math.pow(Math.max(0, 1 - Math.sqrt(lx * lx + up * up) / 0.95), soft),
         lamp =
           clamp01(
-            Math.round(Math.pow(Math.max(0, 1 - Math.sqrt(lx * lx + up * up) / 0.95), soft) * 8 + dt) / 8
+            Math.round((beam ? pool * (1 - beam) + headlight(px + 0.5, py + 0.5) * beam : pool) * 8 + dt) / 8
           ) * l[29];
       // The dark around it, in 7 steps.
       const far = clamp01(Math.sqrt(dx * dx + dy * dy) - 0.55),
