@@ -4404,10 +4404,9 @@ function phaseAttack(b) {
           : 1;
   return b.dps * factor;
 }
-function healthColor(hp, max) {
-  const ratio = max > 0 ? hp / max : 0;
-  return ratio > 2 / 3 ? '#00ed00' : ratio > 1 / 3 ? '#ffcc00' : '#f21d38';
-}
+// Your side's health is green and every enemy's is red (owner, Dec 31).
+const ENEMY_HEALTH = '#ff3b3b';
+const healthColor = () => ENEMY_HEALTH;
 function patchMarkup(host, markup) {
   const template = host.ownerDocument.createElement('template');
   template.innerHTML = markup;
@@ -4509,6 +4508,7 @@ function overlayBackdrop() {
     url: strip || roadAssetUrl(bg.file),
     width: strip ? bg.width * 2 : bg.width,
     shift: strip ? bg.width : 0,
+    rows: bg.rows,
     sky: bg.sky
   };
 }
@@ -6031,11 +6031,12 @@ const FIELD_SLOTS = {
 // `rows`: 180 for widescreen art (owner, Dec 31), drawn as the 120-row picture was with 40 more
 // rows above it and 20 below; the fight stands where it did. 120-row art is zoomed in to fill the
 // screen instead, which leaves out some of its sides (ride-hud.js fieldView).
+// `prompt`: the colour of the fight's instructions, one that stands out on that picture (owner, Dec 31).
 const BATTLE_BACKGROUNDS = {
-  1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' },
-  2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d', clear: 304 },
-  3: { file: 'battle-bg-ch3.png', width: 320, sky: '#e2987d' },
-  4: { file: 'battle-bg-ch4.png', width: 320, rows: 180, sky: '#111d12', clear: 284 } // owner's 320 × 180 art, Dec 31
+  1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff', prompt: '#ffe14a' },
+  2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d', clear: 304, prompt: '#ffe14a' },
+  3: { file: 'battle-bg-ch3.png', width: 320, sky: '#e2987d', prompt: '#7df3ff' },
+  4: { file: 'battle-bg-ch4.png', width: 320, rows: 180, sky: '#111d12', clear: 284, prompt: '#ffd91a' } // owner's 320 × 180 art, Dec 31
 };
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a
 // flipped copy, side by side), so the edges join without a seam and nothing looks doubled.
@@ -6871,6 +6872,7 @@ function renderHud(session, L, remaining) {
       } else if (p?.windup) text.target = 'BRACE SOON \xB7 GEAR ' + safeText(live.gear);
       model.blocks.field = hudField(b, model.classes['power-tile'] || '');
       model.blocks['min-boss'] = minBoss(b);
+      hud.element.style.setProperty('--prompt', BATTLE_BACKGROUNDS[battleChapter()]?.prompt || '#ffe14a');
       [text['min-prompt'], text['min-prompt-sub'], model.classes['min-prompt']] = minPrompt(
         b,
         prompt,

@@ -73,12 +73,13 @@ test('both windows use the lineup and the Silver inlay border, and the module is
 });
 
 // Owner, Dec 25: enemy health in three solid stages, the number on the bar.
-test('enemy health is red, then orange at 66%, then yellow at 33%', () => {
+// Owner, Dec 31: enemies are red in every view, your side is green.
+test('enemy health is red all the way down', () => {
   const color = hp => lu.healthNumber(foe('A', hp)).match(/background:(#\w+)/)[1];
-  assert.deepEqual([100, 67, 66, 34, 33, 1].map(color), ['#d11f2d', '#d11f2d', '#ee8512', '#ee8512', '#f5c518', '#f5c518']);
+  assert.deepEqual([100, 67, 66, 34, 33, 1].map(color), Array(6).fill('#d11f2d'));
   for (const n of [1, 3, 5]) {
     const html = lu.lineupMarkup(Array.from({ length: n }, () => foe('A', 20)));
-    assert.equal(count(html, /background:#f5c518/g), n);
+    assert.equal(count(html, /background:#d11f2d/g), n);
   }
 });
 

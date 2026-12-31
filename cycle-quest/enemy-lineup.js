@@ -32,7 +32,9 @@ const sprite = (f, boxW, boxH) => {
 const backdrop = bg =>
   bg?.url
     ? '<span class="pb-lu-bg" style="background-color:' + esc(bg.sky) + ";background-image:url('" + esc(bg.url) + "\');background-size:" + (bg.width || 320) * 2 +
-      'px 240px;background-position-x:calc(50% + ' + (bg.shift || 0) + 'px)"></span>'
+      'px ' + (bg.rows || 120) * 2 + 'px;background-position-x:calc(50% + ' + (bg.shift || 0) + 'px)' +
+      // Taller art (320 × 180) shows its middle: the foot of the scenery and the ground before it.
+      (bg.rows > 120 ? ';background-position-y:30%' : '') + '"></span>'
     : '<span class="pb-lu-bg pb-lu-plain"></span>';
 const meter = (f, cls = '', side = 'width') =>
   '<div class="pb-lu-bar' +
@@ -48,8 +50,9 @@ const meter = (f, cls = '', side = 'width') =>
   '%;background:' +
   healthStage(share(f)) +
   '"></i></div>';
-// Enemy health in three solid stages (owner, Dec 25): red, orange from 66%, yellow from 33%.
-export const healthStage = pct => (pct > 66 ? '#d11f2d' : pct > 33 ? '#ee8512' : '#f5c518');
+// Enemy health is red all the way down (owner, Dec 31; it used to turn orange, then yellow). A
+// deeper red than the full screen's: the health left is written on it in white.
+export const healthStage = () => '#d11f2d';
 // The health left as a number on the draining bar.
 export const healthNumber = f =>
   '<i style="width:' +

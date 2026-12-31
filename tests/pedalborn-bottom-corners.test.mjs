@@ -51,3 +51,19 @@ test("the snow battlefield is the owner's 320 × 180 art, the same in Spindlkin,
     clear = Number(js.match(/battle-bg-ch4\.png', width: 320, rows: 180, sky: '[^']+', clear: (\d+)/)[1]);
   assert.ok(clear - 144 >= 134, 'Brannoc (144 wide) fits between Dame Tamsin and the trees');
 });
+
+test('health colours: your HP is green like the party, enemies are red, stamina is light blue, prompts stand out per battlefield', () => {
+  const rd = f => readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8'),
+    css = rd('ride-hud.css'),
+    js = rd('game.js');
+  const has = (sel, color) => assert.ok(css.includes(`${sel} {\n  background: ${color};`), sel);
+  has('#cq-preview .cq-min-hp i', '#32e05a');
+  assert.match(css, /\.cq-fld-allyhp \{[^}]*#32e05a/);
+  has('#cq-preview .cq-min-stamina i', '#4fb8d8');
+  has('#cq-preview .cq-min-bosshp i', '#ff3b3b');
+  has('#cq-preview .cq-hud-min .cq-fld-hp i', '#ff3b3b');
+  assert.match(js, /const healthColor = \(\) => ENEMY_HEALTH;/);
+  assert.match(css, /\.cq-min-prompt \{[^}]*color: var\(--prompt/);
+  assert.equal(js.match(/battle-bg-ch\d\.png'.*prompt: '#/g).length, 4, 'every battlefield names its prompt colour');
+  assert.match(js, /battle-bg-ch4\.png'.*prompt: '#ffd91a'/, 'yellow on snow');
+});

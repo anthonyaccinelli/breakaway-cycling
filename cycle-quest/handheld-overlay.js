@@ -111,8 +111,8 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 .pb-hh[data-scene='road'] .pb-hh-vitals{display:flex}
 .pb-hh[data-scene='road'] .pb-hh-brand>span{display:none}
 .pb-hh-vitals .pb-hh-bar{flex:1;height:16px}
-.pb-hh-vitals [data-vital='hp'] i{background:#4fbf6a}
-.pb-hh-vitals [data-vital='stamina'] i{background:#e9bf5c}
+.pb-hh-vitals [data-vital='hp'] i{background:#32e05a}
+.pb-hh-vitals [data-vital='stamina'] i{background:#4fb8d8}
 #cq-preview .pb-hh-toggle{position:absolute;right:0;top:0;width:28px;height:24px;min-height:0;min-width:0;margin:0;padding:0;background:#102158;border:2px solid #a7b2d1;border-radius:4px;color:#ffe777;font-family:'VT323',monospace;font-size:20px;line-height:1;cursor:pointer}
 .pb-hh-xp{display:flex;flex-direction:column;gap:3px}
 .pb-hh:not([data-mini]) .pb-hh-xp{display:none}
@@ -128,8 +128,8 @@ html,body{margin:0!important;padding:0!important;height:100%!important;overflow:
 #cq-preview .pb-hh-v small{display:inline;font-size:16px;line-height:1;color:#c9d5f5;margin:0;letter-spacing:0}
 .pb-hh-v{overflow:hidden}
 .pb-hh-tile .pb-hh-bar{height:14px}
-.pb-hh-tile[data-tile='hp'] .pb-hh-bar i{background:#4fbf6a}
-.pb-hh-tile[data-tile='stamina'] .pb-hh-bar i{background:#e9bf5c}
+.pb-hh-tile[data-tile='hp'] .pb-hh-bar i{background:#32e05a}
+.pb-hh-tile[data-tile='stamina'] .pb-hh-bar i{background:#4fb8d8}
 .pb-hh-tile[hidden]{display:none}
 /* One layout everywhere (owner, Dec 25): POWER | HEART | GEAR or CADENCE, then TIME | DISTANCE on the
    road and HP | STAMINA in a fight. Fights always show cadence. */
