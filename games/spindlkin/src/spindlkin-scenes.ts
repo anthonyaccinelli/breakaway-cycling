@@ -71,12 +71,12 @@ export function loadSceneArt(biome:BiomeId):Promise<SceneArt|null>{
 }
 /** Battlefield scenes for the minimal encounter screen (owner, Dec 31): Pedalborn's battle art
  * for the matching chapter (forest 2, coast 1, desert 3, mountain 4), at least 240x135. The
- * encounter shows the bottom 135 rows, starting at column x, which keeps the creature clear of
+ * encounter shows 135 rows (from row y, else the bottom ones), starting at column x, which keeps the creature clear of
  * bushes, bones and logs. The owner's 320x120 art is untouched in every file; the ground below it
- * (and the forest above it) is stand-in until the owner's 320x180 versions replace the files. */
-export const FIELD_SCENES:Partial<Record<BiomeId,{file:string;x:number}>>={
+ * (and the forest above it) is stand-in until the owner's 320x180 versions replace the files (mountain: done, Dec 31). */
+export const FIELD_SCENES:Partial<Record<BiomeId,{file:string;x:number;y?:number}>>={
  forest:{file:'forest-field.png',x:78},coast:{file:'coast-field.png',x:40},
- desert:{file:'desert-field.png',x:63},mountain:{file:'mountain-field.png',x:40}};
+ desert:{file:'desert-field.png',x:63},mountain:{file:'mountain-field.png',x:40,y:20}};
 const fieldCache=new Map<BiomeId,Promise<SceneArt|null>>();
 export function loadFieldArt(biome:BiomeId):Promise<SceneArt|null>{
  const field=FIELD_SCENES[biome];
@@ -84,7 +84,7 @@ export function loadFieldArt(biome:BiomeId):Promise<SceneArt|null>{
  let known=fieldCache.get(biome);
  if(!known){
   known=probe(appPath('pedalkin/biomes/'+field.file)).then(art=>art&&art.width>=field.x+ENCOUNTER_FRAME.width&&art.height>=ENCOUNTER_FRAME.height
-   ?{...art,kind:'scene' as const,crop:{x:field.x,y:art.height-ENCOUNTER_FRAME.height,w:ENCOUNTER_FRAME.width,h:ENCOUNTER_FRAME.height}}:loadSceneArt(biome));
+   ?{...art,kind:'scene' as const,crop:{x:field.x,y:field.y??art.height-ENCOUNTER_FRAME.height,w:ENCOUNTER_FRAME.width,h:ENCOUNTER_FRAME.height}}:loadSceneArt(biome));
   fieldCache.set(biome,known);
  }
  return known;

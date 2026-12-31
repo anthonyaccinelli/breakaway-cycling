@@ -6035,7 +6035,7 @@ const BATTLE_BACKGROUNDS = {
   1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' },
   2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d', clear: 304 },
   3: { file: 'battle-bg-ch3.png', width: 320, sky: '#e2987d' },
-  4: { file: 'battle-bg-ch4.png', width: 320, sky: '#111d12', clear: 270 }
+  4: { file: 'battle-bg-ch4.png', width: 320, rows: 180, sky: '#111d12', clear: 284 } // owner's 320 × 180 art, Dec 31
 };
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a
 // flipped copy, side by side), so the edges join without a seam and nothing looks doubled.
@@ -6217,15 +6217,16 @@ function hudField(b, powerState = '') {
     const w = monsterSize(e.id || e.monsterId, boss && !horde && !alpha)[0] * (alpha ? alpha.scale || 2 : 1);
     return { w, x: Math.min((slots[i] || slots[0])[0], 316 - w / 2) };
   });
-  const edge = Math.min(bg?.clear || 316, battleView(bg).right),
+  // Off the scenery first, as far as the party leaves room; only the screen's edge may push further.
+  const right = battleView(bg).right,
     shift = fieldShift(
       place.map(({ w, x }) => [x - w / 2, x + w / 2]),
-      edge,
+      Math.min(bg?.clear || 316, right),
       partyOn() ? 146 : 134
     ),
     stand = closeRanks(
       place.map(({ w, x }) => ({ w, x: x - shift })),
-      edge
+      right
     );
   const counts = new Map();
   for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
