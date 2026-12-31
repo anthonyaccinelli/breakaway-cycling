@@ -239,12 +239,25 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 // a PNG at road/<art set>/fpv/<name>.png and list it in FPV_ART below: it replaces these.
 // Each piece loads with its own art set. e.g. pine: { files: ['forest/fpv/pine-a.png'], metres: 9 }
 export const FPV_ART = { ...OWN_ART };
-// The road surface's own art (owner, Dec 30): a PNG of the road between its edges, as wide as
-// the road (ROAD_HALF * 2) and repeating down it, at the PNG's own pixels a metre across. The
-// edges stay the game's, in the colour of the grade. A set without one keeps the drawn road.
-export const FPV_ROAD = { forest: 'forest/fpv/road.png' };
+// The road's own art (owner, Dec 30): a PNG repeating down the road, at the PNG's own pixels a
+// metre across. edges: true when it spans the road and both its edges (ROAD_HALF + ROAD_EDGE
+// each side) and so replaces the game's grade-coloured edges; otherwise it spans the road
+// alone (ROAD_HALF * 2) and the edges stay the game's. A set without one keeps the drawn road.
+const ROAD_EDGE = 0.42; // metres
+export const FPV_ROAD = { forest: { file: 'forest/fpv/road.png', edges: true } };
+// A pixel of the road's art at u metres across, on row r: the half-size copy that best fits a
+// screen pixel there, then the haze.
+function roadTexel(surf, u, r, lv, fog) {
+  const fit = Math.max(r.mpp, 0.5 / r.icv) * surf.ppm,
+    k = Math.min(surf.levels.length - 1, fit > 1 ? Math.floor(Math.log2(fit)) : 0),
+    L = surf.levels[k],
+    tx = clamp(Math.floor(((u + surf.half) / (surf.half * 2)) * L.w), 0, L.w - 1),
+    ty = mod(Math.floor((r.v * surf.ppm) / 2 ** k), L.h),
+    c = L.d[ty * L.w + tx];
+  return lv ? mix(c, fog, HAZE_STEPS[lv]) : c;
+}
 // The art, then halves of it (each pixel the average of four), for the road farther off.
-function roadLevels(p) {
+function roadLevels(p, edges) {
   const levels = [p];
   while (levels.at(-1).w > 2 && levels.at(-1).h > 2) {
     const a = levels.at(-1),
@@ -266,7 +279,8 @@ function roadLevels(p) {
       }
     levels.push({ w, h, d });
   }
-  return { levels, ppm: p.w / (ROAD_HALF * 2) };
+  const half = ROAD_HALF + (edges ? ROAD_EDGE : 0);
+  return { levels, half, edges: !!edges, ppm: p.w / (half * 2) };
 }
 
 function sheet(w, h) {
@@ -658,8 +672,8 @@ export class FirstPersonRoad {
           this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map(s => [s, a.metres]);
         }
       if (FPV_ROAD[set] && !this.surface[set]) {
-        const p = await this.pix(FPV_ROAD[set]).catch(() => null);
-        if (p) this.surface[set] = roadLevels(p);
+        const p = await this.pix(FPV_ROAD[set].file).catch(() => null);
+        if (p) this.surface[set] = roadLevels(p, FPV_ROAD[set].edges);
       }
       const cycle = (M.biomes[set].cycle?.far || []).map(hex);
       this.art[set] = { sky, far, mid, near, clouds, cycle };
@@ -1251,19 +1265,13 @@ export class FirstPersonRoad {
             else if (n > 255 - 50 * soft) c = U[2];
             if (au < r.half + bank + 0.3 && n < 150) c = U[3];
           }
+        } else if (surf?.edges && au < ROAD_HALF + ROAD_EDGE + r.wob * 0.6 + rag) {
+          c = roadTexel(surf, u, r, lv, fog);
         } else if (au < ROAD_HALF + r.wob + rag) {
           // No ruts (owner, Dec 30: they read as tire tracks) and no centre line (owner, Dec 30,
           // later): plain road, with the edges in the colour of the grade.
-          if (surf) {
-            // The road's own art: the half-size copy that best fits a screen pixel here.
-            const fit = Math.max(r.mpp, 0.5 / r.icv) * surf.ppm,
-              k = Math.min(surf.levels.length - 1, fit > 1 ? Math.floor(Math.log2(fit)) : 0),
-              L = surf.levels[k],
-              tx = clamp(Math.floor(((u + ROAD_HALF) / (ROAD_HALF * 2)) * L.w), 0, L.w - 1),
-              ty = mod(Math.floor((r.v * surf.ppm) / 2 ** k), L.h);
-            c = L.d[ty * L.w + tx];
-            if (lv) c = mix(c, fog, HAZE_STEPS[lv]);
-          } else {
+          if (surf) c = roadTexel(surf, u, r, lv, fog);
+          else {
             c = R.road[0];
             if (n < 22 * soft) c = R.road[3];
             else if (n > 255 - 44 * soft) c = R.road[2];
