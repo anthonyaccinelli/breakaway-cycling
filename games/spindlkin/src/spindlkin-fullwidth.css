@@ -411,7 +411,7 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-min b{font-weight:400}
 .pk-min em{font-style:normal;font-size:.68em;margin-left:.1em}
 .pk-min [hidden]{display:none!important}
-.pk-min-bar{height:calc(var(--u) * 16);background:rgba(8,14,22,.55);outline:calc(var(--u) * 4) solid rgba(8,14,22,.55)}
+.pk-min-bar{height:calc(var(--u) * 16);background:rgba(8,14,22,.8);outline:calc(var(--u) * 4) solid rgba(8,14,22,.8)}
 .pk-min-bar i{display:block;height:100%;width:0;background:#fff;transition:width .3s linear}
 /* Top right: the route, half see-through in the level ring's teal. */
 .pk-min canvas.pk-min-route{position:absolute;right:24px;top:24px;width:calc(var(--u) * 640);height:calc(var(--u) * 124);
@@ -452,7 +452,7 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-min-gauge>b{display:block;font-size:calc(var(--u) * 76)}
 .pk-fw[data-zone="below"] .pk-min-gauge>b{color:#ffd35c}
 .pk-fw[data-zone="above"] .pk-min-gauge>b{color:#ff7a6b}
-.pk-min-track{position:relative;height:calc(var(--u) * 22);margin-top:calc(var(--u) * 14);background:rgba(8,14,22,.55);outline:calc(var(--u) * 4) solid rgba(8,14,22,.55)}
+.pk-min-track{position:relative;height:calc(var(--u) * 22);margin-top:calc(var(--u) * 14);background:rgba(8,14,22,.8);outline:calc(var(--u) * 4) solid rgba(8,14,22,.8)}
 .pk-min-track i{position:absolute;top:0;bottom:0;background:#c4f552;transition:left .2s linear,width .2s linear}
 .pk-min-track u{position:absolute;top:calc(var(--u) * -12);bottom:calc(var(--u) * -12);width:calc(var(--u) * 14);margin-left:calc(var(--u) * -7);background:#fff;outline:calc(var(--u) * 4) solid var(--ink);transition:left .2s linear}
 .pk-min-target{position:relative;height:calc(var(--u) * 40);margin-top:calc(var(--u) * 18);font-size:calc(var(--u) * 40)}

@@ -88,3 +88,16 @@ test('Encounters: the scene fills the screen, the name and bars sit over the cre
  await expect(page.locator('.pk-fw-scene-shadow')).toHaveCSS('opacity','0');expect(m.gauge.b).toBeLessThanOrEqual(m.screen.b);
  await expect(page.locator('.pk-min-right')).toBeHidden();await expect(page.locator('.pk-min-route')).toBeHidden();
 });
+
+test('Every biome meets its Spindlkin on the matching Pedalborn battlefield',async({page})=>{
+ test.setTimeout(120000);
+ for(const biome of ['forest','coast','desert','mountain']){
+  await page.goto('/?pedalkinPreview=explore&testInput=power&biomePreview=1');
+  const controls=page.locator('#spindlkin-biome-preview-controls');
+  await controls.locator(`button[data-biome="${biome}"]`).evaluate(b=>b.click());
+  await expect(page.locator('[data-pk-last-shown-biome]').first()).toHaveAttribute('data-pk-last-shown-biome',biome,{timeout:20000});
+  await controls.getByRole('button',{name:'ENCOUNTER',exact:true}).evaluate(b=>b.click());
+  await expect(page.locator('.pk-min-creature')).toHaveCSS('opacity','1',{timeout:20000});
+  await expect(page.locator('.pk-fw-scene-bg')).toHaveAttribute('src',new RegExp(biome+'-field\\.png$'));
+ }
+});
