@@ -234,7 +234,9 @@ export const FPV_ROAD = {
 // screen pixel there, then the haze. Across, u lands in its strip first (left edge, road, right
 // edge), so far off the grass stays exactly the edge's width and never spreads onto the road.
 function roadTexel(surf, u, r, lv, fog) {
-  const fit = Math.max(r.mpp, 0.5 / r.icv) * surf.ppm,
+  // The copy is chosen by how wide a screen pixel is across the road, not by how squashed the
+  // road is along it, so the art's texture runs all the way to the horizon (owner, Dec 31).
+  const fit = r.mpp * surf.ppm,
     k = Math.min(surf.levels.length - 1, fit > 1 ? Math.floor(Math.log2(fit)) : 0),
     L = surf.levels[k],
     m = clamp(u + surf.half, 0, surf.half * 2 - 1e-6);
