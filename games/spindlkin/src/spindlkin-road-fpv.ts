@@ -18,6 +18,7 @@ const BIOMES = {};
 const artSet = biome => biome;
 // Places and art only one game has. Spindlkin has none beyond its own four biomes.
 const OWN_DRESS = {};
+const OWN_ROAD = {};
 const OWN_ART = {};
 const roadGradeColor = (biome, grade) => (ROAD_GRADE_PALETTES[biome] || ROAD_GRADE_PALETTES.forest)[gradeBucket(grade)];
 
@@ -221,7 +222,14 @@ export const FPV_ART = { ...OWN_ART };
 // each side) and so replaces the game's grade-coloured edges; otherwise it spans the road
 // alone (ROAD_HALF * 2) and the edges stay the game's. A set without one keeps the drawn road.
 const ROAD_EDGE = 0.42; // metres
-export const FPV_ROAD = { forest: { file: 'forest/fpv/road.png', edges: true } };
+export const FPV_ROAD = {
+  ...OWN_ROAD,
+  forest: { file: 'forest/fpv/road.png', edges: true },
+  // the forest road recoloured for each (owner, Dec 30)
+  coast: { file: 'coast/fpv/road.png', edges: true },
+  desert: { file: 'desert/fpv/road.png', edges: true },
+  mountain: { file: 'mountain/fpv/road.png', edges: true }
+};
 // A pixel of the road's art at u metres across, on row r: the smaller copy that best fits a
 // screen pixel there, then the haze. Across, u lands in its strip first (left edge, road, right
 // edge), so far off the grass stays exactly the edge's width and never spreads onto the road.

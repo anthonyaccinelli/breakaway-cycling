@@ -43,6 +43,8 @@ const lairArt = (metres, files, big = false) => ({
   metres,
   big
 });
+// The lair's road art (owner, Dec 30): its own road surface, like the shared sets' (FPV_ROAD).
+const OWN_ROAD = { lair: { file: 'lair/fpv/road.png', edges: true } };
 const OWN_ART = {
   spire: lairArt(9.5, ['spire-a', 'spire-b', 'spire-c'], true),
   vent: lairArt(5.5, ['vent-a', 'vent-b'], true),
@@ -244,7 +246,14 @@ export const FPV_ART = { ...OWN_ART };
 // each side) and so replaces the game's grade-coloured edges; otherwise it spans the road
 // alone (ROAD_HALF * 2) and the edges stay the game's. A set without one keeps the drawn road.
 const ROAD_EDGE = 0.42; // metres
-export const FPV_ROAD = { forest: { file: 'forest/fpv/road.png', edges: true } };
+export const FPV_ROAD = {
+  ...OWN_ROAD,
+  forest: { file: 'forest/fpv/road.png', edges: true },
+  // the forest road recoloured for each (owner, Dec 30)
+  coast: { file: 'coast/fpv/road.png', edges: true },
+  desert: { file: 'desert/fpv/road.png', edges: true },
+  mountain: { file: 'mountain/fpv/road.png', edges: true }
+};
 // A pixel of the road's art at u metres across, on row r: the smaller copy that best fits a
 // screen pixel there, then the haze. Across, u lands in its strip first (left edge, road, right
 // edge), so far off the grass stays exactly the edge's width and never spreads onto the road.

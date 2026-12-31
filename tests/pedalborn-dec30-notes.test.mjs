@@ -138,7 +138,9 @@ test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea
 });
 
 test('the road art: nothing goes past its grass edge (props, their shadows, the game grass)', () => {
-  assert.match(fpv, /export const FPV_ROAD = \{ forest: \{ file: 'forest\/fpv\/road\.png', edges: true \} \};/);
+  for (const set of ['forest', 'coast', 'desert', 'mountain'])
+    assert.match(fpv, new RegExp(`  ${set}: \\{ file: '${set}/fpv/road\\.png', edges: true \\}`));
+  assert.match(fpv, /const OWN_ROAD = \{ lair: \{ file: 'lair\/fpv\/road\.png', edges: true \} \};/);
   assert.match(fpv, /\} else if \(surf\?\.edges && au < surf\.half\) \{/);
   assert.match(fpv, /&& !\(keep && Math\.abs\(q - keep\.c\) < keep\.half\)\) buf\[yy \* W \+ q\] = dark;/);
   assert.match(fpv, /!\(guard && Math\.abs\(x0 \+ i - keep\.c\) < keep\.half\)/);
