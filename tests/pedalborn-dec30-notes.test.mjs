@@ -129,10 +129,10 @@ test('night is a blue wash with a headlight; dusk has half the vignette and the 
   assert.equal(day[38], 0);
 });
 
-test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea at the route low, one centre line by grade', () => {
+test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea at the route low, no ruts or centre line', () => {
   assert.match(fpv, /const SEA_ROOM = 1\.3;/);
   assert.match(fpv, /trees: 2\.5/);
   assert.match(fpv, /'#7b5a40','#5d4230','#9a7656','#3b281d','#bd9a76'|'#7b5a40', '#5d4230', '#9a7656', '#3b281d', '#bd9a76'/);
-  assert.match(fpv, /CENTRE_LINE = 0\.09/);
+  assert.doesNotMatch(fpv, /CENTRE_LINE|centreColor/); // no centre line; the edges carry the grade
   assert.doesNotMatch(fpv, /\brut(s)?\b.*=\s*\[/);
 });

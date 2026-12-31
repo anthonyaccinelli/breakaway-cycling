@@ -86,12 +86,6 @@ const BEACH = 13 * SEA_ROOM; // metres from the road's centre to the water at se
 const ROCK = [4, 22]; // real metres above the water where rock first shows, and where it is all cliff
 const RIM = 3.6 * SEA_ROOM; // metres left of the road's centre where the coast's cliff begins
 const HAZE = 5;
-// The centre line (owner, Dec 30): half its width in metres, and its colour for the grade:
-// blue downhill, white on the flat, then the side view's climb colours (yellow 1–4%, orange
-// 4–8%, red 8–12%, maroon 12% and up).
-const CENTRE_LINE = 0.09;
-const CENTRE_COLORS = ['#58b8e6', '#f7f3e6', '#e9d77f', '#e9a865', '#d8695a', '#9a4752'];
-const centreColor = g => CENTRE_COLORS[g < 0 ? 0 : g < 1 ? 1 : g < 4 ? 2 : g < 8 ? 3 : g < 12 ? 4 : 5];
 
 // ---- Singletrack (owner, Dec 27) ---------------------------------------------------------------
 // Now and then the road narrows to a trail about four feet wide and the forest closes in, on
@@ -1095,7 +1089,6 @@ export class FirstPersonRoad {
       )
     );
     const T = a.trail || b.trail ? this.ramps(biome) : null;
-    const centre = HAZE_STEPS.map(t => (t ? mix(hex(centreColor(a.g)), fog, t * 0.6) : hex(centreColor(a.g))));
     // Everything that depends only on distance, worked out once per step through the slice.
     const N = clamp(Math.ceil(a.sy - b.sy) + 1, 2, 90),
       rows = this.rows || (this.rows = []);
@@ -1224,13 +1217,12 @@ export class FirstPersonRoad {
             if (au < r.half + bank + 0.3 && n < 150) c = U[3];
           }
         } else if (au < ROAD_HALF + r.wob + rag) {
-          // No ruts (owner, Dec 30: they read as tire tracks). One line down the middle, where the
-          // bike rides, in the colour of the grade.
+          // No ruts (owner, Dec 30: they read as tire tracks) and no centre line (owner, Dec 30,
+          // later): plain road, with the edges in the colour of the grade.
           c = R.road[0];
           if (n < 22 * soft) c = R.road[3];
           else if (n > 255 - 44 * soft) c = R.road[2];
           else if (n < 62 * soft) c = R.road[1];
-          if (au < Math.max(CENTRE_LINE, r.mpp * 0.55)) c = centre[lv]; // at least a pixel wide far off
         } else if (au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag) c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0];
         else {
           const patch = noise(
