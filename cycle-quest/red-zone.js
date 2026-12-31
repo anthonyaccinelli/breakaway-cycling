@@ -1,14 +1,21 @@
 // The red zone: after a few seconds at 150% of FTP or more, the battlefield goes wild. Every
-// enemy burns, lightning strikes them and fireballs burst on them; the rider glows. Looks
-// only: no extra damage. Drawn with the effect packs' sprites (battle-fx.js), in field pixels.
+// enemy burns, lightning strikes them and fireballs burst on them; the rider glows. No extra
+// damage (a hit is your watts); each second in it adds 1% to the fight's XP and coins, up to
+// bonusCap (owner, Dec 30: 70 s at 150% showed nothing, and needs a timer). Drawn with the effect packs' sprites (battle-fx.js), in field pixels.
 
 export const RED_ZONE = Object.freeze({
   share: 1.5, // of FTP
   holdSeconds: 3, // in red this long before it starts
   graceSeconds: 1, // a dip shorter than this doesn't reset the hold
   thunderEvery: 1.6, // seconds between lightning on each enemy
-  blastEvery: 0.55 // seconds between fireballs, on a random enemy
+  blastEvery: 0.55, // seconds between fireballs, on a random enemy
+  bonusCap: 50 // most % of extra XP and coins one fight can earn
 });
+
+// The fight's bonus, in %, for seconds spent in the red zone.
+export function redZoneBonus(seconds) {
+  return Math.max(0, Math.min(RED_ZONE.bonusCap, Math.floor(Number(seconds) || 0)));
+}
 
 // Counts seconds held in red. step(share, dt) → true once the hold has run.
 export function redZoneTimer() {
@@ -24,6 +31,10 @@ export function redZoneTimer() {
     },
     reset() {
       held = below = 0;
+    },
+    // Seconds held so far (the timer on the battlefield counts these up to holdSeconds).
+    get held() {
+      return held;
     }
   };
 }

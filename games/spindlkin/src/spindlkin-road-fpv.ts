@@ -54,10 +54,19 @@ const TILT_UP = 0.1;
 const TILT_DOWN = 0.76;
 const BACKDROP_DOWN = 0.35;
 const SHOULDER = 0.86; // how far a climb's hillside falls away to each side (0 = a flat wall)
-const BEACH = 13; // metres from the road's centre to the water at sea level
+// The sea side has 30% more land than at first (owner, Dec 30): the water sat close enough to
+// clip at the screen's edge and pop in.
+const SEA_ROOM = 1.3;
+const BEACH = 13 * SEA_ROOM; // metres from the road's centre to the water at sea level
 const ROCK = [4, 22]; // real metres above the water where rock first shows, and where it is all cliff
-const RIM = 3.6; // metres left of the road's centre where the coast's cliff begins
+const RIM = 3.6 * SEA_ROOM; // metres left of the road's centre where the coast's cliff begins
 const HAZE = 5;
+// The centre line (owner, Dec 30): half its width in metres, and its colour for the grade:
+// blue downhill, white on the flat, then the side view's climb colours (yellow 1–4%, orange
+// 4–8%, red 8–12%, maroon 12% and up).
+const CENTRE_LINE = 0.09;
+const CENTRE_COLORS = ['#58b8e6', '#f7f3e6', '#e9d77f', '#e9a865', '#d8695a', '#9a4752'];
+const centreColor = g => CENTRE_COLORS[g < 0 ? 0 : g < 1 ? 1 : g < 4 ? 2 : g < 8 ? 3 : g < 12 ? 4 : 5];
 
 // ---- Singletrack (owner, Dec 27) ---------------------------------------------------------------
 // Now and then the road narrows to a trail about four feet wide and the forest closes in, on
@@ -79,9 +88,11 @@ const DRESS = {
     road: ['#e8d4a0', '#d6c08c', '#f6e8be', '#a39b88'],
     haze: '#9fcbe8',
     hor: { far: 190, mid: 205, near: 190 },
-    cliff: ['#756f7b', '#5b5762', '#958f9c', '#3f3b45', '#bab3bd'], // face, shade, lit, crack, ledge: the sea stacks' stone
+    // face, shade, lit, crack, ledge: brown headland rock, like the Oregon coast (owner, Dec 30)
+    cliff: ['#7b5a40', '#5d4230', '#9a7656', '#3b281d', '#bd9a76'],
     sand: ['#f0e2bd', '#e4d2a4', '#faf2d8', '#c2a678', '#a98d62'], // dry, shade, lit, wet, shell
     density: 0.5,
+    trees: 2.5, // times as many trees as the mix alone gives (owner, Dec 30: the Oregon coast)
     props: [
       ['cpine', 0.3],
       ['beachgrass', 0.42],
@@ -614,18 +625,16 @@ export class FirstPersonRoad {
     }
     return d;
   }
-  // Metres the route stands above the sea. Each coast stretch starts at sea level: the sea sits
-  // at the lowest point of that stretch so far, so the road follows the beach until it climbs.
+  // Metres the route stands above the sea. The sea is at 0 ft, the route's lowest point
+  // (owner, Dec 30), so the road runs along the water only where the route is at sea level and
+  // the surf never climbs with it.
   above(route, m) {
     if (this.seaSamples !== route.samples || this.seaTimeline !== route.biomeTimeline) {
       this.seaSamples = route.samples;
       this.seaTimeline = route.biomeTimeline;
-      const step = route.totalMeters / Math.max(1, route.samples.length - 1);
       let low = Infinity;
-      this.rise = route.samples.map((e, i) => {
-        if (!dressOf(biomeAt(route, i * step)).cliff) low = Infinity;
-        return e - (low = Math.min(low, e));
-      });
+      for (const e of route.samples) if (e < low) low = e;
+      this.rise = route.samples.map(e => e - low);
     }
     return elevationAt({ samples: this.rise, totalMeters: route.totalMeters }, m);
   }
@@ -950,7 +959,7 @@ export class FirstPersonRoad {
     const f = ease(clamp((t - at) / 0.11, 0, 1)) * (1 - ease(clamp((t - at - 0.17) / 0.16, 0, 1)));
     const j = Math.floor(v / 5),
       w = v / 5 - j;
-    return 17 + out * f + (hash(j, 3, 9) * (1 - w) + hash(j + 1, 3, 9) * w) * 3;
+    return (17 + out * f + (hash(j, 3, 9) * (1 - w) + hash(j + 1, 3, 9) * w) * 3) * SEA_ROOM;
   }
   // Rows the ground sits lower at screen column offset d from the road's centre. On the coast
   // the sea side drops away as a cliff; it is sloped just enough for the rider to see down it.
@@ -995,6 +1004,7 @@ export class FirstPersonRoad {
       )
     );
     const T = a.trail || b.trail ? this.ramps(biome) : null;
+    const centre = HAZE_STEPS.map(t => (t ? mix(hex(centreColor(a.g)), fog, t * 0.6) : hex(centreColor(a.g))));
     // Everything that depends only on distance, worked out once per step through the slice.
     const N = clamp(Math.ceil(a.sy - b.sy) + 1, 2, 90),
       rows = this.rows || (this.rows = []);
@@ -1123,11 +1133,13 @@ export class FirstPersonRoad {
             if (au < r.half + bank + 0.3 && n < 150) c = U[3];
           }
         } else if (au < ROAD_HALF + r.wob + rag) {
-          const rut = au > 0.62 + rag && au < 1.12 + rag;
-          c = R.road[rut ? 1 : 0];
+          // No ruts (owner, Dec 30: they read as tire tracks). One line down the middle, where the
+          // bike rides, in the colour of the grade.
+          c = R.road[0];
           if (n < 22 * soft) c = R.road[3];
-          else if (n > 255 - (rut ? 14 : 44) * soft) c = R.road[2];
-          else if (!rut && n < 62 * soft) c = R.road[1];
+          else if (n > 255 - 44 * soft) c = R.road[2];
+          else if (n < 62 * soft) c = R.road[1];
+          if (au < Math.max(CENTRE_LINE, r.mpp * 0.55)) c = centre[lv]; // at least a pixel wide far off
         } else if (au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag) c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0];
         else {
           const patch = noise(
@@ -1230,6 +1242,24 @@ export class FirstPersonRoad {
           if (at < a.v || at >= b.v) continue;
           list.push([name, side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v)]);
         }
+    // More trees where the setting asks for them (the coast): extra chances that only grow trees,
+    // as many again as the mix's own share times (trees - 1).
+    if (!ends && trail < 1 && dress.trees > 1)
+      for (const side of [-1, 1]) {
+        const tree = dress.props.find(([n]) => BIG.test(n) || FPV_ART[n]?.big);
+        if (!tree) break;
+        const extra = 2 * (dress.trees - 1);
+        for (let j = 0; j < Math.ceil(extra); j++) {
+          const s = this.seed + side * 47 + j * 83 + 5000;
+          if (hash(k, 1, s) > dress.density * tree[1] * Math.min(1, extra - j) || hash(k, 8, s) < trail) continue;
+          if (dress.cliff && side < 0 && a.k <= 0.45) continue; // open beach on the sea side
+          const r = hash(k, 3, s),
+            u = dress.cliff && side < 0 ? RIM + 1.2 + r * 6 : ROAD_HALF + 2.6 + r * r * 26,
+            at = (k + hash(k, 5, s)) * STEP;
+          if (at < a.v || at >= b.v) continue;
+          list.push([tree[0], side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v)]);
+        }
+      }
     for (const [name, u0, r, t] of list) {
       const set = (this.sprites[name] ||= SPRITES[name]()),
         [s, metres] = set[Math.floor(r * set.length)];
@@ -1669,5 +1699,29 @@ export class FirstPersonRoad {
     if (own) {
       this.drawRider(own, at, leanIn, tuck);
     } else this.standIn(tube, TAPE, ALLOY, SKIN, KIT);
+    if (f.headlight > 0.05) this.lamp(at, f.headlight);
+  }
+  // The headlight clamped under the stem (owner, Dec 30), seen from behind: its body and the
+  // glow round its front edge. Drawn on its own, after the bars; the bar art is not touched.
+  lamp(at, on) {
+    const g = this.ctx,
+      [cx, cy] = at(0, 0),
+      [ax, ay] = at(1, 0),
+      k = Math.hypot(ax - cx, ay - cy),
+      [x, y] = at(0, 30),
+      w = Math.max(6, Math.round(44 * k)),
+      h = Math.max(3, Math.round(20 * k)),
+      l = Math.round(x - w / 2),
+      t = Math.round(y - h / 2);
+    g.fillStyle = '#15161a';
+    g.fillRect(l - 1, t - 1, w + 2, h + 2);
+    g.fillStyle = '#2b2f38';
+    g.fillRect(l, t, w, h);
+    g.fillStyle = '#4a505e';
+    g.fillRect(l, t, w, 1);
+    g.fillStyle = on > 0.4 ? '#fff6cf' : '#d9d2b2';
+    g.fillRect(l + 1, t - 1, w - 2, 1); // the beam's edge, spilling over the top
+    g.fillStyle = '#15161a';
+    g.fillRect(Math.round(x - 1), t - Math.max(2, Math.round(10 * k)), 2, Math.max(2, Math.round(10 * k))); // its clamp
   }
 }

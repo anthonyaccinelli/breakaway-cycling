@@ -154,7 +154,8 @@ import {
   journalEntries,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
-import { redZoneTimer, redZoneFrame } from '/api/cycle-quest?asset=red-zone.js';
+import { RED_ZONE, redZoneTimer, redZoneFrame, redZoneBonus } from '/api/cycle-quest?asset=red-zone.js';
+import { journeyChapterAt, journeyStretches } from '/api/cycle-quest?asset=chapter-journey.js';
 import {
   createPartyHub,
   broadcastChannelOpener,
@@ -314,7 +315,8 @@ function fxEvery(key, seconds) {
   return true;
 }
 // The red zone (red-zone.js): after 3 s at 150% of FTP or more, fire, explosions and lightning
-// land on the enemies. Looks only. Uses raw watts, so it starts 3 s into the effort.
+// land on the enemies, and each second in it adds 1% to the fight's XP and coins (up to 50%).
+// Uses raw watts, so it starts 3 s into the effort. The timer is on the battlefield (redMeter).
 const redTimer = redZoneTimer(),
   redState = {};
 let fxBattle = null,
@@ -1828,13 +1830,34 @@ characterMenu().append(riderButton);
 riderButton.onclick = () => riderProfile.open();
 // The ride display's route box always shows the whole route (the road above it shows what is
 // just ahead); it zooms in on categorized climbs like every ride profile (renderProfile).
-const hudProfileMiles = 0;
+// Endless rides follow Spindlkin's terrainViewport (owner, Dec 30): a rolling five-mile window
+// with the rider line held a fifth of the way in, so the line stays put and the road scrolls.
+const hudProfileMiles = 0,
+  ENDLESS_VIEW_MILES = 5,
+  ENDLESS_VIEW_BEHIND = 0.2;
 // The road and the route profiles share Spindlkin's road geometry: the route resampled every
 // 10 m in the chapter's setting, and its climbs. Cached per route and setting.
 // The chapter's biomes (road-view.js CHAPTER_BIOMES). A chapter with two changes at its
 // midpoint, where the mini-boss waits; other routes change at their own midpoint, and endless
 // routes keep the first.
+// Freeroam's chapter journey (chapter-journey.js): the ride runs through the chapters in order,
+// with each chapter's scenery, monsters and battle backdrops; enemies scale to the rider.
+function journeyOn() {
+  return s.mode === 'training' && !!s.freeroamJourney && !(s.freeroamTier > 1);
+}
+function journeyPlan() {
+  const r = s.route;
+  return {
+    totalMeters: (r?.distance || 0) + (r?.windowStart || 0),
+    seed: Number.isFinite(r?.seed) ? r.seed : Math.round(r?.distance || 1),
+    endless: !!r?.endless
+  };
+}
+function journeyChapter() {
+  return journeyChapterAt((s.routeMiles || 0) * METERS_PER_MILE, journeyPlan());
+}
 function roadChapter() {
+  if (journeyOn()) return journeyChapter();
   const chapter =
     s.mode === 'adventure'
       ? s.chapter
@@ -1844,6 +1867,20 @@ function roadChapter() {
   return Math.min(5, Math.max(1, chapter || 1));
 }
 function roadStops() {
+  if (journeyOn() && s.route) {
+    // Each chapter's stretch of this road window, split between that chapter's settings.
+    const start = s.route.windowStart || 0,
+      stops = [];
+    for (const part of journeyStretches(start, start + s.route.distance, journeyPlan())) {
+      const biomes = chapterBiomes(part.chapter),
+        each = (part.to - part.from) / biomes.length;
+      biomes.forEach((biome, i) => stops.push({ from: Math.max(0, part.from - start + i * each), biome }));
+    }
+    if (stops.length) {
+      stops[0].from = 0;
+      return stops;
+    }
+  }
   const biomes = chapterBiomes(roadChapter());
   if (biomes.length < 2 || !s.route || s.route.endless) return biomeStops(biomes.slice(0, 1), 0);
   const split =
@@ -1936,7 +1973,9 @@ function encounter(kind, forcedCount = null) {
         : s.mode === 'adventure'
           ? Math.min(s.chapter, CHAPTER_COUNT)
           : freeroamScaled()
-            ? tierChapter()
+            ? journeyOn()
+              ? journeyChapter()
+              : tierChapter()
             : freeroamChapter(),
     contentMiles = s.mode === 'adventure' ? s.miles : null;
   if (kind === 'boss') {
@@ -2164,6 +2203,9 @@ function finish(win) {
       if (b.kind === 'enemy' && !Array.isArray(b.enemies)) s.session.monsters++;
       else if (b.kind !== 'enemy') s.session.bosses++;
     }
+    // Seconds in the red zone: up to +50% XP and coins (red-zone.js).
+    const red = redZoneBonus(b.redSeconds);
+    if (red) rewards.xp = Math.round(rewards.xp * (1 + red / 100));
     const fightXp = rewards.xp;
     rewards.xp = Math.round(award(fightXp)); // shown in shared XP
     // The reward is a choice (choose()): heal the party, or take the win's coins.
@@ -2189,7 +2231,9 @@ function finish(win) {
         levelUp: level() > levelBefore,
         xpFrom: Math.round(xpShare(xpBefore, levelBefore) * 10) / 10,
         xpTo: level() > levelBefore ? 100 : Math.round(xpShare(s.xp, levelBefore) * 10) / 10,
-        healed: Math.max(0, healed)
+        healed: Math.max(0, healed),
+        red,
+        redSeconds: Math.round(b.redSeconds || 0)
       }
     };
     if (b.kind === 'boss' && b.mini) {
@@ -4652,8 +4696,8 @@ function draw() {
     const battleWindow = el.classList.contains('cq-battleprofile');
     const hudWindow = battleWindow
       ? METERS_PER_MILE
-      : el.classList.contains('cq-hudprofile') && hudProfileMiles
-        ? hudProfileMiles * METERS_PER_MILE
+      : el.classList.contains('cq-hudprofile') && (hudProfileMiles || s.route?.endless)
+        ? (hudProfileMiles || ENDLESS_VIEW_MILES) * METERS_PER_MILE
         : 0;
     const offset = s.route?.windowStart || 0,
       current = (s.routeMiles || 0) * METERS_PER_MILE,
@@ -4679,10 +4723,21 @@ function draw() {
     if (hudWindow && hudWindow < s.route.distance) {
       // Ride display: show the next stretch of road. The rider line moves until it is 2 miles
       // in, then the road scrolls past it; near the end of the route the line moves on again.
+      // Endless (the route box): the window moves in tenth-mile steps, as Spindlkin's does.
       const rel = current - offset,
+        step = !battleWindow && s.route?.endless ? METERS_PER_MILE / 10 : 0,
+        snap = v => (step ? Math.floor(v / step) * step : v),
         from = Math.max(
           0,
-          Math.min(s.route.distance - hudWindow, rel - (battleWindow ? 0.25 : 2) * METERS_PER_MILE)
+          snap(Math.min(
+            s.route.distance - hudWindow,
+            rel -
+              (battleWindow
+                ? 0.25 * METERS_PER_MILE
+                : s.route?.endless
+                  ? ENDLESS_VIEW_BEHIND * hudWindow
+                  : 2 * METERS_PER_MILE)
+          ))
         ),
         to = from + hudWindow;
       displayed = {
@@ -5403,6 +5458,20 @@ function fitRoad() {
   };
   roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
 }
+// A chapter journey announces each new chapter as the ride reaches it.
+let journeyShown = 0;
+function journeyStep() {
+  if (!journeyOn()) {
+    journeyShown = 0;
+    return;
+  }
+  const chapter = journeyChapter();
+  if (chapter === journeyShown) return;
+  const first = !journeyShown;
+  journeyShown = chapter;
+  if (!first && running)
+    notice('CHAPTER ' + chapter + ' \u00b7 ' + (chapterInfo(chapter)?.title || '').toUpperCase(), 5000);
+}
 // ---- Day and night (day-cycle.js, Dec 28) ------------------------------------------------
 // The light follows the save's total ride time; nothing new is saved. It is worked out every
 // second and a half, and eases over when it jumps (a new chapter, a boss beaten).
@@ -5586,8 +5655,12 @@ function fieldFx(t, dt) {
   fxBattle = fight;
   fxFoes = new Map(foes.map(f => [f.i, f]));
   const watts = running ? Math.max(0, Number(live.power) || 0) : 0;
-  if (redTimer.step(watts / Math.max(1, riderFTP(s)), dt))
-    redZoneFrame(g, fx, t, dt, redState, foes, FIELD_SPOTS.you, fxScale);
+  const inRed = redTimer.step(watts / Math.max(1, riderFTP(s)), dt);
+  if (s.battle) {
+    s.battle.redHold = Math.min(RED_ZONE.holdSeconds, redTimer.held);
+    if (inRed) s.battle.redSeconds = (s.battle.redSeconds || 0) + Math.min(dt, 0.5);
+  }
+  if (inRed) redZoneFrame(g, fx, t, dt, redState, foes, FIELD_SPOTS.you, fxScale);
   // Burning tires at 150% of FTP and up: a fireball on each wheel, its trail streaming back.
   if (tiresRed()) for (const [wx, wy] of RIDER_WHEELS) fx.loop(g, 'tirefire', 37 + wx, 56 + wy, t);
   fx.draw(g, t);
@@ -5670,6 +5743,7 @@ function roadFrame(t) {
   else roadShown += speed * dt + (actual - roadShown) * Math.min(1, dt * 0.8);
   roadDrawn = t;
   fitRoad();
+  journeyStep();
   lightStep(t);
   lightRoad();
   if (roadView === 'first' && roadFpv) {
@@ -5983,6 +6057,7 @@ function fieldArtStyle(bg) {
   );
 }
 function battleChapter() {
+  if (journeyOn()) return journeyChapter();
   const chapter =
     s.mode === 'adventure'
       ? s.chapter
@@ -6200,6 +6275,7 @@ function hudField(b) {
     partyMarkup() +
     ironhoofMarkup(b) +
     fieldMeter(b) +
+    redMeter(b) +
     foes +
     hordeBar +
     fieldIntro(b) +
@@ -6312,6 +6388,29 @@ function fieldIntro(b) {
     '</span></div>'
   );
 }
+// The red zone's timer on the battlefield: it fills over the 3 s hold at 150% of FTP, then
+// counts the seconds in the zone and the bonus they have earned (owner, Dec 30).
+function redMeter(b) {
+  const hold = Number(b?.redHold) || 0,
+    seconds = Number(b?.redSeconds) || 0;
+  if (hold < 0.05 && seconds < 1) return '';
+  const on = hold >= RED_ZONE.holdSeconds,
+    bonus = redZoneBonus(seconds),
+    pct = Math.round(Math.min(1, hold / RED_ZONE.holdSeconds) * 100);
+  return (
+    '<div class="cq-fld-red' +
+    (on ? ' on' : '') +
+    '" style="--red-fill:' +
+    pct +
+    '%" role="status"><b>RED ZONE</b><i></i><span>' +
+    (on
+      ? phaseClock(seconds) + ' \u00b7 +' + bonus + '% XP'
+      : bonus
+        ? '+' + bonus + '% XP \u00b7 ' + Math.round(RED_ZONE.share * 100) + '% FTP'
+        : 'HOLD ' + Math.round(RED_ZONE.share * 100) + '% FTP') +
+    '</span></div>'
+  );
+}
 // Victory screen over the battlefield: fight time, enemies defeated, XP gained with the bar
 // filling from where it was, and the HP the win healed.
 function hudVictoryField(r) {
@@ -6332,6 +6431,7 @@ function hudVictoryField(r) {
     row('BATTLE TIME', phaseClock(st.seconds)) +
     row(st.enemies > 1 ? 'ENEMIES DEFEATED' : 'ENEMY DEFEATED', fmt(st.enemies)) +
     row('XP GAINED', '+' + fmt(r.xp)) +
+    (st.red ? row('RED ZONE ' + phaseClock(st.redSeconds), '+' + fmt(st.red) + '% XP & COINS') : '') +
     '<div class="cq-fld-xprow"><span>LV ' +
     safeText(st.level) +
     '</span><div class="cq-fld-xpbar" style="--xp-from:' +
@@ -6705,6 +6805,9 @@ function syncFreeroamPicker() {
     freeroamSelect.dataset.key = reached + '/' + tiers;
     freeroamSelect.innerHTML =
       '<option value="0">Scaled to me</option>' +
+      '<option value="j">Chapter journey \u00b7 1 \u2192 ' +
+      CHAPTER_COUNT +
+      '</option>' +
       Array.from(
         { length: reached },
         (_, i) =>
@@ -6724,7 +6827,9 @@ function syncFreeroamPicker() {
   freeroamSelect.value =
     activeTier(s) > 1
       ? 't' + activeTier(s)
-      : Number(s.freeroamChapter) >= 1
+      : journeyOn()
+        ? 'j'
+        : Number(s.freeroamChapter) >= 1
         ? String(Math.min(reached, Math.floor(s.freeroamChapter)))
         : '0';
   freeroamSelect.disabled = !!s.battle || s.reward;
@@ -6736,7 +6841,8 @@ if (freeroamSelect)
     if (externalSaveChanged || s.battle || s.reward) return;
     const v = freeroamSelect.value;
     s.freeroamTier = v.startsWith('t') ? Number(v.slice(1)) : 0;
-    s.freeroamChapter = s.freeroamTier ? 0 : Number(v);
+    s.freeroamJourney = v === 'j';
+    s.freeroamChapter = s.freeroamTier || s.freeroamJourney ? 0 : Number(v);
     const r = tierRewards(s.freeroamTier || 1);
     message = s.freeroamTier
       ? tierName(s.freeroamTier) +
@@ -6750,9 +6856,11 @@ if (freeroamSelect)
         (s.freeroamTier === endgameFor(s).tier
           ? ' Its guardian finds you after ' + TIER.gateMiles + ' miles.'
           : '')
-      : s.freeroamChapter
-        ? 'Freeroam enemies now come from Chapter ' + s.freeroamChapter + ' at its fixed levels.'
-        : 'Freeroam enemies now scale to your level.';
+      : s.freeroamJourney
+        ? 'Chapter journey: the ride passes through every chapter in order, its scenery and monsters, with enemies at your level.'
+        : s.freeroamChapter
+          ? 'Freeroam: Chapter ' + s.freeroamChapter + "'s road and monsters, at its fixed levels."
+          : 'Freeroam enemies now scale to your level.';
     save();
     render();
   };

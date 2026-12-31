@@ -3047,6 +3047,7 @@
 #cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptsmall {
   font-size: 38px;
   line-height: 1;
+  max-width: calc(100% - 170px);
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -3055,6 +3056,7 @@
 }
 #cq-preview .cq-hud.cq-hud-field-on .cq-hud-promptbig {
   font-size: 44px;
+  max-width: calc(100% - 170px);
 }
 #cq-preview .cq-hud.cq-hud-field-on .cq-hud-tilehead {
   font-size: 38px;
@@ -3090,4 +3092,46 @@
 }
 #cq-preview .cq-hud[data-mode='road'] .cq-hud-road > :not(.cq-hud-road-profile):not(.cq-hud-top) {
   text-shadow: 3px 3px 0 #04102a, -2px -2px 0 #04102a, 2px -2px 0 #04102a, -2px 2px 0 #04102a;
+}
+/* The red zone's timer (game.js redMeter): top centre of the battlefield. The bar fills over
+   the 3 s hold at 150% of FTP; then the seconds in the zone and the bonus count up. */
+#cq-preview .cq-fld-red {
+  position: absolute;
+  left: 50%;
+  top: calc(3 * var(--fp));
+  z-index: 6;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: calc(3 * var(--fp));
+  row-gap: calc(1 * var(--fp));
+  padding: calc(1.5 * var(--fp)) calc(3 * var(--fp));
+  background: rgba(20, 4, 4, 0.72);
+  border: calc(0.75 * var(--fp)) solid #ff6a3d;
+  border-radius: calc(1.5 * var(--fp));
+  color: #fff;
+  font-size: calc(6 * var(--fp));
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: calc(0.5 * var(--fp)) calc(0.5 * var(--fp)) 0 #000;
+  pointer-events: none;
+}
+#cq-preview .cq-fld-red b {
+  color: #ff8a5c;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+#cq-preview .cq-fld-red i {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: calc(1.5 * var(--fp));
+  background: linear-gradient(90deg, #ff4a2a var(--red-fill, 0%), #3a1410 var(--red-fill, 0%));
+}
+#cq-preview .cq-fld-red.on {
+  border-color: #ffd35c;
+  box-shadow: 0 0 calc(4 * var(--fp)) #ff4a2a;
+}
+#cq-preview .cq-fld-red.on b {
+  color: #ffd35c;
 }

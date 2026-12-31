@@ -54,6 +54,7 @@ export const QUEST_ASSETS = Object.freeze({
       'party-net',
       'endgame',
       'red-zone',
+      'chapter-journey',
       'battle-fx',
       'fx-sheets',
       'guide-text',

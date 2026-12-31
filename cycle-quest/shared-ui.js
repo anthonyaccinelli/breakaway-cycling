@@ -55,7 +55,7 @@ export function mountQuestBaseline({
     '<div class="cq-setup-routehead"><h2>ROUTE</h2><div class="cq-setup-modes">' +
     '<button type="button" class="cq-setup-tab" data-mode="adventure">ADVENTURE</button>' +
     '<button type="button" class="cq-setup-tab" data-mode="training">FREEROAM</button>' +
-    '<label class="cq-setup-freeroam" hidden><span>ENEMIES</span><select data-setup-freeroam></select></label></div></div>' +
+    '<label class="cq-setup-freeroam" hidden><span>CHAPTER</span><select data-setup-freeroam></select></label></div></div>' +
     '<div class="cq-setup-routeinfo"><strong class="cq-route-name">—</strong><span class="cq-setup-routestats"></span></div>' +
     '<div class="cq-setup-profile"><div class="cq-route-actual-profile" role="img" aria-label="Route elevation profile"></div><span class="cq-setup-profilenote"></span></div>' +
     '<div class="cq-setup-generators">' +
