@@ -816,7 +816,9 @@ export class FirstPersonRoad {
       }
   }
   // A roadside sprite, nearest-neighbour scaled, standing at (x, foot).
-  billboard(buf, s, d, x, foot, tall) {
+  // keep: { c, half, top }: screen columns within half of c, on rows from top down, stay the
+  // road's (the road's own art: nothing goes past its grass edge, owner Dec 30).
+  billboard(buf, s, d, x, foot, tall, keep = null) {
     const { W, H } = this,
       h = Math.round(tall),
       w = Math.max(1, Math.round((tall * s.w) / s.h));
@@ -828,9 +830,10 @@ export class FirstPersonRoad {
     for (let y = Math.max(0, y0); y < Math.min(H, y0 + h); y++) {
       const row = (((y - y0) * fy) | 0) * s.w,
         o = y * W;
+      const guard = keep && y >= keep.top;
       for (let i = Math.max(0, -x0); i < w && x0 + i < W; i++) {
         const c = d[row + ((i * fx) | 0)];
-        if (c >>> 24 >= 128) buf[o + x0 + i] = c;
+        if (c >>> 24 >= 128 && !(guard && Math.abs(x0 + i - keep.c) < keep.half)) buf[o + x0 + i] = c;
       }
     }
   }
@@ -1265,7 +1268,8 @@ export class FirstPersonRoad {
             else if (n > 255 - 50 * soft) c = U[2];
             if (au < r.half + bank + 0.3 && n < 150) c = U[3];
           }
-        } else if (surf?.edges && au < ROAD_HALF + ROAD_EDGE + r.wob * 0.6 + rag) {
+        } else if (surf?.edges && au < surf.half) {
+          // The art's own edge, straight: the game's grass never cuts into it.
           c = roadTexel(surf, u, r, lv, fog);
         } else if (au < ROAD_HALF + r.wob + rag) {
           // No ruts (owner, Dec 30: they read as tire tracks) and no centre line (owner, Dec 30,
@@ -1412,6 +1416,17 @@ export class FirstPersonRoad {
       const tall = (metres * (0.88 + r * 0.24) * F) / z,
         wide = (tall * s.w) / s.h;
       if (sx + wide < 0 || sx - wide > W) continue;
+      // Where the road has its own art, nothing goes past its grass edge (owner, Dec 30): the
+      // shadow and the foot of the prop stop at it. Above the slice the prop may still stand in
+      // front of road farther off, as a tree beside the road does.
+      const art = this.surface[artSet(biome)],
+        keep = art?.edges
+          ? {
+              c: a.sx + (b.sx - a.sx) * w,
+              half: (art.half * F) / z,
+              top: Math.round(Math.min(sy, b.sy + this.shoulder(b, 0))) - 2
+            }
+          : null;
       // shadow pooled to the right, away from the light
       const rows = Math.min(7, Math.round(wide * 0.06));
       const shady = trail > 0.3 && biome === 'forest',
@@ -1421,7 +1436,7 @@ export class FirstPersonRoad {
           hw = Math.min(trail > 0.3 ? (0.75 * F) / z : W, wide * 0.42) * (1 - Math.max(0, y) / (rows + 1));
         if (yy < 0 || yy >= H || rows < 1) continue;
         for (let q = Math.max(0, Math.round(sx - hw * 0.7)); q < Math.min(W, sx + hw * 1.3); q++)
-          if ((q + yy) & 1 || y < rows * 0.6) buf[yy * W + q] = dark;
+          if (((q + yy) & 1 || y < rows * 0.6) && !(keep && Math.abs(q - keep.c) < keep.half)) buf[yy * W + q] = dark;
       }
       this.billboard(
         buf,
@@ -1429,7 +1444,8 @@ export class FirstPersonRoad {
         this.haze(s, Math.round(clamp((z - 45) / 300, 0, 1) * (HAZE - 1)), biome),
         sx,
         sy + 1,
-        tall
+        tall,
+        keep
       );
     }
   }

@@ -136,3 +136,11 @@ test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea
   assert.doesNotMatch(fpv, /CENTRE_LINE|centreColor/); // no centre line; the edges carry the grade
   assert.doesNotMatch(fpv, /\brut(s)?\b.*=\s*\[/);
 });
+
+test('the road art: nothing goes past its grass edge (props, their shadows, the game grass)', () => {
+  assert.match(fpv, /export const FPV_ROAD = \{ forest: \{ file: 'forest\/fpv\/road\.png', edges: true \} \};/);
+  assert.match(fpv, /\} else if \(surf\?\.edges && au < surf\.half\) \{/);
+  assert.match(fpv, /&& !\(keep && Math\.abs\(q - keep\.c\) < keep\.half\)\) buf\[yy \* W \+ q\] = dark;/);
+  assert.match(fpv, /!\(guard && Math\.abs\(x0 \+ i - keep\.c\) < keep\.half\)/);
+  assert.match(read('cycle-quest/assets.js'), /'road\/forest\/fpv\/road\.png': 'image\/png',/);
+});
