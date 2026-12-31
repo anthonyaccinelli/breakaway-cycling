@@ -3364,7 +3364,7 @@
 #cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-routebox {
   position: absolute;
   inset: 0;
-  background: #060b20 !important; /* the level ring's blue (level-ring.js) */
+  background: rgb(6 11 32 / 50%) !important; /* the level ring's blue (level-ring.js), half see-through */
   border: 0;
   border-radius: 14px;
   box-shadow: none;
