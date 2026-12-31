@@ -39,7 +39,7 @@ def scale2x(im):
 def layer(*names):
     flat = Image.new('RGBA', (340, 210))
     for n in names:
-        flat.alpha_composite(piece(n))
+        flat.alpha_composite(piece(n) if isinstance(n, str) else n)
     out = Image.new('RGBA', SIZE)
     out.paste(scale2x(flat), (300 - 170 * 2, 250 - 156 * 2))  # the stem's centre and bar line on the template's
     buf = io.BytesIO()
@@ -47,9 +47,26 @@ def layer(*names):
     return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
 
 
-# Handlebars by gear tier (owner, Dec 31), lowest first. Add 'mithral' and 'dragonbone' when their art arrives.
+# Handlebars by gear tier (owner, Dec 31), lowest first: the tape is the owner's drawing for that tier
+# (handlebars-<tier>.png), the stem is the plain bars' own in Pantone Black C with Black 3 C shadows.
+# Add 'mithral' and 'dragonbone' when their art arrives. The plain bars keep their grey stem.
 TIERS = ['bronze', 'silver', 'gold']
-tier_bars = [layer('handlebars-' + t) for t in TIERS]
+STEM = {(0x9c, 0x9c, 0x9f): (0x2d, 0x29, 0x26), (0x9a, 0x9a, 0x9c): (0x2d, 0x29, 0x26),
+        (0x96, 0x96, 0x99): (0x2d, 0x29, 0x26), (0x50, 0x4e, 0x4e): (0x21, 0x27, 0x21)}
+
+
+def tier_layer(tier):
+    tape, plain = piece('handlebars-' + tier), piece('handlebars')
+    tape.paste((0, 0, 0, 0), (163, 179, 177, 210))  # the tier drawing's own stem, under the bar
+    for y in range(plain.height):
+        for x in range(plain.width):
+            r, g, b, a = plain.getpixel((x, y))
+            if a and (r, g, b) in STEM:
+                tape.putpixel((x, y), (*STEM[r, g, b], 255))
+    return layer(tape)
+
+
+tier_bars = [tier_layer(t) for t in TIERS]
 bars, arms = layer('handlebars'), layer('left-arm', 'right-arm', 'left-hand', 'right-hand')
 note = ("// Anthony's first-person rider art (Dec 26), built from art/rider-fpv/ by scripts/build-rider-art.py.\n"
         '// Two transparent layers: the handlebars, and the arms with hands on the hoods.\n'
