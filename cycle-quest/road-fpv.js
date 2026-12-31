@@ -245,42 +245,65 @@ export const FPV_ART = { ...OWN_ART };
 // alone (ROAD_HALF * 2) and the edges stay the game's. A set without one keeps the drawn road.
 const ROAD_EDGE = 0.42; // metres
 export const FPV_ROAD = { forest: { file: 'forest/fpv/road.png', edges: true } };
-// A pixel of the road's art at u metres across, on row r: the half-size copy that best fits a
-// screen pixel there, then the haze.
+// A pixel of the road's art at u metres across, on row r: the smaller copy that best fits a
+// screen pixel there, then the haze. Across, u lands in its strip first (left edge, road, right
+// edge), so far off the grass stays exactly the edge's width and never spreads onto the road.
 function roadTexel(surf, u, r, lv, fog) {
   const fit = Math.max(r.mpp, 0.5 / r.icv) * surf.ppm,
     k = Math.min(surf.levels.length - 1, fit > 1 ? Math.floor(Math.log2(fit)) : 0),
     L = surf.levels[k],
-    tx = clamp(Math.floor(((u + surf.half) / (surf.half * 2)) * L.w), 0, L.w - 1),
+    m = clamp(u + surf.half, 0, surf.half * 2 - 1e-6);
+  let z = 0,
+    at = m;
+  while (z < surf.metres.length - 1 && at >= surf.metres[z]) at -= surf.metres[z++];
+  const zw = L.zones[z],
+    tx = L.from[z] + clamp(Math.floor((at / surf.metres[z]) * zw), 0, zw - 1),
     ty = mod(Math.floor((r.v * surf.ppm) / 2 ** k), L.h),
     c = L.d[ty * L.w + tx];
   return lv ? mix(c, fog, HAZE_STEPS[lv]) : c;
 }
-// The art, then halves of it (each pixel the average of four), for the road farther off.
+// The art, then smaller copies (each pixel the average of the art it covers), for the road
+// farther off. Each strip (edge, road, edge) shrinks on its own, never below a pixel wide.
 function roadLevels(p, edges) {
-  const levels = [p];
-  while (levels.at(-1).w > 2 && levels.at(-1).h > 2) {
-    const a = levels.at(-1),
-      w = a.w >> 1,
-      h = a.h >> 1,
-      d = new Uint32Array(w * h);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let r = 0,
-          g = 0,
-          b = 0;
-        for (const k of [(2 * y) * a.w + 2 * x, (2 * y) * a.w + 2 * x + 1, (2 * y + 1) * a.w + 2 * x, (2 * y + 1) * a.w + 2 * x + 1]) {
-          const c = a.d[k];
-          r += c & 255;
-          g += (c >>> 8) & 255;
-          b += (c >>> 16) & 255;
+  const half = ROAD_HALF + (edges ? ROAD_EDGE : 0),
+    ppm = p.w / (half * 2),
+    edgePx = edges ? Math.round(ROAD_EDGE * ppm) : 0,
+    zones = edges ? [edgePx, p.w - 2 * edgePx, edgePx] : [p.w],
+    metres = edges ? [ROAD_EDGE, ROAD_HALF * 2, ROAD_EDGE] : [ROAD_HALF * 2],
+    starts = zones.map((_, i) => zones.slice(0, i).reduce((a, b) => a + b, 0)),
+    levels = [];
+  for (let k = 0; ; k++) {
+    const zw = zones.map(w => Math.max(1, w >> k)),
+      w = zw.reduce((a, b) => a + b, 0),
+      h = Math.max(1, p.h >> k),
+      d = new Uint32Array(w * h),
+      from = zw.map((_, i) => zw.slice(0, i).reduce((a, b) => a + b, 0));
+    for (let z = 0; z < zones.length; z++)
+      for (let x = 0; x < zw[z]; x++) {
+        const sx0 = starts[z] + Math.floor((x * zones[z]) / zw[z]),
+          sx1 = starts[z] + Math.max(Math.floor(((x + 1) * zones[z]) / zw[z]), Math.floor((x * zones[z]) / zw[z]) + 1);
+        for (let y = 0; y < h; y++) {
+          const sy0 = Math.floor((y * p.h) / h),
+            sy1 = Math.max(Math.floor(((y + 1) * p.h) / h), sy0 + 1);
+          let r = 0,
+            g = 0,
+            b = 0,
+            n = 0;
+          for (let yy = sy0; yy < sy1; yy++)
+            for (let xx = sx0; xx < sx1; xx++) {
+              const c = p.d[yy * p.w + xx];
+              r += c & 255;
+              g += (c >>> 8) & 255;
+              b += (c >>> 16) & 255;
+              n++;
+            }
+          d[y * w + from[z] + x] = pack(Math.round(r / n), Math.round(g / n), Math.round(b / n));
         }
-        d[y * w + x] = pack(r >> 2, g >> 2, b >> 2);
       }
-    levels.push({ w, h, d });
+    levels.push({ w, h, d, zones: zw, from });
+    if (zw.every((v, i) => v === 1 || zones[i] >> (k + 1) < 1) || h === 1) break;
   }
-  const half = ROAD_HALF + (edges ? ROAD_EDGE : 0);
-  return { levels, half, edges: !!edges, ppm: p.w / (half * 2) };
+  return { levels, half, edges: !!edges, ppm, metres };
 }
 
 function sheet(w, h) {
@@ -1281,7 +1304,8 @@ export class FirstPersonRoad {
             else if (n > 255 - 44 * soft) c = R.road[2];
             else if (n < 62 * soft) c = R.road[1];
           }
-        } else if (au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag) c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0];
+        } else if (!surf?.edges && au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag)
+          c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0]; // the art's own edges replace these
         else {
           const patch = noise(
             Math.floor(u * 0.4),

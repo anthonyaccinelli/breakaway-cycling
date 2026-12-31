@@ -144,3 +144,12 @@ test('the road art: nothing goes past its grass edge (props, their shadows, the 
   assert.match(fpv, /!\(guard && Math\.abs\(x0 \+ i - keep\.c\) < keep\.half\)/);
   assert.match(read('cycle-quest/assets.js'), /'road\/forest\/fpv\/road\.png': 'image\/png',/);
 });
+
+test('the forest road art is the same file in Pedalborn and Spindlkin, and shrinks strip by strip', async () => {
+  const { readFileSync: rf } = await import('node:fs');
+  const pb = rf(new URL('../cycle-quest/road/forest/fpv/road.png', import.meta.url)),
+    sk = rf(new URL('../games/spindlkin/public/pedalkin/biomes/side/forest/fpv/road.png', import.meta.url));
+  assert.ok(pb.equals(sk), 'Spindlkin has the same road art');
+  assert.match(fpv, /zones = edges \? \[edgePx, p\.w - 2 \* edgePx, edgePx\] : \[p\.w\]/);
+  assert.match(fpv, /\} else if \(!surf\?\.edges && au < ROAD_HALF \+ 0\.42 \+ r\.wob \* 0\.6 \+ rag\)/);
+});
