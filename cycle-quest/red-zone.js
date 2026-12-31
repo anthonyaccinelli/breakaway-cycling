@@ -1,7 +1,7 @@
 // The red zone: after a few seconds at 150% of FTP or more, the battlefield goes wild. Every
 // enemy burns, lightning strikes them and fireballs burst on them; the rider glows. No extra
-// damage (a hit is your watts); each second in it adds 1% to the fight's XP and coins, up to
-// bonusCap (owner, Dec 30: 70 s at 150% showed nothing, and needs a timer). Drawn with the effect packs' sprites (battle-fx.js), in field pixels.
+// damage (a hit is your watts). chestSeconds in it during one fight earn a chest, once a fight
+// (owner, Dec 30: 70 s at 150% showed nothing, and needs a timer; then: award a chest). Drawn with the effect packs' sprites (battle-fx.js), in field pixels.
 
 export const RED_ZONE = Object.freeze({
   share: 1.5, // of FTP
@@ -9,12 +9,12 @@ export const RED_ZONE = Object.freeze({
   graceSeconds: 1, // a dip shorter than this doesn't reset the hold
   thunderEvery: 1.6, // seconds between lightning on each enemy
   blastEvery: 0.55, // seconds between fireballs, on a random enemy
-  bonusCap: 50 // most % of extra XP and coins one fight can earn
+  chestSeconds: 30 // seconds in the red zone, in one fight, for a chest
 });
 
-// The fight's bonus, in %, for seconds spent in the red zone.
-export function redZoneBonus(seconds) {
-  return Math.max(0, Math.min(RED_ZONE.bonusCap, Math.floor(Number(seconds) || 0)));
+// Seconds still to ride in the red zone for this fight's chest (0 once it is earned).
+export function redZoneChestLeft(seconds) {
+  return Math.max(0, Math.ceil(RED_ZONE.chestSeconds - (Number(seconds) || 0)));
 }
 
 // Counts seconds held in red. step(share, dt) → true once the hold has run.

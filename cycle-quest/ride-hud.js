@@ -54,7 +54,7 @@ const MARKUP =
   `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
   `<canvas class="cq-hud-roadsprites"></canvas><canvas class="cq-hud-roadfpv" width="480" height="180" hidden></canvas>` +
   // Day and night (day-cycle.js): colour and light over the finished picture.
-  `<i class="cq-day-grade"></i><canvas class="cq-day-light"></canvas><canvas class="cq-day-glow"></canvas></div>` +
+  `<i class="cq-day-grade"></i><canvas class="cq-day-light"></canvas><canvas class="cq-day-glow"></canvas><canvas class="cq-day-lit"></canvas></div>` +
   // BOSS IN under the buttons on the right (the grade moved down to the readouts).
   `<div class="cq-hud-sidenotes"><span class="cq-hud-bossin" data-h="boss-in"></span>` +
   // Always there as a guide: hold Click + for 3 s for the bag (or the market at an inn).

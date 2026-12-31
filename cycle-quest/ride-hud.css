@@ -3135,3 +3135,21 @@
 #cq-preview .cq-fld-red.on b {
   color: #ffd35c;
 }
+/* Level-up rewards in the ride display: about twice the size (owner, Dec 30: very small),
+   as big as the three lines fit in their windows. */
+#cq-preview .cq-hud .cq-levelup-gains > div {
+  gap: 8px;
+}
+#cq-preview .cq-hud .cq-levelup-gains > div > span {
+  font-size: 56px;
+}
+#cq-preview .cq-hud .cq-levelup-gains > div > strong {
+  font-size: 108px;
+}
+#cq-preview .cq-hud .cq-levelup-gains small {
+  font-size: 64px;
+}
+/* The first-person headlight: lit trail drawn by road-fpv.js, above the night light. */
+#cq-preview .cq-day-lit {
+  pointer-events: none;
+}

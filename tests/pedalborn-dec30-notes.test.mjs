@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chapterJourney, journeyChapterAt, journeyChapterCount, journeyStretches, JOURNEY } from '../cycle-quest/chapter-journey.js';
-import { RED_ZONE, redZoneBonus, redZoneTimer } from '../cycle-quest/red-zone.js';
+import { RED_ZONE, redZoneChestLeft, redZoneTimer } from '../cycle-quest/red-zone.js';
 import { dayLight } from '../cycle-quest/day-cycle.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -63,18 +63,35 @@ test('endless rides show a rolling five-mile route box with the rider a fifth of
   assert.match(game, /step = !battleWindow && s\.route\?\.endless \? METERS_PER_MILE \/ 10 : 0,/);
 });
 
-test('the red zone pays 1% more XP and coins a second, up to 50%, and shows a timer', () => {
-  assert.equal(redZoneBonus(0), 0);
-  assert.equal(redZoneBonus(22.7), 22);
-  assert.equal(redZoneBonus(70), RED_ZONE.bonusCap);
+test('30 s in the red zone during one fight earn a chest, once, and a timer counts down to it', () => {
+  assert.equal(RED_ZONE.chestSeconds, 30);
+  assert.equal(redZoneChestLeft(0), 30);
+  assert.equal(redZoneChestLeft(12.2), 18);
+  assert.equal(redZoneChestLeft(31), 0);
   const t = redZoneTimer();
   t.step(1.6, 1);
   assert.equal(t.held, 1);
   assert.equal(t.step(1.6, 2), true);
-  assert.match(game, /const red = redZoneBonus\(b\.redSeconds\);\n\s+if \(red\) rewards\.xp = Math\.round\(rewards\.xp \* \(1 \+ red \/ 100\)\);/);
+  assert.match(game, /if \(!s\.battle\.redChest && !redZoneChestLeft\(s\.battle\.redSeconds\)\) redZoneChest\(s\.battle\);/);
+  assert.match(game, /globalThis\.RideLoot\.addRedZone\(s\.chapter, b\.tier \|\| b\.gate \|\| 0\)/);
+  assert.match(read('cycle-quest/ride-loot.js'), /addRedZone: addRedZone,/);
   assert.match(game, /fieldMeter\(b\) \+\n\s+redMeter\(b\) \+/);
-  assert.match(game, /row\('RED ZONE ' \+ phaseClock\(st\.redSeconds\)/);
+  assert.doesNotMatch(game, /redZoneBonus/);
   assert.match(css, /#cq-preview \.cq-fld-red \{/);
+});
+
+test('the headlight: first person lights the trail in front of the bars, never the rider; the side beam stops at the road', () => {
+  assert.match(fpv, /this\.litTrail\(f\.headlight \|\| 0\);/);
+  assert.match(fpv, /if \(drawn\[j \* bw \+ i\] !== world\) continue;/);
+  const day = read('cycle-quest/day-cycle.js');
+  assert.match(day, /if \(first\) return 0;/);
+  assert.match(day, /if \(py > ground\) return 0;/);
+  assert.match(day, /mid = ly0 - ax \* 0\.04, \/\/ aimed a little up/);
+  assert.match(game, /road: lit,/);
+});
+
+test('level-up rewards are about twice the size in the ride display', () => {
+  assert.match(css, /#cq-preview \.cq-hud \.cq-levelup-gains > div > strong \{\n\s+font-size: 108px;/);
 });
 
 test('a hit shows once a second, so the number is the watts', () => {

@@ -158,7 +158,9 @@ const TINT_AT = [0, 0.28, 0.5, 0.65, 1];
 // (x0, y0 its corner). view: 'side', 'first' or 'field' (a battle, lit wide enough for everyone).
 // vh: the rows the picture is composed for, when the canvas runs on below them (first person
 // under the readouts): the lamp's pool and the headlight keep to the composed rows.
-export function paintLight(canvas, l, { x, y, w, h, vh = h, x0 = 0, y0 = 0, view = 'side', lamp = { x: 12, y: 7, reach: 72 } }) {
+// road (side view): { y, slope }, the road's top row under the lamp and its rise per pixel ahead;
+// the beam stops at the road and never lights the ground below it.
+export function paintLight(canvas, l, { x, y, w, h, vh = h, x0 = 0, y0 = 0, view = 'side', lamp = { x: 12, y: 7, reach: 72 }, road = null }) {
   const W = canvas.width,
     H = canvas.height,
     g = canvas.getContext('2d'),
@@ -175,30 +177,28 @@ export function paintLight(canvas, l, { x, y, w, h, vh = h, x0 = 0, y0 = 0, view
     lampX = first || field ? 1 : 1.1,
     beam = field ? 0 : clamp01(l[38] || 0);
   // The headlight: a beam from the lamp on the bars that lights the trail a few bike lengths
-  // ahead (10 to 15 feet), and a faint glow on the rider. Side view: the lamp is lamp.x, lamp.y
-  // in canvas pixels and the beam reaches beam.reach pixels to the right. First person: the
-  // lit patch of trail just past the bars.
+  // ahead (10 to 15 feet). Side view only: the lamp is lamp.x, lamp.y in canvas pixels and the
+  // beam reaches lamp.reach pixels to the right, aimed a little up and stopped at the road
+  // (owner, Dec 30: it dipped under the road). First person draws its own lit trail
+  // (road-fpv.js litTrail), in front of the bars, so the light never lands on the rider.
   const headlight = (px, py) => {
-    if (first) {
-      const u = (px - x) / (w * 0.3),
-        v = (py - (y0 + vh * 0.8)) / (vh * 0.22),
-        patch = Math.max(0, 1 - Math.sqrt(u * u * (v < 0 ? 1 + -v * 0.6 : 1) + v * v));
-      return Math.min(1, Math.pow(patch, 0.7) * 1.15);
-    }
+    if (first) return 0;
     const lx0 = x + lamp.x,
       ly0 = y + lamp.y,
-      ax = px - lx0,
-      glow = Math.max(0, 1 - Math.hypot((px - x) / 22, (py - y) / 20)) * 0.45;
-    if (ax <= 0) return glow;
+      ax = px - lx0;
+    if (ax <= 0) return 0;
+    const ground = road ? road.y + road.slope * ax + 1 : Infinity;
+    if (py > ground) return 0;
     const along = ax / lamp.reach,
-      mid = ly0 + ax * 0.12, // aimed a little down, onto the trail
-      // narrow above the beam's line, wider below it where it falls on the ground
-      half = py < mid ? 1.5 + ax * 0.09 : 2 + ax * 0.26,
+      mid = ly0 - ax * 0.04, // aimed a little up
+      half = 1.5 + ax * (py < mid ? 0.1 : 0.16),
       across = Math.abs(py - mid) / half,
       cone = along < 1 && across < 1 ? Math.pow(1 - along, 0.8) * (1 - across * across) : 0,
-      // where it lands: a bright patch on the ground ahead
-      spot = Math.max(0, 1 - Math.hypot((ax - lamp.reach * 0.62) / (lamp.reach * 0.42), (py - (y + 10)) / 5));
-    return Math.min(1, Math.max(glow, cone * 1.1, spot));
+      // where it meets the road: a bright strip along the road's top
+      spot = road
+        ? Math.max(0, 1 - Math.hypot((ax - lamp.reach * 0.55) / (lamp.reach * 0.5), (ground - py) / 6)) * 1.2
+        : 0;
+    return Math.min(1, Math.max(cone * 1.1, spot));
   };
   for (let py = 0; py < H; py++) {
     const dy = (py + 0.5 - y) / ry,

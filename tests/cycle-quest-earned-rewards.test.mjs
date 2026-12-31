@@ -19,7 +19,6 @@ const inns = await loadQuestModule('inns.js');
 const market = await loadQuestModule('market.js');
 const endgame = await loadQuestModule('endgame.js');
 const progression = await loadQuestModule('progression.js');
-const redZone = await loadQuestModule('red-zone.js');
 const game = await readFile(new URL('../cycle-quest/game.js', import.meta.url), 'utf8');
 function fn(name) {
   const start = game.indexOf('function ' + name + '('),
@@ -58,7 +57,6 @@ function fixture(state = {}) {
     },
     fmt: Math.round,
     battleRewards,
-    redZoneBonus: redZone.redZoneBonus,
     wakeMile: inns.wakeMile,
     innName: inns.innName,
     routeSeek: null,

@@ -35,6 +35,8 @@ export interface RoadFpv{
 }
 
 export const FPV_SCREEN = Object.freeze({ width: 480, height: 180 }); // ×4 = the road's 1920 × 720
+// A 4 × 4 ordered dither, centred on 0 (the headlight's soft edge in pixel steps).
+const DITHER4 = [0, 0.5, 0.125, 0.625, 0.75, 0.25, 0.875, 0.375, 0.1875, 0.6875, 0.0625, 0.5625, 0.9375, 0.4375, 0.8125, 0.3125].map(v => v - 0.5);
 
 // ---- Tuning ------------------------------------------------------------------------------
 const CAMERA_HEIGHT = 1.75; // metres, a rider's eyes
@@ -840,6 +842,7 @@ export class FirstPersonRoad {
       up = this.slope > 0;
     const level = this.eye + this.slope * (up ? TILT_UP : TILT_DOWN) * F; // eye level for the land
     const horizon = this.eye + this.slope * (up ? TILT_UP : BACKDROP_DOWN) * F; // and for the backdrop
+    this.horizonNow = horizon;
     // Thin slices close up, where each one fills many rows, and full ones further out.
     for (let v = V + 1.2, grid = Math.floor(V + 1.5) + 1; v - V < SLICES * STEP; v = grid) {
       const z = v - V;
@@ -946,7 +949,72 @@ export class FirstPersonRoad {
     }
     this.ctx.putImageData(this.image, 0, 0);
     if (this.cockpit) this.bars(f, gradeNow);
+    this.litTrail(f.headlight || 0);
     return true;
+  }
+  // The headlight on the trail (owner, Dec 30): a lit copy of the trail ahead, drawn on its own
+  // canvas (setLit) above the night's light, so it is the ground that shines and never the
+  // rider's arms, gloves or bars: every pixel they cover after bars() is left out. The beam
+  // narrows with distance and fades at its far end and its edges.
+  setLit(canvas) {
+    this.lit = canvas || null;
+    this.litG = canvas ? canvas.getContext('2d') : null;
+  }
+  litTrail(on) {
+    const c = this.lit;
+    if (!c) return;
+    const { W, H } = this;
+    if (c.width !== W || c.height !== H) {
+      c.width = W;
+      c.height = H;
+    }
+    const g = this.litG;
+    if (!(on > 0.05) || !this.cockpit) {
+      if (this.litOn) g.clearRect(0, 0, W, H);
+      this.litOn = false;
+      return;
+    }
+    this.litOn = true;
+    g.clearRect(0, 0, W, H);
+    const far = Math.max(0, Math.round((this.horizonNow ?? this.eye) + 10)),
+      near = Math.min(H - 1, Math.round(this.view + 6)),
+      cx = W / 2 - this.lean * 45,
+      reach = Math.round(W * 0.24),
+      x0 = Math.max(0, Math.floor(cx - reach)),
+      x1 = Math.min(W, Math.ceil(cx + reach));
+    if (near <= far || x1 <= x0) return;
+    const bw = x1 - x0,
+      bh = near - far + 1;
+    const drawn = new Uint32Array(this.ctx.getImageData(x0, far, bw, bh).data.buffer),
+      out = g.createImageData(bw, bh),
+      o = new Uint32Array(out.data.buffer),
+      buf = this.buf;
+    for (let j = 0; j < bh; j++) {
+      const y = far + j,
+        t = j / (bh - 1), // 0 far, 1 at the bars
+        along = Math.min(1, t / 0.35) * (1 - 0.25 * t),
+        half = W * (0.05 + 0.17 * t);
+      for (let i = 0; i < bw; i++) {
+        const x = x0 + i,
+          k = y * W + x,
+          world = buf[k];
+        if (drawn[j * bw + i] !== world) continue; // the bars, arms or gloves are in front here
+        const u = Math.abs(x + 0.5 - cx) / half;
+        if (u >= 1) continue;
+        const dither = DITHER4[(y & 3) * 4 + (x & 3)],
+          a = Math.round(along * (1 - u * u) * 4 * on + dither) / 4;
+        if (a <= 0) continue;
+        // A warm copy of the ground: brighter, a little yellow.
+        const r = world & 255,
+          gg = (world >>> 8) & 255,
+          b = (world >>> 16) & 255,
+          lr = Math.min(255, r * 1.25 + 18),
+          lg = Math.min(255, gg * 1.15 + 12),
+          lb = Math.min(255, b * 0.85 + 4);
+        o[j * bw + i] = (Math.round(Math.min(1, a) * 235) << 24) | (lb << 16) | (lg << 8) | lr;
+      }
+    }
+    g.putImageData(out, x0, far);
   }
   // Where the cliff meets the water, metres left of the road: coves and jutting headlands.
   shore(v) {

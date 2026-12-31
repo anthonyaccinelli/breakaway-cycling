@@ -195,6 +195,8 @@
     return put(list);
   }
   function addOutdoor() { return put([chest('outdoor', bestShare(), 0, '')]); }
+  /* Pedalborn's red zone: 30 s in it during one fight (owner, Dec 30). Its odds are half a boss chest's. */
+  function addRedZone(chapter, tier) { var k = stepShare(chapter, tier); return put([chest('redzone', k, k * 0.5, 'pedalborn')]); }
   function addChainring(ring) { var k = ringShare(ring); return put([chest('chainring', k, k, 'chainrings')]); }
   /* kind: 'boss' or 'gate' (always), 'mini' or 'summit' (1 in 3). */
   function addBoss(kind, chapter, tier, random) {
@@ -398,7 +400,7 @@
   root.RideLoot = {
     KEY: KEY, ITEMS: ITEMS, EFFECTS: EFFECTS, RARITIES: RARITIES, SLOTS: SLOTS, SLOT_NAMES: SLOT_NAMES, EVENTS: EVENTS, CHEST_SECONDS: CHEST_SECONDS, SPACES: SPACES, CHOICES: CHOICES,
     load: load, item: item, combine: combine, merge: merge, fitted: fitted, wornList: wornList, fromList: fromList, bonuses: bonuses, open: open, hand: hand, add: add, sellHand: sellHand, reset: reset,
-    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addTestChests: addTestChests, testing: testing, removeTests: removeTests,
+    addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addRedZone: addRedZone, addTestChests: addTestChests, testing: testing, removeTests: removeTests,
     ringShare: ringShare, stepShare: stepShare, bestShare: bestShare, fighter: fighter,
     onChange: function (f) { listeners.push(f); }
   };

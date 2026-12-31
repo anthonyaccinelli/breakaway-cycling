@@ -154,7 +154,7 @@ import {
   journalEntries,
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
-import { RED_ZONE, redZoneTimer, redZoneFrame, redZoneBonus } from '/api/cycle-quest?asset=red-zone.js';
+import { RED_ZONE, redZoneTimer, redZoneFrame, redZoneChestLeft } from '/api/cycle-quest?asset=red-zone.js';
 import { journeyChapterAt, journeyStretches } from '/api/cycle-quest?asset=chapter-journey.js';
 import {
   createPartyHub,
@@ -315,7 +315,7 @@ function fxEvery(key, seconds) {
   return true;
 }
 // The red zone (red-zone.js): after 3 s at 150% of FTP or more, fire, explosions and lightning
-// land on the enemies, and each second in it adds 1% to the fight's XP and coins (up to 50%).
+// land on the enemies, and 30 s in it during one fight earn a chest (redZoneChest).
 // Uses raw watts, so it starts 3 s into the effort. The timer is on the battlefield (redMeter).
 const redTimer = redZoneTimer(),
   redState = {};
@@ -1460,6 +1460,15 @@ function lootFighter(tech) {
   tech.loot = true;
   return lootRider.active ? lootRider : null;
 }
+// The red zone's chest: 30 s at 150% of FTP or more in one fight, once a fight (red-zone.js).
+function redZoneChest(b) {
+  b.redChest = true;
+  if (partyGuest() || !globalThis.RideLoot?.addRedZone) return;
+  if (globalThis.RideLoot.addRedZone(s.chapter, b.tier || b.gate || 0)) {
+    hud.pop?.({ amount: 0, kind: 'knock', tag: 'CHEST FOUND!' });
+    notice('RED ZONE CHEST! Open it on your character screen after the ride.', 7000);
+  }
+}
 // A chest from a boss: opened on the character screen. Chapter bosses and World Tier guardians always
 // drop one, mini-bosses and summit bosses one time in three.
 function lootDrop(b) {
@@ -2203,9 +2212,6 @@ function finish(win) {
       if (b.kind === 'enemy' && !Array.isArray(b.enemies)) s.session.monsters++;
       else if (b.kind !== 'enemy') s.session.bosses++;
     }
-    // Seconds in the red zone: up to +50% XP and coins (red-zone.js).
-    const red = redZoneBonus(b.redSeconds);
-    if (red) rewards.xp = Math.round(rewards.xp * (1 + red / 100));
     const fightXp = rewards.xp;
     rewards.xp = Math.round(award(fightXp)); // shown in shared XP
     // The reward is a choice (choose()): heal the party, or take the win's coins.
@@ -2232,7 +2238,7 @@ function finish(win) {
         xpFrom: Math.round(xpShare(xpBefore, levelBefore) * 10) / 10,
         xpTo: level() > levelBefore ? 100 : Math.round(xpShare(s.xp, levelBefore) * 10) / 10,
         healed: Math.max(0, healed),
-        red,
+        redChest: !!b.redChest,
         redSeconds: Math.round(b.redSeconds || 0)
       }
     };
@@ -5343,6 +5349,8 @@ const roadHost = hud.element.querySelector('.cq-hud-roadart'),
 // picture. ?roadView=first|side previews either one. Battles and the handheld keep their views.
 const ROAD_VIEW_KEY = 'pedalborn-road-view-v1',
   roadFpvCanvas = roadHost.querySelector('.cq-hud-roadfpv'),
+  // The headlight's lit trail in first person, above the night's light (road-fpv.js litTrail).
+  roadLit = roadHost.querySelector('.cq-day-lit'),
   roadViewButton = hud.element.querySelector('[data-hud-view]'),
   roadReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let roadView = 'side',
@@ -5353,9 +5361,10 @@ function setRoadView(next, remember) {
   // Built the first time it is needed, so side-view riders pay nothing for it.
   if (first && !roadFpv) {
     roadFpv = new FirstPersonRoad(roadFpvCanvas, path => roadAssetUrl('road/' + path));
+    roadFpv.setLit(roadLit);
     roadFpv.setRider(RIDER_ART);
   }
-  roadFpvCanvas.hidden = !first;
+  roadFpvCanvas.hidden = roadLit.hidden = !first;
   roadWorld.hidden = roadSprites.hidden = first;
   roadHost.dataset.roadView = roadView;
   if (roadViewButton) {
@@ -5433,8 +5442,8 @@ function fitRoad() {
   // First person: the picture is composed for the box (180 rows), and the rows under it, as far
   // as the bottom of the screen, show more of the trail.
   const fpvView = Math.max(1, Math.min(boxHeight, floor));
-  roadFpvCanvas.style.width = '100%';
-  roadFpvCanvas.style.height = rect.height / k + 'px';
+  roadFpvCanvas.style.width = roadLit.style.width = '100%';
+  roadFpvCanvas.style.height = roadLit.style.height = rect.height / k + 'px';
   roadFpvRows = Math.max(180, Math.round((180 * rect.height) / fpvView));
   for (const c of [roadWorld, roadSprites]) {
     c.style.width = (640 * scale) / k + 'px';
@@ -5520,12 +5529,24 @@ function lightStep(t) {
     small.setProperty('--day-wash', washGradient(light));
   }
 }
+// The side view's road under and ahead of the lamp, in light-canvas rows: the beam stops there.
+const LAMP = { x: 12, y: 7, reach: 72 };
+function lampRoad(box) {
+  const ry = road.ry;
+  if (!ry || !box) return null;
+  const at = Math.round(roadRiderFraction * (box.width / box.scale)) + LAMP.x,
+    a = ry[Math.max(0, Math.min(ry.length - 1, at))],
+    b = ry[Math.max(0, Math.min(ry.length - 1, at + LAMP.reach))],
+    shift = box.wheels / box.scale - 172;
+  return { y: a + shift, slope: Math.round(b - a) / LAMP.reach };
+}
 function lightRoad() {
   const box = roadLightBox;
   if (!box || !light) return;
   const first = roadView === 'first',
     cell = first ? box.width / 480 : box.scale,
-    key = [lightKey, first, box.width, box.height, box.wheels].join('|');
+    lit = !first && light[38] > 0.05 ? lampRoad(box) : null,
+    key = [lightKey, first, box.width, box.height, box.wheels, lit ? Math.round(lit.y) + ':' + lit.slope : ''].join('|');
   if (lightDrawn.get(roadLight) === key) return;
   lightDrawn.set(roadLight, key);
   const w = box.width / cell,
@@ -5539,6 +5560,8 @@ function lightRoad() {
     w,
     h,
     vh: box.floor / cell,
+    lamp: LAMP,
+    road: lit,
     x: w * (first ? 0.5 : roadRiderFraction),
     y: first ? (box.floor / cell) * 0.6 : box.wheels / cell - 10
   });
@@ -5659,6 +5682,7 @@ function fieldFx(t, dt) {
   if (s.battle) {
     s.battle.redHold = Math.min(RED_ZONE.holdSeconds, redTimer.held);
     if (inRed) s.battle.redSeconds = (s.battle.redSeconds || 0) + Math.min(dt, 0.5);
+    if (!s.battle.redChest && !redZoneChestLeft(s.battle.redSeconds)) redZoneChest(s.battle);
   }
   if (inRed) redZoneFrame(g, fx, t, dt, redState, foes, FIELD_SPOTS.you, fxScale);
   // Burning tires at 150% of FTP and up: a fireball on each wheel, its trail streaming back.
@@ -6395,7 +6419,8 @@ function redMeter(b) {
     seconds = Number(b?.redSeconds) || 0;
   if (hold < 0.05 && seconds < 1) return '';
   const on = hold >= RED_ZONE.holdSeconds,
-    bonus = redZoneBonus(seconds),
+    left = redZoneChestLeft(seconds),
+    goal = b?.redChest ? 'CHEST \u2713' : 'CHEST IN ' + phaseClock(left),
     pct = Math.round(Math.min(1, hold / RED_ZONE.holdSeconds) * 100);
   return (
     '<div class="cq-fld-red' +
@@ -6404,9 +6429,9 @@ function redMeter(b) {
     pct +
     '%" role="status"><b>RED ZONE</b><i></i><span>' +
     (on
-      ? phaseClock(seconds) + ' \u00b7 +' + bonus + '% XP'
-      : bonus
-        ? '+' + bonus + '% XP \u00b7 ' + Math.round(RED_ZONE.share * 100) + '% FTP'
+      ? phaseClock(seconds) + ' \u00b7 ' + goal
+      : seconds >= 1
+        ? goal + (b?.redChest ? '' : ' \u00b7 ' + Math.round(RED_ZONE.share * 100) + '% FTP')
         : 'HOLD ' + Math.round(RED_ZONE.share * 100) + '% FTP') +
     '</span></div>'
   );
@@ -6431,7 +6456,7 @@ function hudVictoryField(r) {
     row('BATTLE TIME', phaseClock(st.seconds)) +
     row(st.enemies > 1 ? 'ENEMIES DEFEATED' : 'ENEMY DEFEATED', fmt(st.enemies)) +
     row('XP GAINED', '+' + fmt(r.xp)) +
-    (st.red ? row('RED ZONE ' + phaseClock(st.redSeconds), '+' + fmt(st.red) + '% XP & COINS') : '') +
+    (st.redSeconds >= 1 ? row('RED ZONE ' + phaseClock(st.redSeconds), st.redChest ? 'CHEST FOUND' : '\u2014') : '') +
     '<div class="cq-fld-xprow"><span>LV ' +
     safeText(st.level) +
     '</span><div class="cq-fld-xpbar" style="--xp-from:' +
