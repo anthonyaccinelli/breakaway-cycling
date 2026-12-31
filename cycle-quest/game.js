@@ -183,6 +183,7 @@ import {
   fighterFilter,
   washGradient
 } from '/api/cycle-quest?asset=day-cycle.js';
+import { createFlasher } from '/api/cycle-quest?asset=enemy-flash.js';
 import { FirstPersonRoad, glowShades } from '/api/cycle-quest?asset=road-fpv.js';
 import { RIDER_ART } from '/api/cycle-quest?asset=rider-fpv-art.js';
 import {
@@ -4495,7 +4496,8 @@ function overlayFoes(b) {
       max: e.max || b.max || 1,
       url: art?.url || '',
       width: (art?.width || size[0]) * scale,
-      height: (art?.height || size[1]) * scale
+      height: (art?.height || size[1]) * scale,
+      flash: flashOf(b, e)
     };
   });
 }
@@ -5723,6 +5725,7 @@ function fieldFrame(t) {
     tireColor()
   );
   fieldFx(t, dt);
+  flashField(hud.element.querySelector('.cq-fld'), dt);
   if (partyOn())
     for (const m of partyMates()) {
       const c = hud.element.querySelector('.cq-fld-matebike[data-mate="' + m.role + '"]');
@@ -6123,14 +6126,6 @@ function hordeSlots(n) {
   const list = n > HORDE_SLOTS.medium.length ? HORDE_SLOTS.small : HORDE_SLOTS.medium;
   return list.map(([x, feet], i) => [x + ((i * 37) % 7) - 3, feet + ((i * 53) % 5) - 2]);
 }
-// How fast an enraged boss flashes: 1 (slow) to 5 (frantic). It speeds up as its health runs
-// out, and also every 2 minutes it stays enraged, whichever is faster.
-function enrageLevel(b) {
-  const p = b.max > 0 ? b.hp / b.max : 1;
-  const byHealth = p > 0.5 ? 1 : p > 0.3 ? 2 : p > 0.15 ? 3 : p > 0.05 ? 4 : 5;
-  const enragedFor = Math.max(0, (Number(b.mech?.t) || 0) - BOSS_RULES.enrageAfter);
-  return Math.min(5, Math.max(byHealth, 1 + Math.floor(enragedFor / 120)));
-}
 // How far forward (left) the whole enemy group moves so that no one stands on the scenery at the
 // right edge: the same for every enemy, just enough, and never into the party (Dame Tamsin ends
 // at x 132, a co-op teammate at 144). boxes: [left, right] of every enemy, the fallen included,
@@ -6206,6 +6201,23 @@ function minPrompt(b, prompt, target) {
     prompt.state
   ];
 }
+// What enemy-flash.js needs to know about an enemy: its health, and how long its boss has raged.
+// It stops while the outline asks for something (a brace, a heavy hit to break).
+function flashOf(b, e) {
+  const tone = b.kind === 'enemy' ? '' : phaseTone(b);
+  if (tone === 'brace' || tone === 'windup' || (b.kind !== 'boss' && isWindingUp(e))) return null;
+  return {
+    flash: Math.max(0, Math.min(1, e.hp / e.max)).toFixed(3),
+    rage: tone === 'enrage' ? Math.max(0, Math.floor((Number(b.mech?.t) || 0) - BOSS_RULES.enrageAfter)) : undefined
+  };
+}
+function flashData(b, e) {
+  const f = flashOf(b, e);
+  return f ? ' data-flash="' + f.flash + '"' + (f.rage === undefined ? '' : ' data-rage="' + f.rage + '"') : '';
+}
+const stillScreen = () => !!REDUCED_MOTION?.matches,
+  flashField = createFlasher({ still: stillScreen }),
+  flashOverlay = createFlasher({ still: stillScreen });
 function hudField(b, powerState = '') {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const boss = b.kind !== 'enemy',
@@ -6297,8 +6309,10 @@ function hudField(b, powerState = '') {
               '" height="' +
               art.height +
               '">' +
-              // Enrage flash: the sprite's own shape filled with orange (ride-hud.css).
-              '<i class="cq-fld-tint" style="--art:url(\'' +
+              // The low-health flash: the sprite's own shape filled with red, orange when enraged.
+              '<i class="cq-fld-tint"' +
+              flashData(b, e) +
+              ' style="--art:url(\'' +
               safeText(art.url) +
               '\')"></i>'
             : '<span class="cq-fld-box"><b>' +
@@ -6350,13 +6364,12 @@ function hudField(b, powerState = '') {
       '%"></i></div>'
     : '';
   // Boss phase on the field (a flashing red outline while bracing, yellow while staggered,
-  // and an orange flash while enraged that speeds up as the boss's health runs out).
+  // and an orange flash while enraged). Every enemy flashes faster as its health runs out (enemy-flash.js).
   const tone = boss ? phaseTone(b) : '';
   const phase = boss
     ? ' data-boss data-phase="' +
       safeText(tone) +
-      '"' +
-      (tone === 'enrage' ? ' data-enrage="' + enrageLevel(b) + '"' : '')
+      '"'
     : '';
   return (
     (bg
@@ -7214,6 +7227,16 @@ function resizeHandheld(mini) {
 }
 // The road, drawn on the overlay window's own frames so it keeps
 // moving while the game's tab is behind whatever you're watching.
+// The overlay window's own frames, so enemies keep flashing while the game's tab is hidden.
+let overlayFlashAt = 0;
+function overlayFlashFrame(t) {
+  if (!floating || floating.closed) return;
+  floating.requestAnimationFrame(overlayFlashFrame);
+  if (t - overlayFlashAt < 33 && t >= overlayFlashAt) return;
+  const dt = Math.min(0.25, Math.max(0, (t - overlayFlashAt) / 1000));
+  overlayFlashAt = t;
+  if (s.battle) flashOverlay(floating.document, dt);
+}
 function handheldFrame(t) {
   if (!handheld || !floating || floating.closed) return;
   floating.requestAnimationFrame(handheldFrame);
@@ -7333,6 +7356,8 @@ async function openFloating() {
       draw();
       syncFloating();
     });
+    overlayFlashAt = 0;
+    floating.requestAnimationFrame(overlayFlashFrame);
     const opened = floating;
     floating.addEventListener('pagehide', () => {
       if (floating && floating !== opened) return; // another style has already taken its place

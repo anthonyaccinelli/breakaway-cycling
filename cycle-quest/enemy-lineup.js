@@ -21,12 +21,17 @@ export function artZoom(w, h, boxW, boxH) {
   const fit = Math.min(boxW / w, boxH / h);
   return fit >= 1 ? Math.floor(fit) : Math.max(0.25, Math.floor(fit * 100) / 100);
 }
+// Its health for the low-health flash (enemy-flash.js); a beaten enemy has none.
+const flashData = f =>
+  f.flash && f.hp > 0
+    ? ' data-flash="' + esc(f.flash.flash) + '"' + (f.flash.rage === undefined ? '' : ' data-rage="' + esc(f.flash.rage) + '"')
+    : '';
 const sprite = (f, boxW, boxH) => {
   const z = artZoom(f.width, f.height, boxW, boxH),
     w = Math.round(f.width * z),
     h = Math.round(f.height * z);
   return f.url
-    ? '<img src="' + esc(f.url) + '" alt="" width="' + w + '" height="' + h + '">'
+    ? '<img src="' + esc(f.url) + '" alt="" width="' + w + '" height="' + h + '"' + flashData(f) + '>'
     : '<b class="pb-noart" style="width:' + w + 'px;height:' + h + 'px">?</b>';
 };
 const backdrop = bg =>

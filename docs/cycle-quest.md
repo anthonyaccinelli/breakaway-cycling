@@ -130,9 +130,9 @@ Each chapter boss has its own win mechanic (`boss-mechanics.js`, tuning in `BOSS
 Damage still comes from watts as a share of FTP with crits above 100% FTP; each boss changes
 when it lands, what it costs, or what the boss does back. The battle screen always says what
 to do next, with a countdown and a sound cue. Every chapter boss enrages after 20 minutes
-(its attack grows 1.6×), so fights end. While enraged it flashes orange, like a Turtles in Time
-boss: faster as its health drops below 50/30/15/5%, and every 2 minutes it stays enraged
-(`enrageLevel` in game.js, speeds in ride-hud.css).
+(its attack grows 1.6×), so fights end. Like Turtles in Time bosses, every enemy flashes red from
+75% health, exponentially faster as it runs out; an enraged boss flashes orange, also faster every
+2 minutes (`enemy-flash.js`; capped at 3 flashes a second for photosensitive riders).
 
 | Ch | Boss | Mechanic (rule) |
 |---|---|---|
