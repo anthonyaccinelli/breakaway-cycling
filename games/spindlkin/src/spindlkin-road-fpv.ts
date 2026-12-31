@@ -216,6 +216,35 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 // a PNG at road/<art set>/fpv/<name>.png and list it in FPV_ART below: it replaces these.
 // Each piece loads with its own art set. e.g. pine: { files: ['forest/fpv/pine-a.png'], metres: 9 }
 export const FPV_ART = { ...OWN_ART };
+// The road surface's own art (owner, Dec 30): a PNG of the road between its edges, as wide as
+// the road (ROAD_HALF * 2) and repeating down it, at the PNG's own pixels a metre across. The
+// edges stay the game's, in the colour of the grade. A set without one keeps the drawn road.
+export const FPV_ROAD = { forest: 'forest/fpv/road.png' };
+// The art, then halves of it (each pixel the average of four), for the road farther off.
+function roadLevels(p) {
+  const levels = [p];
+  while (levels.at(-1).w > 2 && levels.at(-1).h > 2) {
+    const a = levels.at(-1),
+      w = a.w >> 1,
+      h = a.h >> 1,
+      d = new Uint32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let r = 0,
+          g = 0,
+          b = 0;
+        for (const k of [(2 * y) * a.w + 2 * x, (2 * y) * a.w + 2 * x + 1, (2 * y + 1) * a.w + 2 * x, (2 * y + 1) * a.w + 2 * x + 1]) {
+          const c = a.d[k];
+          r += c & 255;
+          g += (c >>> 8) & 255;
+          b += (c >>> 16) & 255;
+        }
+        d[y * w + x] = pack(r >> 2, g >> 2, b >> 2);
+      }
+    levels.push({ w, h, d });
+  }
+  return { levels, ppm: p.w / (ROAD_HALF * 2) };
+}
 
 function sheet(w, h) {
   const d = new Uint32Array(w * h);
@@ -549,6 +578,7 @@ export class FirstPersonRoad {
     this.trailColours = {};
     this.still = false; // true: no bob or sway (reduced motion)
     this.sprites = {};
+    this.surface = {};
     this.hazed = new Map();
     this.resize(size);
   }
@@ -604,6 +634,10 @@ export class FirstPersonRoad {
           a.ready = true;
           this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map(s => [s, a.metres]);
         }
+      if (FPV_ROAD[set] && !this.surface[set]) {
+        const p = await this.pix(FPV_ROAD[set]).catch(() => null);
+        if (p) this.surface[set] = roadLevels(p);
+      }
       const cycle = (M.biomes[set].cycle?.far || []).map(hex);
       this.art[set] = { sky, far, mid, near, clouds, cycle };
     })());
@@ -1056,6 +1090,7 @@ export class FirstPersonRoad {
     if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea && !a.trail) return; // faces away: hidden behind the crest
     const dress = this.dress(biome),
       sea = !!dress.cliff,
+      surf = this.surface[artSet(biome)],
       iz0 = 1 / a.z,
       iz1 = 1 / b.z;
     const paint = hex(roadGradeColor(biome, a.g)),
@@ -1196,10 +1231,21 @@ export class FirstPersonRoad {
         } else if (au < ROAD_HALF + r.wob + rag) {
           // No ruts (owner, Dec 30: they read as tire tracks) and no centre line (owner, Dec 30,
           // later): plain road, with the edges in the colour of the grade.
-          c = R.road[0];
-          if (n < 22 * soft) c = R.road[3];
-          else if (n > 255 - 44 * soft) c = R.road[2];
-          else if (n < 62 * soft) c = R.road[1];
+          if (surf) {
+            // The road's own art: the half-size copy that best fits a screen pixel here.
+            const fit = Math.max(r.mpp, 0.5 / r.icv) * surf.ppm,
+              k = Math.min(surf.levels.length - 1, fit > 1 ? Math.floor(Math.log2(fit)) : 0),
+              L = surf.levels[k],
+              tx = clamp(Math.floor(((u + ROAD_HALF) / (ROAD_HALF * 2)) * L.w), 0, L.w - 1),
+              ty = mod(Math.floor((r.v * surf.ppm) / 2 ** k), L.h);
+            c = L.d[ty * L.w + tx];
+            if (lv) c = mix(c, fog, HAZE_STEPS[lv]);
+          } else {
+            c = R.road[0];
+            if (n < 22 * soft) c = R.road[3];
+            else if (n > 255 - 44 * soft) c = R.road[2];
+            else if (n < 62 * soft) c = R.road[1];
+          }
         } else if (au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag) c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0];
         else {
           const patch = noise(

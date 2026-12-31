@@ -133,6 +133,8 @@ export const QUEST_ASSETS = Object.freeze({
   'fx/star-festive-64.png': 'image/png',
   'fx/thunder-yellow-64.png': 'image/png',
   // Side-view road art from Spindlkin (road-view.js → roadArtFiles).
+  // The forest road surface's own art (owner, Dec 30; road-fpv.js FPV_ROAD).
+  'road/forest/fpv/road.png': 'image/png',
   'road/coast/clouds/cloud-1.png': 'image/png',
   'road/coast/clouds/cloud-2.png': 'image/png',
   'road/coast/clouds/cloud-3.png': 'image/png',
