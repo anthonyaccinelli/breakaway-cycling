@@ -98,11 +98,11 @@ test('a hit shows once a second, so the number is the watts', () => {
   assert.match(game, /POP_EVERY = 1\b/);
 });
 
-test('battles: enemy names under their health bars; the whole field fits the window', () => {
+test('battles: enemy names under their health bars; the field fills the window (Dec 31)', () => {
   assert.match(game, /'<div class="cq-fld-foename' \+/);
   assert.match(css, /#cq-preview \.cq-fld-foename \{/);
   const fit = read('cycle-quest/ride-hud.js');
-  assert.match(fit, /Math\.floor\(Math\.min\(r\.width \/ 320, r\.height \/ 120\) \+ 0\.01\)/);
+  assert.match(fit, /view = fieldView\(r\.width, r\.height, rows\)/);
 });
 
 test('the level ring stays off the level-up screen; the thin XP strip is gone', () => {

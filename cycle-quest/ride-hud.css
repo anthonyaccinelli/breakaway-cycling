@@ -3153,3 +3153,423 @@
 #cq-preview .cq-day-lit {
   pointer-events: none;
 }
+
+/* ---- Bottom corners (owner, Dec 31) --------------------------------------------------------
+   The picture fills the screen, riding and fighting, and the readouts keep to the bottom
+   corners: heart rate, HP and stamina on the left; time, distance and ascent on the right while
+   riding. The route is top centre, a third of the screen wide. In a fight a boss's name and health
+   take the top centre, other enemies carry theirs under them, and the rider's power is under the
+   rider. Level-ups, boss warmups and the boss's gate keep their own full-screen layout. */
+#cq-preview .cq-min {
+  --ink: #0c1424;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 57px;
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 3px 0 var(--ink),
+    0 -3px 0 var(--ink),
+    3px 3px 0 var(--ink),
+    -3px 3px 0 var(--ink),
+    3px -3px 0 var(--ink),
+    -3px -3px 0 var(--ink);
+}
+#cq-preview .cq-hud-min.cq-hud-has-event .cq-min {
+  display: none;
+}
+#cq-preview .cq-min em {
+  margin-left: -0.05em;
+  font-size: 0.68em;
+  color: inherit;
+}
+#cq-preview .cq-min-left {
+  position: absolute;
+  left: 46px;
+  bottom: 33px;
+  display: flex;
+  align-items: center;
+  gap: 27px;
+}
+#cq-preview .cq-min-hr,
+#cq-preview .cq-min-ascent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#cq-preview .cq-min-hr svg {
+  width: 45px;
+}
+#cq-preview .cq-min-hr span {
+  min-width: 1.35em; /* three digits, so the bars do not move */
+}
+#cq-preview .cq-min-ascent svg {
+  width: 43px;
+}
+#cq-preview .cq-min-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#cq-preview .cq-min-bar,
+#cq-preview .cq-min-bosshp,
+#cq-preview .cq-min-stag {
+  display: block;
+  width: 267px;
+  background: rgb(8 14 22 / 55%);
+  outline: 3px solid rgb(8 14 22 / 55%);
+}
+#cq-preview .cq-min-bar i,
+#cq-preview .cq-min-bosshp i,
+#cq-preview .cq-min-stag i {
+  display: block;
+  height: 100%;
+}
+#cq-preview .cq-min-hp {
+  height: 17px;
+}
+#cq-preview .cq-min-hp i {
+  background: #ff5d4d;
+}
+#cq-preview .cq-min-stamina {
+  height: 10px;
+}
+#cq-preview .cq-min-stamina i {
+  background: #ffe36e;
+}
+/* Exhausted (under 25%): the stamina bar blinks. */
+#cq-preview .cq-hud-min.cq-min-exhausted .cq-min-stamina {
+  animation: cq-fld-blink 0.8s steps(1) infinite;
+}
+#cq-preview .cq-min-right {
+  position: absolute;
+  right: 46px;
+  bottom: 33px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+#cq-preview .cq-min-row {
+  display: flex;
+  align-items: baseline;
+  gap: 27px;
+  white-space: nowrap;
+}
+#cq-preview .cq-hud-min[data-mode='cockpit'] .cq-min-right {
+  display: none;
+}
+#cq-preview .cq-min-top {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+#cq-preview .cq-hud-min[data-mode='road'] .cq-min-top {
+  display: none;
+}
+#cq-preview .cq-min-boss {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font-size: 50px;
+}
+#cq-preview .cq-min-boss:empty {
+  display: none;
+}
+#cq-preview .cq-min-boss b,
+#cq-preview .cq-min-prompt b {
+  font-weight: 400;
+}
+#cq-preview .cq-min-bosshp {
+  width: 533px;
+  height: 10px;
+}
+#cq-preview .cq-min-bosshp i {
+  background: #fff;
+}
+#cq-preview .cq-min-stag {
+  width: 533px;
+  height: 5px;
+}
+#cq-preview .cq-min-stag i {
+  background: #ffe36e;
+}
+#cq-preview .cq-min-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 34px;
+}
+#cq-preview .cq-min-prompt b {
+  font-size: 52px;
+}
+#cq-preview .cq-min-prompt[data-state='windup'] b {
+  color: #ff8a5c;
+}
+#cq-preview .cq-min-prompt[data-state='brace'] b {
+  color: #8fd6ff;
+}
+#cq-preview .cq-min-prompt[data-state='counter'] b {
+  color: #ffe36e;
+}
+/* After a fight the results are in the middle: what to do next goes in the free corner. */
+#cq-preview .cq-min-top:has(.cq-min-prompt[data-state='after']) {
+  left: auto;
+  right: 46px;
+  top: auto;
+  bottom: 30px;
+}
+#cq-preview .cq-min-prompt[data-state='after'] {
+  align-items: flex-end;
+  text-align: right;
+}
+#cq-preview .cq-min-prompt[data-state='after'] b {
+  font-size: 44px;
+}
+
+/* The picture takes the whole screen; the boxes it replaces are gone. */
+#cq-preview .cq-hud-min .cq-hud-road {
+  --road-sky: 0px;
+}
+#cq-preview .cq-hud.cq-hud-min .cq-hud-road-profile.cq-hud-window {
+  margin-bottom: -24px;
+}
+#cq-preview .cq-hud-min .cq-hud-stats,
+#cq-preview .cq-hud-min .cq-hud-road .cq-hud-bars > .cq-hud-bar {
+  display: none;
+}
+#cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-road > .cq-hud-bars:not(.cq-hud-top) {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 33.33%;
+  height: 100px;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+#cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-routebox {
+  position: absolute;
+  inset: 0;
+  background: none !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#cq-preview .cq-hud-min .cq-hud-routebox .cq-hud-routelabel {
+  display: none;
+}
+#cq-preview .cq-hud-min .cq-hud-routebox .cq-profile {
+  background: none !important;
+  border: 0;
+}
+#cq-preview .cq-hud-min .cq-hud-segment {
+  top: 140px;
+}
+#cq-preview .cq-hud-min .cq-hud-party {
+  top: 128px;
+}
+/* Buttons and extras: when the mouse moves, when one has the keyboard, or while stopped. */
+#cq-preview .cq-hud-min .cq-hud-buttons,
+#cq-preview .cq-hud-min .cq-hud-bossin,
+#cq-preview .cq-hud-min .cq-hud-holdhint:not([data-state='holding'], [data-state='market']),
+#cq-preview .cq-hud-min .cq-min-more {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-buttons,
+#cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-bossin,
+#cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-holdhint,
+#cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-min-more,
+#cq-preview .cq-hud-min .cq-hud-buttons:focus-within {
+  opacity: 1;
+}
+#cq-preview .cq-min-more {
+  position: absolute;
+  right: 46px;
+  top: 164px;
+  font-size: 34px;
+}
+#cq-preview .cq-hud-min[data-mode='cockpit'] .cq-min-more {
+  display: none;
+}
+
+/* The fight, edge to edge. */
+#cq-preview .cq-hud.cq-hud-min.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
+  display: block;
+}
+#cq-preview .cq-hud.cq-hud-min.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit > :not(.cq-hud-field, .cq-hud-head) {
+  display: none !important;
+}
+#cq-preview .cq-hud.cq-hud-min.cq-hud-field-on .cq-hud-field {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+#cq-preview .cq-hud.cq-hud-min.cq-hud-field-on .cq-hud-head {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  z-index: 7;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#cq-preview .cq-hud-min.cq-hud-field-on:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-head,
+#cq-preview .cq-hud-min.cq-hud-field-on .cq-hud-head:focus-within {
+  opacity: 1;
+}
+#cq-preview .cq-hud-min.cq-hud-field-on .cq-hud-head > span {
+  display: none;
+}
+/* Field pixels: column --fld-x0 is the screen's left edge, --fld-cols how many are on it
+   (ride-hud.js fieldView). --fld-lift: rows of a 180-row picture under the old bottom edge. */
+#cq-preview .cq-hud-min .cq-fld {
+  --mid: calc((var(--fld-x0, 0) + var(--fld-cols, 320) / 2) * var(--fp));
+  left: calc(-1 * var(--fld-x0, 0) * var(--fp));
+  bottom: calc(var(--fld-lift, 0) * var(--fp));
+  transform: none;
+}
+#cq-preview .cq-hud-min .cq-fld-sky,
+#cq-preview .cq-hud-min .cq-fld-backdrop,
+#cq-preview .cq-hud-min .cq-fld:not(.cq-fld-art)::before {
+  left: calc(var(--fld-x0, 0) * var(--fp));
+}
+#cq-preview .cq-hud-min .cq-fld-art .cq-fld-sky {
+  bottom: calc((var(--fld-rows, 120) - var(--fld-lift, 0) - 1) * var(--fp));
+}
+#cq-preview .cq-hud-min .cq-fld-backdrop {
+  bottom: calc(-1 * var(--fld-lift, 0) * var(--fp));
+  height: calc(var(--fld-rows, 120) * var(--fp));
+  background-position: calc((160 - var(--fld-orig, 320) / 2 - var(--fld-x0, 0)) * var(--fp)) bottom;
+  background-size: calc(var(--fld-bgw, 320) * var(--fp)) calc(var(--fld-rows, 120) * var(--fp));
+}
+#cq-preview .cq-hud-min .cq-fld-light {
+  bottom: calc(-1 * var(--fld-lift, 0) * var(--fp));
+}
+#cq-preview .cq-hud-min .cq-fld-hp {
+  top: calc(100% + 2 * var(--fp));
+  height: calc(0.9 * var(--fp));
+  background: rgb(8 14 22 / 55%);
+  outline: calc(0.45 * var(--fp)) solid rgb(8 14 22 / 55%);
+}
+#cq-preview .cq-hud-min .cq-fld-hp i {
+  background: #fff;
+}
+#cq-preview .cq-hud-min .cq-fld-foename {
+  top: calc(100% + 4.6 * var(--fp));
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 4.8cqh;
+  text-shadow:
+    calc(0.45 * var(--fp)) 0 0 #0c1424,
+    calc(-0.45 * var(--fp)) 0 0 #0c1424,
+    0 calc(0.45 * var(--fp)) 0 #0c1424,
+    0 calc(-0.45 * var(--fp)) 0 #0c1424,
+    calc(0.45 * var(--fp)) calc(0.45 * var(--fp)) 0 #0c1424,
+    calc(-0.45 * var(--fp)) calc(0.45 * var(--fp)) 0 #0c1424;
+}
+#cq-preview .cq-hud-min .cq-fld-stag {
+  top: calc(100% + 4.1 * var(--fp));
+}
+#cq-preview .cq-hud-min .cq-fld-foename-low {
+  top: calc(100% + 6.6 * var(--fp));
+}
+/* A boss or a horde has the top of the screen instead. */
+#cq-preview .cq-hud-min .cq-fld[data-boss] :is(.cq-fld-hp, .cq-fld-stag, .cq-fld-foename, .cq-fld-hordebar) {
+  display: none;
+}
+#cq-preview .cq-fld-power {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 2 * var(--fp));
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 6.2cqh;
+  line-height: 1;
+  --o: calc(0.45 * var(--fp));
+  text-shadow:
+    var(--o) 0 0 #0c1424,
+    calc(-1 * var(--o)) 0 0 #0c1424,
+    0 var(--o) 0 #0c1424,
+    0 calc(-1 * var(--o)) 0 #0c1424,
+    var(--o) var(--o) 0 #0c1424,
+    calc(-1 * var(--o)) var(--o) 0 #0c1424,
+    var(--o) calc(-1 * var(--o)) 0 #0c1424,
+    calc(-1 * var(--o)) calc(-1 * var(--o)) 0 #0c1424;
+}
+#cq-preview .cq-fld-power em {
+  margin-left: 0.18em;
+  font-size: 0.68em;
+  color: inherit;
+}
+#cq-preview .cq-fld-power[data-state='brace-ok'] {
+  color: #5cf08a;
+}
+#cq-preview .cq-fld-power[data-state='brace-high'] {
+  color: #ff6a7a;
+}
+#cq-preview .cq-hud-min .cq-fld-intro {
+  left: calc(var(--fld-x0, 0) * var(--fp));
+  right: auto;
+  width: 100cqw;
+}
+#cq-preview .cq-hud-min .cq-fld-intro strong {
+  font-size: calc(24 * var(--fp));
+}
+#cq-preview .cq-hud-min .cq-fld-red {
+  left: var(--mid);
+  top: calc(20 * var(--fp));
+  font-size: calc(5 * var(--fp));
+}
+/* The results and the fall keep about the size they had when the field was smaller. */
+#cq-preview .cq-hud-min .cq-fld-results {
+  --u: calc(100cqh / 180);
+  --fp: var(--u);
+  left: calc((var(--fld-x0, 0) + var(--fld-cols, 320) * 0.36) * var(--field-fp));
+  right: auto;
+  top: auto;
+  bottom: calc((27 - var(--fld-lift, 0)) * var(--field-fp));
+  width: calc(188 * var(--u));
+  height: calc(108 * var(--u));
+}
+#cq-preview .cq-hud-min .cq-fell {
+  --fp: calc(100cqh / 180);
+}
+/* The route without its box: the hills, the rider's line and the bosses, outlined to stand out
+   from the sky. */
+#cq-preview .cq-hud-min .cq-hud-routebox svg {
+  overflow: visible;
+  filter: drop-shadow(2px 0 0 #0c1424) drop-shadow(-2px 0 0 #0c1424) drop-shadow(0 2px 0 #0c1424)
+    drop-shadow(0 -2px 0 #0c1424);
+}
+#cq-preview .cq-hud-min .cq-hud-routebox svg > line:not(:last-of-type) {
+  display: none;
+}
+#cq-preview .cq-hud-min .cq-hud-routebox .cq-climb-hud {
+  top: 104px;
+  right: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 34px;
+  color: #fff;
+}

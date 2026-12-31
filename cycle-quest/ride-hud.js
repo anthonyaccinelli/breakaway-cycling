@@ -16,6 +16,19 @@ const STAGE_W = 1440,
   SWIRL_IN_MS = 1300,
   FADE_OUT_MS = 900;
 
+// How much of the battlefield a w × h screen shows (owner, Dec 31: battles fill the screen). The
+// picture is `rows` field pixels tall (120, or 180 for widescreen art) and always fills the
+// height. Screens narrower than the picture lose its sides: x0 is the first column on screen,
+// never past the rider (x 47), and `right` is where the last enemy has to end.
+const FIELD_RIDER_X = 42,
+  FIELD_MIN_COLS = 188;
+export function fieldView(w, h, rows = 120) {
+  const fp = Math.max(0.5, Math.min(h / rows, w / FIELD_MIN_COLS)),
+    cols = w / fp,
+    x0 = Math.min(160 - cols / 2, FIELD_RIDER_X);
+  return { fp, cols, x0, right: Math.min(316, x0 + cols - 4) };
+}
+
 const menuIcon =
   '<svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 3h24M2 11h24M2 19h24"/></svg>';
 const bar = (cls, label) =>
@@ -33,6 +46,12 @@ const slot = i =>
   `<strong data-h="slot-${i}" data-h-html></strong></button>`;
 const button = (attr, label, extra = '') =>
   `<button type="button" class="cq-hud-small" ${attr}${extra}>${label}</button>`;
+
+// Pixel icons for the minimal readouts.
+const heart =
+  '<svg viewBox="-1 -1 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="M0 -1h4v1h1v-1h4v1h1v5h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-5h1z"/><path fill="#fff" d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/></svg>';
+const peak =
+  '<svg viewBox="-1 -1 13 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="M4 -1h3v1h1v1h1v1h1v1h1v1h1v4H-1V4h1V3h1V2h1V1h1V0h1z"/><path fill="#fff" d="M5 0h1v1h1v1h1v1h1v1h1v1h1v2H0V5h1V4h1V3h1V2h1V1h1z"/></svg>';
 
 const MARKUP =
   `<div class="cq-hud-stage">` +
@@ -75,7 +94,8 @@ const MARKUP =
   `<section class="cq-hud-bars cq-hud-bars-row">` +
   bar('cq-hud-hp', 'HP') +
   bar('cq-hud-stamina', 'STAMINA') +
-  // The whole route's elevation beside STAMINA, zooming in on categorized climbs.
+  // The whole route's elevation, zooming in on categorized climbs: top centre, a third of the
+  // screen wide (owner, Dec 31; ride-hud.css "Bottom corners").
   `<div class="cq-hud-routebox cq-hud-window"><div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
   `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +
   `</section>` +
@@ -111,6 +131,19 @@ const MARKUP =
   bar('cq-hud-stamina', 'STAMINA') +
   `</section>` +
   `</div>` +
+  // ---- BOTTOM CORNERS (owner, Dec 31) ----
+  // The minimal readouts over the full-screen picture, exploring and fighting: heart rate, HP and
+  // stamina bottom left; time, distance and ascent bottom right (road only); a boss's name and
+  // health top centre; and a line of instructions only when the fight asks for something.
+  `<div class="cq-min">` +
+  `<div class="cq-min-left"><span class="cq-min-hr">${heart}<span data-h="min-hr"></span></span>` +
+  `<span class="cq-min-bars"><span class="cq-min-bar cq-min-hp" role="img" data-h-aria="cq-hud-hp"><i data-h-fill="cq-hud-hp"></i></span>` +
+  `<span class="cq-min-bar cq-min-stamina" role="img" data-h-aria="cq-hud-stamina"><i data-h-fill="cq-hud-stamina"></i></span></span></div>` +
+  `<div class="cq-min-right"><span class="cq-min-row"><span data-h="min-time"></span><span data-h="min-distance" data-h-html></span></span>` +
+  `<span class="cq-min-row"><span class="cq-min-ascent">${peak}<span data-h="min-ascent" data-h-html></span></span></span></div>` +
+  `<div class="cq-min-top"><div class="cq-min-boss" data-h-block="min-boss"></div>` +
+  `<div class="cq-min-prompt" role="status" data-h-class="min-prompt"><b data-h="min-prompt"></b><span data-h="min-prompt-sub"></span></div></div>` +
+  `<span class="cq-min-more" data-h="min-more"></span></div>` +
   `<div class="cq-hud-iris" aria-hidden="true"></div>` +
   `</div>`;
 
@@ -149,7 +182,7 @@ export function mountRideHud(
   const doc = host.ownerDocument,
     win = doc.defaultView;
   const el = doc.createElement('section');
-  el.className = 'cq-hud';
+  el.className = 'cq-hud cq-hud-min';
   el.hidden = true;
   el.setAttribute('aria-label', 'Ride display');
   el.innerHTML = MARKUP;
@@ -169,6 +202,14 @@ export function mountRideHud(
     irisTimer = null,
     lastModel = null,
     quitArmedUntil = 0;
+  // The buttons, BOSS IN and the small extras (grade, gear) stay out of the picture until the mouse
+  // moves, then hide again after 3 seconds. They stay up while the ride is stopped (ride-hud.css).
+  let awakeTimer = 0;
+  el.addEventListener('pointermove', () => {
+    el.classList.add('cq-hud-awake');
+    win.clearTimeout(awakeTimer);
+    awakeTimer = win.setTimeout(() => el.classList.remove('cq-hud-awake'), 3000);
+  });
   el.addEventListener('click', event => {
     if (event.target.closest('[data-hud-menu]')) onMenu();
     if (event.target.closest('[data-hud-start]')) onStart();
@@ -316,7 +357,10 @@ export function mountRideHud(
     // Fading back to the road: the fight's screen stays as it was until the black, instead of
     // emptying out (an empty level-up-style panel flashed after every victory).
     if (irisTimer && shownMode === 'cockpit' && model.mode === 'road') return;
-    if (changed('idle', !!model.idle)) el.querySelector('.cq-hud-start').hidden = !model.idle;
+    if (changed('idle', !!model.idle)) {
+      el.querySelector('.cq-hud-start').hidden = !model.idle;
+      el.classList.toggle('cq-hud-idle', !!model.idle);
+    }
     const quitArmed = performance.now() < quitArmedUntil;
     model.text['quit-label'] = quitArmed ? 'CONFIRM?' : 'SAVE & QUIT';
     if (changed('quit', quitArmed))
@@ -367,8 +411,10 @@ export function mountRideHud(
       }
     }
     const exhausted = !!model.exhausted;
-    if (changed('exhausted', exhausted))
+    if (changed('exhausted', exhausted)) {
       el.querySelectorAll('.cq-hud-stamina').forEach(n => n.classList.toggle('cq-exhausted', exhausted));
+      el.classList.toggle('cq-min-exhausted', exhausted);
+    }
     if (changed('event', !!model.blocks.event)) el.classList.toggle('cq-hud-has-event', !!model.blocks.event);
     // Battles draw the 3/4 battlefield with the readouts in the lower third. Without it
     // (older layout), boss fights put POWER and HEART RATE beside a full-height boss card.
@@ -379,19 +425,24 @@ export function mountRideHud(
     const toast = !!model.text.toast;
     if (changed('toast', toast)) el.querySelector('.cq-hud-toast').classList.toggle('cq-show', toast);
   }
-  // Battlefield scale: whole screen pixels per field pixel, as large as fits the whole field.
+  // Battlefield scale and which columns of it are on screen (fieldView).
   function fitField() {
     const field = el.querySelector('.cq-hud-field');
     if (!field || el.dataset.mode !== 'cockpit' || !el.classList.contains('cq-hud-field-on')) return;
     const r = field.getBoundingClientRect();
     if (!r.width || !r.height || !field.offsetWidth) return;
-    const k = r.width / field.offsetWidth;
-    // The whole field is always in view (owner, Dec 30): zoomed out, whole pixels, until all 120
-    // rows fit, so big enemies and the victory panel are never cut off at the top. The backdrop
-    // repeats out to the sides and the sky runs up above it.
-    const fp = Math.max(1, Math.floor(Math.min(r.width / 320, r.height / 120) + 0.01));
-    const value = (fp / k).toFixed(4) + 'px';
-    if (changed('field-fp', value)) field.style.setProperty('--field-fp', value);
+    const k = r.width / field.offsetWidth,
+      art = field.querySelector('.cq-fld'),
+      rows = Number(art?.dataset.rows) || 120,
+      view = fieldView(r.width, r.height, rows);
+    // The picture always fills the screen from top to bottom (owner, Dec 31). 120-row art shows
+    // about two thirds of its width; 180-row art shows nearly all of it.
+    for (const [name, value] of [
+      ['--field-fp', (view.fp / k).toFixed(4) + 'px'],
+      ['--fld-x0', view.x0.toFixed(3)],
+      ['--fld-cols', view.cols.toFixed(3)]
+    ])
+      if (changed('field' + name, value)) field.style.setProperty(name, value);
   }
   // ---- Damage numbers -------------------------------------------------------------
   // Big outlined numbers burst from the active enemy, rise and fan out, then fade

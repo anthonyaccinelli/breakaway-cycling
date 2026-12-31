@@ -240,7 +240,7 @@ import {
   staminaDamageMultiplier
 } from '/api/cycle-quest?asset=stamina.js';
 import { creditWorkout, dayAt, validLedger } from '/api/cycle-quest?asset=workouts.js';
-import { mountRideHud } from '/api/cycle-quest?asset=ride-hud.js';
+import { mountRideHud, fieldView } from '/api/cycle-quest?asset=ride-hud.js';
 import { createHighlights, galleryElement } from '/api/cycle-quest?asset=highlights.js';
 import { mountIntro } from '/api/cycle-quest?asset=intro.js';
 import { mountTip, dueTip } from '/api/cycle-quest?asset=tips.js';
@@ -5363,6 +5363,7 @@ function setRoadView(next, remember) {
     roadFpv = new FirstPersonRoad(roadFpvCanvas, path => roadAssetUrl('road/' + path));
     roadFpv.setLit(roadLit);
     roadFpv.setRider(RIDER_ART);
+    roadFpv.barsDown = true;
   }
   roadFpvCanvas.hidden = roadLit.hidden = !first;
   roadWorld.hidden = roadSprites.hidden = first;
@@ -5398,7 +5399,8 @@ let roadFpvRows = 180,
 // fitted to the part below it, so it stays where it was, and the setting's sky picture
 // (sky.png, whose window rows start at row 70) continues upward behind POWER and HEART RATE.
 const ROAD_WHEEL_ROW = 180,
-  ROAD_WHEEL_GAP = 10;
+  ROAD_COLUMNS = 427, // about how many road pixels the screen is wide
+  FPV_ROWS = 264; // first person: 180 composed rows and the ground under them
 const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4', lair: '#3a2a5c' };
 function fitRoad() {
   // The picture runs on below the scene box, behind the readouts, to the bottom of the screen
@@ -5418,37 +5420,31 @@ function fitRoad() {
   const k = rect.width / roadHost.offsetWidth,
     sky = (parseFloat(getComputedStyle(roadHost).getPropertyValue('--road-sky')) || 0) * k,
     height = Math.max(1, boxHeight - sky),
-    scale = Math.max(1, Math.ceil(rect.width / 640 - 0.01), Math.ceil(height / 240 - 0.01));
-  // The XP strip lies over the bottom of the road box: on a wide, short screen the 78% line
-  // falls under it, so the road is raised until the wheels (row 180 on flat ground) clear it.
-  const strip = hud.element.querySelector('.cq-hud-xpstrip')?.getBoundingClientRect(),
-    floor = strip && strip.height ? strip.top - rect.top - ROAD_WHEEL_GAP : boxHeight;
-  // ...and then 10% of the road box higher still, so the road sits clear of the strip (Dec 12),
-  // never so high that the canvas's ground runs out above the bottom edge.
-  const lift = Math.round(height * 0.1),
-    top = Math.max(
-      rect.height - (240 + ROAD_DEPTH) * scale,
-      Math.min(
-        sky + Math.min(0, Math.max(height - 240 * scale, Math.round(height * 0.78) - 172 * scale)),
-        Math.floor(floor - ROAD_WHEEL_ROW * scale)
-      ) - lift
-    );
+    // Closer in than the whole 640-column picture (owner, Dec 31: the readouts are out of the way).
+    scale = Math.max(1, Math.ceil(rect.width / ROAD_COLUMNS - 0.2), Math.ceil(height / 240 - 0.01));
+  // The wheels (row 180 on flat ground) stand 64% of the way down, over the readouts.
+  const top = Math.max(
+    rect.height - (240 + ROAD_DEPTH) * scale,
+    Math.round(sky + height * 0.64) - ROAD_WHEEL_ROW * scale
+  );
+  // The rider rides a quarter of the way across.
+  const riderX = (ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale,
+    left = Math.round(Math.min(0, Math.max(rect.width - 640 * scale, rect.width * 0.25 - riderX)));
   const biome = roadBiome();
   const key = [rect.width, rect.height, scale, top, biome].join('|');
   if (key === roadFit) return;
   roadFit = key;
-  // First person fills the box down to the XP strip, cropped from the sides when the box is
-  // taller than the picture (its horizon and the bars stay in view).
-  // First person: the picture is composed for the box (180 rows), and the rows under it, as far
-  // as the bottom of the screen, show more of the trail.
-  const fpvView = Math.max(1, Math.min(boxHeight, floor));
+  // First person: the picture is composed for its top 180 rows; the rows under them, to the bottom
+  // of the screen, show more of the trail, and the bars.
+  const fpvView = Math.max(1, (rect.height * 180) / FPV_ROWS);
   roadFpvCanvas.style.width = roadLit.style.width = '100%';
   roadFpvCanvas.style.height = roadLit.style.height = rect.height / k + 'px';
-  roadFpvRows = Math.max(180, Math.round((180 * rect.height) / fpvView));
+  roadFpvRows = FPV_ROWS;
   for (const c of [roadWorld, roadSprites]) {
     c.style.width = (640 * scale) / k + 'px';
     c.style.height = ((240 + ROAD_DEPTH) * scale) / k + 'px';
     c.style.top = top / k + 'px';
+    c.style.left = left / k + 'px';
   }
   roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[artSet(biome)] || '#3f8fd0');
   roadHost.style.setProperty(
@@ -5456,16 +5452,17 @@ function fitRoad() {
     "url('" + roadAssetUrl('road/' + artSet(biome) + '/sky.png') + "')"
   );
   roadHost.style.backgroundSize = (580 * scale) / k + 'px ' + (430 * scale) / k + 'px';
-  roadHost.style.backgroundPosition = '0 ' + (top - 70 * scale) / k + 'px';
+  roadHost.style.backgroundPosition = left / k + 'px ' + (top - 70 * scale) / k + 'px';
   roadLightBox = {
     k,
     scale,
+    left,
     width: rect.width,
     height: rect.height,
     floor: fpvView,
     wheels: top + 172 * scale
   };
-  roadRiderFraction = ((ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale) / rect.width;
+  roadRiderFraction = (left + riderX) / rect.width;
 }
 // A chapter journey announces each new chapter as the ride reaches it.
 let journeyShown = 0;
@@ -5534,7 +5531,7 @@ const LAMP = { x: 12, y: 7, reach: 72 };
 function lampRoad(box) {
   const ry = road.ry;
   if (!ry || !box) return null;
-  const at = Math.round(roadRiderFraction * (box.width / box.scale)) + LAMP.x,
+  const at = Math.round((roadRiderFraction * box.width - box.left) / box.scale) + LAMP.x,
     a = ry[Math.max(0, Math.min(ry.length - 1, at))],
     b = ry[Math.max(0, Math.min(ry.length - 1, at + LAMP.reach))],
     shift = box.wheels / box.scale - 172;
@@ -5584,7 +5581,7 @@ function glowRoad() {
   }
   if (roadGlow.width !== src.width) roadGlow.width = src.width;
   if (roadGlow.height !== src.height) roadGlow.height = src.height;
-  for (const k of ['width', 'height', 'top']) roadGlow.style[k] = src.style[k];
+  for (const k of ['width', 'height', 'top', 'left']) roadGlow.style[k] = src.style[k];
   roadGlow.style.objectFit = first ? getComputedStyle(src).objectFit : '';
   roadGlow.style.objectPosition = first ? getComputedStyle(src).objectPosition : '';
   const img = src.getContext('2d').getImageData(0, 0, src.width, src.height),
@@ -6031,6 +6028,9 @@ const FIELD_SLOTS = {
 // `clear` is where the trees or rocks at the right edge begin (native x). Owner's rule (Dec 30):
 // nobody stands on scenery, so enemies that would overlap it all move forward together
 // (fieldShift). On the left, the rider and party positions keep clear of it (ride-hud.css).
+// `rows`: 180 for widescreen art (owner, Dec 31), drawn as the 120-row picture was with 40 more
+// rows above it and 20 below; the fight stands where it did. 120-row art is zoomed in to fill the
+// screen instead, which leaves out some of its sides (ride-hud.js fieldView).
 const BATTLE_BACKGROUNDS = {
   1: { file: 'battle-bg-ch1.png', width: 320, sky: '#85fcff' },
   2: { file: 'battle-bg-ch2.png', width: 320, sky: '#0c250d', clear: 304 },
@@ -6068,8 +6068,15 @@ function mirroredBackground(file) {
 function fieldArtStyle(bg) {
   const width = bg.width || 320,
     mirrored = mirroredBackground(bg.file);
+  const rows = bg.rows || 120;
   return (
-    ' style="--fld-orig:' +
+    ' data-rows="' +
+    rows +
+    '" style="--fld-rows:' +
+    rows +
+    ';--fld-lift:' +
+    (rows - 120) / 3 +
+    ';--fld-orig:' +
     width +
     ';--fld-bgw:' +
     (mirrored ? width * 2 : width) +
@@ -6133,7 +6140,72 @@ function fieldShift(boxes, clear, front) {
     room = Math.min(...boxes.map(([left]) => left)) - front;
   return Math.max(0, Math.min(over, room));
 }
-function hudField(b) {
+// Enemies who still reach past the edge of the screen close ranks: their centres draw in toward
+// the front one, evenly. A lone enemy steps forward.
+function closeRanks(places, right) {
+  const over = Math.max(...places.map(p => p.x + p.w / 2)) - right;
+  if (!(over > 0)) return places;
+  const front = Math.min(...places.map(p => p.x)),
+    k = Math.min(
+      1,
+      ...places.filter(p => p.x > front).map(p => Math.max(0, right - p.w / 2 - front) / (p.x - front))
+    );
+  return places.map(p => ({ ...p, x: Math.min(front + (p.x - front) * k, right - p.w / 2) }));
+}
+function battleView(bg) {
+  const box = hud.element;
+  return fieldView(box.clientWidth || 1920, box.clientHeight || 1080, bg?.rows || 120);
+}
+// GRIZZLEHOOT A -> Grizzlehoot A
+const nameCase = name => String(name).toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase());
+// Bosses of every kind and hordes: name and health at the top centre of the screen.
+function minBoss(b) {
+  if (!b || b.kind === 'enemy') return '';
+  const pct = v => Math.max(0, Math.min(100, v)).toFixed(1),
+    hp = pct((b.hp / b.max) * 100),
+    foe = staggerTarget(b),
+    stag = foe && techUnlocks(level()).stagger ? foe.stagger || { bar: 100, left: 0 } : null,
+    stagPct = stag ? (stag.left > 0 ? (stag.left / STAGGER.seconds) * 100 : stag.bar) : 0;
+  return (
+    '<b>' +
+    safeText(nameCase(b.name)) +
+    '</b><span class="cq-min-bosshp" role="img" aria-label="' +
+    safeText(b.name) +
+    ' health ' +
+    Math.round(hp) +
+    ' percent"><i style="width:' +
+    hp +
+    '%"></i></span>' +
+    (stag
+      ? '<span class="cq-min-stag" role="img" aria-label="Stagger ' +
+        Math.round(stagPct) +
+        ' percent"><i style="width:' +
+        pct(stagPct) +
+        '%"></i></span>'
+      : '')
+  );
+}
+// The fight's instructions, only while there is something to do: a heavy hit to break, a brace, a
+// charge to dodge, a stagger to use, and for a boss's first seconds, how its fight works.
+function minPrompt(b, prompt, target) {
+  if (!running) return ['Paused', 'Start pedaling to resume', ''];
+  const leaving = b.kind === 'summit' && b.stopped;
+  if (
+    !leaving &&
+    !b.rescue &&
+    !b.youDown &&
+    !['windup', 'brace', 'counter'].includes(prompt.state) &&
+    !(b.kind !== 'enemy' && fightSeconds() < 8)
+  )
+    return ['', '', ''];
+  if (b.kind === 'summit' && prompt.big === 'ATTACK') return ['Brace in ' + prompt.countdown, '', ''];
+  return [
+    prompt.big + (prompt.countdown ? ' \xB7 ' + prompt.countdown : ''),
+    prompt.small.replace(/^\d+ RPM \xB7 /, '') + (target ? ' \xB7 ' + target : ''),
+    prompt.state
+  ];
+}
+function hudField(b, powerState = '') {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const boss = b.kind !== 'enemy',
     horde = b.form === 'horde',
@@ -6145,11 +6217,16 @@ function hudField(b) {
     const w = monsterSize(e.id || e.monsterId, boss && !horde && !alpha)[0] * (alpha ? alpha.scale || 2 : 1);
     return { w, x: Math.min((slots[i] || slots[0])[0], 316 - w / 2) };
   });
-  const shift = fieldShift(
-    place.map(({ w, x }) => [x - w / 2, x + w / 2]),
-    bg?.clear,
-    partyOn() ? 146 : 134
-  );
+  const edge = Math.min(bg?.clear || 316, battleView(bg).right),
+    shift = fieldShift(
+      place.map(({ w, x }) => [x - w / 2, x + w / 2]),
+      edge,
+      partyOn() ? 146 : 134
+    ),
+    stand = closeRanks(
+      place.map(({ w, x }) => ({ w, x: x - shift })),
+      edge
+    );
   const counts = new Map();
   for (const e of all) counts.set(e.name, (counts.get(e.name) || 0) + 1);
   const seen = new Map();
@@ -6173,8 +6250,10 @@ function hudField(b) {
       let [x, feet] = slots[i] || slots[0];
       if (all.length === 1) feet = h > 80 ? 113 : feet;
       // Clear of the scenery at the right edge; top at y 2 or lower.
-      x = place[i].x - shift;
+      x = Math.round(stand[i].x);
       const lift = flies ? (h > 80 ? 3 : 6) : 0;
+      // On 120-row art the front row stands a little higher, so its names stay on the screen.
+      if (!boss && (bg?.rows || 120) < 140) feet = Math.min(feet, 102);
       feet = Math.max(feet, h + lift + 2);
       const label = e.name + (counts.get(e.name) > 1 ? ' ' + 'ABC'[n] : '');
       const pct = Math.max(0, Math.min(100, (e.hp / e.max) * 100));
@@ -6248,7 +6327,7 @@ function hudField(b) {
           '<div class="cq-fld-foename' +
           (canStagger ? ' cq-fld-foename-low' : '') +
           '" aria-hidden="true">' +
-          safeText(label) +
+          safeText(nameCase(label)) +
           '</div>' +
           '</div>'
       ];
@@ -6272,7 +6351,7 @@ function hudField(b) {
   // and an orange flash while enraged that speeds up as the boss's health runs out).
   const tone = boss ? phaseTone(b) : '';
   const phase = boss
-    ? ' data-phase="' +
+    ? ' data-boss data-phase="' +
       safeText(tone) +
       '"' +
       (tone === 'enrage' ? ' data-enrage="' + enrageLevel(b) + '"' : '')
@@ -6295,7 +6374,13 @@ function hudField(b) {
         (s.battle?.youDown ? ' DOWN' : ' ' + Math.round(running ? power : 0) + 'W') +
         '</span>'
       : '') +
-    '<canvas class="cq-fld-cyclist" width="34" height="32"></canvas></div>' +
+    '<canvas class="cq-fld-cyclist" width="34" height="32"></canvas>' +
+    // Power under the rider, fights only (owner, Dec 31). Green while holding a brace, red over it.
+    '<span class="cq-fld-power" data-state="' +
+    safeText(powerState) +
+    '">' +
+    Math.round(displayedPower()) +
+    '<em>W</em></span></div>' +
     partyMarkup() +
     ironhoofMarkup(b) +
     fieldMeter(b) +
@@ -6701,6 +6786,14 @@ function renderHud(session, L, remaining) {
     'hr-c': unit(hr, 'BPM'),
     'time-c': clock(session.seconds),
     'fight-time': s.battle ? 'FIGHT ' + phaseClock(fightSeconds()) : '',
+    'min-hr': Number(live.heartRate) > 0 ? String(Math.round(live.heartRate)) : '\u2014',
+    'min-time': clock(session.seconds).replace(/^00:/, ''),
+    'min-distance': unit(session.miles.toFixed(1), 'mi'),
+    'min-ascent': unit(
+      fmt(Math.max(0, (Number(live.ascentFeet) || 0) - (Number(s.session?.startAscentFeet) || 0))),
+      'ft'
+    ),
+    'min-more': 'GRADE ' + currentGrade() + ' \xB7 GEAR ' + (live.gear || '\u2014') + ' \xB7 ' + watts + ' W',
     hold: (holdStart ? 'HOLDING + … ' : 'HOLD + FOR ') + (marketReady() ? 'MARKET' : 'BAG')
   };
   text['start-label'] = !live.connected
@@ -6765,7 +6858,6 @@ function renderHud(session, L, remaining) {
       text.countdown = prompt.countdown;
       model.classes.prompt = prompt.state;
       model.blocks.enemies = hudEnemyCards(b);
-      model.blocks.field = hudField(b);
       const p = b.kind === 'summit' ? bossPhase(b) : null;
       if (b.kind === 'boss') {
         const v = chapterBossView(b, ftp);
@@ -6776,6 +6868,13 @@ function renderHud(session, L, remaining) {
         text.effort = p.grace ? 'EASE DOWN' : ok ? 'BRACED \u2713' : 'EASE OFF';
         model.classes['power-tile'] = ok ? 'brace-ok' : p.grace ? '' : 'brace-high';
       } else if (p?.windup) text.target = 'BRACE SOON \xB7 GEAR ' + safeText(live.gear);
+      model.blocks.field = hudField(b, model.classes['power-tile'] || '');
+      model.blocks['min-boss'] = minBoss(b);
+      [text['min-prompt'], text['min-prompt-sub'], model.classes['min-prompt']] = minPrompt(
+        b,
+        prompt,
+        p?.phase === 'brace' ? text.target : ''
+      );
     } else {
       text.kind = fell
         ? fell.title
@@ -6813,6 +6912,11 @@ function renderHud(session, L, remaining) {
         model.classes.prompt = '';
       } else model.blocks.event = eventMarkup(true);
     }
+  }
+  if (encounter && !s.battle && (s.reward || fell)) {
+    text['min-prompt'] = text['prompt-big'] + (text.countdown ? ' \xB7 ' + text.countdown : '');
+    text['min-prompt-sub'] = text['prompt-small'];
+    model.classes['min-prompt'] = 'after';
   }
   hud.update(model);
   lightField(); // before the next paint, so a new fight never flashes daylight

@@ -147,6 +147,7 @@ const dressOf = biome => DRESS[biome] || DRESS[artSet(biome)] || DRESS.forest;
 //   size, drop: the bike, larger when the rider leans over it, smaller when the rider is behind it.
 //     Arms go with the bike; elbow and shoulder then add [outward, down] in sprite pixels.
 //   eye: metres the rider's eyes move.
+const STEM_FOOT = 26; // rows from the pivot to the bottom of the drawn stem
 const POSES = {
   up: { size: 0.1, drop: 7, elbow: [5, 5], shoulder: [2, 4], eye: 0.1 }, // leaning in over the bars
   down: { size: -0.21, drop: -11, elbow: [27, 5], shoulder: [40, 0], eye: -0.55 } // low, well behind the stem, elbows bent
@@ -623,6 +624,7 @@ export class FirstPersonRoad {
     this.scale = 1;
     this.start = 0;
     this.trailColours = {};
+    this.barsDown = false; // true: the stem always meets the bottom of the picture (Pedalborn)
     this.still = false; // true: no bob or sway (reduced motion)
     this.sprites = {};
     this.surface = {};
@@ -1055,7 +1057,7 @@ export class FirstPersonRoad {
     this.litOn = true;
     g.clearRect(0, 0, W, H);
     const far = Math.max(0, Math.round((this.horizonNow ?? this.eye) + 10)),
-      near = Math.min(H - 1, Math.round(this.view + 6)),
+      near = Math.min(H - 1, Math.round(this.barsDown ? H : this.view + 6)),
       cx = W / 2 - this.lean * 45,
       reach = Math.round(W * 0.24),
       x0 = Math.max(0, Math.floor(cx - reach)),
@@ -1815,8 +1817,7 @@ export class FirstPersonRoad {
     const ang = this.lean + sway * (0.008 + climb * ROCK_BIKE),
       cos = Math.cos(ang),
       sin = Math.sin(ang);
-    const ox = W / 2 - this.lean * 45 + sway * (0.7 + climb * 4),
-      oy = this.view + 10 + 13 * this.trail(this.lastV || 0); // lower on the trail, so more of it shows
+    const ox = W / 2 - this.lean * 45 + sway * (0.7 + climb * 4);
     // The bike's place for this position, with small movements of its own: a surge with each
     // pedal stroke uphill, and a buzz from the gravel at speed downhill.
     const leanIn = Math.max(0, this.pose),
@@ -1825,6 +1826,11 @@ export class FirstPersonRoad {
     const buzz = this.still ? 0 : tuck * clamp((f.speedMps - 5) / 8, 0, 1) * Math.sin(this.time * 47) * 0.8;
     const size = 1 + leanIn * POSES.up.size + tuck * POSES.down.size + surge * 0.012;
     const drop = leanIn * POSES.up.drop + tuck * POSES.down.drop + surge * 1.1 + buzz;
+    // Where the bike's pivot sits: lower on the trail, so more of it shows. With barsDown the stem's
+    // foot (STEM_FOOT rows under the pivot) rests on the bottom edge at every grade.
+    const oy = this.barsDown
+      ? this.H + 1 - STEM_FOOT * size - leanIn * POSES.up.drop - tuck * POSES.down.drop
+      : this.view + 10 + 13 * this.trail(this.lastV || 0);
     const at = (x, y) => [ox + (x * cos - y * sin) * size, oy + drop + (x * sin + y * cos) * size];
     const dot = (x, y, r, c) => {
       g.fillStyle = c;
