@@ -39,7 +39,7 @@ export function bestTwentyMinutes(samples:{seconds:number;power:number;hasPower?
 }
 
 const CSS=`
-.rcx{position:fixed!important;inset:0!important;z-index:2147483100!important;background:#0f1a1c!important;overflow:hidden!important}
+.rcx{position:fixed!important;inset:0!important;z-index:2147483400!important;background:#0f1a1c!important;overflow:hidden!important}
 .rcx[hidden]{display:none!important}
 .rcx .rcx-stage{position:absolute!important;left:50%!important;top:50%!important;width:1920px!important;height:1080px!important;transform-origin:center center!important;background:#0f1a1c!important;overflow:hidden!important;color:#f1f5f9!important}
 .rcx .rcx-panel{position:absolute!important;inset:28px!important;border-radius:24px!important;background:#172426!important;overflow:hidden!important}
@@ -93,7 +93,7 @@ export function showRouteComplete(stats:RouteCompleteStats):Promise<void>{
  root.innerHTML='<div class="rcx-stage"><div class="rcx-panel">'+
   '<p class="rcx-title" role="heading" aria-level="1" aria-label="'+title+'">'+[...title].map(ch=>'<span>'+(ch===' '?'&nbsp;':esc(ch))+'</span>').join('')+'</p>'+
   '<dl class="rcx-left"><div><dt>Time to complete</dt><dd>'+esc(time)+'</dd></div><div><dt>Personal record</dt><dd>'+esc(pr)+'</dd></div><div><dt>'+what+'</dt><dd>'+stats.completed.done+' of '+stats.completed.total+'</dd></div></dl>'+
-  '<dl class="rcx-right"><div><dt>Average power</dt><dd>'+(stats.avgPower===null?'—':Math.round(stats.avgPower)+' watts')+'</dd></div><div><dt>Best 20 min. power</dt><dd>'+(stats.best20===null?'Ride was under 20 min.':stats.best20+' watts')+'</dd></div><div><dt>Average heartrate</dt><dd>'+(stats.avgHr===null?'—':Math.round(stats.avgHr)+' bpm')+'</dd></div></dl>'+
+  '<dl class="rcx-right"><div><dt>Average power</dt><dd>'+(stats.avgPower===null?'—':Math.round(stats.avgPower)+' watts')+'</dd></div><div><dt>Best 20 min. power</dt><dd>'+(stats.best20===null?'Ride was under 20 min.':Math.round(stats.best20)+' watts')+'</dd></div><div><dt>Average heartrate</dt><dd>'+(stats.avgHr===null?'—':Math.round(stats.avgHr)+' bpm')+'</dd></div></dl>'+
   '<div class="rcx-under">'+esc(stats.name)+'<small>'+stats.miles.toFixed(1)+' mi – '+Math.round(stats.feet).toLocaleString()+' ft</small></div>'+
   '<div class="rcx-profile">'+profileSvg(stats.profile,stats.km)+'<p>'+esc(stats.name)+' · '+stats.miles.toFixed(1)+' mi · '+Math.round(stats.feet).toLocaleString()+' ft · '+title.toLowerCase().replace('!','')+'</p></div>'+
   '</div><div class="rcx-badge" role="img" aria-label="'+esc(stats.name)+' badge, '+(gold?'gold: finished in one ride':'blue: finished over several rides')+'">'+badgeMarkup(stats.kind)+'</div>'+

@@ -27,7 +27,7 @@ export function mountPedalkinHandheldRoute():void {
   gain:get('generatedGain') as HTMLInputElement|null,
   seed:get('generatedSeed') as HTMLInputElement|null,
   lock:get('lockGeneratedSeed') as HTMLInputElement|null,
-  gpx:get('gpx') as HTMLInputElement|null,
+  gpx:(get('routeSource')||get('gpx')) as HTMLElement|null, // a file, or the route catalogue
   generate:get('generateRoute') as HTMLButtonElement|null,
   surprise:get('surpriseRoute') as HTMLButtonElement|null,
   endless:get('endlessRoute') as HTMLButtonElement|null,

@@ -66,6 +66,7 @@ export function mountQuestBaseline({
     pill('data-cq-action="rolling"', 'ROLLING 45') +
     pill('data-cq-action="climbing"', 'CLIMBING 60') +
     pill('data-cq-action="gpx" aria-label="Upload a GPX route"', 'GPX') +
+    pill('data-cq-action="catalogue" aria-label="Choose a famous route from the catalogue"', 'CATALOGUE') +
     '</div></section>' +
     '<section class="cq-setup-party cq-setup-window">' +
     '<h2>PARTY</h2>' +
@@ -179,6 +180,9 @@ export function mountQuestBaseline({
         break;
       case 'gpx':
         oldAction('upload-gpx');
+        break;
+      case 'catalogue':
+        oldAction('route-catalogue');
         break;
       case 'devices':
         changeView('devices');

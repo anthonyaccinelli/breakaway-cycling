@@ -61,6 +61,7 @@ dialog.rc-dialog .rc-empty,dialog.rc-dialog .rc-status{padding:12px 20px!importa
 dialog.rc-dialog .rc-status:empty{display:none!important}
 dialog.rc-dialog .rc-progress{display:block!important;margin-top:2px!important;font:700 13px/1.3 system-ui!important;color:#00e5a3!important}
 dialog.rc-dialog .rc-resume{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important;margin:0 20px 12px!important;padding:14px 16px!important;border:1px solid #00e5a3!important;border-radius:10px!important;background:#0d3b38!important}
+dialog.rc-dialog .rc-resume[hidden]{display:none!important}
 dialog.rc-dialog .rc-resume p{flex:1 1 260px!important;margin:0!important;color:#f1f5f9!important;font-size:15px!important}
 dialog.rc-dialog .rc-resume button{min-height:44px!important;padding:0 16px!important;border-radius:8px!important;font:700 14px system-ui!important;cursor:pointer!important;border:1px solid #00e5a3!important}
 dialog.rc-dialog .rc-resume .rc-go{background:#00e5a3!important;color:#0a1c1e!important}

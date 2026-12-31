@@ -39,3 +39,8 @@ games/spindlkin/src/ride-loot.js
 games/spindlkin/src/ride-loot-items.js
 games/spindlkin/src/level-ring.js
 games/spindlkin/test-results/
+# Copies of the catalogue modules (scripts/copy-shared.mjs); edit the originals in src/
+games/spindlkin/src/route-catalogue.ts
+games/spindlkin/src/route-progress.ts
+games/spindlkin/src/route-badges.ts
+games/spindlkin/src/route-complete.ts

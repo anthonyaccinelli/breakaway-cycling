@@ -174,7 +174,8 @@ export function mountCombinedRideDevices():void {
 
  function announce(message:string){const n=q<HTMLElement>('[data-combined-notice]');n.textContent=message;}
  function click(id:string){get(id)?.click();}
- const routes:{[key:string]:string}={generate:'generateRoute',surprise:'surpriseRoute',endless:'endlessRoute',gpx:'gpx'};
+ // UPLOAD GPX asks first: a file, or the route catalogue (owner, Dec 30).
+ const routes:{[key:string]:string}={generate:'generateRoute',surprise:'surpriseRoute',endless:'endlessRoute',gpx:'routeSource'};
  shell.querySelectorAll<HTMLButtonElement>('[data-combined-action]').forEach(btn=>btn.onclick=()=>{
   const action=btn.dataset.combinedAction!;
   if(routes[action]){click(routes[action]);requestAnimationFrame(refresh);return;}

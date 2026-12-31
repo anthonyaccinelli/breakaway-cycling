@@ -1367,10 +1367,10 @@ function advanceRide(now:number){
 
   checkStationaryRide(now);
   if(!endless&&distance>=(procedural?routeLimit:points.at(-1)!.distance)){
-   const summit=rideExperience==='cyclequest'?questHighestSummit():null;
-   const waitForSummit=summit&&!questFinalSummitResolved&&summit.end>=(procedural?routeLimit:points.at(-1)!.distance)-100;
-   // A Pedalborn fight still going at the finish ends before the ride does.
-   if(!waitForSummit&&!(rideExperience==='cyclequest'&&(questStoryChapter>0||cycleQuestHold))){finishRide();status('Route complete');}
+   // A Pedalborn fight still going at the finish ends before the ride does (the game holds the ride).
+   // No wait for a summit boss here: Pedalborn never puts one in a route's last mile, so a route
+   // ending at its top (most climbs) used to wait for a fight that never came.
+   if(!(rideExperience==='cyclequest'&&(questStoryChapter>0||cycleQuestHold))){finishRide();status('Route complete');}
   }
   if(!cscOnly&&trainerMode==='sim')void updateSimResistance(now);
   if(!cscOnly&&trainerMode==='erg'&&now-lastGearUpdate>250){lastGearUpdate=now;void setVirtualGearResistance();}
@@ -1444,6 +1444,8 @@ $('gpx').addEventListener('change',async e=>{try{const file=(e.target as HTMLInp
 // The route catalogue: famous climbs, opened from the button beside Upload GPX Route.
 const routeBadges=mountRouteBadges();
 const routeCatalogue=mountRouteCatalogue((gpx,name,id,startMeters,kind)=>{try{
+ // Pedalborn plans its own roads: hand it the route, and it sends it back as a 'route' message.
+ if(rideExperience==='cyclequest'){questSend({type:'catalogue-route',gpx,name,id,kind,startMeters});return;}
  loadRouteText(gpx,name);catalogueRoute={id,kind,points,resumed:startMeters>0&&startMeters<points.at(-1)!.distance};
  const end=points.at(-1)!.distance;
  if(startMeters>0&&startMeters<end){
@@ -3724,11 +3726,17 @@ function routeFromQuest(data:any){
   const restore=Math.max(0,Number(data.restoreMiles)||0)*METERS_PER_MILE;
   distance=Math.max(start,Math.min(points.at(-1)!.distance,restore));
   if(!restore){points=[];generatedThrough=0;}else generatedThrough=points.at(-1)!.distance;
-  routeName=r.name.slice(0,80);rideStart=null;rideEnd=null;speed=0;clearRideRecovery();resetRideMetrics();ensureTerrain();resetSimController();svg();update();return;
+  catalogueRoute=null;routeName=r.name.slice(0,80);rideStart=null;rideEnd=null;speed=0;clearRideRecovery();resetRideMetrics();ensureTerrain();resetSimController();svg();update();return;
  }
  procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;resetClimbingTotals();clearElevationEditor();
  points=r.points.map((p:any,i:number)=>{const a=r.points[Math.max(0,i-1)],b=r.points[Math.min(r.points.length-1,i+1)];return {distance:p.d,elevation:p.e,grade:(b.e-a.e)/Math.max(1,b.d-a.d)*100};});
- routeName=r.name.slice(0,80);rideStart=null;rideEnd=null;clearRideRecovery();distance=Math.min(points.at(-1)!.distance,Math.max(0,Number(data.restoreMiles)||0)*METERS_PER_MILE);speed=0;resetRideMetrics();detectClimbs();lastClimbScan=Date.now();svg();update();
+ routeName=r.name.slice(0,80);rideStart=null;rideEnd=null;clearRideRecovery();distance=Math.min(points.at(-1)!.distance,Math.max(0,Number(data.restoreMiles)||0)*METERS_PER_MILE);speed=0;resetRideMetrics();detectClimbs();lastClimbScan=Date.now();
+ // A catalogue route picked in Pedalborn keeps its place, badges and Climb complete screen like in Classic.
+ const catalogueId=typeof r.catalogueId==='string'&&/^[a-z0-9-]{1,60}$/.test(r.catalogueId)?r.catalogueId:'';
+ catalogueRoute=catalogueId?{id:catalogueId,kind:r.catalogueKind==='climb'?'climb':'rolling',points,resumed:false}:null;
+ const catalogueStart=Number(r.catalogueStart)||0;
+ if(catalogueRoute&&catalogueStart>0&&catalogueStart<points.at(-1)!.distance){distance=catalogueStart;catalogueRoute.resumed=true;resetRideMetrics();}
+ svg();update();
 }
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==questFrame.contentWindow||event.data?.source!=='cycle-quest'||!questAuthenticated||rideExperience!=='cyclequest'||document.body.dataset.breakawayScreen==='home')return;
@@ -3749,6 +3757,7 @@ window.addEventListener('message',event=>{
   else if(rideStart&&rideEnd){showRideSummary();questSend({type:'ride-finished'});}
   else questSend({type:'notice',message:'No ride in progress, so there is nothing to save.'});
  }
+ else if(data.type==='open-catalogue'){routeCatalogue.open();}
  else if(data.type==='route'){if(pendingQuestRideRecovery){questStoryChapter=pendingQuestRideRecovery.questStoryChapter||data.route?.storyChapter||0;}else routeFromQuest(data);}
  else if(data.type==='ready'){
   if(pendingQuestRideRecovery){

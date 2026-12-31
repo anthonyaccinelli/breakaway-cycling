@@ -36,6 +36,7 @@ import {estimatedCaloriesDelta} from './estimated-calories';
 import {openPedalkinFinishCard} from './pedalkin-finish-card';
 import {awardSpindlkinRide,sharedFtp,sendSpindlkinRideToCoach} from './spindlkin-shared-character';
 import {saveLiveCheckpoint,readLiveCheckpoint,clearLiveCheckpoint,recoveredTcx} from './pedalkin-live-checkpoint';
+import {endCatalogueRide,mountSpindlkinCatalogue,type CatalogueRide} from './spindlkin-catalogue';
 import type {LiveRideCheckpoint} from './pedalkin-live-checkpoint';
 import {createSpindlkinBuddyClickControls} from './spindlkin-buddy-click';
 import type {ClickState} from './zwift-click';
@@ -82,6 +83,7 @@ app.innerHTML=[
  '<label>Gain (ft) <input id="generatedGain" type="number"></label>',
  '<label>Seed <input id="generatedSeed" type="number"></label><input id="lockGeneratedSeed" type="checkbox">',
  '<input id="gpx" type="file" accept=".gpx,.xml">',
+ '<button id="routeSource" type="button">Upload GPX or route catalogue</button>',
  '<button id="generateRoute">Generate</button><button id="surpriseRoute">Surprise</button><button id="endlessRoute">Endless</button>',
  '<button class="quick-preset-button" data-presets="recovery">Recovery</button>',
  '<button class="quick-preset-button" data-presets="rolling">Rolling</button>',
@@ -114,6 +116,9 @@ let previousBiome='forest';
 let isEndless=false;
 let lastViewportTenth=-1;
 let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
+// A catalogue route, and where on it this ride started (0, or the rider's saved place).
+// Distance stays the route position; the ride's own distance is distance-rideOrigin.
+let catalogueRide:CatalogueRide|null=null,rideOrigin=0;
 let autoStartArmed=false,autoStartEvidenceSince:number|null=null;
 let cadence=0,speedMps=0,power:number|undefined,heartRate:number|null=null;
 let lastHeartRateAt=0;
@@ -323,7 +328,7 @@ function renderProfile(){
 }
 function setRoute(next:Profile,endless=false){
  if(riding||finishing){status('Finish the current recorded ride before replacing its route.');return;}
- profile=next;isEndless=endless;lastViewportTenth=-1;distance=0;elapsed=0;caloriesKcal=0;recorder=[];estimatedRideSpeedMps=0;
+ profile=next;isEndless=endless;lastViewportTenth=-1;distance=0;catalogueRide=null;rideOrigin=0;elapsed=0;caloriesKcal=0;recorder=[];estimatedRideSpeedMps=0;
  previousBiome=biomeAtDistance(profile.biomeTimeline,0);
  renderProfile();
  status('Route ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
@@ -428,6 +433,26 @@ get<HTMLInputElement>('gpx').onchange=async event=>{
  }
  catch(e){status('Could not read GPX: '+String(e));}
 };
+// UPLOAD GPX asks: a file of your own, or a route from the catalogue (owner, Dec 30).
+const spindlkinCatalogue=mountSpindlkinCatalogue((gpx,name,id,startMeters,kind)=>{
+ if(riding||finishing){status('Finish the current recorded ride before replacing its route.');return;}
+ try{
+  const imported=parseGpxRoute(gpx);
+  imported.biomeTimeline=generateBiomeTimeline(imported.samples,imported.totalMeters,0,'single','forest');
+  setRoute(imported);
+  catalogueRide={id,kind,name,origin:0,resumed:false};
+  if(startMeters>0&&startMeters<profile.totalMeters){
+   distance=rideOrigin=catalogueRide.origin=startMeters;catalogueRide.resumed=true;
+   previousBiome=biomeAtDistance(profile.biomeTimeline,distance);renderProfile();
+   status(name+': picking up at mile '+(startMeters/METERS_PER_MILE).toFixed(1)+', '+((profile.totalMeters-startMeters)/METERS_PER_MILE).toFixed(1)+' miles to go. Select 02 Devices or 03 Ride.');
+  }else status(name+' ready: '+(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles. Select 02 Devices or 03 Ride.');
+ }catch(e){status('Could not load '+name+': '+String(e));}
+});
+get('routeSource').onclick=()=>void spindlkinCatalogue.chooseSource(()=>get('gpx').click());
+function routeElevationAt(meters:number){
+ const s=profile.samples,f=Math.max(0,Math.min(s.length-1,meters/Math.max(1,profile.totalMeters)*(s.length-1))),i=Math.floor(f);
+ return i>=s.length-1?s[s.length-1]:s[i]+(s[i+1]-s[i])*(f-i);
+}
 function liveCadence(now:number){return now-lastCadenceAt<4500?cadence:0;}
 function connected(now:number){
  const fresh=(ts:number)=>ts>0&&now>=ts&&now-ts<4500;
@@ -629,7 +654,7 @@ function tcx(){
   const powerField=p.power===undefined?'':'<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>'+Math.round(p.power)+'</Watts></TPX></Extensions>';
   return '<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time>'+
    tcxAltitudeElement(profile.samples,profile.totalMeters,p.distance)+
-   '<DistanceMeters>'+p.distance.toFixed(2)+'</DistanceMeters>'+
+   '<DistanceMeters>'+Math.max(0,p.distance-rideOrigin).toFixed(2)+'</DistanceMeters>'+
    (p.hr?'<HeartRateBpm><Value>'+Math.round(p.hr)+'</Value></HeartRateBpm>':'')+
    (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+powerField+'</Trackpoint>';
  }).join('');
@@ -667,18 +692,18 @@ async function finishRide():Promise<boolean>{
   const parsed=new DOMParser().parseFromString(exportXml,'application/xml');
   if(parsed.querySelector('parsererror')||!parsed.querySelector('Trackpoint'))
    throw Error('TCX validation failed');
-  const saved={date:new Date().toISOString(),distanceMeters:distance,seconds:elapsed,points:recorder.length};
+  const saved={date:new Date().toISOString(),distanceMeters:Math.max(0,distance-rideOrigin),seconds:elapsed,points:recorder.length};
   const samples=recorder.map(point=>({...point}));
   const snapshot:LiveRideCheckpoint={
    version:1,savedAt:Date.now(),elapsed,distance,
    route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice(),biomeTimeline:profile.biomeTimeline},
-   endless:isEndless,points:samples
+   endless:isEndless,catalogue:catalogueRide,points:samples
   };
   await checkpointQueue; // Flush any preceding periodic checkpoint first.
   await saveLiveCheckpoint(snapshot); // Wait for the transaction COMMIT, not request success.
   const detail={
    date:saved.date,distanceMeters:saved.distanceMeters,seconds:saved.seconds,
-   climbingFeet:routeClimbFeetUntil(saved.distanceMeters),
+   climbingFeet:Math.max(0,routeClimbFeetUntil(distance)-routeClimbFeetUntil(rideOrigin)),
    terrain:profile.terrain,seed:profile.seed,endless:isEndless,points:samples,
    historyWrite:undefined as Promise<void>|undefined
   };
@@ -703,6 +728,7 @@ async function finishRide():Promise<boolean>{
    download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
    downloadRequested=true;
   }catch(error){console.warn('TCX download request failed; full local history is safe',error);}
+  const catalogueEnd=catalogueRide?{ride:catalogueRide,at:distance,total:profile.totalMeters,seconds:elapsed,points:samples}:null;
   recorder=[];
   get('rideFinishNow').hidden=true;
   get('start').textContent='START REAL RIDE';
@@ -712,6 +738,11 @@ async function finishRide():Promise<boolean>{
   status((downloadRequested
    ?'Ride safely archived in this browser. TCX download requested; verify it in Downloads.'
    :'Ride safely archived in history. TCX download could not start; keep a backup of history.')+sharedXp);
+  if(catalogueEnd){
+   // The next ride on this route carries on from here; a finished route is done with.
+   if(catalogueEnd.at>=catalogueEnd.total-50)catalogueRide=null;else{catalogueRide={...catalogueEnd.ride,origin:catalogueEnd.at,resumed:true};rideOrigin=catalogueEnd.at;}
+   void endCatalogueRide(catalogueEnd.ride,{...catalogueEnd,elevationAt:routeElevationAt}).catch(error=>console.warn('Catalogue route end failed; the ride archive is safe',error));
+  }
   return true;
  }catch(error){
   // The real samples and Finish control stay intact, so the player can retry.
@@ -972,7 +1003,7 @@ function publishFrame(now:number){
    lastCheckpointAt=wall;
    const snapshot:LiveRideCheckpoint={version:1,savedAt:wall,elapsed,distance,
     route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice(),biomeTimeline:profile.biomeTimeline},
-    endless:isEndless,points:recorder.map(p=>({...p}))};
+    endless:isEndless,catalogue:catalogueRide,points:recorder.map(p=>({...p}))};
    checkpointQueue=checkpointQueue.then(()=>saveLiveCheckpoint(snapshot)).catch(err=>{
     console.warn('Pedalkin autosave failed',err);
     status('Ride is recording, but local recovery checkpoint could not be saved.');
@@ -1046,6 +1077,7 @@ void readLiveCheckpoint().then(snapshot=>{
   if(!pendingRecovery)return;
   recorder=pendingRecovery.points.map(p=>({...p}));
   distance=pendingRecovery.distance;elapsed=pendingRecovery.elapsed;
+  catalogueRide=pendingRecovery.catalogue||null;rideOrigin=catalogueRide?.origin||0;
   isEndless=pendingRecovery.endless;
   const savedProfile=pendingRecovery.route,samples=savedProfile.samples,segment=savedProfile.totalMeters/Math.max(1,samples.length-1);
   let gain=0,steepest=0;

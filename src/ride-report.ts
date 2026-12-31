@@ -185,7 +185,7 @@ const CSS=`
 .rr-root .rr-stage.rr-two{grid-template-columns:1000px 1fr}
 .rr-root *{box-sizing:border-box}
 .rr-root p{margin:0}
-.rr-root .rr-left{display:flex;flex-direction:column;gap:18px;min-height:0}
+.rr-root .rr-left{display:flex;flex-direction:column;gap:14px;min-height:0}
 .rr-root .rr-kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#86a5a6}
 .rr-root .rr-heading{font-size:46px;font-weight:800;line-height:1.1;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rr-root .rr-parts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:20px}
@@ -197,7 +197,7 @@ const CSS=`
 .rr-root .rr-hl b{display:block;font-size:21px}
 .rr-root .rr-hl span{display:block;color:#8fb0b0;font-size:16px;margin-top:4px}
 .rr-root .rr-table{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
-.rr-root .rr-cell{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-top:1px solid #1a3337}
+.rr-root .rr-cell{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-top:1px solid #1a3337}
 .rr-root .rr-cell:nth-child(-n+2){border-top:0}
 .rr-root .rr-cell span{color:#8fb0b0;font-size:16px}
 .rr-root .rr-cell b{font-size:23px;font-variant-numeric:tabular-nums}

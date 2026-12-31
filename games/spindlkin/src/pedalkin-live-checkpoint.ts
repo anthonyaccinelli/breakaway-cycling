@@ -8,6 +8,8 @@ export type LiveRideCheckpoint={
  version:1;savedAt:number;elapsed:number;distance:number;
  route:{terrain:string;seed:number;totalMeters:number;samples:number[];biomeTimeline?:BiomeTimeline};
  endless:boolean;points:RecordedPoint[];
+ /** A route from the catalogue, and where this ride started on it. Older checkpoints have none. */
+ catalogue?:{id:string;kind:'climb'|'rolling';name:string;origin:number;resumed:boolean}|null;
 };
 const DB_NAME='pedalkin-live-recorder-v1',STORE='checkpoint';
 function db():Promise<IDBDatabase>{

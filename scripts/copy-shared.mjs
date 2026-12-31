@@ -14,7 +14,11 @@ export const SHARED = {
   'zwift-controllers.js': [CD, SK], // Zwift Click, Click v2, Play and Ride buttons
   'ride-lights.js': [CQ, CD, SK], // what the room lights should show
   'ride-outbox.js': [CD, SK], // finished rides, on their way to the ride history
-  'ride-pets.js': [CD] // Spindlkin buddies
+  'ride-pets.js': [CD], // Spindlkin buddies
+  'route-catalogue.ts': [SK], // the famous routes catalogue (Classic and Pedalborn use it from src/)
+  'route-progress.ts': [SK], // a rider's saved place and finishes on each catalogue route
+  'route-badges.ts': [SK], // the route badges board
+  'route-complete.ts': [SK] // the Climb complete / Route complete screen
 };
 const at = path => fileURLToPath(new URL('../' + path, import.meta.url));
 for (const [file, places] of Object.entries(SHARED)) for (const place of places) copyFileSync(at('src/' + file), at(place + file));

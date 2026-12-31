@@ -7315,6 +7315,35 @@ routeUse.onclick = () => {
 $('#upload-gpx').onclick = () => {
   if (canPlan()) $('#gpxfile').click();
 };
+// The route catalogue lives in the app: it opens over the game and sends the chosen route back
+// ('catalogue-route'), already traced and smoothed, with the rider's save point if they chose it.
+$('#route-catalogue').onclick = () => {
+  if (canPlan()) parentSend({ type: 'open-catalogue' });
+};
+function useCatalogueRoute(m) {
+  if (!canPlan()) return;
+  try {
+    const route = parseGPX(String(m.gpx || ''));
+    route.name = String(m.name || route.name).slice(0, 80);
+    route.catalogueId = String(m.id || '');
+    route.catalogueKind = m.kind === 'climb' ? 'climb' : 'rolling';
+    const start = Number(m.startMeters) || 0;
+    route.catalogueStart = start > 0 && start < route.distance ? start : 0;
+    useRoute(route);
+    if (route.catalogueStart) {
+      // Pick up where the last ride stopped: the app moves the route to the same place.
+      s.routeMiles = s.miles = route.catalogueStart / METERS_PER_MILE;
+      lastLiveDistance = route.catalogueStart;
+      routeSeek = { meters: route.catalogueStart, until: performance.now() + 4000 };
+      message =
+        route.name + ': picking up at mile ' + s.routeMiles.toFixed(1) + '. Start pedaling when ready.';
+      save();
+      render();
+    }
+  } catch (err) {
+    notice(String(err.message || err), 8000);
+  }
+}
 $('#gpxfile').onchange = async e => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -7712,6 +7741,10 @@ window.addEventListener('message', e => {
   }
   if (externalSaveChanged) {
     parentSend({ type: 'pause' });
+    return;
+  }
+  if (m.type === 'catalogue-route') {
+    useCatalogueRoute(m);
     return;
   }
   if (m.type === 'quest-audio-visibility') {
