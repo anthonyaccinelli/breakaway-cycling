@@ -57,10 +57,10 @@ test('Nov 24 road palette: shared race colours for climbs, biome colours for dow
   assert.equal(P[biome].length,6);
   assert.deepEqual(P[biome].slice(2),climbs,biome+' climbs share the race colours');
  }
- assert.deepEqual(P.forest.slice(0,2),['#5f9a6a','#8cbf8a']);   // greens
- assert.deepEqual(P.coast.slice(0,2),['#e3cfa0','#efdfb8']);    // tans
- assert.deepEqual(P.mountain.slice(0,2),['#eef2f7','#dbe4ee']); // whites
- assert.deepEqual(P.desert.slice(0,2),['#b86b4b','#d39a6c']);   // red-browns
+ assert.deepEqual(P.forest.slice(0,2),['#53a967','#61b663']);   // greens: each flat colour is the biome's battlefield ground
+ assert.deepEqual(P.coast.slice(0,2),['#cf9a58','#f5d0a0']);    // tans
+ assert.deepEqual(P.mountain.slice(0,2),['#dbe6ee','#f0f0f0']); // whites
+ assert.deepEqual(P.desert.slice(0,2),['#d1703f','#e68b3c']);   // oranges
  // No biome's downhill or flat colour is used by another biome.
  const own=Object.values(P).flatMap(p=>p.slice(0,2));
  assert.equal(new Set(own).size,own.length);

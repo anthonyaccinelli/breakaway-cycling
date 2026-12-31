@@ -166,10 +166,10 @@ export function roadArtFiles() {
 // setting; downhill and flat take the setting's own colour.
 const RACE_CLIMB = ['#e9d77f', '#e9a865', '#d8695a', '#9a4752'];
 const ART_GRADE_PALETTES = {
-  forest: ['#5f9a6a', '#8cbf8a', ...RACE_CLIMB],
-  coast: ['#e3cfa0', '#efdfb8', ...RACE_CLIMB],
-  mountain: ['#eef2f7', '#dbe4ee', ...RACE_CLIMB],
-  desert: ['#b86b4b', '#d39a6c', ...RACE_CLIMB],
+  forest: ['#53a967', '#61b663', ...RACE_CLIMB],
+  coast: ['#cf9a58', '#f5d0a0', ...RACE_CLIMB],
+  mountain: ['#dbe6ee', '#f0f0f0', ...RACE_CLIMB],
+  desert: ['#d1703f', '#e68b3c', ...RACE_CLIMB],
   lair: ['#715c74', '#8d7686', ...RACE_CLIMB]
 };
 // Colours that glow: day and night never darkens them (game.js glowRoad). Per art set.

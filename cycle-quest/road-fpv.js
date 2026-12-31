@@ -105,13 +105,13 @@ const TRAIL_GAP = 1.38; // how far back the closest trunks stand, more or less m
 // hor: which row of each backdrop layer sits on the horizon. props: [sprite, weight].
 const DRESS = {
   coast: {
-    grass: ['#8fb06a', '#86a763', '#a6c27a', '#76985a'],
-    road: ['#e8d4a0', '#d6c08c', '#f6e8be', '#a39b88'],
-    haze: '#9fcbe8',
+    grass: ['#f5d0a0', '#f1c78f', '#fbe3c3', '#ecad5c'],
+    road: ['#c99350', '#bc8642', '#ecad5c', '#8f6234'],
+    haze: '#85fcff',
     hor: { far: 190, mid: 205, near: 190 },
     // face, shade, lit, crack, ledge: brown headland rock, like the Oregon coast (owner, Dec 30)
-    cliff: ['#7b5a40', '#5d4230', '#9a7656', '#3b281d', '#bd9a76'],
-    sand: ['#f0e2bd', '#e4d2a4', '#faf2d8', '#c2a678', '#a98d62'], // dry, shade, lit, wet, shell
+    cliff: ['#8f6234', '#694524', '#bc8642', '#432b16', '#ecad5c'],
+    sand: ['#f5d0a0', '#ecad5c', '#fbe3c3', '#bc8642', '#8f6234'], // dry, shade, lit, wet, shell
     density: 0.5,
     trees: 2.5, // times as many trees as the mix alone gives (owner, Dec 30: the Oregon coast)
     props: [
@@ -122,9 +122,9 @@ const DRESS = {
     ]
   },
   forest: {
-    grass: ['#5aa53b', '#509a35', '#77bf49', '#438a30'],
-    road: ['#966c44', '#805a38', '#aa7e52', '#8d8676'],
-    haze: '#86b8a6',
+    grass: ['#61b663', '#59ad63', '#7cc77a', '#459b6a'],
+    road: ['#7c583a', '#5f432c', '#8d6a47', '#76614b'],
+    haze: '#7cc792',
     hor: { far: 205, mid: 226, near: 268 },
     density: 1,
     props: [
@@ -135,9 +135,9 @@ const DRESS = {
     ]
   },
   desert: {
-    grass: ['#d9a868', '#cf9e60', '#e6bb7f', '#b98a50'],
-    road: ['#c9a071', '#b78d60', '#e2c08e', '#9c835f'],
-    haze: '#dccbb0',
+    grass: ['#e68b3c', '#de8237', '#e5b073', '#c26a2c'],
+    road: ['#e5b073', '#d69a58', '#f1d2a8', '#995c28'],
+    haze: '#e2987d',
     hor: { far: 176, mid: 214, near: 214 },
     density: 0.6,
     props: [
@@ -148,9 +148,9 @@ const DRESS = {
     ]
   },
   mountain: {
-    grass: ['#e6eef8', '#dbe5f2', '#ffffff', '#b2c4da'],
-    road: ['#8d8a94', '#7b7a88', '#a7a6b0', '#5f6475'],
-    haze: '#a9bddf',
+    grass: ['#f0f0f0', '#e4ebf0', '#ffffff', '#ccdeed'],
+    road: ['#8da3ab', '#7b9098', '#b4cde0', '#667a82'],
+    haze: '#ccdeed',
     hor: { far: 194, mid: 200, near: 200 },
     density: 0.85,
     props: [
@@ -231,7 +231,7 @@ const drift = (x, row) => {
 };
 const BIG = /pine|fir|juniper/;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-const FOAM = [hex('#f4fbff'), hex('#a9d8f0')];
+const FOAM = [hex('#ffffff'), hex('#39aeff')];
 const HAZE_STEPS = [0, 0.14, 0.3, 0.46, 0.6];
 
 const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, in the cliff's order of tones
@@ -326,8 +326,8 @@ function sheet(w, h) {
 function conifer(seed, w, h, [mid, dark, light, trunk, trunkLit], snow, bare) {
   const s = sheet(w, h),
     c = [mid, dark, light, trunk, trunkLit].map(hex),
-    white = hex('#f3f7fc'),
-    shade = hex('#c9d8ea');
+    white = hex('#f0f0f0'),
+    shade = hex('#ccdeed');
   const cx = (w - 1) / 2,
     trunkTop = bare ? 4 : h - 14;
   for (let y = trunkTop; y < h; y++) {
@@ -428,7 +428,7 @@ function blades(seed, w, h, cols, tips) {
 // A layered red butte, close enough to ride past.
 function butte(seed, w, h) {
   const s = sheet(w, h),
-    c = ['#b8653a', '#7f3f22', '#d98a55', '#9a4f2c'].map(hex);
+    c = ['#bb5442', '#7c392c', '#e5b073', '#8d4639'].map(hex);
   for (let y = 0; y < h; y++) {
     const f = y / h,
       step = Math.floor(f * 5) / 5,
@@ -448,8 +448,8 @@ function butte(seed, w, h) {
 // An old pine: a bare trunk to well above the rider's head, then boughs.
 function oldTree(seed, w, h, girth) {
   const s = sheet(w, h),
-    bark = ['#6b4a30', '#4b3322', '#8a6241', '#35241a'].map(hex),
-    leaf = ['#2f7a43', '#1f5a35', '#4c9450', '#17442b'].map(hex);
+    bark = ['#5f432c', '#4b3e30', '#7c583a', '#362f26'].map(hex),
+    leaf = ['#3e7a40', '#2f5d31', '#61b663', '#183519'].map(hex);
   const cx = w / 2;
   for (let y = 0; y < h; y++) {
     const f = y / h,
@@ -461,7 +461,7 @@ function oldTree(seed, w, h, girth) {
       if (plate < 0.24) c = u < 0 ? bark[1] : bark[3];
       if (u > 0.78) c = bark[3];
       if (f > 0.93 && hash(x >> 1, y >> 1, seed) < (f - 0.93) * 9)
-        c = u < 0 ? hex('#4f6b33') : hex('#3b5228'); // moss at the foot
+        c = u < 0 ? hex('#4a8b4c') : hex('#2f5d31'); // moss at the foot
       s.set(x, y, c);
     }
   }
@@ -489,7 +489,7 @@ function oldTree(seed, w, h, girth) {
 }
 function fronds(seed, w, h) {
   const s = sheet(w, h),
-    c = ['#4f9a3c', '#357a31', '#86c457'].map(hex);
+    c = ['#459b6a', '#357751', '#7cc77a'].map(hex);
   for (let i = 0; i < 9; i++) {
     const lean = (i - 4) / 4,
       len = w * (0.36 + hash(i, 1, seed) * 0.12),
@@ -507,9 +507,9 @@ function fronds(seed, w, h) {
   return s;
 }
 const G = {
-  pine: ['#2f7a43', '#1f5a35', '#56a253', '#5b3a24', '#6e4a2c'],
-  cpine: ['#245a4b', '#173f37', '#3f7f66', '#5b3a24', '#6e4a2c'],
-  fir: ['#2d6a4f', '#1f4e3c', '#4f8f68', '#5b3a24', '#6e4a2c']
+  pine: ['#3e7a40', '#2f5d31', '#61b663', '#4f3825', '#7c583a'],
+  cpine: ['#2f5d31', '#183519', '#4a8b4c', '#4f3825', '#7c583a'],
+  fir: ['#2a412d', '#111d12', '#ccdeed', '#111d12', '#2a412d']
 };
 const trees = (pal, sizes, snow, bare) =>
   sizes.map(([w, h, m], i) => [conifer(i * 7 + 3, w, h, pal, snow, bare), m]);
@@ -560,20 +560,20 @@ const SPRITES = {
     [fronds(4, 40, 22), 0.85],
     [fronds(9, 32, 19), 0.7]
   ],
-  bush: () => [[lump(2, 30, 19, ['#3f8a34', '#2f6a2a', '#64ad4a'], { rough: 0.5 }), 1.5]],
+  bush: () => [[lump(2, 30, 19, ['#459b6a', '#357751', '#5eb670'], { rough: 0.5 }), 1.5]],
   juniper: () => [
-    [lump(4, 34, 42, ['#4c6b48', '#34503a', '#6f8f62'], { rough: 0.6, trunk: '#5b3a24' }), 3.4],
-    [lump(9, 28, 30, ['#4c6b48', '#34503a', '#6f8f62'], { rough: 0.6, trunk: '#5b3a24' }), 2.4]
+    [lump(4, 34, 42, ['#565530', '#3f3f22', '#827c48'], { rough: 0.6, trunk: '#57441a' }), 3.4],
+    [lump(9, 28, 30, ['#565530', '#3f3f22', '#827c48'], { rough: 0.6, trunk: '#57441a' }), 2.4]
   ],
-  sage: () => [[lump(5, 26, 14, ['#8e9a76', '#6f7c5e', '#b2bd98'], { rough: 0.8 }), 0.9]],
-  rabbitbrush: () => [[lump(6, 24, 15, ['#d2b43c', '#a88e2c', '#f2d14c'], { rough: 0.9 }), 0.9]],
-  rock: () => [[lump(7, 24, 15, ['#8b8f99', '#6b6e78', '#b3b7c0'], { domes: 2, flat: true, rough: 0.1 }), 1]],
+  sage: () => [[lump(5, 26, 14, ['#827c48', '#565530', '#b3ae83'], { rough: 0.8 }), 0.9]],
+  rabbitbrush: () => [[lump(6, 24, 15, ['#b3ae83', '#826126', '#e5d9a0'], { rough: 0.9 }), 0.9]],
+  rock: () => [[lump(7, 24, 15, ['#76614b', '#5a4a39', '#a08a70'], { domes: 2, flat: true, rough: 0.1 }), 1]],
   redrock: () => [
-    [lump(8, 34, 24, ['#b8653a', '#7f3f22', '#d98a55'], { domes: 2, flat: true, rough: 0.12 }), 1.8]
+    [lump(8, 34, 24, ['#bb5442', '#7c392c', '#e5b073'], { domes: 2, flat: true, rough: 0.12 }), 1.8]
   ],
   boulder: () => [
-    [lump(3, 36, 24, ['#7d8394', '#5f6475', '#aab0bf'], { domes: 2, flat: true, rough: 0.12 }), 1.9],
-    [lump(12, 22, 16, ['#7d8394', '#5f6475', '#aab0bf'], { domes: 2, flat: true, rough: 0.12 }), 1.1]
+    [lump(3, 36, 24, ['#8da3ab', '#667a82', '#ccdeed'], { domes: 2, flat: true, rough: 0.12 }), 1.9],
+    [lump(12, 22, 16, ['#8da3ab', '#667a82', '#ccdeed'], { domes: 2, flat: true, rough: 0.12 }), 1.1]
   ],
   crag: () => [
     [lump(5, 30, 26, ['#756f7b', '#47434c', '#a39caa'], { domes: 2, flat: true, rough: 0.12 }), 1.7],
@@ -584,13 +584,13 @@ const SPRITES = {
     [butte(2, 120, 84), 17],
     [butte(6, 70, 96), 19]
   ],
-  drift: () => [[lump(11, 36, 7, ['#a58a6a', '#7e6648', '#cdb592'], { domes: 3 }), 0.5]],
+  drift: () => [[lump(11, 36, 7, ['#bc8642', '#8f6234', '#f5d0a0'], { domes: 3 }), 0.5]],
   beachgrass: () => [
-    [blades(1, 26, 18, ['#a7a35a', '#d6cf86']), 0.95],
-    [blades(6, 18, 14, ['#a7a35a', '#d6cf86']), 0.7]
+    [blades(1, 26, 18, ['#bc8642', '#ecad5c']), 0.95],
+    [blades(6, 18, 14, ['#bc8642', '#ecad5c']), 0.7]
   ],
-  tuft: () => [[blades(3, 20, 12, ['#557c47', '#86ae6b']), 0.6]],
-  flowers: () => [[blades(2, 24, 12, ['#3f7f2e', '#4f9238'], ['#f7f1e3', '#f2d14c', '#e9a6b8']), 0.6]],
+  tuft: () => [[blades(3, 20, 12, ['#2a412d', '#8da3ab']), 0.6]],
+  flowers: () => [[blades(2, 24, 12, ['#3e7a40', '#4a8b4c'], ['#f7f1e3', '#f2d14c', '#e9a6b8']), 0.6]],
   marker: () => {
     const s = sheet(10, 22),
       edge = hex('#6e4a2c'),
@@ -612,8 +612,8 @@ const DRAWN = {
   skinShade: ['#977f43']
 };
 // Sun through the trees: each colour lit and in shade, faded with distance like the road.
-const FLOOR = ['#4f7a33', '#456c2d', '#6a9640', '#5b4a2a']; // pine needles, moss and grass
-const DIRT = ['#94663d', '#7d5531', '#b3824f', '#664526'];
+const FLOOR = ['#459b6a', '#3e7a40', '#61b663', '#5f432c']; // pine needles, moss and grass
+const DIRT = ['#7c583a', '#6d4d33', '#a08a70', '#5f432c'];
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
 function trailRamps(biome) {
   const dress = dressOf(biome),

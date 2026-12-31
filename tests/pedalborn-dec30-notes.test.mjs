@@ -132,7 +132,7 @@ test('night is a blue wash with a headlight; dusk has half the vignette and the 
 test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea at the route low, no ruts or centre line', () => {
   assert.match(fpv, /const SEA_ROOM = 1\.3;/);
   assert.match(fpv, /trees: 2\.5/);
-  assert.match(fpv, /'#7b5a40','#5d4230','#9a7656','#3b281d','#bd9a76'|'#7b5a40', '#5d4230', '#9a7656', '#3b281d', '#bd9a76'/);
+  assert.match(fpv, /'#8f6234', '#694524', '#bc8642', '#432b16', '#ecad5c'/);
   assert.doesNotMatch(fpv, /CENTRE_LINE|centreColor/); // no centre line; the edges carry the grade
   assert.doesNotMatch(fpv, /\brut(s)?\b.*=\s*\[/);
 });
@@ -169,4 +169,15 @@ test('one world: every road and scenery picture Pedalborn has (but the lair) is 
       assert.ok(rf(new URL(file, root)).equals(rf(new URL(to, root))), to + ' matches');
     }
   assert.ok(!existsSync(new URL('games/spindlkin/public/pedalkin/biomes/side/lair', root)), 'the lair stays Pedalborn only');
+});
+
+test('one palette per biome: ground, grade colours and first person all use the battlefield colours, in both games', async () => {
+  const { ROAD_GRADE_PALETTES } = await import('../cycle-quest/road-view.js');
+  const spin = read('games/spindlkin/src/spindlkin-road-fpv.ts'),
+    visuals = read('games/spindlkin/src/spindlkin-biome-visuals.ts');
+  for (const [set, ground] of Object.entries({ coast: '#f5d0a0', forest: '#61b663', desert: '#e68b3c', mountain: '#f0f0f0' })) {
+    assert.equal(ROAD_GRADE_PALETTES[set][1], ground, set + ' flat road');
+    for (const code of [fpv, spin]) assert.match(code, new RegExp(`${set}: \\{\\s+grass: \\['${ground}'`), set + ' first person');
+    assert.match(visuals, new RegExp(`${set}:\\['${ROAD_GRADE_PALETTES[set][0]}', ?'${ground}'`), set + ' in Spindlkin');
+  }
 });

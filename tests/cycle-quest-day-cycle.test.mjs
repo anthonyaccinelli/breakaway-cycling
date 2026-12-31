@@ -39,10 +39,12 @@ test('blood dusk gathers near a chapter boss, whatever the hour', () => {
   assert.ok(near(at(28, { bossMiles: 0 }), held('dusk')));
   assert.ok(near(at(5, { bossMiles: null }), held('day')));
 });
-test('day keeps the scenery close to its own colours', () => {
-  const [saturate, brightness] = held('day');
-  assert.ok(saturate >= 0.9 && brightness >= 0.95);
-  assert.match(gradeFilter(held('day')), /^saturate\(0\.95\)/);
+// Owner, Dec 31: rides and battles share one palette, so full day leaves the art exactly as it is.
+test('full day shows the art in its own colours, with no dark edges', () => {
+  const day = held('day');
+  assert.equal(gradeFilter(day), 'saturate(1) brightness(1) contrast(1)');
+  assert.ok(day.slice(3, 18).every(v => v === 255), 'no wash');
+  assert.equal(day[21], 0, 'no dark edge');
 });
 test('battles are lit too, and the readouts are not', () => {
   const read = f => readFileSync(new URL('../cycle-quest/' + f, import.meta.url), 'utf8');

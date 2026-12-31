@@ -15,9 +15,9 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 // than a pool of light around the rider (owner, Dec 30: on at dusk and night).
 const LOOKS = {
   day: {
-    grade: [0.95, 0.98, 1.03],
-    tint: ['#e6ecfa', '#f4f6fc', '#ffffff', '#fbfaf6', '#f0ece6'],
-    edge: ['#0a1430', 0.5],
+    grade: [1, 1, 1], // full day is the art's own colours, on rides and in battles alike (owner, Dec 31)
+    tint: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+    edge: ['#0a1430', 0],
     side: [0.62, 1.05],
     first: [0.42, 0.74],
     lamp: ['#ffffff', 0.8],

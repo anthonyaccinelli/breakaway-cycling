@@ -656,6 +656,12 @@ red rock canyon → snowy mountains → dragon's lair (`BIOMES` in `cycle-quest/
 - **New art:** put it in `cycle-quest/road/<biome>/` with the usual file names, add the folder
   to `ROAD_MANIFEST`, and set that biome's `art` to it.
 
+- **One palette per biome (owner, Dec 31):** side view, first person, battles and Spindlkin's
+  encounters all use the colours of the owner's battlefields (`battle-bg-ch1..4.png`).
+  `scripts/match-palettes.py` recolours the art; the art as first drawn is kept in
+  `art-originals/road/`. Code colours: `DRESS` and the sprites in `road-fpv.js` (same in
+  Spindlkin's copy) and `ROAD_GRADE_PALETTES`. Full day adds no wash or dark edge.
+
 ## Battle effects (Dec 9)
 
 Sprite effects from the bought packs (Pixel Battle Effects Complete and Pixel Christmas
