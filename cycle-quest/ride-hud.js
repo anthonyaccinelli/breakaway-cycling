@@ -94,7 +94,7 @@ const MARKUP =
   `<section class="cq-hud-bars cq-hud-bars-row">` +
   bar('cq-hud-hp', 'HP') +
   bar('cq-hud-stamina', 'STAMINA') +
-  // The whole route's elevation, zooming in on categorized climbs: top centre, a third of the
+  // The whole route's elevation, zooming in on categorized climbs: top right, a third of the
   // screen wide (owner, Dec 31; ride-hud.css "Bottom corners").
   `<div class="cq-hud-routebox cq-hud-window"><div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
   `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +

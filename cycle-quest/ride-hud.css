@@ -3157,7 +3157,7 @@
 /* ---- Bottom corners (owner, Dec 31) --------------------------------------------------------
    The picture fills the screen, riding and fighting, and the readouts keep to the bottom
    corners: heart rate, HP and stamina on the left; time, distance and ascent on the right while
-   riding. The route is top centre, a third of the screen wide. In a fight a boss's name and health
+   riding. The route is top right in the level ring's dark blue, a third of the screen wide. In a fight a boss's name and health
    take the top centre, other enemies carry theirs under them, and the rider's power is under the
    rider. Level-ups, boss warmups and the boss's gate keep their own full-screen layout. */
 #cq-preview .cq-min {
@@ -3354,19 +3354,19 @@
 #cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-road > .cq-hud-bars:not(.cq-hud-top) {
   display: block;
   position: absolute;
-  left: 50%;
+  /* Upper right, level with the level ring (owner, Dec 31). */
+  right: 0;
   top: 0;
   width: 33.33%;
-  height: 100px;
-  transform: translateX(-50%);
+  height: 104px;
   z-index: 3;
 }
 #cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-routebox {
   position: absolute;
   inset: 0;
-  background: none !important;
+  background: #060b20 !important; /* the level ring's blue (level-ring.js) */
   border: 0;
-  border-radius: 0;
+  border-radius: 14px;
   box-shadow: none;
 }
 #cq-preview .cq-hud-min .cq-hud-routebox .cq-hud-routelabel {
@@ -3377,10 +3377,17 @@
   border: 0;
 }
 #cq-preview .cq-hud-min .cq-hud-segment {
-  top: 140px;
+  top: 34px;
 }
 #cq-preview .cq-hud-min .cq-hud-party {
   top: 128px;
+}
+/* The buttons and BOSS IN sit under the route. */
+#cq-preview .cq-hud-min .cq-hud-buttons {
+  top: 116px;
+}
+#cq-preview .cq-hud-min .cq-hud-sidenotes {
+  top: 194px;
 }
 /* Buttons and extras: when the mouse moves, when one has the keyboard, or while stopped. */
 #cq-preview .cq-hud-min .cq-hud-buttons,
@@ -3400,7 +3407,7 @@
 #cq-preview .cq-min-more {
   position: absolute;
   right: 46px;
-  top: 164px;
+  top: 292px;
   font-size: 34px;
 }
 #cq-preview .cq-hud-min[data-mode='cockpit'] .cq-min-more {
@@ -3553,23 +3560,16 @@
 #cq-preview .cq-hud-min .cq-fell {
   --fp: calc(100cqh / 180);
 }
-/* The route without its box: the hills, the rider's line and the bosses, outlined to stand out
-   from the sky. */
-#cq-preview .cq-hud-min .cq-hud-routebox svg {
-  overflow: visible;
-  filter: drop-shadow(2px 0 0 #0c1424) drop-shadow(-2px 0 0 #0c1424) drop-shadow(0 2px 0 #0c1424)
-    drop-shadow(0 -2px 0 #0c1424);
-}
 #cq-preview .cq-hud-min .cq-hud-routebox svg > line:not(:last-of-type) {
   display: none;
 }
 #cq-preview .cq-hud-min .cq-hud-routebox .cq-climb-hud {
-  top: 104px;
+  top: 6px;
   right: 14px;
-  padding: 0;
+  padding: 0 6px;
   border: 0;
-  background: none;
+  background: #060b20;
   font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 34px;
+  font-size: 28px;
   color: #fff;
 }
