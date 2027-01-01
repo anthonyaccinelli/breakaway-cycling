@@ -157,3 +157,11 @@ test('fights spin in and out in Pedalborn; encounters fade in and out in Spindlk
   assert.match(all('games/spindlkin/src/spindlkin-fullwidth.ts'), /createPixelChange\(q<HTMLCanvasElement>\('\.pk-change'\),'fade'\)/);
   assert.doesNotMatch(all('cycle-quest/ride-hud.js'), /iris|swirl/);
 });
+
+test('each road loads its own copy of a place’s art: the ride and the overlay can both be in the Lair', () => {
+  for (const f of ['../cycle-quest/road-fpv.js', '../games/spindlkin/src/spindlkin-road-fpv.ts']) {
+    const code = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.match(code, /if \(!this\.sprites\[name\] && a\.files\[0\]\.startsWith\(set \+ '\/'\)\)/);
+    assert.doesNotMatch(code, /\.ready\b/);
+  }
+});

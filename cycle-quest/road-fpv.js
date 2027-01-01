@@ -720,8 +720,7 @@ export class FirstPersonRoad {
         ...M.biomes[set].clouds.map(f => this.pix(set + '/' + f))
       ]);
       for (const [name, a] of Object.entries(FPV_ART))
-        if (!a.ready && a.files[0].startsWith(set + '/')) {
-          a.ready = true;
+        if (!this.sprites[name] && a.files[0].startsWith(set + '/')) {
           this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map(s => [s, a.metres]);
         }
       if (FPV_ROAD[set] && !this.surface[set]) {
