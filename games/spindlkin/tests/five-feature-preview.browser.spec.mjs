@@ -12,7 +12,7 @@ test('Endless preview opens the real route with a five-mile visual window',async
 test('Historical ride page opens without corrupting or fabricating ride history',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/?pedalkinPreview=history');
- const dialog=page.getByRole('dialog',{name:'Pedalkin ride history'});
+ const dialog=page.getByRole('dialog',{name:'Spindlkin ride history'});
  await expect(dialog).toBeVisible();
  await expect(dialog).toContainText('No finished rides have been archived yet');
  await expect(dialog.getByRole('button',{name:'DOWNLOAD HISTORY JSON'})).toBeVisible();
@@ -39,11 +39,11 @@ test('historical archive persists detailed recorded samples and exports them aft
   await saveHistoricalRide(record);
  },record);
  await page.reload();
- const dialog=page.getByRole('dialog',{name:'Pedalkin ride history'});
+ const dialog=page.getByRole('dialog',{name:'Spindlkin ride history'});
  await expect(dialog).toContainText('10.0 MI');
  await expect(dialog).toContainText('175 AVG W');
  const dl=page.waitForEvent('download');
  await dialog.getByRole('button',{name:'DOWNLOAD HISTORY JSON'}).click();
  const item=await dl;
- expect(item.suggestedFilename()).toMatch(/^Pedalkin-Ride-History-.*\.json$/);
+ expect(item.suggestedFilename()).toMatch(/^Spindlkin-Ride-History-.*\.json$/);
 });

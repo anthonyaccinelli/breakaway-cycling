@@ -109,11 +109,11 @@ export function openPedalkinFinishCard(ride:FinishedRide){
  const png=()=>new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG could not be generated')),'image/png'));
  download.onclick=async()=>{try{
   const blob=await png();const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download='Pedalkin-Tamed-'+new Date(ride.date).toISOString().slice(0,10)+'.png';
+  const a=document.createElement('a');a.href=url;a.download='Spindlkin-Tamed-'+new Date(ride.date).toISOString().slice(0,10)+'.png';
   a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
  }catch(e){message.textContent=String(e);}};
  share.onclick=async()=>{
-  try{const blob=await png();const file=new File([blob],'Pedalkin-Tamed.png',{type:'image/png'});
+  try{const blob=await png();const file=new File([blob],'Spindlkin-Tamed.png',{type:'image/png'});
    const nav=navigator as Navigator&{canShare?:(options:{files:File[]})=>boolean;share?:(data:{files:File[];title:string})=>Promise<void>};
    if(nav.canShare?.({files:[file]})&&nav.share)await nav.share({files:[file],title:'Spindlkin Tamed'});
    else download.click();

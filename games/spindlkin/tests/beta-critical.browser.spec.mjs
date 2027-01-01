@@ -120,5 +120,5 @@ test('failed archive retains full emergency checkpoint and allows retry/reload',
  const checkpoint=await readIdb(page,'pedalkin-live-recorder-v1','checkpoint','latest');
  expect(checkpoint?.points?.length).toBeGreaterThan(0);
  await page.reload();
- await expect(page.getByRole('dialog',{name:/Recover previous Pedalkin ride/i})).toBeVisible();
+ await expect(page.getByRole('dialog',{name:/Recover previous Spindlkin ride/i})).toBeVisible();
 });

@@ -12,7 +12,7 @@ test('finish preview displays only sample ride creatures and exports a valid PNG
  const waiting=page.waitForEvent('download');
  await overlay.locator('[data-pk-finish="download"]').click();
  const file=await waiting;
- expect(file.suggestedFilename()).toMatch(/^Pedalkin-Tamed-\d{4}-\d{2}-\d{2}\.png$/);
+ expect(file.suggestedFilename()).toMatch(/^Spindlkin-Tamed-\d{4}-\d{2}-\d{2}\.png$/);
  expect(errors).toEqual([]);
  await page.screenshot({path:'test-results/finish-pedalkin-tamed.png',fullPage:true});
  await overlay.locator('[data-pk-finish="close"]').click();

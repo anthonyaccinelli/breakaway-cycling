@@ -52,7 +52,7 @@ function downloadArchive(filename:string,blob:Blob){
 export async function exportHistoricalRides(){
  const records=await loadHistoricalRides();
  const archive={format:'pedalkin-history',version:1,exportedAt:new Date().toISOString(),rides:records};
- downloadArchive('Pedalkin-Ride-History-'+new Date().toISOString().slice(0,10)+'.json',
+ downloadArchive('Spindlkin-Ride-History-'+new Date().toISOString().slice(0,10)+'.json',
   new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}));
 }
 export async function openHistoricalRideList(){
