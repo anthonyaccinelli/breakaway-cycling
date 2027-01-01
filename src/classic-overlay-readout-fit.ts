@@ -1,7 +1,7 @@
 /**
  * Maximize the numeric readouts in each always-on-top overlay card.
  *
- * Shared between Classic and Survival, but never changes labels, metrics,
+ * Never changes labels, metrics,
  * the terrain chart, windows, or either game's visual theme.
  * Each number is measured using that tile's computed font, width and height.
  * It is re-measured after content updates or window resizing.
@@ -57,23 +57,7 @@ function fitOverlayNumbers(doc:Document, tiles:HTMLElement[]){
 }
 
 export function fitClassicOverlayNumbers(doc:Document){
- if(!doc.body.classList.contains('classic-design-overlay')
-    ||doc.getElementById('overlayContent')?.classList.contains('survive-overlay'))return;
+ if(!doc.body.classList.contains('classic-design-overlay'))return;
  const metrics=doc.getElementById('overlayMetrics');
  if(metrics)fitOverlayNumbers(doc,Array.from(metrics.querySelectorAll<HTMLElement>('.tile')));
-}
-
-export function fitSurvivalOverlayNumbers(doc:Document){
- if(!doc.body.classList.contains('survival-overlay-theme'))return;
- const content=doc.getElementById('overlayContent');
- if(!content)return;
- if(content.classList.contains('survive-overlay')){
-  const chaseTiles=Array.from(content.querySelectorAll<HTMLElement>(
-   '#surviveHud .survive-hud-metric, #surviveHud .survive-hud-timer > div'
-  ));
-  fitOverlayNumbers(doc,chaseTiles);
- }else{
-  const metrics=doc.getElementById('overlayMetrics');
-  if(metrics)fitOverlayNumbers(doc,Array.from(metrics.querySelectorAll<HTMLElement>('.tile')));
- }
 }

@@ -135,8 +135,7 @@ export function installOverlayLayouts(pip:Window,onChange:()=>void){
 
 /** Switch the window to a layout. Resizing needs a click inside the window, so it is optional. */
 export function applyOverlayLayout(pip:Window,layout:OverlayLayout,resize:boolean){
- const body=pip.document.body,classic=body.dataset.rideExperience!=='survival';
- const use=classic?layout:'full';
+ const body=pip.document.body,use=layout;
  for(const k of ALT)body.classList.toggle('ov-'+k,use===k);
  body.classList.toggle('ov-alt',use!=='full');
  // Inline !important so the full dashboard's own !important styles can't show through.

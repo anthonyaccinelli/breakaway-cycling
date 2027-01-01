@@ -1957,35 +1957,8 @@ body[data-breakaway-screen="route"] #screenRoute .route-studio-heading h2{
 }
 
 
-/* SURVIVE beta – opt-in chase dashboard */
-#screenRide .survive-beta{flex:0 0 auto;box-sizing:border-box;padding:9px 14px;border-radius:10px;background:#101e2e;color:#fff;border:2px solid #35c96b;max-height:200px;overflow:auto}
-#screenRide .survive-beta.danger{background:#463020;border-color:#ff9b31}
-#screenRide .survive-beta.critical{background:#4c1c2a;border-color:#f04452}
-.survive-beta header,.survive-beta .survive-controls,.survive-beta .survive-stats{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.survive-beta header strong{font-size:15px;color:#6ce6bb;letter-spacing:.06em}.survive-beta header span{font-size:11px;font-weight:800;color:#ffc4a8}
-.survive-beta .survive-controls{justify-content:flex-start;margin-top:6px}.survive-beta label{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9e6f0}
-.survive-beta select{background:#26394b;color:#fff;border:1px solid #5b7183;border-radius:5px;padding:4px}
-.survive-beta button{font-size:11px!important;padding:5px 10px!important;min-height:26px!important}
-.survive-beta .survive-stats{margin-top:7px;font-size:11px}.survive-beta .survive-stats b{font-size:15px;color:#fff}
-.survive-beta .survive-track{margin:6px 0;background:#314657;border-radius:8px;height:9px;overflow:hidden}.survive-beta .survive-track i{display:block;background:#35c96b;height:100%}.survive-beta.critical .survive-track i{background:#f04452}
-.survive-beta #surviveMessage{font-size:12px;color:#ffcfbd}.survive-beta #surviveRecord{font-size:10px;color:#b8cbd9;margin:5px 0 0}
 
-/* SURVIVE: legible chase/recovery clocks, large speed readings and pursuit markers. */
-#screenRide .survive-beta .survive-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto auto;gap:9px;align-items:stretch}
-#screenRide .survive-beta .survive-speed-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;background:#1b3445;border-radius:7px;color:#b6cddd;font-size:11px;font-weight:800;white-space:nowrap}
-#screenRide .survive-beta .survive-speed-box b{font-size:clamp(22px,2.6vw,34px);font-variant-numeric:tabular-nums;line-height:1.1;color:#fff}
-#screenRide .survive-beta .survive-countdown{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:95px;padding:6px 9px;background:#23394a;border-radius:7px}
-#screenRide .survive-beta .survive-countdown b{font-size:10px;color:#ffd6ad;white-space:nowrap}
-#screenRide .survive-beta .survive-countdown strong{font-size:clamp(24px,2.6vw,34px);color:#fff;line-height:1.1;font-variant-numeric:tabular-nums}
-#screenRide .survive-beta .survive-track{position:relative;min-height:18px;background:#172536;border-radius:12px;margin:11px 8px 7px;overflow:visible;border-top:2px solid #7894a5}
-#screenRide .survive-beta .survive-track span{position:absolute;top:-7px;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #101e2e}
-#screenRide .survive-beta .survive-threat-dot{background:#f04452;transition:left .3s linear}
-#screenRide .survive-beta .survive-rider-dot{background:#ffd43b}
-@media(max-width:650px){#screenRide .survive-beta .survive-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#screenRide .survive-beta .survive-countdown{grid-column:1 / -1}}
 
-/* SURVIVE GAP is the primary safety metric. */
-#screenRide .survive-beta .survive-stats>span:has(#surviveGap){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#213c48;border:1px solid #5b8b92;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:900;white-space:nowrap}
-#screenRide .survive-beta #surviveGap{font-size:clamp(30px,3.5vw,48px);font-weight:950;color:#ffd43b;line-height:1.05;font-variant-numeric:tabular-nums}
 
 /* Group gear and heart rate beside live grade at the upper-left of the ride elevation profile. */
 #chart .profile-telemetry{
@@ -2001,80 +1974,10 @@ body[data-breakaway-screen="route"] #screenRoute .route-studio-heading h2{
  #chart .profile-telemetry{left:105px!important;top:9px!important;gap:10px!important;font-size:13px!important;max-width:calc(100% - 113px)}
 }
 
-/* SURVIVE caught state: explicit failure screen without ending the ride. */
-.survive-fail-screen[hidden]{display:none!important}
-.survive-fail-screen{position:fixed;inset:0;z-index:2147483000;background:rgba(3,9,17,.88);backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
-.survive-fail-card{width:min(100%,480px);background:linear-gradient(160deg,#3a1720,#141e2c 75%);border:2px solid #f04452;border-radius:18px;padding:clamp(22px,4vw,42px);box-shadow:0 24px 100px #000a;text-align:center;color:#fff;font-family:Inter,system-ui,sans-serif}
-.survive-fail-icon{font-size:48px;color:#ff6571}
-.survive-fail-card h2{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:12px 0;color:#ff6571;font-weight:950}
-.survive-fail-card>p{color:#d8e2e8;font-weight:750}
-.survive-fail-results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
-.survive-fail-results span{background:#ffffff12;border:1px solid #ffffff2a;border-radius:9px;padding:16px 8px;font-size:11px;font-weight:850;color:#b9cbd6}
-.survive-fail-results strong{display:block;font-size:34px;color:white;margin-top:6px;font-variant-numeric:tabular-nums}
-.survive-fail-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:20px}
-.survive-fail-actions button{flex:1 1 160px;min-height:46px;font-weight:900}
-#surviveFailRetry{background:#f04452;color:#fff;border:0}
-#surviveFailContinue{background:#25394a;color:#fff;border:1px solid #71899b}
 
-/* Full-viewport SURVIVE defeat takeover. */
-.survive-fail-screen{padding:0!important;background:radial-gradient(ellipse at center,#5c1423 0%,#1c0a12 48%,#05070d 100%)!important}
-.survive-fail-card{box-sizing:border-box;width:100%!important;max-width:none!important;min-height:100dvh;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:clamp(20px,5vw,64px)!important}
-.survive-fail-icon{font-size:clamp(60px,12vw,150px)!important;line-height:1}
-.survive-fail-card h2{font-size:clamp(52px,11vw,150px)!important;letter-spacing:-.065em;line-height:.95!important;margin:18px 0!important;text-shadow:0 4px 28px #000b}
-.survive-fail-results{width:min(100%,600px)}
-.survive-fail-note{font-size:clamp(16px,2vw,25px);color:#fff!important}
-.survive-fail-timer{font-size:clamp(15px,1.8vw,22px);color:#ffc6c6!important}
-.survive-fail-timer strong{color:#fff;font-variant-numeric:tabular-nums;font-size:1.4em}
-.survive-fail-actions{width:min(100%,600px)}
-.survive-fail-actions button{min-height:56px;font-size:15px}
-#surviveFailFinish{background:#f04452;color:#fff;border:0}
 
-/* SURVIVE full gameplay mode: no nested scrolling, no duplicate ride dashboard. */
-#screenRide .survive-game-hud[hidden]{display:none!important}
-#screenRide.survive-playing>.survive-beta,
-#screenRide.survive-playing>.ride-screen-header{display:none!important}
-#screenRide.survive-playing .ride-dashboard,
-#screenRide.survive-playing .screen-progress{display:none!important}
-#screenRide.survive-playing .ride-screen-content{display:block!important;min-height:0!important}
-#screenRide.survive-playing #profileSection{margin:0!important;min-height:0!important}
-#screenRide.survive-playing{overflow:visible!important}
-#screenRide .survive-game-hud{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;background:#0d1e2d;color:#fff;border:1px solid #32677a;border-radius:12px;padding:13px 16px;margin-bottom:10px;box-sizing:border-box;font-family:Inter,system-ui,sans-serif;overflow:visible!important;max-height:none!important}
-.survive-game-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.survive-game-top>strong{font-size:19px;color:#64e7b9;font-weight:950;letter-spacing:.025em}
-.survive-game-top>span:nth-child(2){background:#1b5c56;color:#d8fff0;border-radius:5px;padding:5px 9px;font-size:11px;font-weight:900}
-.survive-game-top>span:nth-child(3){color:#b9cddd;font-size:12px;font-weight:850;margin-right:auto}
-.survive-game-top button{background:#304558;color:#fff;border:1px solid #577083;border-radius:7px;padding:8px 13px;font-size:11px;font-weight:900}
-.survive-game-metrics{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:9px}
-.survive-game-metrics>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 8px;border-radius:9px;background:#203a4b;min-width:0}
-.survive-game-metrics small{color:#b9cddd;font-size:11px;font-weight:850;letter-spacing:.055em}
-.survive-game-metrics strong{color:#fff;font-size:clamp(29px,4vw,54px);line-height:1.05;font-weight:950;font-variant-numeric:tabular-nums;white-space:nowrap}
-.survive-game-metrics .survive-game-gap{background:#273640;border:1px solid #b0a24b}
-.survive-game-gap strong{color:#ffd43b!important}
-.survive-game-hud.is-critical .survive-game-gap{border-color:#f04452;background:#45202a;animation:surviveGapPulse 1s ease-in-out infinite alternate}
-.survive-game-hud.is-critical .survive-game-gap strong{color:#ff6571!important}
-@keyframes surviveGapPulse{to{box-shadow:0 0 20px #f0445270}}
-.survive-game-clock{display:flex;align-items:center;justify-content:center;gap:16px;background:#183b39;border-radius:8px;padding:9px 15px;flex-wrap:wrap}
-.survive-game-clock span:first-child{font-size:13px;font-weight:900;color:#8ce7c3}
-.survive-game-clock strong{font-size:clamp(27px,3vw,41px);font-variant-numeric:tabular-nums;color:#fff}
-.survive-game-clock span:last-child{font-size:11px;font-weight:750;color:#b9d3d8}
-.survive-game-hud.is-chase .survive-game-clock{background:#4c232d}
-.survive-game-hud.is-chase .survive-game-clock span:first-child{color:#ffadb4}
-.survive-game-hud.is-chase .survive-game-top>span:nth-child(2){background:#842e40;color:#fff}
-.survive-game-bottom{display:flex;align-items:center;justify-content:space-around;gap:12px;flex-wrap:wrap;border-top:1px solid #395265;padding-top:10px}
-.survive-game-bottom span{font-size:11px;font-weight:800;color:#b7cbd7;white-space:nowrap}
-.survive-game-bottom b{color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
-@media(max-width:680px){#screenRide .survive-game-hud{padding:10px;gap:7px}.survive-game-metrics{gap:5px}.survive-game-metrics strong{font-size:clamp(22px,5vw,34px)}.survive-game-metrics small{font-size:9px}.survive-game-clock{gap:8px;padding:7px}.survive-game-bottom{justify-content:center;gap:8px 15px}}
 
 /* GAP trend: closing red, steady yellow, extending green. */
-#screenRide .survive-game-hud[data-gap-trend="closing"] .survive-game-gap{background:#42232d;border-color:#f04452}
-#screenRide .survive-game-hud[data-gap-trend="closing"] .survive-game-gap strong{color:#ff6571!important}
-#screenRide .survive-game-hud[data-gap-trend="closing"] .survive-game-gap small{color:#ffb1b8}
-#screenRide .survive-game-hud[data-gap-trend="extending"] .survive-game-gap{background:#193d35;border-color:#46d69a}
-#screenRide .survive-game-hud[data-gap-trend="extending"] .survive-game-gap strong{color:#5ce5a1!important}
-#screenRide .survive-game-hud[data-gap-trend="extending"] .survive-game-gap small{color:#91efc6}
-#screenRide .survive-game-hud[data-gap-trend="steady"] .survive-game-gap{background:#343329;border-color:#c2a844}
-#screenRide .survive-game-hud[data-gap-trend="steady"] .survive-game-gap strong{color:#ffd43b!important}
-#screenRide .survive-game-hud[data-gap-trend="steady"] .survive-game-gap small{color:#ffe28b}
 
 /* Step 1: keep the ride terrain unobstructed and place live metrics in its footer. */
 #screenRide #chart .profile-live-grade,
@@ -2086,34 +1989,12 @@ body[data-breakaway-screen="route"] #screenRoute .route-studio-heading h2{
 #profileInspector #profileBarHR{color:#ff8190}
 @media(max-width:1050px){#profileInspector .profile-inline-telemetry{flex-wrap:wrap;margin-right:0}#profileInspector .profile-inline-metric{min-width:65px;padding:4px 7px}}
 
-/* Compact the inactive SURVIVE setup into one line, giving the ride profile more room. */
-@media(min-width:900px){
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden]))){
-  display:flex!important;align-items:center!important;gap:18px!important;
-  min-height:0!important;max-height:none!important;height:auto!important;
-  padding:7px 14px!important;overflow:visible!important;flex-wrap:nowrap!important;
- }
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden])))>header{
-  display:flex!important;flex:0 0 auto!important;gap:12px!important;align-items:center!important;
-  margin:0!important;white-space:nowrap!important
- }
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden])))>.survive-controls{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  gap:12px!important;flex:1 1 auto!important;flex-wrap:nowrap!important;margin:0!important
- }
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden])))>.survive-controls label{
-  white-space:nowrap!important;flex-direction:row!important;align-items:center!important
- }
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden])))>#surviveRecord{display:none!important}
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden]))) #surviveStatus{order:10}
- #screenRide:not(.survive-playing)>.survive-beta:not(:has(#surviveHudMain:not([hidden]))) .survive-controls button{white-space:nowrap!important}
-}
 /* Grow the riding terrain into the vertical space saved above it. */
 @media(min-width:900px){
- body[data-breakaway-screen="ride"] #screenRide:not(.survive-playing) #profileSection{
+ body[data-breakaway-screen="ride"] #screenRide #profileSection{
   flex:1.35 1 0!important;min-height:320px!important
  }
- body[data-breakaway-screen="ride"] #screenRide:not(.survive-playing) .ride-dashboard{
+ body[data-breakaway-screen="ride"] #screenRide .ride-dashboard{
   flex:0.85 1 0!important;min-height:155px!important
  }
 }
@@ -2123,14 +2004,6 @@ body[data-breakaway-screen="route"] #screenRoute .route-studio-heading h2{
 #screenRide #profileInspector .profile-inline-telemetry{gap:10px!important}
 @media(max-width:899px){#screenRide #profileInspector .profile-inline-metric{min-width:65px!important;padding:4px 8px!important}}
 
-/* Keep SURVIVE start actions clickable and show trainer prerequisites inline. */
-#screenRide .survive-beta .survive-controls{position:relative;z-index:2}
-#screenRide .survive-beta #surviveStart{pointer-events:auto!important;cursor:pointer!important}
-#screenRide .survive-beta.setup-warning #surviveStatus{color:#ffcf68!important;white-space:normal!important;font-size:12px!important}
-@media(min-width:900px){
- #screenRide:not(.survive-playing)>.survive-beta.setup-warning>header{flex:1 1 auto!important;min-width:0!important}
- #screenRide:not(.survive-playing)>.survive-beta.setup-warning>header #surviveStatus{margin-left:12px!important}
-}
 
 /* Step 2: single right-aligned ride action group under the elevation profile. */
 #screenRide #profileInspector .profile-ride-actions{
@@ -2155,36 +2028,6 @@ body[data-breakaway-screen="route"] #screenRoute .route-studio-heading h2{
  #screenRide #profileInspector .profile-ride-actions button{font-size:11px!important;padding:6px 9px!important}
 }
 
-/* Step 3 — inactive SURVIVE is a compact expandable banner, not a large setup panel. */
-#screenRide>.survive-beta.survive-collapsed:not(.danger):not(.critical){
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- flex:0 0 auto!important;gap:14px!important;height:auto!important;min-height:42px!important;
- max-height:none!important;overflow:visible!important;padding:7px 13px!important;
-}
-#screenRide>.survive-beta.survive-collapsed>header{
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- flex:1 1 auto!important;gap:12px!important;margin:0!important;min-width:0!important
-}
-#screenRide>.survive-beta.survive-collapsed>header strong{font-size:15px!important}
-#screenRide>.survive-beta.survive-collapsed .survive-controls,
-#screenRide>.survive-beta.survive-collapsed #surviveRecord,
-#screenRide>.survive-beta.survive-collapsed #surviveHudMain{display:none!important}
-#screenRide>.survive-beta #surviveExpand{
- background:#25485a!important;border:1px solid #467386!important;color:#e9f9ff!important;
- border-radius:7px!important;min-height:29px!important;padding:5px 13px!important;
- font-size:12px!important;font-weight:850!important;cursor:pointer!important;
-}
-#screenRide>.survive-beta:not(.survive-collapsed)>header #surviveExpand{margin-left:auto}
-#screenRide>.survive-beta:not(.survive-collapsed){max-height:none!important;overflow:visible!important}
-#screenRide>.survive-beta:not(.survive-collapsed)>.survive-controls{display:flex!important;flex-wrap:wrap!important}
-@media(min-width:900px){
- #screenRide:not(.survive-playing)>.survive-beta.survive-collapsed>header{width:100%!important}
- #screenRide:not(.survive-playing)>.survive-beta:not(.survive-collapsed){
-  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
- }
- #screenRide:not(.survive-playing)>.survive-beta:not(.survive-collapsed)>header{flex:0 0 auto!important}
- #screenRide:not(.survive-playing)>.survive-beta:not(.survive-collapsed)>.survive-controls{flex:1 1 auto!important}
-}
 
 /* Step 4: one discoverable Display Options menu replaces three heading buttons. */
 #screenRide #profileSection .profile-heading{overflow:visible!important}
@@ -2280,21 +2123,9 @@ html body .setup-device-tile .trainer-diagnostic:not([hidden]){
 html body .trainer-diagnostic[hidden]{display:none!important}
 
 
-/* Survival 2.0: finish-line victory dialog, preview only */
-#surviveVictoryScreen[hidden]{display:none!important}
-#surviveVictoryScreen{position:fixed;inset:0;z-index:100000;background:#04101ae8;display:grid;place-items:center;padding:20px}
-.survive-victory-card{background:#102838;border:2px solid #56e3a7;border-radius:22px;box-shadow:0 20px 80px #000a;padding:36px;max-width:570px;width:100%;text-align:center;color:#fff}
-.survive-victory-icon{display:block;font-size:56px}
-.survive-victory-card h2{font-size:clamp(36px,6vw,62px);font-weight:1000;color:#d4f47b;margin:10px 0}
-.survive-victory-card p{font-weight:800;letter-spacing:.06em;color:#a5d5ce}
-#surviveVictoryStats{background:#1b3b4c;border-radius:10px;padding:18px;margin:22px 0;font-weight:800;line-height:1.8;color:#fff}
-.survive-victory-card button{border-radius:12px;padding:14px 20px;font-weight:900;margin:5px;background:#d4f47b;color:#102838}
-.survive-victory-card #surviveVictoryContinue{background:#2d5061;color:#fff}
-.survive-controls label[hidden]{display:none!important}
 
 
-/* Mode selection + Survival Studio preview (not on production) */
-.mode-landing[hidden],#modeHomeButton[hidden],.survival-studio-intro[hidden]{display:none!important}
+.mode-landing[hidden],#modeHomeButton[hidden]{display:none!important}
 body[data-breakaway-screen="home"]{background:#071521!important;color:#f4f8fa!important}
 /* Hide only the original app shell on the home screen. Other mounted experiences have their own header and main. */
 body[data-breakaway-screen="home"] > main,body[data-breakaway-screen="home"] > header,body[data-breakaway-screen="home"] > footer,body[data-breakaway-screen="home"] #trainerLabLink{display:none!important}
@@ -2309,96 +2140,20 @@ body[data-breakaway-screen="home"] .mode-landing{display:block}
 .mode-landing-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(15px,2vw,30px)}
 .mode-card{appearance:none;border:2px solid #315569;border-radius:22px;padding:clamp(18px,3vw,38px);min-height:clamp(340px,45vh,530px);background:radial-gradient(circle at 80% 18%,#22606b 0%,#112b3c 47%,#0d202d 100%);color:#fff;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:14px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
 .mode-card:hover,.mode-card:focus-visible{transform:translateY(-4px);border-color:#4de0b5;box-shadow:0 18px 65px #0008;outline:none}
-.mode-card-survival{background:radial-gradient(circle at 80% 18%,#823453 0%,#392338 43%,#1c1a2b 100%);border-color:#8a4564}
-.mode-card-survival:hover,.mode-card-survival:focus-visible{border-color:#fa6e8a}
 .mode-card-number{font-size:12px;font-weight:900;letter-spacing:.13em;color:#b4d7dc}
-.mode-card-survival .mode-card-number{color:#ffc0d0}
 .mode-card-visual{font-size:clamp(80px,11vw,155px);font-weight:900;line-height:1;align-self:center;margin:auto 0;color:#4de0b5;text-shadow:0 0 60px #41d9b680}
-.mode-card-survival .mode-card-visual{color:#fb6286;text-shadow:0 0 60px #fb628670}
 .mode-card strong{font-size:clamp(32px,4.2vw,64px);letter-spacing:-.04em;line-height:1}
 .mode-card-description{font-size:clamp(13px,1.35vw,18px);color:#c2d3dd;max-width:440px}
 .mode-card-action{display:block;width:100%;background:#49d8ad;color:#082334;padding:17px 20px;border-radius:11px;text-align:center;font-size:15px;font-weight:1000;margin-top:12px}
-.mode-card-survival .mode-card-action{background:#f46788;color:#270e21}
 .mode-landing-footer{text-align:center;color:#7f9dac;letter-spacing:.08em;font-size:11px;margin:26px 0 0}
 #modeHomeButton{position:fixed;left:14px;bottom:14px;z-index:10002;background:#122a3b;color:#e6f7f3;border:1px solid #56a4a1;border-radius:10px;padding:10px 15px;font:800 12px system-ui;cursor:pointer;box-shadow:0 8px 28px #0006}
-body[data-ride-experience="survival"][data-breakaway-screen="route"]{background:#0a1420!important}
-.survival-studio-intro{background:linear-gradient(125deg,#162b3b,#281c34);border:2px solid #88445e;border-radius:18px;padding:clamp(16px,2.5vw,30px);margin:10px 0 18px;color:#fff}
-.survival-studio-head>span{font-size:12px;color:#ff7696;font-weight:900;letter-spacing:.13em}
-.survival-studio-head h2{font-size:clamp(24px,3.2vw,42px);margin:8px 0;letter-spacing:-.035em;color:#fff}
-.survival-studio-head p{color:#b9c9d5;font-size:14px;margin:0 0 20px;max-width:800px}
-.survival-studio-controls{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:15px}
-.survival-studio-controls label{display:flex;flex-direction:column;gap:8px;font-size:11px;font-weight:900;letter-spacing:.09em;color:#f1c6d1}
-.survival-studio-controls select{background:#162b3b;border:1px solid #527082;color:#fff;border-radius:9px;padding:12px;min-width:0;font:600 14px system-ui;width:100%}
-.survival-studio-guide{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.survival-studio-guide span{background:#372c43;border:1px solid #684a65;border-radius:9px;padding:9px 12px;color:#ffd2dc;font-size:11px;font-weight:800}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .route-studio{border-color:#88445e}
-@media(max-width:760px){.mode-landing-cards{grid-template-columns:1fr}.mode-card{min-height:320px}.mode-card-visual{font-size:80px}.survival-studio-controls{grid-template-columns:1fr}.mode-landing-brand{flex-direction:column;align-items:flex-start}.mode-landing-intro{margin:28px 0}}
+@media(max-width:760px){.mode-landing-cards{grid-template-columns:1fr}.mode-card{min-height:320px}.mode-card-visual{font-size:80px}.mode-landing-brand{flex-direction:column;align-items:flex-start}.mode-landing-intro{margin:28px 0}}
 
 
-/* Compact Survival Studio: keep the actual route generator and profile visible */
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-intro{padding:12px 18px!important;margin:0 0 8px!important;border-radius:12px!important}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-head h2{font-size:23px!important;margin:0!important}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-head p{display:none!important}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-controls{grid-template-columns:1.6fr 1fr 1fr;gap:12px;margin-top:10px}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-controls label{gap:4px}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-controls select{padding:8px 10px!important}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-guide{display:none!important}
-#studioRouteFeedback{color:#bce5dd;font:700 11px system-ui;margin-top:9px}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #endlessRoute:disabled{opacity:.35;cursor:not-allowed}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .route-studio{margin-top:0!important}
-@media(max-width:760px){body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-controls{grid-template-columns:1fr!important}}
 
 
-/* Fix: the original route studio occupied 100% viewport height PLUS the new
-   Survival Studio header. Make them share one constrained screen height. */
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute{
- display:flex!important;flex-direction:column!important;min-height:0!important;
- height:100%!important;overflow:hidden!important;
-}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute>.survival-studio-intro{
- flex:0 0 auto!important;min-height:0!important;max-height:165px!important;
- overflow:hidden!important;box-sizing:border-box!important;
-}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute>.route-studio{
- flex:1 1 0!important;height:auto!important;min-height:0!important;
- overflow:hidden!important;
-}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute .route-studio-grid{
- flex:1 1 0!important;min-height:0!important;overflow:hidden!important;
-}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute .route-studio-live-preview{
- display:flex!important;flex-direction:column!important;min-height:0!important;
- overflow:hidden!important;
-}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute .studio-live-chart{
- flex:1 1 0!important;min-height:90px!important;overflow:hidden!important;
-}
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-head h2,
-body[data-ride-experience="survival"][data-breakaway-screen="route"] .route-studio-live-heading h2{
- color:#f6fbff!important;
-}
-@media(max-height:850px){
- body[data-ride-experience="survival"][data-breakaway-screen="route"] #screenRoute>.survival-studio-intro{max-height:122px!important;padding:8px 12px!important}
- body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-head h2{font-size:19px!important}
- body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-controls{margin-top:5px!important}
- body[data-ride-experience="survival"][data-breakaway-screen="route"] .survival-studio-controls select{padding:5px 8px!important}
- body[data-ride-experience="survival"][data-breakaway-screen="route"] #studioRouteFeedback{margin-top:3px!important;font-size:10px!important}
-}
 
 
-/* Clear chase/recovery state on the in-ride Survival HUD */
-.survive-game-hud{transition:background-color .55s ease,border-color .55s ease,box-shadow .55s ease}
-.survive-game-hud.is-chase{background:#461825!important;border:2px solid #ff4868!important;box-shadow:inset 0 0 42px #ff315326!important}
-.survive-game-hud.is-recovery{background:#103e2e!important;border:2px solid #42df9c!important;box-shadow:inset 0 0 42px #24e18d24!important}
-.survive-game-hud.is-prepare{background:#19394d!important;border:2px solid #60b8ff!important}
-.survive-game-hud.is-chase .survive-game-top{background:#662238!important}
-.survive-game-hud.is-recovery .survive-game-top{background:#206246!important}
-.survive-game-hud.is-prepare .survive-game-top{background:#255071!important}
-.survive-game-hud.is-chase #surviveGameState{color:#fff!important;background:#bd2949!important;padding:4px 12px;border-radius:6px;font-weight:1000}
-.survive-game-hud.is-recovery #surviveGameState{color:#082b1e!important;background:#76f0b0!important;padding:4px 12px;border-radius:6px;font-weight:1000}
-.survive-game-hud.is-prepare #surviveGameState{color:#08283a!important;background:#9ddaff!important;padding:4px 12px;border-radius:6px;font-weight:1000}
-@media(prefers-reduced-motion:reduce){.survive-game-hud{transition:none!important}}
 
 /* Pedalborn private beta: three independent ride modes. */
 .mode-landing-cards{grid-template-columns:repeat(3,minmax(0,1fr))}

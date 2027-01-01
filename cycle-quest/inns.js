@@ -1,7 +1,6 @@
-// Inns: the Adventure's checkpoints. Each chapter has one every 10–15 miles and one a mile
-// before the chapter boss. Riding past an inn rests you to full HP and saves your place;
-// falling to 0 HP in Adventure wakes you at the last inn you reached, with those miles to
-// ride again. XP from riding is never lost, only ground.
+// Inns: the Adventure's rest stops. Each chapter has one every 10–15 miles and one a mile
+// before the chapter boss. Riding past an inn rests you to full HP and opens its market.
+// Falling to 0 HP never costs miles: you ride on from where you fell.
 //
 // Saved as s.inn = { chapter, mile }: the last inn reached (mile 0 = the chapter's start).
 import { chapterMiles } from '/api/cycle-quest?asset=chapters.js';
@@ -43,19 +42,7 @@ export function innPassed(chapter, from, to) {
   );
 }
 
-// Where a fall sends you: the last inn reached in this chapter at or before `miles`
-// (the chapter's start if none yet).
-export function wakeMile(chapter, inn, miles) {
-  const mile = inn?.chapter === chapter ? Number(inn.mile) || 0 : 0;
-  return Math.max(0, Math.min(mile, miles));
-}
-
 // The next inn ahead, for the HUD: { mile, name } or null.
 export function nextInn(chapter, miles) {
   return chapterInns(chapter).find(inn => inn.mile > miles) || null;
-}
-
-export function innName(chapter, mile) {
-  if (!mile) return 'the road’s start';
-  return chapterInns(chapter).find(inn => inn.mile === mile)?.name || 'the last inn';
 }

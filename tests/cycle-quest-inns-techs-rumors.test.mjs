@@ -33,10 +33,6 @@ test('inns stand every 10–15 miles and a mile before each boss', () => {
   );
   assert.equal(inns.innPassed(1, 9.9, 10.1).name, 'The Gull & Anchor');
   assert.equal(inns.innPassed(1, 10.1, 12), null);
-  // A fall wakes you at the last inn reached this chapter, or the chapter's start.
-  assert.equal(inns.wakeMile(1, { chapter: 1, mile: 20 }, 24.6), 20);
-  assert.equal(inns.wakeMile(2, { chapter: 1, mile: 20 }, 6), 0);
-  assert.equal(inns.innName(1, 0), 'the road’s start');
   assert.equal(inns.nextInn(1, 20).mile, 29);
 });
 

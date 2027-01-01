@@ -299,8 +299,7 @@ body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="s
 body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="setup"] #screenSetup .connection-help summary{color:#fff!important}
 
 /* RIDE: live elevation panel, full-width distance strip, eight readable metrics. */
-body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .ride-screen-header,
-body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide>.survive-beta{display:none!important}
+body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .ride-screen-header{display:none!important}
 body[data-ride-experience="classic"].cc-cockpit-mounted[data-breakaway-screen="ride"] #screenRide .ride-screen-content {
  display:flex!important;flex:1 1 0!important;flex-direction:column!important;gap:calc(12 * var(--cp-u))!important;
  min-height:0!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;

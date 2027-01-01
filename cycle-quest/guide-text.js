@@ -187,7 +187,7 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'HP',
-        text: 'Enemies hit back. Fall in Adventure and you wake at the last inn, rested, with those miles to ride again. In Freeroam you ride on at half HP.',
+        text: 'Enemies hit back. Fall and you ride on from there at half HP. You never lose miles.',
         tag: 'GREEN BAR'
       }
     ]
@@ -310,8 +310,8 @@ export const MANUAL = Object.freeze([
       },
       {
         title: 'INNS',
-        text: 'An inn every 10–15 miles, and one a mile before each boss. Riding past one heals you and saves your place.',
-        tag: 'CHECKPOINTS'
+        text: 'An inn every 10–15 miles, and one a mile before each boss. Riding past one heals you and opens its market.',
+        tag: 'FULL HEAL'
       },
       {
         title: 'RUMORS',

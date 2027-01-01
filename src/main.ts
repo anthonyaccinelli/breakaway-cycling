@@ -36,9 +36,8 @@ import './ride-fullscreen.css';
 import {timeWeightedPower, slewGrade} from './trainer-smoothing';
 import './live-ride-themes.css';
 import { CLASSIC_DESIGN_OVERLAY_CSS } from './classic-overlay-preview';
-import { fitClassicOverlayNumbers, fitSurvivalOverlayNumbers } from './classic-overlay-readout-fit';
-import {SURVIVAL_OVERLAY_CSS} from './survival-overlay-theme';
-import {mountSurvivalCockpit} from './survival-cockpit';
+import { fitClassicOverlayNumbers } from './classic-overlay-readout-fit';
+import './classic-masthead.css';
 import {mountClassicCockpit} from './classic-cockpit';
 import {mountClassicRouteReference} from './classic-route-reference';
 import {createClient} from '@supabase/supabase-js';
@@ -353,7 +352,7 @@ type RideCheckpoint={workoutSplit?:number|null;workoutResult?:WorkoutResult|null
 let recoveryWriteFailed=false;
 let pendingQuestRideRecovery:RideCheckpoint|null=null;
 function recoveryMode(c:RideCheckpoint):RideExperience{
- if(c.mode==='classic'||c.mode==='survival'||c.mode==='cyclequest')return c.mode;
+ if(c.mode==='classic'||c.mode==='cyclequest')return c.mode;
  // Older checkpoints omitted mode. Only infer Quest from a matching saved route.
  try{const character=JSON.parse(localStorage.getItem('cycle-quest-character-v1')||'null');if(character?.route?.name===c.routeName)return 'cyclequest';}catch{}
  return 'classic';
@@ -376,7 +375,6 @@ function readRideRecovery():RideCheckpoint|null{
 function restoreRideRecovery(c:RideCheckpoint){
  // A restored ride is always paused. No resistance/control command is sent until the rider reconnects and presses Resume.
  running=false;rideAwaitingPedaling=false;pedalSince=0;cycleQuestHold=false;questHoldFlat=false;questBossGrade=0;questBossActive=false;questReward=false;
- surviveOn=false;surviveCaught=false;surviveFailScreen.hidden=true;surviveVictoryScreen.hidden=true;
  rideStart=c.rideStart;rideEnd=c.rideEnd||null;routeName=c.routeName;points=c.points;catalogueRoute=c.catalogueRouteId?{id:c.catalogueRouteId,kind:c.catalogueRouteKind,resumed:!!c.catalogueRouteResumed,points}:null;distance=c.distance;speed=0;
  questWorld=c.questWorld||null;procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
  retiredGainMeters=c.retiredGainMeters||0;retiredLossMeters=c.retiredLossMeters||0;elevationHistory=c.elevationHistory||[];historyStride=c.historyStride||400;
@@ -1093,22 +1091,14 @@ function refreshHeartRateProfile(){
 // Classic grade bands, shared by the route preview, live ride chart and overlay:
 // under 3% (and downhill) mint, 3-6% amber, over 6% coral.
 const CLASSIC_GRADE_COLORS={easy:'#00E5A3',climb:'#FFB800',steep:'#FF5A5F'} as const;
-// Survival keeps its own four-swatch zombie theme.
-const SURVIVAL_GRADE_COLORS={
+// Every other ride screen.
+const OTHER_GRADE_COLORS={
  descent:'#394252',flat:'#B5A7A9',climb:'#D54051',steep:'#F19F71'
 } as const;
 function gradeColor(g:number){
- // All Survival pages now use the five exact colors from the supplied palette.
- if(document.body.dataset.rideExperience==='survival'){
-  if(!Number.isFinite(g)||g<=0.25)return '#39354f'; // flat: charcoal violet
-  if(g<3)return '#515076';                         // gentle: steel violet
-  if(g<6)return '#aea9cc';                         // moderate: fog lavender
-  if(g<12)return '#92323c';                        // hard: dried blood
-  return '#c74343';                                // extreme: scarlet
- }
  if(document.body.dataset.rideExperience==='classic')
   return !Number.isFinite(g)||g<3?CLASSIC_GRADE_COLORS.easy:g<=6?CLASSIC_GRADE_COLORS.climb:CLASSIC_GRADE_COLORS.steep;
- const colors=SURVIVAL_GRADE_COLORS;
+ const colors=OTHER_GRADE_COLORS;
  if(!Number.isFinite(g))return colors.flat;
  if(g< -1)return colors.descent;
  if(g<3)return colors.flat;
@@ -1140,7 +1130,7 @@ function svg(){
   return `<rect x="${x(d0).toFixed(2)}" y="0" width="${(x(d1)-x(d0)+0.3).toFixed(2)}" height="${h}" fill="${gradeColor(grade)}"/>`;
  }).join('');
  const terrainPath=`M ${x(start)} ${h-pad} L ${line.replaceAll(' ',' L ')} L ${x(max)} ${h-pad} Z`;
- $('chart').innerHTML=`<div id="profileLiveGrade" class="profile-live-grade" aria-label="Current gradient">0.0%</div><div class="profile-telemetry"><span class="profile-gear-readout"></span><span class="profile-hr-readout">— bpm</span></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><clipPath id="breakaway-main-grade-clip"><path d="${terrainPath}"/></clipPath></defs><g class="grade-bands" shape-rendering="crispEdges" clip-path="url(#breakaway-main-grade-clip)">${colored}</g><polyline points="${line}" fill="none" stroke="#e9f0f2" stroke-width="1.6"/><line id="marker" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none"/><line id="surviveProfileThreat" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none" style="display:none"/></svg>`;
+ $('chart').innerHTML=`<div id="profileLiveGrade" class="profile-live-grade" aria-label="Current gradient">0.0%</div><div class="profile-telemetry"><span class="profile-gear-readout"></span><span class="profile-hr-readout">— bpm</span></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><clipPath id="breakaway-main-grade-clip"><path d="${terrainPath}"/></clipPath></defs><g class="grade-bands" shape-rendering="crispEdges" clip-path="url(#breakaway-main-grade-clip)">${colored}</g><polyline points="${line}" fill="none" stroke="#e9f0f2" stroke-width="1.6"/><line id="marker" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none"/></svg>`;
  zoomDisplay();syncProfileCharts();refreshHeartRateProfile();refreshInspection();
 }
 function update(){const currentClimb=refreshClimbState();const p=at(distance),max=procedural?routeLimit:(points.at(-1)?.distance||0);
@@ -1324,10 +1314,7 @@ function advanceRide(now:number){
  }
 }
 function tick(now:number){
- // Advance the ride and SURVIVE timers together; the chase countdown must be ticked every frame.
  advanceRide(now);
- surviveTick(now);
- surviveFailTick(now);
  requestAnimationFrame(tick);
 }
 /**
@@ -1396,8 +1383,7 @@ const routeCatalogue=mountRouteCatalogue((gpx,name,id,startMeters,kind)=>{try{
   // Carry on from the last ride: the route position moves, this ride's own distance starts at zero.
   distance=startMeters;resetRideMetrics();svg();update();requestAnimationFrame(()=>syncStudioRoutePreview());
   status(`${name}: continuing from mile ${(startMeters/METERS_PER_MILE).toFixed(1)}, ${((end-startMeters)/METERS_PER_MILE).toFixed(1)} mi to go`);
-  studioRouteFeedback.textContent=name+' ready — you’ll pick up at mile '+(startMeters/METERS_PER_MILE).toFixed(1)+'.';
- }else studioRouteFeedback.textContent=name+' loaded from the catalogue — review the route preview below.';
+ }
 }catch(err){status(String(err));}});
 document.addEventListener('click',event=>{const t=event.target as HTMLElement;if(t.closest('.cr-catalogue'))routeCatalogue.open();else if(t.closest('.cr-badges'))void routeBadges.open();});
 // Wahoo SNAP compatibility phase 1: read-only Cycling Power Service discovery.
@@ -1812,7 +1798,7 @@ function updateFloatingProfile(){
  const p=at(distance);
  $('floatDistance').textContent=(sessionDistanceMeters()/METERS_PER_MILE).toFixed(2)+' mi';
  $('floatGrade').textContent=displayGrade().toFixed(1)+'%';
- const floatingHud=$('floatLiveGrade');if(floatingHud){const hud=gradeHud(displayGrade());floatingHud.textContent=hud.label;floatingHud.style.color=hud.color;floatingHud.style.fontSize=(['classic','survival'].includes(document.body.dataset.rideExperience||'')?hud.size*.8:hud.size)+'px';floatingHud.innerHTML=hud.label+climbHud(climbNow());}
+ const floatingHud=$('floatLiveGrade');if(floatingHud){const hud=gradeHud(displayGrade());floatingHud.textContent=hud.label;floatingHud.style.color=hud.color;floatingHud.style.fontSize=(document.body.dataset.rideExperience==='classic'?hud.size*.8:hud.size)+'px';floatingHud.innerHTML=hud.label+climbHud(climbNow());}
  $('floatElevation').textContent=Math.round(p.elevation*FEET_PER_METER)+' ft';
  if(Date.now()<climbAwardUntil){const ch=$('floatChart');ch.innerHTML='<div style="min-height:180px;display:grid;place-items:center;font:900 36px system-ui;color:#6cf5c9;text-align:center">⛰ CLIMB COMPLETE!</div>'; }else if(!$('floatMarker'))syncProfileCharts();
  updateRiderDot($('floatMarker'),distance);
@@ -1860,10 +1846,10 @@ $('nativeProfile').addEventListener('click',async()=>{
  }
  if(!('documentPictureInPicture' in window)){status('Always-on-top requires a recent desktop Chrome or Edge. Use Pop out window as a fallback.');return;}
  try{
-  // Classic and Survival use Pedalborn's compact floating dimensions:
+  // Classic uses Pedalborn's compact floating dimensions:
   // 170px high, 80% of available screen width, clamped to 600–1600px.
   // Keep Pedalborn and other modes' existing window behavior unchanged.
-  const questSizedOverlay=['classic','survival'].includes(document.body.dataset.rideExperience||'');
+  const questSizedOverlay=document.body.dataset.rideExperience==='classic';
   const questWidth=Math.max(600,Math.min(1600,Math.round(window.screen.availWidth*.8)));
   const classicLayout=document.body.dataset.rideExperience==='classic'?savedOverlayLayout():'full';
   const pip=await (window as any).documentPictureInPicture.requestWindow(questSizedOverlay
@@ -1891,66 +1877,37 @@ $('nativeProfile').addEventListener('click',async()=>{
    body.expanded #overlayContent{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:19px repeat(2,minmax(0,1fr)) minmax(0,2fr)}
    body.expanded #overlayChart{grid-column:1 / -1;grid-row:4}
    body.expanded .tile b{font-size:clamp(16px,1.8vw,26px)}
-   #overlayContent:not(.survive-overlay) .tile{padding:2px 3px}
-   #overlayContent:not(.survive-overlay) .tile b{font-size:clamp(13px,1.5vw,24px);max-width:100%;letter-spacing:-.035em}
-   #overlayContent:not(.survive-overlay) .tile small{font-size:clamp(8px,.7vw,10px)}
-   #overlayContent:not(.survive-overlay) .tile[data-metric-key="elapsedTime"] b{font-size:clamp(14px,1.65vw,25px)}
-   #overlayContent.survive-overlay{display:block!important;box-sizing:border-box;background:#102a2d!important;border:2px solid #35c96b;border-radius:8px;padding:10px 16px!important}#overlayContent.survive-overlay.survive-danger{background:#493221!important;border-color:#ff9b31}#overlayContent.survive-overlay.survive-critical{background:#541d2a!important;border-color:#f04452}#overlayContent.survive-overlay.survive-phase-chase{background:#441724!important;border-color:#ff4868!important;box-shadow:inset 0 0 38px #ff315326;transition:background .55s ease,border-color .55s ease,box-shadow .55s ease}#overlayContent.survive-overlay.survive-phase-recover{background:#103c2c!important;border-color:#42df9c!important;box-shadow:inset 0 0 38px #24e18d24;transition:background .55s ease,border-color .55s ease,box-shadow .55s ease}#overlayContent.survive-overlay.survive-phase-prepare{background:#183348!important;border-color:#60b8ff!important;transition:background .55s ease,border-color .55s ease}#overlayContent.survive-overlay.survive-phase-chase .survive-hud-head{color:#ffafc0!important}#overlayContent.survive-overlay.survive-phase-recover .survive-hud-head{color:#a1f4c9!important}#overlayContent.survive-overlay.survive-phase-chase .survive-hud-metric{background:#62273a!important}#overlayContent.survive-overlay.survive-phase-recover .survive-hud-metric{background:#205541!important}#overlayContent.survive-overlay.survive-phase-chase .survive-hud-timer>div{background:#62273a!important}#overlayContent.survive-overlay.survive-phase-recover .survive-hud-timer>div{background:#205541!important}#overlayContent.survive-overlay.survive-phase-chase .survive-hud-timer{background:#2d101d!important}#overlayContent.survive-overlay.survive-phase-recover .survive-hud-timer{background:#0c2d22!important}#overlayContent.survive-overlay #overlayTop,#overlayContent.survive-overlay #overlayMetrics,#overlayContent.survive-overlay #overlayChart{display:none!important}#surviveHud{height:100%;display:flex;flex-direction:column;justify-content:space-around;gap:5px;color:white;font-family:system-ui}.survive-hud-head,.survive-hud-main,.survive-hud-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}.survive-hud-head{font-size:12px;color:#a8e9cb}.survive-hud-main strong{font-size:clamp(15px,2.4vw,26px)}.survive-hud-main b{font-size:clamp(25px,4vw,42px);color:#ffb09c;white-space:nowrap}.survive-hud-track{height:13px;border-radius:9px;background:#15202d;overflow:hidden}.survive-hud-track i{display:block;height:100%;background:#35c96b}.survive-hud-bottom{font-size:11px;font-weight:800;flex-wrap:wrap}#overlayContent.survive-overlay.survive-critical .survive-hud-track i{background:#f04452}
-   #surviveHud{justify-content:flex-start!important;gap:5px!important}
-   .survive-hud-grid{display:grid;grid-template-columns:minmax(95px,18%) minmax(0,1fr) minmax(95px,18%);grid-template-rows:repeat(2,minmax(0,1fr));gap:5px 7px;flex:1;min-height:0}
-   .survive-hud-metric{background:#1b3246;border-radius:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0}
-   .survive-hud-metric small{font-size:10px;font-weight:800;color:#b6cddd;white-space:nowrap}
-   .survive-hud-metric b{font-size:clamp(19px,2.8vw,36px);font-weight:900;font-variant-numeric:tabular-nums;color:#fff}
-   .survive-hud-profile{grid-column:2;grid-row:1 / span 2;position:relative;overflow:hidden;background:#0d1d2b;border-radius:6px;min-height:0}
-   .survive-hud-profile .overlay-profile-graphic{height:calc(100% - 64px)!important}.survive-hud-profile svg{width:100%!important;height:calc(100% - 64px)!important}
-   .survive-hud-dots{position:absolute;left:7px;right:7px;bottom:72px;height:12px;border-top:2px solid #ffffff66}
-   .survive-hud-dots i{position:absolute;top:-7px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #0d1d2b}
-   .survive-hud-dots .threat{background:#f04452}.survive-hud-dots .rider{background:#ffd43b;right:auto}
-   .survive-hud-timer{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;background:#071724;border-radius:0 0 6px 6px;white-space:nowrap}.survive-hud-timer>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;background:#1b3246;border-radius:5px}.survive-hud-timer small{font-size:9px;color:#b6cddd;font-weight:800}
-   .survive-hud-timer strong{font-size:clamp(14px,2vw,24px);color:#fff;font-variant-numeric:tabular-nums}.survive-hud-timer span{font-size:10px;color:#d9eaf2;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-   .survive-hud-gap{font-size:clamp(15px,1.8vw,24px);color:#ffd43b;font-weight:900;white-space:nowrap;text-shadow:0 1px 4px #000}.survive-hud-spacer{display:none}
-   .survive-hud-grid>.survive-hud-metric:nth-child(1){grid-column:1;grid-row:1}
-   .survive-hud-grid>.survive-hud-metric:nth-child(3){grid-column:3;grid-row:1}
-   .survive-hud-grid>.survive-hud-metric:nth-child(4){grid-column:1;grid-row:2}
-   .survive-hud-grid>.survive-hud-metric:nth-child(6){grid-column:3;grid-row:2}
+   #overlayContent .tile{padding:2px 3px}
+   #overlayContent .tile b{font-size:clamp(13px,1.5vw,24px);max-width:100%;letter-spacing:-.035em}
+   #overlayContent .tile small{font-size:clamp(8px,.7vw,10px)}
+   #overlayContent .tile[data-metric-key="elapsedTime"] b{font-size:clamp(14px,1.65vw,25px)}
    @media(max-width:800px){.tile b{font-size:17px}.tile small{font-size:9px}#overlayTop strong{font-size:9px}}
 
-   body[data-ride-experience="survival"]{background:#f5f5f7;color:#1d1d1f}
-   body[data-ride-experience="survival"] #overlayContent:not(.survive-overlay) .tile{background:#fff!important;border-color:#d2d2d7!important;color:#1d1d1f!important}
-   body[data-ride-experience="survival"] #overlayContent:not(.survive-overlay) :is(.tile b,.tile small,#overlayTop strong,#overlayLabel){color:#1d1d1f!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayChart{background:#e5ebf5!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) .overlay-profile-grade{background:#e5ebf5!important;color:#142449!important;text-shadow:none!important;box-shadow:none!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) .overlay-profile-grade .climb-hud-details{color:#142449!important;text-shadow:none!important}
-   /* Survival shares the exact Classic base palette until recoloring begins. */
+   body[data-ride-experience="classic"] #overlayChart{background:#e5ebf5!important}
+   body[data-ride-experience="classic"] .overlay-profile-grade{background:#e5ebf5!important;color:#142449!important;text-shadow:none!important;box-shadow:none!important}
+   body[data-ride-experience="classic"] .overlay-profile-grade .climb-hud-details{color:#142449!important;text-shadow:none!important}
    /* Classic preview: typography 20% smaller; retain overlay geometry and controls. */
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayTop strong,
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayLabel{font-size:8px!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayActions button{font-size:8px!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlaySettings{font-size:9.6px!important}
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayContent:not(.survive-overlay) .tile b{
+   body[data-ride-experience="classic"] #overlayTop strong,
+   body[data-ride-experience="classic"] #overlayLabel{font-size:8px!important}
+   body[data-ride-experience="classic"] #overlayActions button{font-size:8px!important}
+   body[data-ride-experience="classic"] #overlaySettings{font-size:9.6px!important}
+   body[data-ride-experience="classic"] #overlayContent .tile b{
      font-size:clamp(10.4px,1.2vw,19.2px)!important
    }
-   body.expanded:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayContent:not(.survive-overlay) .tile b{
+   body.expanded[data-ride-experience="classic"] #overlayContent .tile b{
      font-size:clamp(12.8px,1.44vw,20.8px)!important
    }
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayContent:not(.survive-overlay) .tile[data-metric-key="elapsedTime"] b{
+   body[data-ride-experience="classic"] #overlayContent .tile[data-metric-key="elapsedTime"] b{
      font-size:clamp(11.2px,1.32vw,20px)!important
    }
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) #overlayContent:not(.survive-overlay) .tile small{
+   body[data-ride-experience="classic"] #overlayContent .tile small{
      font-size:clamp(6.4px,.56vw,8px)!important
    }
-   body:is([data-ride-experience="classic"],[data-ride-experience="survival"]) .overlay-profile-grade .climb-hud-details{
+   body[data-ride-experience="classic"] .overlay-profile-grade .climb-hud-details{
      font-size:10.4px!important
    }
 </style>`;
-  // Keep the distinct Survival visuals inside Chrome's separate PiP document.
-  // The base overlay markup and all its real telemetry/zoom handlers are unchanged.
-  const zombieOverlayStyle=pip.document.createElement('style');
-  zombieOverlayStyle.textContent=SURVIVAL_OVERLAY_CSS;
-  pip.document.head.append(zombieOverlayStyle);
   // Standalone Picture-in-Picture windows do not inherit the main page fonts.
-  // Load Classic's scoped stylesheet even when Survival opens first, so an
-  // already-open overlay can switch to Classic without missing its design.
   const classicFont=pip.document.createElement('link');
   classicFont.rel='stylesheet';
   classicFont.href=new URL('/fonts/fonts.css',location.href).href;
@@ -1959,7 +1916,6 @@ $('nativeProfile').addEventListener('click',async()=>{
   classicTheme.textContent=CLASSIC_DESIGN_OVERLAY_CSS;
   pip.document.head.append(classicTheme);
   pip.document.body.innerHTML='<div id="overlayContent"><div id="overlayTop"><strong>SPOKEBOUND</strong><div id="overlayLabel"></div><div id="overlayActions"><button id="overlayMode" type="button" aria-label="Switch overlay layout">Expand</button><div id="overlayZoomControls" role="group" aria-label="Elevation zoom"><button type="button" data-zoom="1">1×</button><button type="button" data-zoom="2">2×</button><button type="button" data-zoom="5">5×</button><button type="button" data-zoom="10">10×</button></div><button id="overlaySettingsToggle" type="button" aria-label="Overlay settings">⚙</button></div></div><div id="overlayMetrics"></div><div id="overlayChart"></div></div><div id="overlaySettings"><label for="overlayOpacity">Opacity</label><input id="overlayOpacity" type="range" min="20" max="100" step="5" value="100"><output id="overlayOpacityValue">100%</output></div>';
-  pip.document.body.classList.toggle('survival-overlay-theme',document.body.dataset.rideExperience==='survival');
   pip.document.body.classList.toggle('classic-design-overlay',document.body.dataset.rideExperience==='classic');
   const modeButton=pip.document.getElementById('overlayMode') as HTMLButtonElement;
   const settingsButton=pip.document.getElementById('overlaySettingsToggle') as HTMLButtonElement;
@@ -1968,14 +1924,14 @@ $('nativeProfile').addEventListener('click',async()=>{
   const refreshZoomButtons=()=>{zoomControls.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{const active=Number(button.dataset.zoom)===overlayZoomFactor;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});};
   zoomControls.addEventListener('click',event=>{const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-zoom]');if(!button)return;overlayZoomFactor=Number(button.dataset.zoom)||1;try{localStorage.setItem('breakaway-overlay-zoom',String(overlayZoomFactor));}catch{}refreshZoomButtons();lastOverlayPush=0;publishDesktopOverlay();});
   refreshZoomButtons();
-  // Classic and Survival start compact at 170px; expanded is always optional.
+  // Classic starts compact at 170px; expanded is always optional.
   const savedMode=questSizedOverlay?'compact':localStorage.getItem('breakaway-overlay-mode')==='expanded'?'expanded':'compact';
   const setMode=(mode:'compact'|'expanded')=>{
    pip.document.body.classList.toggle('expanded',mode==='expanded');
    modeButton.textContent=mode==='expanded'?'Compact':'Expand';
    if(!questSizedOverlay){try{localStorage.setItem('breakaway-overlay-mode',mode);}catch{}}
    if(!overlayUsesAltLayout(pip.document))try{pip.resizeTo(pip.outerWidth,mode==='expanded'?315:questSizedOverlay?170:245);}catch{}
-   pip.requestAnimationFrame(()=>{fitClassicOverlayNumbers(pip.document);fitSurvivalOverlayNumbers(pip.document);});
+   pip.requestAnimationFrame(()=>{fitClassicOverlayNumbers(pip.document);});
   };
   modeButton.addEventListener('click',()=>setMode(pip.document.body.classList.contains('expanded')?'compact':'expanded'));
   settingsButton.addEventListener('click',()=>settingsPanel.classList.toggle('open'));
@@ -1997,9 +1953,9 @@ $('nativeProfile').addEventListener('click',async()=>{
   overlayWindow=pip;applyReadoutSize();
   // Keep the largest safe numeric font when compact tiles are resized,
   // the optional expanded layout is chosen, or the webfont finishes loading.
-  pip.addEventListener('resize',()=>{fitClassicOverlayNumbers(pip.document);fitSurvivalOverlayNumbers(pip.document);});
+  pip.addEventListener('resize',()=>{fitClassicOverlayNumbers(pip.document);});
   void pip.document.fonts.ready.then(()=>{
-   if(overlayWindow===pip){fitClassicOverlayNumbers(pip.document);fitSurvivalOverlayNumbers(pip.document);}
+   if(overlayWindow===pip){fitClassicOverlayNumbers(pip.document);}
   });
   const pipMetrics=pip.document.getElementById('overlayMetrics') as HTMLElement;
   // Compact slots are independently customizable: drag/drop or click two tiles to swap.
@@ -2110,16 +2066,15 @@ function overlayChart(start:number,stop:number,markerDistance:number){
   return `<polygon points="${x(d0).toFixed(2)},${h-pad} ${x(d0).toFixed(2)},${y(e0).toFixed(2)} ${x(d1).toFixed(2)},${y(e1).toFixed(2)} ${x(d1).toFixed(2)},${h-pad}" fill="${ridden?'#465a5e':gradeColor(grade)}"/>`;
  }).join('');
  const markerX=x(Math.max(start,Math.min(stop,markerDistance)));
- const threatLine=surviveOn&&survivePrepRemaining<=0?`<line x1="${x(Math.max(start,Math.min(stop,surviveEnemyDistance)))}" x2="${x(Math.max(start,Math.min(stop,surviveEnemyDistance)))}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3"/>`:"";
  const hud=gradeHud(markerDistance<=0?displayGrade():at(markerDistance).grade);
  // Opaque label matches the overlay profile background, even on tall peaks.
  // A solid yellow outline replaces all text shadow. Classic uses dark text
- // against its light background; Survival keeps the current thematic color.
+ // against its light background.
 
- const classicOverlay=['classic','survival'].includes(document.body.dataset.rideExperience||'');
+ const classicOverlay=document.body.dataset.rideExperience==='classic';
  const gradeBackdrop=classicOverlay?'#e5ebf5':'#141019';
  const labelColor=classicOverlay?'#142449':hud.color;
- return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${document.body.dataset.rideExperience==='classic'?gradeClimbLine(climbNow()):climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${document.body.dataset.rideExperience==='classic'?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/>${threatLine}<line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
+ return `<div class="overlay-profile-graphic" style="position:relative;width:100%;overflow:hidden"><div class="overlay-profile-grade" aria-label="Current gradient" style="position:absolute;z-index:3;top:12px;left:16px;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:6px 10px;border:3px solid #ffd000;border-radius:8px;background:${gradeBackdrop};box-shadow:none;text-shadow:none!important;font-weight:850;line-height:1.05;letter-spacing:-.045em;color:${labelColor};font-size:${classicOverlay?hud.size*.8:hud.size}px">${hud.label}${document.body.dataset.rideExperience==='classic'?gradeClimbLine(climbNow()):climbHud(climbNow())}</div><svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%;height:210px" preserveAspectRatio="none"><g${document.body.dataset.rideExperience==='classic'?' opacity=".55" shape-rendering="crispEdges"':''}>${segments}</g><polyline points="${terrain}" fill="none" stroke="#e9f0f2" stroke-width="1.6" opacity=".85"/><line x1="${markerX}" x2="${markerX}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3"/></svg></div>`;
 }
 let overlayZoomFactor=[1,2,5,10].includes(Number(localStorage.getItem('breakaway-overlay-zoom')))?Number(localStorage.getItem('breakaway-overlay-zoom')):1;
 // Classic's overlay window: climbs zoom in, the rest of the route otherwise, rider in the left quarter.
@@ -2295,18 +2250,13 @@ function publishDesktopOverlay(){
  if(overlayWindow&&!overlayWindow.closed){
   const doc=overlayWindow.document;
   doc.body.dataset.rideExperience=rideExperience;
-  const survivalOverlay=snapshot.rideExperience==='survival';
-  doc.body.classList.toggle('survival-overlay-theme',survivalOverlay);
-  // A reused PiP window follows the active game mode; Classic-only styles
-  // must not leak into Survival if the rider changes modes.
   doc.body.classList.toggle('classic-design-overlay',snapshot.rideExperience==='classic');
   const overlayBrand=doc.querySelector('#overlayTop>strong');
-  if(overlayBrand)overlayBrand.textContent=survivalOverlay?'SURVIVAL / UNDEAD':'SPOKEBOUND';
-  const chase=surviveData(),root=doc.getElementById('overlayContent');if(root){root.classList.toggle('survive-overlay',chase.active||chase.caught);root.classList.toggle('survive-phase-chase',chase.active&&!chase.warming&&chase.phase==='CHASE');root.classList.toggle('survive-phase-recover',chase.active&&!chase.warming&&chase.phase==='RECOVER');root.classList.toggle('survive-phase-prepare',chase.active&&chase.warming);root.classList.toggle('survive-danger',chase.active&&!chase.warming&&chase.gap<65);root.classList.toggle('survive-critical',chase.active&&!chase.warming&&chase.gap<25);let hud=doc.getElementById('surviveHud');if(chase.active||chase.caught){if(!hud){hud=doc.createElement('div');hud.id='surviveHud';root.append(hud);}hud.innerHTML='<div class="survive-hud-head"><strong>☣ UNDEAD PURSUIT · '+(chase.warming?'THREAT STARTS SOON':chase.phase==='RECOVER'?'RECOVERY MODE':'THREAT PURSUING')+'</strong><span>'+chase.theme+' · WAVE '+chase.wave+'</span></div><div class="survive-hud-grid"><div class="survive-hud-metric"><small>YOU MPH</small><b>'+chase.you.toFixed(1)+'</b></div><div class="survive-hud-profile">'+snapshot.detailChart+'<div class="survive-hud-timer"><div><small>'+(chase.warming?'THREAT STARTS':'CHASE ELAPSED')+'</small><strong>'+surviveFormatTime(chase.warming?chase.remaining:surviveElapsed)+'</strong></div><div><small>GAP</small><strong class="survive-hud-gap">'+chase.gap+' m</strong></div><div><small>'+(surviveMode==='finish'?'EST. TIME LEFT':'WAVE')+'</small><strong>'+(surviveMode==='finish'?surviveFormatTime(Math.max(0,surviveFinishDistance-distance)/Math.max(1,speed)):String(chase.wave))+'</strong></div></div></div><div class="survive-hud-metric"><small>WATTS</small><b>'+(snapshot.power??'—')+'</b></div><div class="survive-hud-metric"><small>THREAT MPH</small><b>'+chase.enemy.toFixed(1)+'</b></div><div class="survive-hud-spacer"></div><div class="survive-hud-metric"><small>WAVE #</small><b>'+chase.wave+'</b></div></div>';}else hud?.remove();}
+  if(overlayBrand)overlayBrand.textContent='SPOKEBOUND';
   const chart=doc.getElementById('overlayChart');if(chart)chart.innerHTML=snapshot.climbComplete?'<div style="height:210px;display:grid;place-items:center;font:900 45px system-ui;color:#6cf5c9;text-align:center;text-shadow:0 3px 18px #000">⛰ CLIMB COMPLETE!</div>':snapshot.detailChart;
   const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.workout
     ?(snapshot.workout.done?'WORKOUT COMPLETE':'WORKOUT · '+snapshot.workout.name+' · '+snapshot.workout.remaining+(snapshot.workout.target===null?' · FREE RIDE':' · TARGET '+snapshot.workout.target+'W'))
-    :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
+    :(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
   renderOverlayLayouts(doc,{power:threeSecondWatts(),workout:snapshot.workout??null,cadence:snapshot.cadence===null?'–':String(snapshot.cadence),
    heartRate:snapshot.heartRate,speed:snapshot.speed,grade:p.grade,gradeColor:gradeColor(p.grade),climb:riderClimb(),remaining:endless?'∞':((max-distance)/METERS_PER_MILE).toFixed(1),
    total:endless?'':(max/METERS_PER_MILE).toFixed(1),progress:endless?0:(max?Math.min(1,distance/max):0),view:overlayProfiles?.view??null,
@@ -2344,216 +2294,11 @@ function publishDesktopOverlay(){
    // Size only the values—not the labels—for the tile's actual width/height.
    // Recalculate after live wattage, speed, gear and elapsed-time updates.
    fitClassicOverlayNumbers(doc);
-   fitSurvivalOverlayNumbers(doc);
   }
  }
 
 }
 
-
-/* SURVIVE beta: opt-in chase; actual trainer power; no resistance manipulation. */
-let surviveWarmupRemaining=0;let survivePrepRemaining=0;
-let surviveMode:'classic'|'finish'='classic';
-let surviveDifficulty:'recovery'|'standard'|'hard'|'nightmare'='standard';
-let surviveFinishDistance=0;
-let surviveWon=false;
-let surviveChaseWattSeconds=0;
-let surviveChaseSeconds=0;
-let surviveWaitingForPedals=false;
-let survivePedalStartSince=0;
-const surviveDifficultyPower={recovery:.82,standard:1,hard:1.12,nightmare:1.25};let surviveOn=false,surviveCaught=false,surviveElapsed=0,surviveGap=100,surviveWave=1,surviveLast=0,surviveTheme='ZOMBIES',survivePeriod=180;
-
-const survivePanel=document.createElement('section');survivePanel.className='survive-beta';survivePanel.innerHTML='<header><strong>☣ SURVIVE · BETA</strong><span id="surviveStatus">READY</span></header><div class="survive-controls"><label>Threat <select id="surviveTheme"><option>ZOMBIES</option><option>WOLVES</option><option>THE BUTCHER</option></select></label><label>Mode <select id="surviveMode"><option value="finish">Finish Line Survival</option><option value="classic">Classic Waves</option></select></label><label>Difficulty <select id="surviveDifficulty"><option value="recovery">Recovery</option><option value="standard" selected>Standard</option><option value="hard">Hard</option><option value="nightmare">Nightmare</option></select></label><label id="surviveWaveSettings">Wave <select id="survivePeriod"><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label><button id="surviveStart">START SURVIVE</button><button id="surviveStop" disabled>END</button></div><div id="surviveHudMain" hidden><div class="survive-stats"><span>WAVE <b id="surviveWave">1</b></span><span>GAP <b id="surviveGap">100 m</b></span><span class="survive-speed-box">YOU MPH <b id="surviveYouMph">—</b></span><span class="survive-speed-box">THREAT MPH <b id="surviveThreatMph">—</b></span><span class="survive-countdown"><b id="survivePhase">CHASE</b><strong id="surviveCountdown">1:00</strong></span></div><div class="survive-track"><span class="survive-threat-dot" id="surviveThreatDot"></span><span class="survive-rider-dot" id="surviveRiderDot"></span></div><strong id="surviveMessage">OUTRUN THE PURSUERS</strong></div><p id="surviveRecord">Start with 2 or 4 minutes to prepare, then 60-second chases. Local beta records only.</p>';
-// Compact setup banner: expand only when the rider wants to configure a chase.
-const surviveExpand=document.createElement('button');
-surviveExpand.type='button';
-surviveExpand.id='surviveExpand';
-surviveExpand.className='survive-expand';
-surviveExpand.setAttribute('aria-expanded','false');
-surviveExpand.setAttribute('aria-controls','surviveControls');
-surviveExpand.textContent='Configure';
-survivePanel.querySelector('header')!.append(surviveExpand);
-survivePanel.querySelector('.survive-controls')!.id='surviveControls';
-survivePanel.classList.add('survive-collapsed');
-surviveExpand.addEventListener('click',()=>{
- const collapsed=survivePanel.classList.toggle('survive-collapsed');
- surviveExpand.setAttribute('aria-expanded',String(!collapsed));
- surviveExpand.textContent=collapsed?'Configure':'Close';
-});
-// Dedicated SURVIVE gameplay HUD: shown only while a chase session is active.
-const surviveGameHud=document.createElement('section');
-surviveGameHud.id='surviveGameHud';
-surviveGameHud.className='survive-game-hud';
-surviveGameHud.hidden=true;
-surviveGameHud.innerHTML='<div class="survive-game-top"><strong>☣ SURVIVE</strong><span id="surviveGameState">PREPARE</span><span id="surviveGameTheme">ZOMBIES · WAVE 1</span><button id="surviveGameEnd" type="button">END SURVIVE</button></div><div class="survive-game-metrics"><div><small>YOU MPH</small><strong id="surviveGameYou">—</strong></div><div class="survive-game-gap"><small id="surviveGameGapLabel">GAP · STEADY</small><strong id="surviveGameGap">100 m</strong></div><div><small>THREAT MPH</small><strong id="surviveGameThreat">—</strong></div></div><div class="survive-game-clock"><span id="surviveGameClockLabel">CHASE BEGINS IN</span><strong id="surviveGameClock">2:00</strong><span id="surviveGameMessage">GET READY</span></div><div class="survive-game-bottom"><span>POWER <b id="surviveGamePower">—</b> W</span><span>GEAR <b id="surviveGameGear">—</b></span><span>HEART RATE <b id="surviveGameHR">—</b> BPM</span><span>DISTANCE <b id="surviveGameDistance">0.00</b> MI</span><span>ASCENT <b id="surviveGameAscent">0</b> FT</span></div>';
-const surviveVictoryScreen=document.createElement('div');
-surviveVictoryScreen.id='surviveVictoryScreen';
-surviveVictoryScreen.hidden=true;
-surviveVictoryScreen.setAttribute('role','dialog');
-surviveVictoryScreen.setAttribute('aria-modal','true');
-surviveVictoryScreen.innerHTML='<div class="survive-victory-card"><strong class="survive-victory-icon">🏁</strong><h2>YOU SURVIVED</h2><p>YOU REACHED THE FINISH BEFORE THE THREAT</p><div id="surviveVictoryStats"></div><button type="button" id="surviveVictoryContinue">CONTINUE RIDE</button><button type="button" id="surviveVictoryFinish">FINISH & SAVE RIDE</button></div>';
-document.body.append(surviveVictoryScreen);
-surviveVictoryScreen.querySelector('#surviveVictoryContinue')!.addEventListener('click',()=>{surviveVictoryScreen.hidden=true;});
-surviveVictoryScreen.querySelector('#surviveVictoryFinish')!.addEventListener('click',()=>{surviveVictoryScreen.hidden=true;if(rideStart&&!rideEnd)finishRide();});
-surviveGameHud.querySelector('#surviveGameEnd')!.addEventListener('click',()=>surviveEnd());
-const gameSet=(id:string,value:string)=>{const el=surviveGameHud.querySelector('#'+id);if(el&&el.textContent!==value)el.textContent=value;};
-const surviveFailScreen=document.createElement('div');
-surviveFailScreen.id='surviveFailScreen';
-surviveFailScreen.className='survive-fail-screen';
-surviveFailScreen.hidden=true;
-surviveFailScreen.setAttribute('role','dialog');
-surviveFailScreen.setAttribute('aria-modal','true');
-surviveFailScreen.setAttribute('aria-labelledby','surviveFailTitle');
-surviveFailScreen.innerHTML='<div class="survive-fail-card"><div class="survive-fail-icon">☠</div><h2 id="surviveFailTitle">OH YOU DEAD</h2><p id="surviveFailTheme">THE THREAT CAUGHT YOU</p><div class="survive-fail-results"><span>WAVES SURVIVED<strong id="surviveFailWaves">0</strong></span><span>TIME SURVIVED<strong id="surviveFailTime">0:00</strong></span></div><p class="survive-fail-note">START PEDALING TO CONTINUE YOUR RIDE</p><p class="survive-fail-timer">Finishing ride in <strong id="surviveFailCountdown">30</strong> seconds</p><div class="survive-fail-actions"><button type="button" id="surviveFailContinue">CONTINUE RIDING</button><button type="button" id="surviveFailFinish">FINISH RIDE NOW</button></div></div>';
-document.body.append(surviveFailScreen);
-let surviveFailDeadline=0;
-let surviveFailPedalSince=0;
-const dismissSurviveFail=()=>{surviveFailScreen.hidden=true;surviveFailDeadline=0;surviveFailPedalSince=0;};
-const continueSurviveRide=()=>{dismissSurviveFail();if(!running&&connected&&controlGranted&&realTelemetry&&rideStart&&!rideEnd)beginRide();};
-const finishSurviveRide=()=>{dismissSurviveFail();if(rideStart&&!rideEnd)finishRide();};
-surviveFailScreen.querySelector('#surviveFailContinue')!.addEventListener('click',continueSurviveRide);
-surviveFailScreen.querySelector('#surviveFailFinish')!.addEventListener('click',finishSurviveRide);
-function surviveFailTick(now:number){
- if(surviveFailScreen.hidden||!surviveFailDeadline)return;
- // Require sustained live pedaling to prevent stale trainer readings from dismissing the screen.
- const pedaling=connected&&realTelemetry&&(cadence>=20||power>=25);
- if(pedaling){if(!surviveFailPedalSince)surviveFailPedalSince=now;if(now-surviveFailPedalSince>=1200){continueSurviveRide();return;}}
- else surviveFailPedalSince=0;
- const remaining=Math.max(0,Math.ceil((surviveFailDeadline-now)/1000));
- const countdown=surviveFailScreen.querySelector('#surviveFailCountdown');
- if(countdown)countdown.textContent=String(remaining);
- if(now>=surviveFailDeadline)finishSurviveRide();
-}
-// The ride screen is created later; mount SURVIVE after its DOM exists.
-const se=(id:string)=>survivePanel.querySelector<HTMLElement>('#'+id)!;
-// A pursuer follows its own route position and obeys the same forces as the rider.
-// The gap is road distance (meters), not a difference between invented flat-ground speeds.
-let surviveEnemyDistance=0,surviveEnemySpeed=0;
-const surviveRouteFinish=()=>Math.max(0,procedural?routeLimit:(points.at(-1)?.distance||0));
-const surviveFormatTime=(seconds:number)=>Math.floor(seconds/60)+':'+String(Math.max(0,Math.floor(seconds%60))).padStart(2,'0');
-function surviveTarget(){const ftp=Math.max(50,Number(($('ftp') as HTMLInputElement).value)||250),pcts=[50,60,70,75,80,85,90,95,100,105,110,115,120,125,130,135],pct=pcts[Math.min(15,surviveWave-1)]+Math.max(0,surviveWave-16)*5,work=surviveElapsed%survivePeriod<60;return {watts:ftp*(work?pct/100:.45),work};}
-function surviveData(){const warming=surviveOn&&survivePrepRemaining>0,target=surviveTarget(),work=surviveMode==='finish'?true:target.work,remaining=warming?Math.ceil(survivePrepRemaining):surviveMode==='finish'?Math.ceil(Math.max(0,surviveFinishDistance-distance)/Math.max(1,speed)):Math.ceil((work?60:survivePeriod)-surviveElapsed%survivePeriod);return {active:surviveOn,caught:surviveCaught,warming,theme:surviveTheme,wave:surviveWave,gap:Math.round(surviveGap),you:speed*MPH_PER_MPS,enemy:warming?0:surviveEnemySpeed*MPH_PER_MPS,target:Math.round(target.watts),phase:warming?'PREPARE':work?'CHASE':'RECOVER',remaining,message:surviveWaitingForPedals?'START PEDALING TO BEGIN':warming?'THREAT STARTS IN '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):surviveCaught?'YOU WERE CAUGHT':surviveGap<25?'SPRINT! THEY ARE RIGHT BEHIND YOU':surviveGap<65?'THEY ARE CLOSING IN':surviveMode==='finish'?'REACH THE FINISH BEFORE CAPTURE':work?'OUTRUN YOUR PURSUERS':'RECOVER AND PREPARE'};}
-
-function surviveAdvanceEnemy(dt:number){
- if(!points.length||dt<=0)return;
- const watts=Math.max(0,(surviveMode==='finish'?Math.max(50,Number(($('ftp') as HTMLInputElement).value)||250)*.9:surviveTarget().watts))*.975*(surviveMode==='finish'?surviveDifficultyPower[surviveDifficulty]:1);
- const catchup=surviveMode==='finish'?Math.min(1.2,Math.max(0,(surviveGap-75)/350)*1.2):0;
- const mass=Math.max(35,weightKg('weight')+weightKg('bikeWeight')),g=9.80665,crr=Math.max(0,num('crr'));
- const steps=Math.max(1,Math.ceil(dt/.05)),step=dt/steps;
- for(let i=0;i<steps;i++){
-  // The enemy encounters terrain at its own location, not the rider's location.
-  const grade=at(Math.max(0,surviveEnemyDistance)).grade/100,angle=Math.atan(grade);
-  const gravity=mass*g*Math.sin(angle),rolling=mass*g*Math.cos(angle)*crr;
-  const aero=.5*1.225*.38*surviveEnemySpeed*surviveEnemySpeed;
-  const drive=Math.min(700,watts/Math.max(surviveEnemySpeed,1.5));
-  const acceleration=(drive-gravity-rolling-aero)/mass,old=surviveEnemySpeed;
-  surviveEnemySpeed=Math.max(0,Math.min(22,surviveEnemySpeed+acceleration*step));
-  // Bounded catch-up acceleration only; no teleportation or instantaneous speed changes.
-  if(catchup>0)surviveEnemySpeed=Math.min(22,surviveEnemySpeed+Math.min(catchup,.55)*step);
-  if(watts>=35)surviveEnemySpeed=Math.max(.25,surviveEnemySpeed);
-  surviveEnemyDistance+=(old+surviveEnemySpeed)*.5*step;
- }
- // Preserve the full physical separation; only the dot visualization is normalized.
- surviveGap=Math.max(0,distance-surviveEnemyDistance);
-}
-function surviveUpdateProfileThreat(){
- const marker=document.getElementById('surviveProfileThreat') as unknown as SVGLineElement|null;
- if(!marker)return;
- const visible=surviveOn&&survivePrepRemaining<=0&&points.length>0;
- marker.style.display=visible?'':'none';
- if(!visible)return;
- const {start,max}=profileBounds(),w=900,h=210,pad=12;
- const pos=Math.max(start,Math.min(max,surviveEnemyDistance));
- const elevations=[overviewAt(start),...overviewPoints().filter(p=>p.distance>start&&p.distance<max),overviewAt(max)].map(p=>p.elevation);
- const min=Math.min(...elevations),range=Math.max(1,Math.max(...elevations)-min);
- const threatX=String(pad+(pos-start)/Math.max(1,max-start)*(w-2*pad));
- marker.setAttribute('x1',threatX);
- marker.setAttribute('x2',threatX);
- marker.setAttribute('opacity',surviveEnemyDistance<start?'0.55':'1');
-}
-let surviveGapHistory:{t:number;gap:number}[]=[];
-let surviveGapTrend:'steady'|'closing'|'extending'='steady';
-function surviveGapDirection(now:number){
- if(!surviveOn||survivePrepRemaining>0){surviveGapHistory=[];surviveGapTrend='steady';return surviveGapTrend;}
- if(!surviveGapHistory.length||now-surviveGapHistory[surviveGapHistory.length-1].t>=200){
-  surviveGapHistory.push({t:now,gap:surviveGap});
-  while(surviveGapHistory.length>2&&now-surviveGapHistory[0].t>5000)surviveGapHistory.shift();
- }
- const first=surviveGapHistory[0];
- const elapsed=(now-first.t)/1000;
- if(elapsed<2)return surviveGapTrend;
- const rate=(surviveGap-first.gap)/elapsed;
- if(surviveGapTrend==='steady'){
-  if(rate>0.7)surviveGapTrend='extending';
-  else if(rate< -0.7)surviveGapTrend='closing';
- }else if(surviveGapTrend==='extending'){
-  if(rate< -0.7)surviveGapTrend='closing';
-  else if(rate<0.3)surviveGapTrend='steady';
- }else{
-  if(rate>0.7)surviveGapTrend='extending';
-  else if(rate> -0.3)surviveGapTrend='steady';
- }
- return surviveGapTrend;
-}
-function surviveRender(){const c=surviveData();
- const gameActive=surviveOn;
- const rideScreen=document.getElementById('screenRide');
- if(rideScreen)rideScreen.classList.toggle('survive-playing',gameActive);
- surviveGameHud.hidden=!gameActive;
- if(gameActive){
-  surviveGameHud.classList.toggle('is-chase',c.phase==='CHASE'&&!c.warming);surviveGameHud.classList.toggle('is-recovery',c.phase==='RECOVER'&&!c.warming);surviveGameHud.classList.toggle('is-prepare',c.warming);
-  surviveGameHud.classList.toggle('is-critical',c.gap<25&&!c.warming);
-  const gapDirection=surviveGapDirection(performance.now());
-  surviveGameHud.dataset.gapTrend=gapDirection;
-  gameSet('surviveGameGapLabel',gapDirection==='closing'?'GAP · CLOSING':gapDirection==='extending'?'GAP · PULLING AWAY':'GAP · STEADY');
-  gameSet('surviveGameState',c.warming?'THREAT STARTS SOON':c.phase==='RECOVER'?'RECOVERY MODE':'THREAT PURSUING');
-  gameSet('surviveGameTheme',surviveMode==='finish'?c.theme+' · FINISH LINE · '+surviveDifficulty.toUpperCase():c.theme+' · WAVE '+c.wave);
-  gameSet('surviveGameYou',c.you.toFixed(1));
-  gameSet('surviveGameGap',c.warming?'—':c.gap+' m');
-  gameSet('surviveGameThreat',c.enemy.toFixed(1));
-  gameSet('surviveGameClockLabel',surviveMode==='finish'&&!c.warming?'EST. TIME TO FINISH':c.warming?'CHASE BEGINS IN':c.phase==='CHASE'?'SURGE ENDS IN':'NEXT SURGE IN');
-  gameSet('surviveGameClock',surviveMode==='finish'&&!c.warming?surviveFormatTime(Math.max(0,surviveFinishDistance-distance)/Math.max(1,speed)):surviveFormatTime(c.remaining));
-  gameSet('surviveGameMessage',c.message);
-  gameSet('surviveGamePower',threeSecondWatts()?.toFixed(0)??'—');
-  gameSet('surviveGameGear',drivetrainMode==='virtual'?String(gear):'—');
-  gameSet('surviveGameHR',document.getElementById('heartRate')?.textContent?.trim()||'—');
-  gameSet('surviveGameDistance',(sessionDistanceMeters()/METERS_PER_MILE).toFixed(2));
-  gameSet('surviveGameAscent',String(Math.round(gainLossThrough(distance).gain*FEET_PER_METER)));
- }
-surviveUpdateProfileThreat();survivePanel.classList.toggle('danger',surviveOn&&surviveGap<65);survivePanel.classList.toggle('critical',surviveOn&&surviveGap<25);se('surviveHudMain').hidden=!(surviveOn||surviveCaught);se('surviveStatus').textContent=surviveWon?'YOU SURVIVED':surviveCaught?'CAUGHT':surviveOn?(c.warming?'PREPARE':surviveMode==='finish'?'RACE TO FINISH':surviveTheme):'READY';se('surviveWave').textContent=String(c.wave);se('surviveGap').textContent=c.warming?'—':c.gap+' m';se('surviveYouMph').textContent=c.you.toFixed(1);se('surviveThreatMph').textContent=c.enemy.toFixed(1);se('survivePhase').textContent=surviveMode==='finish'&&!c.warming?'FINISH LINE':c.phase==='RECOVER'?'RECOVER & PREPARE':c.phase;se('surviveCountdown').textContent=surviveFormatTime(c.remaining);se('surviveMessage').textContent=c.message;se('surviveRiderDot').style.left='calc(100% - 13px)';se('surviveThreatDot').style.left='calc('+Math.max(2,96-94*c.gap/(c.gap+100))+'% - 5px)';(se('surviveStart') as HTMLButtonElement).disabled=surviveOn;(se('surviveStop') as HTMLButtonElement).disabled=!surviveOn;}
-function surviveEnd(caught=false){if(!surviveOn)return;surviveWaitingForPedals=false;survivePedalStartSince=0;surviveOn=false;surviveCaught=caught;if(caught){const waves=Math.max(0,surviveWave-1);try{const k='breakaway-survive-beta-records',old=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify([...(Array.isArray(old)?old:[]),{theme:surviveTheme,waves,duration:survivePeriod,date:new Date().toISOString()}].slice(-100)));}catch{}se('surviveRecord').textContent='CAUGHT · '+waves+' completed waves. Local record saved. Keep riding!';surviveFailScreen.querySelector('#surviveFailTheme')!.textContent=surviveTheme+' CAUGHT YOU';surviveFailScreen.querySelector('#surviveFailWaves')!.textContent=String(waves);const survivedSeconds=Math.floor(survivePeriod-60+surviveElapsed);surviveFailScreen.querySelector('#surviveFailTime')!.textContent=Math.floor(survivedSeconds/60)+':'+String(survivedSeconds%60).padStart(2,'0');surviveFailScreen.hidden=false;surviveFailDeadline=performance.now()+30000;surviveFailPedalSince=0;}else se('surviveRecord').textContent=surviveWon?'FINISH LINE REACHED · YOU SURVIVED!':'Chase ended. Normal riding continues.';surviveRender();lastOverlayPush=0;publishDesktopOverlay();}
-function surviveTick(now:number){const dt=surviveLast?Math.max(0,Math.min(1,(now-surviveLast)/1000)):0;surviveLast=now;// SURVIVE is independent of the rider's pause state: the pursuer never stops.
- if(!surviveOn)return;
- if(surviveWaitingForPedals){
-  // Require sustained fresh trainer cadence, not a stale power/speed sample.
-  const pedaling=connected&&realTelemetry&&cadence>=10;
-  survivePedalStartSince=pedaling?(survivePedalStartSince||now):0;
-  if(!pedaling||now-survivePedalStartSince<600){surviveRender();return;}
-  surviveWaitingForPedals=false;surviveLast=now;survivePedalStartSince=0;
-  if(!running)beginRide();
-  se('surviveStatus').textContent='SURVIVAL STARTED';
-  surviveRender();return;
- }
- if(survivePrepRemaining>0){survivePrepRemaining=Math.max(0,survivePrepRemaining-dt);if(survivePrepRemaining===0){surviveEnemyDistance=distance-100;surviveEnemySpeed=Math.max(0,speed);surviveGap=100;surviveElapsed=0;surviveWave=1;}surviveRender();return;}surviveElapsed+=dt;if(surviveMode==='finish'){surviveChaseWattSeconds+=Math.max(0,power)*dt;surviveChaseSeconds+=dt;}surviveWave=surviveMode==='finish'?1:1+Math.floor(surviveElapsed/survivePeriod);surviveAdvanceEnemy(dt);if(surviveMode==='finish'&&surviveFinishDistance>0&&distance>=surviveFinishDistance&&surviveGap>0){
-  surviveWon=true;
-  const finishGap=Math.round(surviveGap);
-  surviveEnd(false);
-  const stats=surviveVictoryScreen.querySelector('#surviveVictoryStats');
-  if(stats)stats.textContent='FINISHING GAP '+finishGap+' m · DISTANCE '+(surviveFinishDistance/METERS_PER_MILE).toFixed(2)+' mi · CHASE '+surviveFormatTime(surviveElapsed)+' · AVG POWER '+Math.round(surviveChaseSeconds?surviveChaseWattSeconds/surviveChaseSeconds:0)+' W';
-  surviveVictoryScreen.hidden=false;
- }else if(surviveGap<=0)surviveEnd(true);surviveRender();}
-se('surviveStart').addEventListener('click',()=>{if(!connected||!controlGranted||!realTelemetry){const message=!connected?'CONNECT YOUR TRAINER TO START SURVIVE':!controlGranted?'WAITING FOR TRAINER CONTROL — RECONNECT YOUR TRAINER':'WAITING FOR LIVE POWER FROM YOUR TRAINER';status(message);se('surviveStatus').textContent=message;survivePanel.classList.add('setup-warning');return;}survivePanel.classList.remove('setup-warning');
- surviveMode=(se('surviveMode') as HTMLSelectElement).value==='finish'?'finish':'classic';
- surviveDifficulty=(se('surviveDifficulty') as HTMLSelectElement).value as typeof surviveDifficulty;
- surviveFinishDistance=surviveRouteFinish();
- if(surviveMode==='finish'&&(endless||surviveFinishDistance<=distance+50)){
-  const warning='FINISH LINE SURVIVAL REQUIRES A FINITE ROUTE WITH DISTANCE REMAINING. GENERATE OR UPLOAD A ROUTE FIRST.';
-  se('surviveStatus').textContent=warning;status(warning);return;
- }
- surviveWon=false;surviveChaseWattSeconds=0;surviveChaseSeconds=0;surviveVictoryScreen.hidden=true;surviveOn=true;surviveWaitingForPedals=true;survivePedalStartSince=0;surviveCaught=false;survivePanel.classList.remove('setup-warning');survivePanel.classList.add('survive-collapsed');surviveExpand.setAttribute('aria-expanded','false');surviveExpand.textContent='Configure';surviveWarmupRemaining=0;surviveElapsed=0;surviveGap=100;surviveWave=1;surviveEnemyDistance=distance-100;surviveEnemySpeed=Math.max(0,speed);surviveLast=performance.now();surviveTheme=(se('surviveTheme') as HTMLSelectElement).value;survivePeriod=Number((se('survivePeriod') as HTMLSelectElement).value)||180;survivePrepRemaining=surviveMode==='finish'?120:survivePeriod-60;se('surviveStatus').textContent='START PEDALING TO BEGIN';surviveRender();lastOverlayPush=0;publishDesktopOverlay();});
-se('surviveMode').addEventListener('change',()=>{const finish=(se('surviveMode') as HTMLSelectElement).value==='finish';se('surviveWaveSettings').hidden=finish;se('surviveRecord').textContent=finish?'Reach the route finish before capture. Requires a finite generated or uploaded route.':'Classic timed waves: survive as long as you can.';});
-(se('surviveMode') as HTMLSelectElement).dispatchEvent(new Event('change'));
-se('surviveStop').addEventListener('click',()=>surviveEnd());surviveRender();
 
 // All overlay variables and event handlers are initialized before the first render.
 last=performance.now();requestAnimationFrame(tick);update(); // profile HUD is optional until initial route generation completes
@@ -2639,7 +2384,6 @@ if(routeStudioHeader)routeStudioHeader.append(rideStepNav);
 const screenRoute=document.createElement('section');screenRoute.id='screenRoute';screenRoute.className='breakaway-screen';
 const screenSetup=document.createElement('section');screenSetup.id='screenSetup';screenSetup.className='breakaway-screen';
 const screenRide=document.createElement('section');screenRide.id='screenRide';screenRide.className='breakaway-screen';
-screenRide.prepend(survivePanel,surviveGameHud);
 const rideHeading=document.createElement('div');rideHeading.className='ride-screen-header';rideHeading.innerHTML='<strong>YOUR RIDE</strong><div class="ride-screen-actions"><button id="backToSetup" class="secondary" type="button">← Devices</button><button id="backToStudio" class="secondary" type="button">Route Studio</button></div>';
 const setupStepHeader=document.createElement('header');
 setupStepHeader.className='breakaway-integrated-step-header';
@@ -2776,7 +2520,7 @@ function syncStudioRoutePreview(){
      el.setAttribute('clip-path',`url(#${previewClipId})`);
    });
   }
-  copy.querySelectorAll('#marker, #surviveProfileThreat').forEach(el=>el.remove());
+  copy.querySelectorAll('#marker').forEach(el=>el.remove());
   copy.querySelectorAll('[id]').forEach(el=>{
    if(el!==clip)el.removeAttribute('id');
   });
@@ -3112,7 +2856,7 @@ function checkAutomaticRideCountdown(){updateSetupReadiness();}
 document.getElementById('goToRide')!.addEventListener('click',enterRideScreen);
 document.getElementById('stepRoute')!.addEventListener('click',()=>{stopRideCountdown();if(running){status('Pause or finish your ride before changing screens');return;}if(document.body.dataset.rideExperience==='cyclequest'){showCycleQuest();questSend({type:'navigate',page:'route'});return;}showBreakawayScreen('route');});
 document.getElementById('stepSetup')!.addEventListener('click',()=>{if(running){status('Pause or finish your ride before changing screens');return;}showBreakawayScreen('setup');checkAutomaticRideCountdown();});
-document.getElementById('stepRide')!.addEventListener('click',()=>{if(document.body.dataset.deviceShortcut==='true'){openModeLanding();return;}if(document.body.dataset.rideExperience==='cyclequest'){showCycleQuest();questSend({type:'navigate',page:'ride'});return;}if(running){showBreakawayScreen('ride');return;}if(trainerReadyForRide())enterRideScreen();else if(document.body.dataset.rideExperience==='classic'&&['setup','ride'].includes(new URLSearchParams(location.search).get('classicPreview')||'')){showBreakawayScreen('ride');}else if(document.body.dataset.rideExperience==='survival'&&['setup','ride'].includes(new URLSearchParams(location.search).get('survivalPreview')||'')){showBreakawayScreen('ride');}else{showBreakawayScreen('setup');updateSetupReadiness();status('Connect and initialize your trainer to access the ride screen.');}});
+document.getElementById('stepRide')!.addEventListener('click',()=>{if(document.body.dataset.deviceShortcut==='true'){openModeLanding();return;}if(document.body.dataset.rideExperience==='cyclequest'){showCycleQuest();questSend({type:'navigate',page:'ride'});return;}if(running){showBreakawayScreen('ride');return;}if(trainerReadyForRide())enterRideScreen();else if(document.body.dataset.rideExperience==='classic'&&['setup','ride'].includes(new URLSearchParams(location.search).get('classicPreview')||'')){showBreakawayScreen('ride');}else{showBreakawayScreen('setup');updateSetupReadiness();status('Connect and initialize your trainer to access the ride screen.');}});
 document.getElementById('backToRoute')!.addEventListener('click',()=>{stopRideCountdown();showBreakawayScreen('route');});
 document.getElementById('backToSetup')!.addEventListener('click',()=>{if(running){status('Pause or finish your ride before changing screens');return;}showBreakawayScreen('setup');});
 document.getElementById('backToStudio')!.addEventListener('click',()=>{if(running){status('Pause or finish your ride before changing screens');return;}showBreakawayScreen('route');});
@@ -3120,7 +2864,7 @@ window.setInterval(checkAutomaticRideCountdown,500);
 showBreakawayScreen('route');
 
 // Two distinct entry experiences, sharing the real route editor and trainer workflow.
-type RideExperience='classic'|'survival'|'cyclequest';
+type RideExperience='classic'|'cyclequest';
 let rideExperience:RideExperience='classic';
 const modeLanding=document.createElement('section');
 modeLanding.id='modeLanding';
@@ -3199,75 +2943,21 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const modeHomeButton=document.createElement('button');
 modeHomeButton.type='button';modeHomeButton.id='modeHomeButton';modeHomeButton.textContent='← CHANGE MODE';
 document.body.append(modeHomeButton);
-const survivalStudio=document.createElement('section');
-survivalStudio.id='survivalStudio';
-survivalStudio.className='survival-studio-intro';
-survivalStudio.innerHTML='<div class="survival-studio-head"><span>☣ SURVIVAL STUDIO</span><h2>BUILD YOUR ESCAPE.</h2><p>Choose your challenge, set the threat, then generate or upload a route below. The live elevation editor and trainer connection are shared with Classic.</p></div><div class="survival-studio-controls"><label>CHALLENGE<select id="studioChallenge"><option value="finish">🏁 Finish Line — beat the threat to the finish</option><option value="classic">⏱ Classic Waves — survive timed chases</option></select></label><label>DIFFICULTY<select id="studioDifficulty"><option value="recovery">Recovery · Forgiving</option><option value="standard" selected>Standard · Balanced</option><option value="hard">Hard · Aggressive</option><option value="nightmare">Nightmare · Relentless</option></select></label><label>THREAT<select id="studioThreat"><option>ZOMBIES</option><option>WOLVES</option><option>THE BUTCHER</option></select></label></div><div class="survival-studio-guide"><span>01 / CONFIGURE CHALLENGE</span><span>02 / GENERATE ESCAPE ROUTE ↓</span><span>03 / CONNECT TRAINER → SURVIVE</span></div>';
-screenRoute.prepend(survivalStudio);
-// Persist Survival's mission preferences as account-synced settings.
-const SURVIVAL_PREF_KEY='breakaway.survival.preferences.v1';
-const survivalPreferenceIds=['studioChallenge','studioDifficulty','studioThreat','survivePeriod'] as const;
-try{
- const saved=JSON.parse(localStorage.getItem(SURVIVAL_PREF_KEY)||'{}') as Record<string,string>;
- for(const id of survivalPreferenceIds){
-  const select=document.getElementById(id) as HTMLSelectElement|null;
-  if(select&&typeof saved[id]==='string'&&Array.from(select.options).some(option=>option.value===saved[id]))select.value=saved[id];
- }
-}catch{}
-function saveSurvivalPreferences(){
- const saved:Record<string,string>={};
- for(const id of survivalPreferenceIds){
-  const select=document.getElementById(id) as HTMLSelectElement|null;
-  if(select)saved[id]=select.value;
- }
- try{localStorage.setItem(SURVIVAL_PREF_KEY,JSON.stringify(saved));}catch{}
-}
-document.getElementById('survivePeriod')?.addEventListener('change',saveSurvivalPreferences);
-function syncSurvivalStudio(){
- (se('surviveMode') as HTMLSelectElement).value=(document.getElementById('studioChallenge') as HTMLSelectElement).value;
- (se('surviveDifficulty') as HTMLSelectElement).value=(document.getElementById('studioDifficulty') as HTMLSelectElement).value;
- (se('surviveTheme') as HTMLSelectElement).value=(document.getElementById('studioThreat') as HTMLSelectElement).value;
- (se('surviveMode') as HTMLSelectElement).dispatchEvent(new Event('change'));
-}
-survivalStudio.querySelectorAll('select').forEach(select=>select.addEventListener('change',()=>{
- saveSurvivalPreferences();
- syncSurvivalStudio();
- const isFinish=rideExperience==='survival'&&(document.getElementById('studioChallenge') as HTMLSelectElement).value==='finish';
- const endlessButton=document.getElementById('endlessRoute') as HTMLButtonElement|null;
- if(endlessButton){endlessButton.disabled=isFinish;endlessButton.title=isFinish?'Finish Line requires a finite route. Choose Classic Waves for Endless.':'';}
-}));
-const studioRouteFeedback=document.createElement('div');
-studioRouteFeedback.id='studioRouteFeedback';
-studioRouteFeedback.setAttribute('role','status');
-studioRouteFeedback.textContent='Generate a finite route or upload GPX/TCX, then inspect the elevation profile before connecting.';
-survivalStudio.append(studioRouteFeedback);
-const generateRouteButton=document.getElementById('generateRoute') as HTMLButtonElement|null;
-generateRouteButton?.addEventListener('click',()=>{
- studioRouteFeedback.textContent='Route generation requested — review the updated elevation profile below.';
- requestAnimationFrame(()=>{syncStudioRoutePreview();});
-});
-const uploadRouteInput=document.querySelector<HTMLInputElement>('input[type="file"]');
-uploadRouteInput?.addEventListener('change',()=>{studioRouteFeedback.textContent='Route uploaded — review the route preview below.';});
-
 function chooseRideExperience(mode:RideExperience,recordHistory=true){
  delete document.body.dataset.deviceShortcut;
  if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:mode},'');
  rideExperience=mode;
  modeLanding.hidden=true;
  modeHomeButton.hidden=false;
- survivalStudio.hidden=mode!=='survival';
  document.body.dataset.rideExperience=mode;syncQuestTrainerMode();
  // The studio preview clones the live chart SVG. Repaint its grade strips after
  // switching modes; otherwise it retains the previous mode's cached colors.
  if(points.length)svg();
- syncSurvivalStudio();
- survivalStudio.querySelector('select')?.dispatchEvent(new Event('change'));
  showBreakawayScreen('route');
  const routeTitle=screenRoute.querySelector('.route-studio-heading h2');
- if(routeTitle)routeTitle.textContent=mode==='survival'?'GENERATE YOUR ESCAPE ROUTE':'ROUTE STUDIO';
+ if(routeTitle)routeTitle.textContent='ROUTE STUDIO';
 }
 function openModeLanding(){
- if(surviveOn){status('End your current Survival session before changing modes.');return false;}
  if(typeof homeCharacter!=='undefined')homeCharacter.render();
  if(typeof logRideProgress==='function')logRideProgress();
  // New riders enter their weight and FTP before leaving the front page, Back button included (owner, Dec 24).
@@ -3399,9 +3089,8 @@ if(/^\/pedalborne?\/?$/i.test(location.pathname))void enterCycleQuest();
 window.addEventListener('popstate',event=>{
  const state=event.state;
  if(state?.breakawayPage==='mode'){
-  if(surviveOn){status('End your current Survival session before changing modes.');return;}
   if(state.breakawayMode==='cyclequest'){if(questAuthenticated)launchCycleQuest(false);else enterCycleQuest();}
-  else if(state.breakawayMode==='classic'||state.breakawayMode==='survival')chooseRideExperience(state.breakawayMode,false);
+  else if(state.breakawayMode==='classic')chooseRideExperience(state.breakawayMode,false);
  }else if(!openModeLanding())history.pushState({...(state||{}),breakawayPage:'mode',breakawayMode:rideExperience},'');
 });
 
@@ -3511,7 +3200,7 @@ async function enterCycleQuest(){
  questIntroMusic.start();
  launchCycleQuest();
 }
-function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';syncQuestTrainerMode();survivalStudio.hidden=true;cycleQuestHold=false;questHoldFlat=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
+function launchCycleQuest(recordHistory=true){delete document.body.dataset.deviceShortcut;if(recordHistory)history.pushState({...(history.state||{}),breakawayPage:'mode',breakawayMode:'cyclequest'},'');questAuthenticated=true;rideExperience='cyclequest';document.body.dataset.rideExperience='cyclequest';syncQuestTrainerMode();cycleQuestHold=false;questHoldFlat=false;questReward=false;if(!questFrame.src||pendingQuestRideRecovery)questFrame.src='/api/cycle-quest?asset=index.html';showCycleQuest();}
 const questReturn=document.createElement('button');questReturn.id='questReturn';questReturn.type='button';questReturn.textContent='← RETURN TO PEDALBORN';questReturn.hidden=true;screenSetup.querySelector('.setup-next')?.prepend(questReturn);questReturn.addEventListener('click',()=>{showCycleQuest();questSend({type:'navigate',page:'ride'});});
 cycleQuestHost.querySelector('#questHome')!.addEventListener('click',()=>{if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');});
 cycleQuestHost.querySelector('#questDevices')!.addEventListener('click',()=>{questSend({type:'navigate',page:'devices'});});
@@ -3625,8 +3314,6 @@ window.setInterval(()=>{
  questSend({type:'telemetry',routeProfile,ascentFeet:sessionGainFeet(),climbs:climbs.map(c=>({start:c.start,end:c.end,category:c.category,meanGrade:c.meanGrade,gain:c.gain,elevation:at(c.end).elevation})),summitBoss:!endless?questHighestSummit():null,connected:connected&&realTelemetry&&controlGranted,running,sessionSeconds:activeRideMs/1000,sessionDistanceM:sessionDistanceMeters(),power:Math.max(0,power),displayPower:threeSecondWatts(),cadence:Math.max(0,cadence),heartRate:($('heartRate').textContent||'—').trim(),speed:speed*MPH_PER_MPS,gear,virtualGears:drivetrainMode==='virtual',ftp:Math.max(50,Number(($('ftp') as HTMLInputElement).value)||280),riderWeightKg:weightKg('weight'),activityStartTime:rideStart,distanceM:distance,grade:questParked()&&questHoldFlat?0:p.grade,elevation:p.elevation,routeComplete:!!rideEnd,buttonsReleased:!plusPressed&&!minusPressed,shifters:clickReadyForRide()});
 },200);
 
-// Survival v2 is UI-only; initialize after the original controls/listeners exist.
-mountSurvivalCockpit();
 mountClassicCockpit();
 mountClassicRouteReference();
 
@@ -3689,21 +3376,6 @@ document.addEventListener('click',event=>{const t=event.target as HTMLElement;if
 
 // Preview-branch entry points are design-only and never start a trainer,
 // spoof BLE sensor data or bypass the live ride's safety checks.
-const survivalPreviewScreen=new URLSearchParams(location.search).get('survivalPreview');
-if(['route','setup','ride'].includes(survivalPreviewScreen||'')){
- chooseRideExperience('survival',false);
- if(!points.length){
-  ($('generatedDifficulty') as HTMLSelectElement).value='1.35';
-  ($('generatedTerrain') as HTMLSelectElement).value='flat';
-  ($('generatedMiles') as HTMLInputElement).value='5.6';
-  ($('generatedGain') as HTMLInputElement).value='170';
-  ($('generatedSeed') as HTMLInputElement).value='760757387';
-  ($('generateRoute') as HTMLButtonElement).click();
- }
- showBreakawayScreen(survivalPreviewScreen as BreakawayScreen);
- if(survivalPreviewScreen==='route')requestAnimationFrame(()=>{svg();syncStudioRoutePreview();});
-}
-
 const cycleQuestReview=new URLSearchParams(location.search).get('cycleQuestPreview');
 if(['route','ride','overlay','devices'].includes(cycleQuestReview||'')){
  launchCycleQuest(false);if(cycleQuestReview==='devices')showBreakawayScreen('setup');

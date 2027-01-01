@@ -9,15 +9,15 @@ const modes=main.slice(main.indexOf('function recoveryMode('),main.indexOf('func
 const restore=main.slice(main.indexOf('function restoreRideRecovery('),main.indexOf('function offerRideRecovery('));
 const checkpoint={mode:'cyclequest',rideStart:'2026-10-30T12:00:00Z',routeName:'Coastal Beginnings',points:[{distance:0,elevation:0,grade:0},{distance:160934,elevation:0,grade:0}],distance:12345,activeRideMs:123000,energyKcal:250,avgPowerEnergy:12000,avgPowerDuration:100,rideSamples:[{seconds:123,distance:12345}],routeLimit:-1};
 function harness(){
- const calls=[],controls={start:{},surviveFailScreen:{hidden:false},surviveVictoryScreen:{hidden:false}};
- const c={Number,Infinity,checkpointOdometer:c=>Math.max(0,c.distance-(c.rideSessionStartDistance??0)),localStorage:{getItem:()=>null},surviveFailScreen:controls.surviveFailScreen,surviveVictoryScreen:controls.surviveVictoryScreen,$:id=>controls[id],resetSimController:()=>{},setRideFocus:()=>{},syncManualFinishButton:()=>{},svg:()=>{},update:()=>{},chooseRideExperience:mode=>calls.push(mode),showBreakawayScreen:page=>calls.push(page),enterCycleQuest:()=>calls.push('quest'),showRideSummary:()=>calls.push('summary'),status:()=>{},c:checkpoint};
+ const calls=[],controls={start:{}};
+ const c={Number,Infinity,checkpointOdometer:c=>Math.max(0,c.distance-(c.rideSessionStartDistance??0)),localStorage:{getItem:()=>null},$:id=>controls[id],resetSimController:()=>{},setRideFocus:()=>{},syncManualFinishButton:()=>{},svg:()=>{},update:()=>{},chooseRideExperience:mode=>calls.push(mode),showBreakawayScreen:page=>calls.push(page),enterCycleQuest:()=>calls.push('quest'),showRideSummary:()=>calls.push('summary'),status:()=>{},c:checkpoint};
  vm.createContext(c);vm.runInContext(transpile(modes+'\n'+restore),c);return {c,calls};
 }
 test('recovery selects the saved mode instead of the previous screen and keeps metrics paused',()=>{
- for(const mode of ['classic','survival','cyclequest']){
+ for(const mode of ['classic','cyclequest']){
   const {c,calls}=harness();c.c={...checkpoint,mode};vm.runInContext('restoreRideRecovery(c)',c);
   assert.deepEqual(calls,mode==='cyclequest'?['quest']:[mode,'ride']);
-  assert.equal(c.running,false);assert.equal(c.rideAwaitingPedaling,false);assert.equal(c.surviveOn,false);assert.equal(c.distance,12345);assert.equal(c.activeRideMs,123000);assert.equal(c.rideStart,checkpoint.rideStart);
+  assert.equal(c.running,false);assert.equal(c.rideAwaitingPedaling,false);assert.equal(c.distance,12345);assert.equal(c.activeRideMs,123000);assert.equal(c.rideStart,checkpoint.rideStart);
   if(mode==='cyclequest')assert.equal(c.pendingQuestRideRecovery,c.c);
  }
 });
@@ -26,7 +26,7 @@ test('legacy checkpoints infer Quest only from a matching character route',()=>{
  c.localStorage.getItem=()=>JSON.stringify({route:{name:checkpoint.routeName}});assert.equal(c.recoveryMode(old),'cyclequest');
  c.localStorage.getItem=()=>JSON.stringify({route:{name:'Other route'}});assert.equal(c.recoveryMode(old),'classic');
  c.localStorage.getItem=()=>'{broken';assert.equal(c.recoveryMode(old),'classic');
- assert.equal(c.recoveryMode({...old,mode:'survival'}),'survival');
+ assert.equal(c.recoveryMode({...old,mode:'survival'}),'classic','a ride saved in the removed Survival mode opens as a Classic ride');
 });
 test('Quest startup preserves the recovered parent route and sends a paused restoration handshake',()=>{
  const start=main.indexOf('if(pendingQuestRideRecovery){',main.indexOf("else if(data.type==='ready')"));const end=main.indexOf('void savedRides()',start);

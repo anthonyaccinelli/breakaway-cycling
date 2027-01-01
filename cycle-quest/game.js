@@ -265,7 +265,7 @@ import {
   tellRumor,
   tickSecrets
 } from '/api/cycle-quest?asset=rumors.js';
-import { chapterInns, innName, innPassed, nextInn, wakeMile } from '/api/cycle-quest?asset=inns.js';
+import { chapterInns, innPassed, nextInn } from '/api/cycle-quest?asset=inns.js';
 // Battle effects (battle-fx.js): sprite animations from the effect packs on the field's effects
 // canvas. Hits, crits, heals, blocks, potions and level-ups play where they land; enemies
 // appear in a burst of magic and leave in a puff of smoke.
@@ -2356,30 +2356,23 @@ function finish(win) {
     healParty(1, { revive: true });
     endSpire('You fall on floor ' + out.floor + '. The run ends; floor ' + out.floor + ' stays open.');
     down.rows = [['THE SPIRE', 'FLOOR ' + out.floor + ' STAYS OPEN']];
-  } else if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {
-    // Adventure: you wake at the last inn, rested, with the miles since then to ride again.
-    // The mini-boss or chapter boss waits where it was.
-    const back = wakeMile(s.chapter, s.inn, s.miles),
-      lost = Math.max(0, s.miles - back);
+  } else if (b.kind === 'boss' && !b.mini && !b.gate && s.mode === 'adventure') {
+    // The chapter boss waits at the end of the road: you rest there and try again when you like.
     s.hp = maxHP();
     healParty(1, { revive: true });
-    if (b.kind === 'boss' && b.mini) {
-      const mini = (s.minis ||= {})[s.chapter] || {};
-      delete mini.next;
-      s.minis[s.chapter] = mini;
-    } else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
-    seekRoute(back);
+    s.bossLosses = (s.bossLosses || 0) + 1;
     down.rows = [
-      ['YOU WAKE AT', innName(s.chapter, back).toUpperCase()],
-      ['MILES TO RIDE AGAIN', lost.toFixed(1)]
+      ['YOU ARE RESTED', 'FULL HP'],
+      ['MILES LOST', 'NONE']
     ];
     message =
-      'You fall. You wake at ' +
-      innName(s.chapter, back).toUpperCase() +
-      (lost >= 0.05 ? ', ' + lost.toFixed(1) + ' miles back' : '') +
-      ', rested. No XP from the fight, but every mile ridden still counts.';
+      'You fall, and rest by the road. ' +
+      (b.name || 'The chapter boss') +
+      ' waits. Try again when you are ready, or gain a few levels in Freeroam first.';
   } else {
+    // A fall never costs miles (owner, Jan 1): you ride on from here at half HP.
     s.hp = Math.max(1, Math.round((maxHP() * HEALING.lossHPPercent) / 100));
+    if (s.mode === 'adventure') healParty(HEALING.lossHPPercent / 100, { revive: true });
     if (b.kind === 'boss' && b.mini) {
       // A mini-boss never blocks the road: it waits a little further on for a rematch.
       const mini = (s.minis ||= {})[s.chapter] || {};
@@ -2387,12 +2380,14 @@ function finish(win) {
     } else if (b.gate) loseGate(s);
     else if (b.kind === 'boss') s.bossLosses = (s.bossLosses || 0) + 1;
     down.rows = [['YOU LIMP ON AT', HEALING.lossHPPercent + '% HP']];
+    if (s.mode === 'adventure') down.rows.push(['MILES LOST', 'NONE']);
     if (b.gate) down.rows.push(['THE GUARDIAN WAITS', TIER.gateRetryMiles + ' MILES ON']);
     else if (b.mini) down.rows.push(['IT WAITS', MINI_REMATCH_MILES + ' MILES ON']);
     message =
       'Battle lost. No XP. You limp on at ' +
       HEALING.lossHPPercent +
       '% HP. ' +
+      (s.mode === 'adventure' ? 'No miles lost. ' : '') +
       (b.gate
         ? 'The ' + tierName(b.gate) + ' guardian waits ' + TIER.gateRetryMiles + ' miles on.'
         : b.kind !== 'boss'
@@ -2593,8 +2588,9 @@ function useItem(id) {
     s.repelUntil = s.rideMiles + REPEL_MILES;
     notice('You ring the bell. No random fights for ' + REPEL_MILES + ' miles.', 6000);
   } else if (item.kind === 'tent') {
-    s.inn = { chapter: s.chapter, mile: Math.round(s.miles * 100) / 100, camp: true };
-    notice('You pitch a tent. If you fall, you wake here.', 6000);
+    s.hp = maxHP();
+    healParty(1, { revive: true });
+    notice('You pitch a tent. Everyone rests to full HP.', 6000);
   }
   save();
   render();
@@ -3445,7 +3441,7 @@ function secretsTick(dt) {
     save();
   }
 }
-// Inns (inns.js): riding past one rests you to full HP and saves your place.
+// Inns (inns.js): riding past one rests you to full HP and opens its market.
 function reachInn(from, to) {
   const inn = innPassed(s.chapter, from, to);
   if (!inn) return;
@@ -3461,23 +3457,14 @@ function reachInn(from, to) {
       inn.name.toUpperCase() +
       '. You rest' +
       (healed > 0 ? ' (+' + fmt(healed) + ' HP)' : '') +
-      ' and the innkeeper marks your place.' +
+      ' and the market is open.' +
       (talk ? ' ' + talk : ''),
     12000
   );
   save();
 }
-// Moves you back along the chapter road (a fall at 0 HP) and tells the app to move the route.
+// The app is moving the route to this place; ignore its distance until it arrives.
 let routeSeek = null;
-function seekRoute(mile) {
-  s.miles = mile;
-  if (s.route?.storyChapter === s.chapter) {
-    s.routeMiles = mile;
-    routeSeek = { meters: mile * METERS_PER_MILE, until: performance.now() + 4000 };
-    lastLiveDistance = mile * METERS_PER_MILE;
-    parentSend({ type: 'route-seek', miles: mile });
-  }
-}
 // Adds a finished fight's defeated foes to the Bestiary and the ride's headline win. Returns
 // the names of first-time cards.
 function noteDefeats(b, win) {

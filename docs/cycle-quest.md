@@ -448,10 +448,9 @@ through the phone share sheet where the browser supports it.
 ## Inns, techs, party and rumors
 
 `inns.js`: each chapter has an inn about every 12 miles and one a mile before the chapter boss
-(names in `INN_NAMES`). Riding past an inn heals fully, saves your place (`s.inn`) and passes
-on a rumor. Falling to 0 HP in Adventure wakes you at the last inn at full HP; the miles since
-are ridden again (the game sends the host `route-seek`, which moves the route without touching
-the ride recording). XP from riding is kept. Freeroam falls still leave you at half HP.
+(names in `INN_NAMES`). Riding past an inn heals fully, opens the market and passes
+on a rumor. Falling to 0 HP never costs miles (owner, Jan 1): you ride on from there at half HP,
+a mini-boss waits 2 miles on, and a chapter boss waits while you rest to full HP.
 
 `techs.js`: levels unlock techs set off by how you ride (Power Strike 3, Spin Slash 6, Steady
 Guard 9, Break 12, Second Wind 16, Climber's Crush 20, Counter 25, Finisher 30). Crits unlock at
@@ -480,7 +479,7 @@ part) keep each tier out of reach until about its chapter for a typical rider
 
 Items stack without limit: potions S/M/L (25/50/100% HP), tonics S/M/L (25/50/100% stamina),
 revive potion, auto revive, elixir, whetstone (+25% damage this fight), smoke bomb (escape a
-random fight), repel bell (no random fights for 2 miles), tent (camp: a fall wakes you here).
+random fight), repel bell (no random fights for 2 miles), tent (camp: everyone rests to full HP).
 The party uses potions, tonics and revives by itself when anyone is under 30% (you first).
 
 The market opens before and after a ride (Character → Market, or the ride summary) and for

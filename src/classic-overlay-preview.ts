@@ -1,4 +1,4 @@
-/** Classic design-system overlay only. Survival and Pedalborn untouched. */
+/** Classic design-system overlay only. Pedalborn untouched. */
 export const CLASSIC_DESIGN_OVERLAY_CSS=String.raw`
 body.classic-design-overlay {
  --dp-color-ground:#0a1c1e;--dp-color-panel:#0f2629;--dp-color-rule:#23464b;
@@ -7,7 +7,7 @@ body.classic-design-overlay {
  background:#0a1c1e!important;color:#f1f5f9!important;
  font-family:"Instrument Sans",sans-serif!important;
 }
-body.classic-design-overlay #overlayContent:not(.survive-overlay) {
+body.classic-design-overlay #overlayContent {
  background:#0a1c1e!important;color:#f1f5f9!important;
 }
 body.classic-design-overlay #overlayTop strong {
@@ -29,16 +29,16 @@ body.classic-design-overlay #overlayActions button:hover{
 body.classic-design-overlay #overlayZoomControls button.active{
  background:#00e5a3!important;color:#0a1c1e!important;border-color:#00e5a3!important;
 }
-body.classic-design-overlay #overlayContent:not(.survive-overlay) .tile{
+body.classic-design-overlay #overlayContent .tile{
  background:#0f2629!important;border:1px solid #23464b!important;
  border-radius:8px!important;box-shadow:0 2px 6px #0006!important;
  color:#f1f5f9!important;
 }
-body.classic-design-overlay #overlayContent:not(.survive-overlay) .tile b{
+body.classic-design-overlay #overlayContent .tile b{
  color:#f1f5f9!important;font-family:"Host Grotesk",sans-serif!important;
  font-weight:750!important;letter-spacing:-.035em!important;
 }
-body.classic-design-overlay #overlayContent:not(.survive-overlay) .tile small{
+body.classic-design-overlay #overlayContent .tile small{
  color:#a9bec1!important;font-family:"Instrument Sans",sans-serif!important;
  font-weight:600!important;
 }
@@ -70,7 +70,7 @@ body.classic-design-overlay:not(.expanded){
  padding:5px 9px 7px!important;
  overflow:hidden!important;
 }
-body.classic-design-overlay:not(.expanded) #overlayContent:not(.survive-overlay){
+body.classic-design-overlay:not(.expanded) #overlayContent{
  display:grid!important;
  grid-template-columns:repeat(2,minmax(0,12%)) minmax(0,1fr) repeat(2,minmax(0,12%))!important;
  grid-template-rows:19px repeat(2,minmax(0,1fr))!important;
@@ -102,25 +102,25 @@ body.classic-design-overlay:not(.expanded) #overlayActions button{
 body.classic-design-overlay:not(.expanded) #overlayMetrics{
  display:contents!important;
 }
-body.classic-design-overlay:not(.expanded) #overlayContent:not(.survive-overlay) .tile{
+body.classic-design-overlay:not(.expanded) #overlayContent .tile{
  gap:2px!important;padding:3px 4px!important;
  min-height:0!important;min-width:0!important;
  align-items:center!important;justify-content:center!important;
  overflow:hidden!important;
 }
-body.classic-design-overlay:not(.expanded) #overlayContent:not(.survive-overlay) .tile b{
+body.classic-design-overlay:not(.expanded) #overlayContent .tile b{
  font:750 clamp(13px,1.7vw,23px)/1.05 "Host Grotesk",sans-serif!important;
  letter-spacing:-.04em!important;max-width:100%!important;
  overflow:hidden!important;text-overflow:clip!important;
  font-variant-numeric:tabular-nums!important;white-space:nowrap!important;
 }
-body.classic-design-overlay:not(.expanded) #overlayContent:not(.survive-overlay) .tile small{
+body.classic-design-overlay:not(.expanded) #overlayContent .tile small{
  font:600 clamp(9px,.75vw,11px)/1.1 "Instrument Sans",sans-serif!important;
  max-width:100%!important;
  white-space:nowrap!important;overflow:hidden!important;
  text-overflow:ellipsis!important;
 }
-body.classic-design-overlay:not(.expanded) #overlayContent:not(.survive-overlay) .tile[data-metric-key="elapsedTime"] b{
+body.classic-design-overlay:not(.expanded) #overlayContent .tile[data-metric-key="elapsedTime"] b{
  font-size:clamp(12px,1.45vw,22px)!important;
 }
 body.classic-design-overlay:not(.expanded) #overlayChart{

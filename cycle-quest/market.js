@@ -254,7 +254,7 @@ export const ITEMS = Object.freeze([
     name: 'TENT',
     price: 250,
     kind: 'tent',
-    does: 'Camp here: if you fall, you wake here instead of the last inn.'
+    does: 'Camp on the road: you and your party rest to full HP. Not in a fight.'
   }
 ]);
 export const itemById = id => ITEMS.find(i => i.id === id) || null;

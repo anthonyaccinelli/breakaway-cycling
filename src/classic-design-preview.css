@@ -1,6 +1,6 @@
 /* CLASSIC · DESIGN SYSTEM (deep forest teal)
  * The actual Route, Devices, Ride and overlay controls stay in place.
- * All selectors are Classic-scoped; Survival and Pedalborn are untouched.
+ * All selectors are Classic-scoped; Pedalborn are untouched.
  * Tokens are the supplied brief. Display: Host Grotesk; UI: Instrument Sans.
  */
 @layer classicRouteReference {

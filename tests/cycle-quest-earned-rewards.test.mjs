@@ -15,7 +15,6 @@ import {
   ROADSIDE_HEAL_PERCENT
 } from '../cycle-quest/rewards.js';
 import { loadQuestModule } from './quest-loader.mjs';
-const inns = await loadQuestModule('inns.js');
 const market = await loadQuestModule('market.js');
 const endgame = await loadQuestModule('endgame.js');
 const progression = await loadQuestModule('progression.js');
@@ -57,9 +56,6 @@ function fixture(state = {}) {
     },
     fmt: Math.round,
     battleRewards,
-    wakeMile: inns.wakeMile,
-    innName: inns.innName,
-    routeSeek: null,
     METERS_PER_MILE: 1609.344,
     performance: { now: () => 0 },
     sent: [],
@@ -106,8 +102,7 @@ function fixture(state = {}) {
       'coinBoost',
       'lootDrop',
       'finish',
-      'choose',
-      'seekRoute'
+      'choose'
     ]
       .map(fn)
       .join('\n'),
@@ -316,7 +311,7 @@ test('a mini-boss win heals fully and keeps the chapter; a loss waits 2 miles on
   assert.match(lost.message, /SKARR waits 2 miles down the road/);
 });
 
-test('falling in Adventure wakes you at the last inn, rested, with the miles to ride again', () => {
+test('a fall in Adventure never costs miles: you ride on at half HP, and a chapter boss waits for you', () => {
   const c = fixture({
     mode: 'adventure',
     chapter: 1,
@@ -328,14 +323,14 @@ test('falling in Adventure wakes you at the last inn, rested, with the miles to 
   });
   const xp = c.s.xp;
   vm.runInContext('finish(false)', c);
-  assert.equal(c.s.miles, 20);
-  assert.equal(c.s.routeMiles, 20);
-  assert.equal(c.s.hp, vm.runInContext('maxHP()', c));
+  assert.equal(c.s.miles, 24.6);
+  assert.equal(c.s.routeMiles, 24.6);
+  assert.equal(c.s.hp, Math.round(vm.runInContext('maxHP()', c) / 2));
   assert.equal(c.s.xp, xp, 'no XP from the lost fight');
-  assert.equal(JSON.stringify(c.sent.at(-1)), JSON.stringify({ type: 'route-seek', miles: 20 }));
-  assert.match(c.message, /SALTWIND HOUSE, 4\.6 miles back/);
+  assert.ok(!c.sent.some(m => m.type === 'route-seek'), 'the road does not move');
+  assert.match(c.message, /No miles lost/);
   // The YOU FELL card says the same.
-  assert.equal(JSON.stringify(c.fell.rows), JSON.stringify([['YOU WAKE AT', 'SALTWIND HOUSE'], ['MILES TO RIDE AGAIN', '4.6']]));
+  assert.equal(JSON.stringify(c.fell.rows), JSON.stringify([['YOU LIMP ON AT', '50% HP'], ['MILES LOST', 'NONE']]));
   assert.equal(c.fell.left, 50);
   // A chapter boss waits; a loss counts toward its tries.
   const boss = fixture({
@@ -354,7 +349,8 @@ test('falling in Adventure wakes you at the last inn, rested, with the miles to 
     }
   });
   vm.runInContext('finish(false)', boss);
-  assert.equal(boss.s.miles, 39);
+  assert.equal(boss.s.miles, 40);
+  assert.equal(boss.s.hp, vm.runInContext('maxHP()', boss), 'rested for the next try');
   assert.equal(boss.s.bossLosses, 1);
 });
 
