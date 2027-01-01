@@ -31,7 +31,7 @@ test('Riding: the buddy left, time, ascent and distance right, route and readout
  const boxes=await page.evaluate(()=>{const s=document.querySelector('.pk-fw-screen').getBoundingClientRect();
   return ['.rb-level-ring','.ch-box','.pk-min-left','.ch-right'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {q,inside:r.left>=s.left&&r.right<=s.right+1&&r.top>=s.top&&r.bottom<=s.bottom+1,share:r.width/s.width,l:r.left,r:r.right};});});
  for(const b of boxes)expect(b.inside,b.q).toBe(true);
- expect(boxes[1].share).toBeCloseTo(1/3,2);
+ expect(boxes[1].share).toBeCloseTo(.8/3,2); // 20% smaller (owner, Jan 1)
  // The ascent holds the corner and grows to the left, a digit at a time, with no space kept for it (owner, Jan 1).
  const row=await page.evaluate(()=>{const at=q=>document.querySelector(q).getBoundingClientRect(),el=document.querySelector('.ch-ascent'),right=at('.ch-up').right;
   const widths=['7','79','642','1,284','12,345'].map(n=>{el.innerHTML=n+'<em>ft</em>';return at('.ch-up').width;});

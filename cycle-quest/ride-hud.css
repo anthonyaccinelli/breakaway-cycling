@@ -2870,8 +2870,12 @@
   font-size: 50px;
 }
 #cq-preview .cq-hud-road-profile .cq-hud-story .cq-story-big .cq-story-close {
-  top: 10px;
-  right: 12px;
+  /* under the words: the route box is over the top right corner */
+  top: auto;
+  right: auto;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 /* The big box covers the top right: BOSS IN and the hold hint step aside while it's up. */
 #cq-preview .cq-hud-road-profile:has(.cq-story-big) .cq-hud-sidenotes {
@@ -3166,8 +3170,8 @@
 #cq-preview .cq-min-top {
   position: absolute;
   /* Centred between the level ring and the route box. */
-  left: 37%;
-  right: 37%;
+  left: 31%;
+  right: 31%;
   top: 34px;
   display: flex;
   flex-direction: column;
@@ -3251,10 +3255,10 @@
 }
 /* The buttons and BOSS IN sit under the route and readouts. */
 #cq-preview .cq-hud-min .cq-hud-buttons {
-  top: 190px;
+  top: 164px;
 }
 #cq-preview .cq-hud-min .cq-hud-sidenotes {
-  top: 246px;
+  top: 222px;
 }
 /* Buttons and extras: when the mouse moves, when one has the keyboard, or while stopped. */
 #cq-preview .cq-hud-min .cq-hud-buttons,
@@ -3284,7 +3288,7 @@
 #cq-preview .cq-hud.cq-hud-min.cq-hud-field-on .cq-hud-head {
   position: absolute;
   right: 24px;
-  top: 204px;
+  top: 178px;
   z-index: 7;
   height: auto;
   padding: 0;

@@ -21,7 +21,7 @@ export const CORNER_HUD_CSS = `
  text-shadow:var(--ho) 0 0 #0c1424,calc(var(--ho) * -1) 0 0 #0c1424,0 var(--ho) 0 #0c1424,0 calc(var(--ho) * -1) 0 #0c1424,
   var(--ho) var(--ho) 0 #0c1424,calc(var(--ho) * -1) var(--ho) 0 #0c1424,var(--ho) calc(var(--ho) * -1) 0 #0c1424,calc(var(--ho) * -1) calc(var(--ho) * -1) 0 #0c1424}
 .ch-hud :is(.ch-box,.ch-right) :is(span,b,small,em){font-family:inherit!important;font-weight:400!important;font-style:normal;letter-spacing:0!important;line-height:1;color:inherit!important}
-.ch-hud .ch-box{right:24px;top:24px;width:calc(var(--hu) * 640);background:rgb(6 11 32 / 50%);border-radius:calc(var(--hu) * 18);overflow:hidden}
+.ch-hud .ch-box.ch-box{--hu:calc(min(100cqw / 1920,100cqh / 1080) * .8);right:24px;top:24px;width:calc(var(--hu) * 640);background:rgb(6 11 32 / 50%);border-radius:calc(var(--hu) * 18);overflow:hidden}
 .ch-hud .ch-map{position:relative;height:calc(var(--hu) * 124)}
 .ch-hud .ch-map>canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .ch-hud .ch-reads{display:grid;grid-template-columns:repeat(4,1fr);padding:0 calc(var(--hu) * 12) calc(var(--hu) * 14)}

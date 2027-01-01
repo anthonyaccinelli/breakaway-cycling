@@ -7770,6 +7770,8 @@ if (globalThis.LevelRing)
       !introView &&
       // up in fights too (owner, Jan 1), but not over the level-up screen (owner, Dec 30)
       !levelUp &&
+      // part of the shared HUD: never alone over a page without it (the boss warmup choice)
+      !!root.querySelector('.ch-hud')?.getClientRects().length &&
       !document.fullscreenElement?.matches?.('.cq-overlay'),
     coins: () => s.coins || 0,
     xp: () => s.xp

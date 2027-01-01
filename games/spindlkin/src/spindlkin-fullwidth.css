@@ -394,7 +394,7 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-min-bar{height:calc(var(--u) * 16);background:rgba(8,14,22,.8);outline:calc(var(--u) * 4) solid rgba(8,14,22,.8)}
 .pk-min-bar i{display:block;height:100%;width:0;background:#fff;transition:width .3s linear}
 /* The route, readouts, time, distance and ascent: corner-hud.js. The buttons sit under its box. */
-.pk-min-tools{position:absolute;right:24px;top:calc(24px + var(--u) * 252);display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * 14);
+.pk-min-tools{position:absolute;right:24px;top:calc(24px + var(--u) * 204);display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * 14);
  opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .pk-fw:is([data-awake="true"],[data-stopped="true"])[data-scene="explore"] .pk-min-tools,.pk-fw[data-scene="explore"] .pk-min-tools:focus-within{opacity:1;visibility:visible}
 .pk-min-buttons{display:flex;gap:calc(var(--u) * 10);text-shadow:none}
@@ -441,7 +441,7 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-fw[data-hud="min"] .pk-fw-pause{top:50%}
 /* The hidden Game Controls tab hangs under the button row, never over it. */
 body.pk-riding:has(.pk-fw[data-hud="min"]) .pk-ride-host.pk-ride-host.pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar{
- top:calc((100dvh - min(100vw * 9 / 16, 100dvh)) / 2 + 34px + min(100vw, 100dvh * 16 / 9) / 1920 * 374)!important}
+ top:calc((100dvh - min(100vw * 9 / 16, 100dvh)) / 2 + 34px + min(100vw, 100dvh * 16 / 9) / 1920 * 326)!important}
 
 /* Day and night (spindlkin-day.ts): a colour grade and a light multiplied over the finished picture,
    under the readouts. At full day both are off and the art is exactly as drawn. */

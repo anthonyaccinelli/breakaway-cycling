@@ -139,6 +139,10 @@ export const QUEST_ASSETS = Object.freeze({
   // Side-view road art from Spindlkin (road-view.js → roadArtFiles).
   // The forest road surface's own art (owner, Dec 30; road-fpv.js FPV_ROAD).
   'road/forest/fpv/road.png': 'image/png',
+  // Pine Forest's trees, the owner's (Jan 1).
+  'road/forest/fpv/pine-a.png': 'image/png',
+  'road/forest/fpv/pine-b.png': 'image/png',
+  'road/forest/fpv/pine-c.png': 'image/png',
   'road/coast/fpv/road.png': 'image/png',
   'road/desert/fpv/road.png': 'image/png',
   'road/mountain/fpv/road.png': 'image/png',

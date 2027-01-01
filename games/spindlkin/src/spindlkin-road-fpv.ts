@@ -77,7 +77,7 @@ const TRAIL_LENGTH = [260, 560]; // real metres
 const TRAIL_EASE = 60; // scenery metres to narrow, and to widen again
 const TRAIL_TURN = 132; // scenery metres per turn: as often as the road bends, linked left and right
 const TRAIL_WOODS = 0.65; // how many of the places beside the trail have something growing
-const TRAIL_GAP = 1.38; // how far back the closest trunks stand, more or less metres
+const TRAIL_GAP = 1.38; // how far back the closest trees stand, more or less metres
 
 // Ground colours per biome, taken from each art set's road, verge and soil textures.
 // hor: which row of each backdrop layer sits on the horizon. props: [sprite, weight].
@@ -230,8 +230,12 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 // Close-up versions of the side-view props in the same colours (the side-view ones are 15 px
 // wide, too small to fill a first-person view). Drawn once. To use hand-drawn art instead, put
 // a PNG at road/<art set>/fpv/<name>.png and list it in FPV_ART below: it replaces these.
-// Each piece loads with its own art set. e.g. pine: { files: ['forest/fpv/pine-a.png'], metres: 9 }
-export const FPV_ART = { ...OWN_ART };
+// Each piece loads with its own art set. metres: its height, or one for each file.
+export const FPV_ART = {
+  ...OWN_ART,
+  // Pine Forest's trees are the owner's (Jan 1): the only trees there, beside the road and the trail.
+  pine: { files: ['forest/fpv/pine-a.png', 'forest/fpv/pine-b.png', 'forest/fpv/pine-c.png'], metres: [12.2, 9.8, 14] }
+};
 // The road's own art (owner, Dec 30): a PNG repeating down the road, at the PNG's own pixels a
 // metre across. edges: true when it spans the road and both its edges (ROAD_HALF + ROAD_EDGE
 // each side) and so replaces the game's grade-coloured edges; otherwise it spans the road
@@ -437,48 +441,6 @@ function butte(seed, w, h) {
   }
   return s;
 }
-// An old pine: a bare trunk to well above the rider's head, then boughs.
-function oldTree(seed, w, h, girth) {
-  const s = sheet(w, h),
-    bark = ['#62472a', '#523e26', '#7e5c36', '#362a1d'].map(hex),
-    leaf = ['#4c5b2c', '#3c4a25', '#618434', '#212b18'].map(hex);
-  const cx = w / 2;
-  for (let y = 0; y < h; y++) {
-    const f = y / h,
-      half = (3 + f * 3.6 + Math.max(0, f - 0.94) * 60) * girth;
-    for (let x = Math.ceil(cx - half); x < cx + half; x++) {
-      const u = (x - cx) / half,
-        plate = hash(x >> 1, (y + (x >> 1) * 3) >> 3, seed);
-      let c = u < -0.45 ? bark[2] : u < 0.35 ? bark[0] : bark[1];
-      if (plate < 0.24) c = u < 0 ? bark[1] : bark[3];
-      if (u > 0.78) c = bark[3];
-      if (f > 0.93 && hash(x >> 1, y >> 1, seed) < (f - 0.93) * 9)
-        c = u < 0 ? hex('#59682e') : hex('#3c4a25'); // moss at the foot
-      s.set(x, y, c);
-    }
-  }
-  for (let t = 0; t < 15; t++) {
-    const y0 = 6 + t * 7.4 + hash(t, 1, seed) * 5,
-      side = t & 1 ? 1 : -1,
-      len = (12 + (t / 15) * (w / 2 - 16)) * (0.75 + hash(t, 2, seed) * 0.3);
-    if (t > 11 && hash(t, 3, seed) < 0.35) continue;
-    for (const d of t < 10 ? [side, -side] : [side])
-      for (let i = 0; i < len; i++) {
-        const thick = 5.5 * Math.sin(Math.PI * Math.min(1, 0.25 + (i / len) * 0.72)) + 2,
-          y = y0 + i * 0.22 + (i / len) ** 2 * 5;
-        for (let j = -thick * 0.5; j < thick; j++) {
-          const n = hash(i, j | 0, seed + t);
-          if (n < 0.12 || (j > thick * 0.6 && (i + t) % 3 === 0)) continue;
-          s.set(
-            cx + d * i,
-            y + j,
-            j < -thick * 0.1 ? (n > 0.6 && d < 0 ? leaf[2] : leaf[0]) : j > thick * 0.55 ? leaf[3] : leaf[1]
-          );
-        }
-      }
-  }
-  return s;
-}
 function fronds(seed, w, h) {
   const s = sheet(w, h),
     c = ['#47693e', '#3f5032', '#7e9a4a'].map(hex);
@@ -499,7 +461,6 @@ function fronds(seed, w, h) {
   return s;
 }
 const G = {
-  pine: ['#4c5b2c', '#3c4a25', '#618434', '#503b23', '#7e5c36'],
   cpine: ['#3a4a28', '#242e1e', '#5d6939', '#3b3123', '#6d5131'],
   fir: ['#33412f', '#192218', '#d5d7ce', '#192218', '#33412f']
 };
@@ -507,12 +468,6 @@ const trees = (pal, sizes, snow, bare) =>
   sizes.map(([w, h, m], i) => [conifer(i * 7 + 3, w, h, pal, snow, bare), m]);
 // name → [sprite, height in metres] for each variant
 const SPRITES = {
-  pine: () =>
-    trees(G.pine, [
-      [45, 92, 9],
-      [43, 108, 11.5],
-      [49, 128, 14]
-    ]),
   cpine: () =>
     trees(G.cpine, [
       [47, 84, 7],
@@ -543,11 +498,6 @@ const SPRITES = {
       true
     ),
   // The trail's own art. A PNG listed in FPV_ART replaces each of these.
-  trunk: () => [
-    [oldTree(3, 96, 230, 0.9), 17],
-    [oldTree(8, 84, 236, 0.7), 19],
-    [oldTree(15, 104, 224, 1.05), 16]
-  ],
   fern: () => [
     [fronds(4, 40, 22), 0.85],
     [fronds(9, 32, 19), 0.7]
@@ -696,7 +646,7 @@ export class FirstPersonRoad {
       ]);
       for (const [name, a] of Object.entries(FPV_ART))
         if (!this.sprites[name] && a.files[0].startsWith(set + '/')) {
-          this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map(s => [s, a.metres]);
+          this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map((s, i) => [s, a.metres[i] ?? a.metres]);
         }
       if (FPV_ROAD[set] && !this.surface[set]) {
         const p = await this.pix(FPV_ROAD[set].file).catch(() => null);
@@ -1569,7 +1519,7 @@ export class FirstPersonRoad {
       );
     }
   }
-  // The forest closes in on the trail: old trunks beside it, young pines and ferns between them.
+  // The forest closes in on the trail: pines beside it, and ferns between them.
   // Other biomes crowd it with what grows there. Never a rock, and never on the riding line.
   woods(a, b, k, list, dress, biome) {
     const slots = a.z < 70 ? 6 : a.z < 160 ? 4 : 2,
@@ -1592,9 +1542,7 @@ export class FirstPersonRoad {
               : p < 0.8
                 ? 'bush'
                 : 'flowers'
-            : p < (j < 2 ? 0.62 : 0.5)
-              ? 'trunk'
-              : 'pine';
+            : 'pine';
         else {
           const kinds = dress.props.filter(
             ([n]) => !/rock|boulder|drift/.test(n) && !skip.includes(n) && BIG.test(n) !== low
@@ -1605,7 +1553,7 @@ export class FirstPersonRoad {
         const u = low
           ? 0.35 + TRAIL_GAP * 0.3 + r * 3 + (name === 'bush' ? 1.4 : 0)
           : j < 2
-            ? 0.95 + TRAIL_GAP * 0.9 + r * r * 5 + (name === 'trunk' ? 0 : 1.5)
+            ? 0.95 + TRAIL_GAP * 0.9 + r * r * 5 + 1.5
             : 5 + r * 13;
         list.push([
           name,
