@@ -946,7 +946,7 @@ function lobbyChar(){
   const c=chSum();chSync();
   $('charline').innerHTML='<b>'+esc(c.label)+'</b> · power ×'+(c.atk||1).toFixed(2)+(c.titles&&c.titles.length?' · '+esc(c.titles[c.titles.length-1]):'')+(c.dungeon&&c.dungeon.best?' · best chainring '+teeth(c.dungeon.best):'')+'<div class="xpb"><i style="width:'+Math.round((c.pct||0)*100)+'%"></i></div><small>'+Math.round(c.into||0).toLocaleString()+' / '+Math.round(c.need||0).toLocaleString()+' XP to the next level · shared with every Spokebound game</small>';
   $('ftpv').textContent=c.ftp?c.ftp+' W':'not set';
-  $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'Set in Coach · rides raise it':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
+  $('ftpsrc').textContent=!c.ftp?'Enter your weight and rider type for a starting estimate.':c.ftpSource==='rides'?'Auto-detected from your rides':c.ftpSource==='test'?'Set by you · rides raise it':c.ftpSource==='legacy'?'From your old setting · rides will raise it':'Starting estimate · rides will raise it';
   const est=!c.ftp||c.ftpSource==='estimate';$('ftpest').style.display=est?'':'none';
   if(c.weightKg)$('wkg').value=c.weightKg;if(c.riderType)$('rtype').value=c.riderType;else $('rtype').value='casual';
 }

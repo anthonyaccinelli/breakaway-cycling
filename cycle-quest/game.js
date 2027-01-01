@@ -7248,7 +7248,11 @@ async function openFloating() {
     const doc = floating.document;
     doc.head.replaceChildren();
     doc.title = 'Pedalborn — Overlay';
-    document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => doc.head.append(e.cloneNode(true)));
+    document.querySelectorAll('style,link[rel=stylesheet]').forEach(e => {
+      const copy = e.cloneNode(true);
+      if (e.href) copy.href = e.href; // the overlay window has no address of its own to work it out from
+      doc.head.append(copy);
+    });
     const style = doc.createElement('style');
     style.textContent = useHandheld
       ? PROMPT_CSS + HANDHELD_CSS + CARDS_CSS + LEVEL_CSS

@@ -32,7 +32,10 @@ new MutationObserver(list => {
 const page = out + '/spindlkin/index.html';
 writeFileSync(page, readFileSync(page, 'utf8').replace('</title>', '</title>' + shim));
 cpSync('dist/test-ride/test-ride.js', out + '/test-ride/test-ride.js');
-writeFileSync(out + '/index.html', readFileSync('dist/test-ride/index.html', 'utf8').replace('./test-ride.js', './test-ride/test-ride.js'));
+writeFileSync(out + '/index.html', readFileSync('dist/test-ride/index.html', 'utf8').replace('./test-ride.js', './test-ride/test-ride.js').replace('"/fonts/fonts.css"', '"fonts/fonts.css"'));
+cpSync('dist/fonts', out + '/fonts', { recursive: true });
+const ride = out + '/cq-autoplay/ride.html';
+writeFileSync(ride, readFileSync(ride, 'utf8').replace('"/fonts/fonts.css"', '"../fonts/fonts.css"'));
 
 // Fewer files: Pedalborn's modules become one, and Spindlkin reads the scenery the two share from
 // Pedalborn's folder.

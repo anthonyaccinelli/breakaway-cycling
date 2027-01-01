@@ -1953,7 +1953,7 @@ $('nativeProfile').addEventListener('click',async()=>{
   // already-open overlay can switch to Classic without missing its design.
   const classicFont=pip.document.createElement('link');
   classicFont.rel='stylesheet';
-  classicFont.href='https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700;800&display=swap';
+  classicFont.href=new URL('/fonts/fonts.css',location.href).href;
   pip.document.head.append(classicFont);
   const classicTheme=pip.document.createElement('style');
   classicTheme.textContent=CLASSIC_DESIGN_OVERLAY_CSS;

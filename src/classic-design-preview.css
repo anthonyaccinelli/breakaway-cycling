@@ -524,6 +524,14 @@
   background:var(--dp-color-field)!important;
   color:var(--dp-color-on-field)!important;text-shadow:none!important;
  }
+ /* The route card is as tall as its buttons and the chart never shrinks away: a short window scrolls instead of cutting them off. */
+ @media(min-width:1051px){
+  body[data-ride-experience="classic"].cc-cockpit-mounted.cr-reference-mounted #screenRoute>.cr-reference{
+   grid-template-rows:max(96px,calc(150 * var(--cr-u))) max-content max-content max-content minmax(130px,1fr)!important;
+   padding-bottom:48px!important;
+   overflow:hidden auto!important;
+  }
+ }
  /* Responsive without new or invented content */
  @media(max-width:1050px){
   body[data-ride-experience="classic"].cr-reference-mounted #screenRoute .cr-config{

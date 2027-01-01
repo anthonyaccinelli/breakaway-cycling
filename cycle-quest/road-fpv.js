@@ -654,7 +654,7 @@ export class FirstPersonRoad {
     this.canvas = target;
     this.doc = target.ownerDocument;
     this.assetUrl = assetUrl;
-    this.ctx = target.getContext('2d');
+    this.ctx = target.getContext('2d', { willReadFrequently: true }); // the lamplight reads it back
     this.art = {};
     this.loading = {};
     this.seed = 1;
