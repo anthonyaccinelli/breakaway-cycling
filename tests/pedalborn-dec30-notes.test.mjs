@@ -144,7 +144,7 @@ test('the road art: nothing goes past its grass edge (props, their shadows, the 
   for (const set of ['forest', 'coast', 'desert', 'mountain'])
     assert.match(fpv, new RegExp(`  ${set}: \\{ file: '${set}/fpv/road\\.png', edges: true \\}`));
   assert.match(fpv, /const OWN_ROAD = \{ lair: \{ file: 'lair\/fpv\/road\.png', edges: true \} \};/);
-  assert.match(fpv, /\} else if \(surf\?\.edges && au < surf\.half\) \{/);
+  assert.match(fpv, /\} else if \(surf\?\.edges && aw < surf\.half\) \{/);
   assert.match(fpv, /&& !\(keep && Math\.abs\(q - keep\.c\) < keep\.half\)\) buf\[yy \* W \+ q\] = dark;/);
   assert.match(fpv, /!\(guard && Math\.abs\(x0 \+ i - keep\.c\) < keep\.half\)/);
   assert.match(read('cycle-quest/assets.js'), /'road\/forest\/fpv\/road\.png': 'image\/png',/);
@@ -156,7 +156,7 @@ test('the forest road art is the same file in Pedalborn and Spindlkin, and shrin
     sk = rf(new URL('../games/spindlkin/public/pedalkin/biomes/side/forest/fpv/road.png', import.meta.url));
   assert.ok(pb.equals(sk), 'Spindlkin has the same road art');
   assert.match(fpv, /zones = edges \? \[edgePx, p\.w - 2 \* edgePx, edgePx\] : \[p\.w\]/);
-  assert.match(fpv, /\} else if \(!surf\?\.edges && au < ROAD_HALF \+ 0\.42 \+ r\.wob \* 0\.6 \+ rag\)/);
+  assert.match(fpv, /\} else if \(!surf\?\.edges && aw < ROAD_HALF \+ 0\.42 \+ r\.wob \* 0\.6 \+ rag\)/);
 });
 
 test('one world: every road and scenery picture Pedalborn has (but the lair) is the same in Spindlkin', async () => {

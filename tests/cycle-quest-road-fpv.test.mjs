@@ -107,7 +107,7 @@ test('every biome in the story has something to wear in first person', async () 
   const road = new (await roadClass())(pretendCanvas(), f => f);
   for (const biome of new Set(Object.values(CHAPTER_BIOMES).flat())) {
     assert.ok(road.dress(biome).ramp.length, biome);
-    assert.equal(road.ramps(biome).length, 4);
+    assert.equal(road.ramps(biome).length, 5); // the trail's line at each distance
     // Distant sprites fade toward the biome's haze: this stopped the view in the plains and beyond.
     assert.ok(road.haze({ d: new Uint32Array([0xff112233]) }, 2, biome)[0]);
   }
@@ -163,5 +163,16 @@ test('each road loads its own copy of a place’s art: the ride and the overlay 
     const code = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.match(code, /if \(!this\.sprites\[name\] && a\.files\[0\]\.startsWith\(set \+ '\/'\)\)/);
     assert.doesNotMatch(code, /\.ready\b/);
+  }
+});
+
+// Owner, Jan 1: singletrack is the same road and edges, narrowed, with the pale line down it.
+test('singletrack is the road art narrowed, not ground of its own', () => {
+  for (const f of ['../cycle-quest/road-fpv.js', '../games/spindlkin/src/spindlkin-road-fpv.ts']) {
+    const t = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.match(t, /at = au \+ Math\.max\(0, ROAD_HALF - r\.half - bank\)/);
+    assert.match(t, /roadTexel\(surf, w, r, lv, fog\)/);
+    assert.match(t, /\['#ac946c', '#6e4f2e'\]/); // the line
+    assert.doesNotMatch(t, /const FLOOR|const DIRT/);
   }
 });

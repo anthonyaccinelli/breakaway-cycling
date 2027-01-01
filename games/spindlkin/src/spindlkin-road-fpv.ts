@@ -68,9 +68,11 @@ const RIM = 3.6 * SEA_ROOM; // metres left of the road's centre where the coast'
 const HAZE = 5;
 
 // ---- Singletrack (owner, Dec 27) ---------------------------------------------------------------
-// Now and then the road narrows to a trail about four feet wide and the forest closes in, on
+// Now and then the road narrows to a trail about four feet wide (the same road and edges, with a
+// pale line down the middle: owner, Jan 1) and the forest closes in, on
 // flats and climbs as well as descents. Looks only: distance, grade and the trainer don't change.
 const TRAIL_HALF = 0.62; // metres
+const TRAIL_SHOULDER = 0.36; // metres of the road's dark shoulder left out on the trail
 const TRAIL_EVERY = 1000; // real metres: at most one stretch in each of these
 const TRAIL_ODDS = 0.6; // how many of them have one (the first always does)
 const TRAIL_LENGTH = [260, 560]; // real metres
@@ -553,25 +555,14 @@ const DRAWN = {
   skin: ['#eac468'],
   skinShade: ['#977f43']
 };
-// Sun through the trees: each colour lit and in shade, faded with distance like the road.
-const FLOOR = ['#47693e', '#4c5b2c', '#618434', '#62472a']; // pine needles, moss and grass
-const DIRT = ['#7e5c36', '#6e4f2e', '#ac946c', '#62472a'];
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
+// The pale line worn down the middle of the trail, faded with distance like the road: the line,
+// then its darker specks.
 function trailRamps(biome) {
   const dress = dressOf(biome),
-    woods = biome === 'forest',
     fog = rgb(dress.haze),
-    night = [14, 26, 26];
-  const ramp = (cols, dark) =>
-    HAZE_STEPS.map(t => cols.map(c => mix(mix(hex(c), night, dark), fog, t * 0.8)));
-  const dirt = woods ? DIRT : dress.road.slice(0, 3).concat(dress.road[1]),
-    floor = woods ? FLOOR : dress.grass;
-  return [
-    ramp(dirt, 0),
-    ramp(dirt, woods ? 0.34 : 0.12),
-    ramp(floor, woods ? 0.06 : 0),
-    ramp(floor, woods ? 0.42 : 0.14)
-  ];
+    cols = biome === 'forest' ? ['#ac946c', '#6e4f2e'] : [dress.road[2], dress.road[1]];
+  return HAZE_STEPS.map(t => cols.map(c => mix(hex(c), fog, t * 0.8)));
 }
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
@@ -1031,10 +1022,10 @@ export class FirstPersonRoad {
     else this.between(buf, now, Math.round(horizon));
     // Past a crest in the woods there is more shaded forest, not the backdrop's bright meadow.
     if (onTrail && here === 'forest')
-      for (let y = Math.max(0, Math.round(horizon) - 6), U = this.ramps(here)[3][2]; y < H; y++)
+      for (let y = Math.max(0, Math.round(horizon) - 6), U = this.dress(here).ramp[2].grass; y < H; y++)
         for (let q = 0; q < W; q++)
           if (BAYER[(y & 3) * 4 + (q & 3)] < onTrail)
-            buf[y * W + q] = U[noise((q + Math.round(this.pan * F)) >> 2, y >> 1) < 120 ? 0 : 1];
+            buf[y * W + q] = U[noise((q + Math.round(this.pan * F)) >> 2, y >> 1) < 120 ? 3 : 0];
     this.pan = pan;
     this.lastBackdrop = { from: now.from, to: now.to, t: now.w };
     for (let i = P.length - 2; i >= 0; i--) {
@@ -1256,10 +1247,18 @@ export class FirstPersonRoad {
             buf[y * W + q] = out < r.surf ? FOAM[0] : (q + y) & 1 ? FOAM[1] : buf[y * W + q];
           continue;
         }
+        // On the trail the same road narrows from its middle (owner, Jan 1): w is where this pixel
+        // falls on the full-width road, so the shoulders and grass edges come in at their own size.
+        // On a berm's side the road carries on up the face.
+        const bank = a.berm > 0.15 && (u < 0 ? -1 : 1) === a.out ? a.berm * 1.75 * smooth((a.berm - 0.15) * 4) : 0,
+          at = au + Math.max(0, ROAD_HALF - r.half - bank),
+          // the dark shoulder slims with the road, or nothing else would fit beside the line
+          aw = at < ROAD_HALF ? at - Math.min((ROAD_HALF - at) * 3, TRAIL_SHOULDER) * r.trail : at,
+          w = u < 0 ? -aw : aw;
         const lv = (r.far | 0) + (r.far % 1 > BAYER[(y & 3) * 4 + (q & 3)] ? 1 : 0),
           // Patches of the new ground turn up in the old, then run together.
           side = turned <= 0 ? old : turned >= 256 ? young :
-            (au < ROAD_HALF + 0.42
+            (aw < ROAD_HALF + 0.42
               ? soft2(u * 0.35, r.v * 0.045) * 0.3 + noise(Math.floor(u * r.icu), Math.floor(r.v * r.icv)) * 0.7 // stone by stone
               : soft2(u * 0.16, r.v * 0.07) * 0.72 + noise(Math.floor(u * r.icu), Math.floor(r.v * r.icv)) * 0.28) < turned ? young : old,
           R = side[0].ramp[lv],
@@ -1300,49 +1299,31 @@ export class FirstPersonRoad {
           else if (step < 0.2 && m > 50) c = C.cliff[4];
           else if (step > 0.78 && m > 40) c = C.cliff[3];
           else c = C.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
-        } else if (r.trail > 0 && r.trail * 256 >= noise(iu + 91, iv + 47)) {
-          const T = wild[side === young ? 1 : 0];
-          // Sun through the trees: soft-edged patches of light on a shaded floor.
-          const gu = Math.floor(u * 0.55 + r.v * 0.13),
-            sun = noise(gu, Math.floor(r.v * 0.42 + noise(gu, 205) / 256) + 130) + (n - 128) * 0.35;
-          const lit = sun > 138 ? 0 : 1;
-          const bank = a.berm > 0.15 && (u < 0 ? -1 : 1) === a.out ? a.berm * 1.75 : 0; // the berm's face is dirt too
-          if (au < r.half + bank + r.wob * 0.35 + rag * 1.4) {
-            const D = T[lit][lv],
-              past = au - r.half;
-            c = D[au < 0.24 + rag ? 2 : 0]; // the line everyone rides, polished pale
-            if (past > 0) c = D[past < 0.2 ? 1 : past > bank - 0.28 ? 3 : 0];
-            if (n < 34 * soft) c = D[1];
-            else if (n > 255 - 26 * soft) c = D[2];
-          } else {
-            const U = T[2 + lit][lv];
-            c = U[n < 128 ? 0 : 1];
-            if (n < 46 * soft) c = U[3];
-            else if (n > 255 - 50 * soft) c = U[2];
-            if (au < r.half + bank + 0.3 && n < 150) c = U[3];
-          }
-        } else if (fades && surf && au > ROAD_HALF - FADE_IN && au < ROAD_HALF + FADE_OUT) {
+        } else if (r.trail > 0 && au < 0.24 + rag && r.trail * 256 >= noise(iu + 91, iv + 47)) {
+          // the line everyone rides, polished pale
+          c = wild[side === young ? 1 : 0][lv][n < 34 * soft ? 1 : 0];
+        } else if (fades && surf && aw > ROAD_HALF - FADE_IN && aw < ROAD_HALF + FADE_OUT) {
           // Stone by stone from the road's own dark shoulder to the ground: the chance of ground grows
           // outward, in clumps, so it reads as red dust blown over the edge rather than a line.
-          const out = (au - ROAD_HALF + FADE_IN) / (FADE_IN + FADE_OUT),
+          const out = (aw - ROAD_HALF + FADE_IN) / (FADE_IN + FADE_OUT),
             clump = soft2(u * 1.1 + 40, r.v * 0.35) * 0.45 + n * 0.55;
           if (clump < out * out * (3 - 2 * out) * 256)
             c = R.grass[out < 0.72 ? 3 : n < 90 ? 3 : n > 225 ? 2 : n & 1];
-          else c = roadTexel(surf, Math.sign(u) * Math.min(au, ROAD_HALF - 0.12 - (n / 255) * 0.3), r, lv, fog);
-        } else if (surf?.edges && au < surf.half) {
+          else c = roadTexel(surf, Math.sign(w) * Math.min(aw, ROAD_HALF - 0.12 - (n / 255) * 0.3), r, lv, fog);
+        } else if (surf?.edges && aw < surf.half) {
           // The art's own edge, straight: the game's grass never cuts into it.
-          c = roadTexel(surf, u, r, lv, fog);
-        } else if (au < ROAD_HALF + r.wob + rag) {
+          c = roadTexel(surf, w, r, lv, fog);
+        } else if (aw < ROAD_HALF + r.wob + rag) {
           // No ruts (owner, Dec 30: they read as tire tracks) and no centre line (owner, Dec 30,
           // later): plain road, with the edges in the colour of the grade.
-          if (surf) c = roadTexel(surf, u, r, lv, fog);
+          if (surf) c = roadTexel(surf, w, r, lv, fog);
           else {
             c = R.road[0];
             if (n < 22 * soft) c = R.road[3];
             else if (n > 255 - 44 * soft) c = R.road[2];
             else if (n < 62 * soft) c = R.road[1];
           }
-        } else if (!surf?.edges && au < ROAD_HALF + 0.42 + r.wob * 0.6 + rag)
+        } else if (!surf?.edges && aw < ROAD_HALF + 0.42 + r.wob * 0.6 + rag)
           c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0]; // the art's own edges replace these
         else {
           const patch = noise(
@@ -1352,7 +1333,7 @@ export class FirstPersonRoad {
           c = R.grass[patch * 0.6 + n * 0.4 < 128 ? 0 : 1]; // soft patches, not bands
           if (n < 34 * soft) c = R.grass[3];
           else if (n > 255 - 46 * soft) c = R.grass[2];
-          if (au < ROAD_HALF + 0.75 && n < 130) c = R.grass[3];
+          if (aw < ROAD_HALF + 0.75 && n < 130) c = R.grass[3];
         }
         buf[y * W + q] = c;
       }
@@ -1493,14 +1474,13 @@ export class FirstPersonRoad {
         keep = art?.edges
           ? {
               c: a.sx + (b.sx - a.sx) * w,
-              half: (art.half * F) / z,
+              half: ((art.half - ROAD_HALF + a.half) * F) / z,
               top: Math.round(Math.min(sy, b.sy + this.shoulder(b, 0))) - 2
             }
           : null;
       // shadow pooled to the right, away from the light
       const rows = Math.min(7, Math.round(wide * 0.06));
-      const shady = trail > 0.3 && biome === 'forest',
-        dark = shady ? hex('#2c351d') : dress.ramp[0].grass[3];
+      const dark = dress.ramp[0].grass[3];
       for (let y = -1; y < rows; y++) {
         const yy = Math.round(sy) + y - 1,
           hw = Math.min(trail > 0.3 ? (0.75 * F) / z : W, wide * 0.42) * (1 - Math.max(0, y) / (rows + 1));
