@@ -114,6 +114,7 @@ import {
   makeBattle,
   enemyGroup,
   encounterLevel,
+  summitLevel,
   chapterLevels,
   chapterBossLevel,
   chapterMonsters,
@@ -2062,7 +2063,7 @@ function encounter(kind, forcedCount = null) {
       'summit',
       freeroamScaled()
         ? { chapter: contentChapter, level: level(), ftp: riderFTP(s) }
-        : { chapter: contentChapter, ftp: riderFTP(s) }
+        : { chapter: contentChapter, level: summitLevel(contentChapter, contentMiles), ftp: riderFTP(s) }
     );
   if (partyOn() && s.battle) partyScaleFight(s.battle);
   message =

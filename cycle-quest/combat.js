@@ -132,6 +132,13 @@ export function miniBossLevel(chapter) {
   return levels.max;
 }
 
+// A summit boss meets the rider where the climb is: mid-range for that part of the chapter. (At the
+// chapter boss's level, Chapter 1's first summit beat every Level 2 rider, even on a perfect brace.)
+export function summitLevel(chapter, miles) {
+  const { min, max, boss } = chapterLevels(chapter, miles);
+  return miles === null ? boss : Math.round((min + max) / 2); // Freeroam in a chosen chapter keeps its fixed level
+}
+
 // Seconds of riding until the next random encounter: ~every 3 minutes, sooner at ride start.
 export function encounterDelay(first = false, random = Math.random) {
   const [low, high] = first ? BALANCE.firstEncounter : BALANCE.encounterGap;
@@ -245,7 +252,7 @@ export function makeBattle(
     scale = BALANCE.boss;
   } else if (kind === 'summit') {
     // Scaled Freeroam passes the rider's level; everywhere else a summit boss uses the
-    // chapter boss level.
+    // chapter boss level (the Adventure passes summitLevel).
     L = level === undefined ? levels.boss : ownLevel(level);
     if (!SUMMIT_BOSSES.includes(monsterId))
       return makeSummitBattle(chapter, L, { random, form, monsterId, ftp });

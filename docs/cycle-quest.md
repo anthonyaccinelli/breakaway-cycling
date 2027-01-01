@@ -185,6 +185,7 @@ grinding makes a rider tougher, not stronger.
   6, 10, 15, 20, 26. A rider who plays straight through arrives at about
   that level. A rider who keeps losing grinds a few levels in Freeroam and comes back with
   more HP and stamina; the boss stays the same.
+* Adventure summit bosses are mid-range for the part of the chapter they stand in (`summitLevel`).
 * Freeroam, "Scaled to me" (the default): enemies come in at the rider's level minus 0–2
   (`BALANCE.scaledLevelsBelow`), drawn from the highest chapter reached; summit bosses use
   the rider's level. XP grows with enemy level. XP and levels count; chapter miles and
