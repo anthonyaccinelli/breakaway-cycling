@@ -2,7 +2,7 @@
 // the chapter journey, endless mode and the red zone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { loadQuestModule } from './quest-loader.mjs';
 import { RED_ZONE, redZoneChestLeft, redZoneTimer } from '../cycle-quest/red-zone.js';
 import { dayLight } from '../cycle-quest/day-cycle.js';
@@ -135,7 +135,7 @@ test('night is a blue wash with a headlight; dusk has half the vignette and the 
 test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea at the route low, no ruts or centre line', () => {
   assert.match(fpv, /const SEA_ROOM = 1\.3;/);
   assert.match(fpv, /trees: 2\.5/);
-  assert.match(fpv, /'#8f6234', '#694524', '#bc8642', '#432b16', '#ecad5c'/);
+  assert.match(fpv, /'#624a29', '#4b3a26', '#89693a', '#33291c', '#b0925b'/);
   assert.doesNotMatch(fpv, /CENTRE_LINE|centreColor/); // no centre line; the edges carry the grade
   assert.doesNotMatch(fpv, /\brut(s)?\b.*=\s*\[/);
 });
@@ -178,7 +178,7 @@ test('one palette per biome: ground, grade colours and first person all use the 
   const { ROAD_GRADE_PALETTES } = await import('../cycle-quest/road-view.js');
   const spin = read('games/spindlkin/src/spindlkin-road-fpv.ts'),
     visuals = read('games/spindlkin/src/spindlkin-biome-visuals.ts');
-  for (const [set, ground] of Object.entries({ coast: '#f5d0a0', forest: '#61b663', desert: '#e68b3c', mountain: '#f0f0f0' })) {
+  for (const [set, ground] of Object.entries({ coast: '#d3ba83', forest: '#618434', desert: '#bd773a', mountain: '#eeeadc' })) {
     assert.equal(ROAD_GRADE_PALETTES[set][1], ground, set + ' flat road');
     for (const code of [fpv, spin]) assert.match(code, new RegExp(`${set}: \\{\\s+grass: \\['${ground}'`), set + ' first person');
     assert.match(visuals, new RegExp(`${set}:\\['${ROAD_GRADE_PALETTES[set][0]}', ?'${ground}'`), set + ' in Spindlkin');
@@ -196,4 +196,25 @@ test('a journey starts where the rider picks and goes round from there', () => {
   }
   assert.equal(journeyChapterAt(0, { start: 0 }), 1);
   assert.equal(journeyChapterAt(0, {}), 1);
+});
+
+// Owner, Dec 31: "Earth tones across the board."
+test('earth tones: every road and battlefield is recoloured, with its vivid original kept and its shapes unchanged', () => {
+  const root = new URL('../', import.meta.url),
+    vivid = new URL('art-originals/vivid/', root),
+    files = readdirSync(vivid, { recursive: true }).filter(f => f.endsWith('.png'));
+  for (const set of ['coast', 'forest', 'desert', 'mountain', 'lair'])
+    assert.ok(files.some(f => f.startsWith('cycle-quest/road/' + set + '/')), set);
+  for (let c = 1; c <= 4; c++) assert.ok(files.includes(`cycle-quest/battle-bg-ch${c}.png`));
+  const size = b => [b.readUInt32BE(16), b.readUInt32BE(20)];
+  for (const f of files) {
+    const was = readFileSync(new URL(f, vivid)),
+      now = readFileSync(new URL(f, root));
+    assert.deepEqual(size(now), size(was), f + ' keeps its size');
+    if (!/(near|lair\/fg)\.png$/.test(f)) assert.ok(!now.equals(was), f + ' is recoloured'); // those layers are empty in some places
+  }
+  // Flowing lava and the glow in the dark are found by colour, so the code must use the art's own.
+  const game = read('cycle-quest/road-view.js');
+  assert.match(game, /cycle: \{ far: \['#ff4800', '#ff7f00', '#ffac1e', '#ffd06b'\] \}/);
+  assert.match(game, /lair: \['#ff4800', '#ff7f00', '#ffac1e', '#ffd06b', /);
 });

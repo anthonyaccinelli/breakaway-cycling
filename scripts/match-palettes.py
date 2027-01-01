@@ -2,7 +2,7 @@
 """One palette per biome (owner, Dec 31): the road and scenery art in the colours of the owner's battlefields.
 
 Reads the art as it was drawn from art-originals/road/ and writes the recoloured copy to
-cycle-quest/road/ (npm run build then copies it to Spindlkin). Colours only: every shape, pixel
+art-originals/vivid/cycle-quest/road/; scripts/earth-tones.py then makes the colours the games show. Colours only: every shape, pixel
 position and transparency stays as drawn. Run it by hand after changing a palette:
     python3 scripts/match-palettes.py
 New art from the owner goes straight into cycle-quest/road/ and is never recoloured; delete its
@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC, OUT = ROOT / 'art-originals/road', ROOT / 'cycle-quest/road'
+SRC, OUT = ROOT / 'art-originals/road', ROOT / 'art-originals/vivid/cycle-quest/road'
 
 # old colour -> new colour. New ones are the battlefields' own (battle-bg-ch1..4) or a step between two of them.
 MAPS = {

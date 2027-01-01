@@ -94,7 +94,7 @@ export const ROAD_MANIFEST = Object.freeze({
         { name: 'front-rubble', weight: 0.1, files: ['props/front-rubble-a.png'] },
         { name: 'front-embers', weight: 0.03, files: ['props/front-embers-a.png'] }
       ],
-      cycle: { far: ['#ff5a1f', '#ff8a2a', '#ffb03c', '#ffd45e'] }
+      cycle: { far: ['#ff4800', '#ff7f00', '#ffac1e', '#ffd06b'] }
     }
   }
 });
@@ -163,15 +163,15 @@ export function roadArtFiles() {
 // setting; downhill and flat take the setting's own colour.
 const RACE_CLIMB = ['#e9d77f', '#e9a865', '#d8695a', '#9a4752'];
 const ART_GRADE_PALETTES = {
-  forest: ['#53a967', '#61b663', ...RACE_CLIMB],
-  coast: ['#cf9a58', '#f5d0a0', ...RACE_CLIMB],
-  mountain: ['#dbe6ee', '#f0f0f0', ...RACE_CLIMB],
-  desert: ['#e5b073', '#e68b3c', ...RACE_CLIMB],
-  lair: ['#715c74', '#8d7686', ...RACE_CLIMB]
+  forest: ['#537532', '#618434', ...RACE_CLIMB],
+  coast: ['#a0814d', '#d3ba83', ...RACE_CLIMB],
+  mountain: ['#e0e0d5', '#eeeadc', ...RACE_CLIMB],
+  desert: ['#c19f6b', '#bd773a', ...RACE_CLIMB],
+  lair: ['#807060', '#968671', ...RACE_CLIMB]
 };
 // Colours that glow: day and night never darkens them (game.js glowRoad). Per art set.
 export const GLOW_COLORS = Object.freeze({
-  lair: ['#ff5a1f', '#ff8a2a', '#ffb03c', '#ffd45e', '#ff3d1c', '#d9812a', '#ffb347', '#8f4a1c']
+  lair: ['#ff4800', '#ff7f00', '#ffac1e', '#ffd06b', '#fa1d00', '#eb7700', '#ffad23', '#876748']
 });
 // By art set and by biome (a biome uses its art set's colours).
 export const ROAD_GRADE_PALETTES = Object.freeze({

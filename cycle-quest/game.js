@@ -5368,7 +5368,7 @@ let roadShown = null,
   roadDue = 0,
   roadFit = '';
 const FPV_ROWS = 264; // 180 composed rows and the ground under them
-const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4', lair: '#3a2a5c' };
+const ROAD_SKY_TOP = { coast: '#83bbd3', desert: '#94c0cd', forest: '#98c4ca', mountain: '#a7aeac', lair: '#504841' };
 function fitRoad() {
   // The picture runs on below the scene box, behind the readouts, to the bottom of the screen
   // (owner, Dec 30: as in Spindlkin). The road is still fitted to the box, so it stays clear of
@@ -5958,10 +5958,10 @@ const FIELD_SLOTS = {
 // screen instead, which leaves out some of its sides (ride-hud.js fieldView).
 // `prompt`: the colour of the fight's instructions, one that stands out on that picture (owner, Dec 31).
 const BATTLE_BACKGROUNDS = {
-  1: { file: 'battle-bg-ch1.png', width: 320, rows: 180, sky: '#85fcff', prompt: '#ffe14a' },
-  2: { file: 'battle-bg-ch2.png', width: 320, rows: 180, sky: '#0c250d', clear: 304, prompt: '#ffe14a' },
-  3: { file: 'battle-bg-ch3.png', width: 320, rows: 180, sky: '#b2d3d7', prompt: '#7df3ff' },
-  4: { file: 'battle-bg-ch4.png', width: 320, rows: 180, sky: '#111d12', clear: 284, prompt: '#ffd91a' } // owner's 320 × 180 art, Dec 31
+  1: { file: 'battle-bg-ch1.png', width: 320, rows: 180, sky: '#b8d9dd', prompt: '#ffe14a' },
+  2: { file: 'battle-bg-ch2.png', width: 320, rows: 180, sky: '#171e13', clear: 304, prompt: '#ffe14a' },
+  3: { file: 'battle-bg-ch3.png', width: 320, rows: 180, sky: '#abcfd7', prompt: '#7df3ff' },
+  4: { file: 'battle-bg-ch4.png', width: 320, rows: 180, sky: '#192218', clear: 284, prompt: '#ffd91a' } // owner's 320 × 180 art, Dec 31
 };
 // On screens wider than the picture, its sides continue as a mirror image (the picture plus a
 // flipped copy, side by side), so the edges join without a seam and nothing looks doubled.

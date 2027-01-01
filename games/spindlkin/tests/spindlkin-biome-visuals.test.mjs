@@ -12,7 +12,7 @@ const {BIOME_BACKGROUNDS,BIOME_GRADE_PALETTES,interpolateBiomePalette,BIOME_LAND
 
 test('all four source-specific backgrounds match the authored Illustrator color palette',()=>{
  assert.deepEqual(BIOME_BACKGROUNDS,{
-  forest:'#102f36',coast:'#176fa4',mountain:'#bdc2d8',desert:'#dd8f34'
+  forest:'#232e22',coast:'#356a7a',mountain:'#bbbdb7',desert:'#ba7a3d'
  });
 });
 test('forest stays original; other biomes use six matching gradient bands with the same thresholds',()=>{
@@ -57,10 +57,10 @@ test('Nov 24 road palette: shared race colours for climbs, biome colours for dow
   assert.equal(P[biome].length,6);
   assert.deepEqual(P[biome].slice(2),climbs,biome+' climbs share the race colours');
  }
- assert.deepEqual(P.forest.slice(0,2),['#53a967','#61b663']);   // greens: each flat colour is the biome's battlefield ground
- assert.deepEqual(P.coast.slice(0,2),['#cf9a58','#f5d0a0']);    // tans
- assert.deepEqual(P.mountain.slice(0,2),['#dbe6ee','#f0f0f0']); // whites
- assert.deepEqual(P.desert.slice(0,2),['#e5b073','#e68b3c']);   // sand and orange
+ assert.deepEqual(P.forest.slice(0,2),['#537532','#618434']);   // greens: each flat colour is the biome's battlefield ground
+ assert.deepEqual(P.coast.slice(0,2),['#a0814d','#d3ba83']);    // tans
+ assert.deepEqual(P.mountain.slice(0,2),['#e0e0d5','#eeeadc']); // whites
+ assert.deepEqual(P.desert.slice(0,2),['#c19f6b','#bd773a']);   // sand and orange
  // No biome's downhill or flat colour is used by another biome.
  const own=Object.values(P).flatMap(p=>p.slice(0,2));
  assert.equal(new Set(own).size,own.length);

@@ -8,7 +8,7 @@ import {loadSceneArt,EXPLORE_WINDOW} from './spindlkin-scenes';
 
 export type GradePalette=readonly [string,string,string,string,string,string];
 export const BIOME_BACKGROUNDS:Record<BiomeId,string>={
- forest:'#102f36',coast:'#176fa4',mountain:'#bdc2d8',desert:'#dd8f34'
+ forest:'#232e22',coast:'#356a7a',mountain:'#bbbdb7',desert:'#ba7a3d'
 };
 export const BIOME_GRADE_PALETTES:Record<BiomeId,GradePalette>={
  forest:PEDALKIN_GRADE_COLORS,
@@ -24,20 +24,20 @@ export const BIOME_GRADE_PALETTES:Record<BiomeId,GradePalette>={
  * The legacy Illustrator artboards (?layout=artboard) keep BIOME_GRADE_PALETTES. */
 const RACE_CLIMB=['#e9d77f','#e9a865','#d8695a','#9a4752'] as const;
 export const ROAD_GRADE_PALETTES:Record<BiomeId,GradePalette>={
- forest:['#53a967', '#61b663',...RACE_CLIMB],
- coast:['#cf9a58', '#f5d0a0',...RACE_CLIMB],
- mountain:['#dbe6ee', '#f0f0f0',...RACE_CLIMB],
- desert:['#e5b073', '#e68b3c',...RACE_CLIMB] // downhill is sand: never a red (owner, Dec 31)
+ forest:['#537532', '#618434',...RACE_CLIMB],
+ coast:['#a0814d', '#d3ba83',...RACE_CLIMB],
+ mountain:['#e0e0d5', '#eeeadc',...RACE_CLIMB],
+ desert:['#c19f6b', '#bd773a',...RACE_CLIMB] // downhill is sand: never a red (owner, Dec 31)
 };
 /** The route map at the top of the screen (owner, Dec 31: "Downhill should never be red. We need to use
  * the standard gradient colors"): climbs go yellow, orange, red, dark red, as on race profiles, and flat
  * road and descents take the biome's own colours, well clear of those four. Same order as above. */
 const PROFILE_CLIMB=['#f7d23e','#f28c28','#dc3b2e','#8e1b2e'] as const;
 export const ROUTE_GRADE_PALETTES:Record<BiomeId,GradePalette>={
- forest:['#3f8f55','#61b663',...PROFILE_CLIMB],
- coast:['#4f9fd0','#8cc9e0',...PROFILE_CLIMB],
- mountain:['#a9c3d6','#e6eef3',...PROFILE_CLIMB],
- desert:['#b98f66','#e0bd8e',...PROFILE_CLIMB]
+ forest:['#546532','#618434',...PROFILE_CLIMB],
+ coast:['#7898a1','#94b4bd',...PROFILE_CLIMB],
+ mountain:['#b4b8b0','#e5e5da',...PROFILE_CLIMB],
+ desert:['#a07b4e','#cbad7b',...PROFILE_CLIMB]
 };
 export const BIOME_LANDSCAPE_URLS:Record<Exclude<BiomeId,'forest'>,string>={
  coast:'pedalkin/biomes/coast-landscape.svg',

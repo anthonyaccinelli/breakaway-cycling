@@ -25,9 +25,9 @@ import {
 // The dragon's lair (chapter 5): barren ash, black rock, embers. big: stands well off the road.
 const OWN_DRESS = {
   lair: {
-    grass: ['#7a6878', '#69586a', '#927f8e', '#524457'],
-    road: ['#b3a2a6', '#9b8a92', '#cfc0c2', '#75666f'],
-    haze: '#a85c70',
+    grass: ['#81725f', '#706252', '#998870', '#5b4b3d'],
+    road: ['#b8a88f', '#9f9079', '#d2c4a9', '#7c6e5e'],
+    haze: '#ae7b5d',
     hor: { far: 196, mid: 211, near: 238 },
     density: 0.13,
     props: [
@@ -108,13 +108,13 @@ const TRAIL_GAP = 1.38; // how far back the closest trunks stand, more or less m
 // hor: which row of each backdrop layer sits on the horizon. props: [sprite, weight].
 const DRESS = {
   coast: {
-    grass: ['#f5d0a0', '#f1c78f', '#fbe3c3', '#ecad5c'],
-    road: ['#c99350', '#bc8642', '#ecad5c', '#8f6234'],
-    haze: '#85fcff',
+    grass: ['#d3ba83', '#c6ab73', '#e2cfa7', '#b0925b'],
+    road: ['#9a7a48', '#89693a', '#b0925b', '#624a29'],
+    haze: '#b8d9dd',
     hor: { far: 190, mid: 205, near: 190 },
     // face, shade, lit, crack, ledge: brown headland rock, like the Oregon coast (owner, Dec 30)
-    cliff: ['#8f6234', '#694524', '#bc8642', '#432b16', '#ecad5c'],
-    sand: ['#f5d0a0', '#ecad5c', '#fbe3c3', '#bc8642', '#8f6234'], // dry, shade, lit, wet, shell
+    cliff: ['#624a29', '#4b3a26', '#89693a', '#33291c', '#b0925b'],
+    sand: ['#d3ba83', '#b0925b', '#e2cfa7', '#89693a', '#624a29'], // dry, shade, lit, wet, shell
     density: 0.5,
     trees: 2.5, // times as many trees as the mix alone gives (owner, Dec 30: the Oregon coast)
     props: [
@@ -125,9 +125,9 @@ const DRESS = {
     ]
   },
   forest: {
-    grass: ['#61b663', '#59ad63', '#7cc77a', '#459b6a'],
-    road: ['#7c583a', '#5f432c', '#8d6a47', '#76614b'],
-    haze: '#7cc792',
+    grass: ['#618434', '#557732', '#7e9a4a', '#47693e'],
+    road: ['#7e5c36', '#62472a', '#8f6e43', '#7b6345'],
+    haze: '#90a27d',
     hor: { far: 205, mid: 226, near: 268 },
     density: 1,
     props: [
@@ -138,9 +138,9 @@ const DRESS = {
     ]
   },
   desert: {
-    grass: ['#e68b3c', '#de8237', '#e5b073', '#c26a2c'],
-    road: ['#e5b073', '#d69a58', '#f1d2a8', '#995c28'],
-    haze: '#d9b591',
+    grass: ['#bd773a', '#b36d30', '#c19f6b', '#985e2b'],
+    road: ['#c19f6b', '#ae8855', '#e2c99a', '#6a4f2f'],
+    haze: '#c4a676',
     // The red ground wears into the road's dark shoulder, with no pale kerb between them (owner, Dec 31).
     fade: true,
     hor: { far: 176, mid: 214, near: 214 },
@@ -153,9 +153,9 @@ const DRESS = {
     ]
   },
   mountain: {
-    grass: ['#f0f0f0', '#e4ebf0', '#ffffff', '#ccdeed'],
-    road: ['#8da3ab', '#7b9098', '#b4cde0', '#667a82'],
-    haze: '#ccdeed',
+    grass: ['#eeeadc', '#e3e3d8', '#f8f4e7', '#d5d7ce'],
+    road: ['#9a9a8f', '#84847b', '#bbc2bd', '#6e716a'],
+    haze: '#d5d7ce',
     hor: { far: 194, mid: 200, near: 200 },
     density: 0.85,
     props: [
@@ -246,7 +246,7 @@ const soft2 = (x, y) => {
 };
 const BIG = /pine|fir|juniper/;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-const FOAM = [hex('#ffffff'), hex('#39aeff')];
+const FOAM = [hex('#ebe7d8'), hex('#58a6b5')];
 const HAZE_STEPS = [0, 0.14, 0.3, 0.46, 0.6];
 
 const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, in the cliff's order of tones
@@ -343,8 +343,8 @@ function sheet(w, h) {
 function conifer(seed, w, h, [mid, dark, light, trunk, trunkLit], snow, bare) {
   const s = sheet(w, h),
     c = [mid, dark, light, trunk, trunkLit].map(hex),
-    white = hex('#f0f0f0'),
-    shade = hex('#ccdeed');
+    white = hex('#eeeadc'),
+    shade = hex('#d5d7ce');
   const cx = (w - 1) / 2,
     trunkTop = bare ? 4 : h - 14;
   for (let y = trunkTop; y < h; y++) {
@@ -445,7 +445,7 @@ function blades(seed, w, h, cols, tips) {
 // A layered red butte, close enough to ride past.
 function butte(seed, w, h) {
   const s = sheet(w, h),
-    c = ['#bb5442', '#7c392c', '#e5b073', '#8d4639'].map(hex);
+    c = ['#ab5b3b', '#703a28', '#c19f6b', '#83452e'].map(hex);
   for (let y = 0; y < h; y++) {
     const f = y / h,
       step = Math.floor(f * 5) / 5,
@@ -465,8 +465,8 @@ function butte(seed, w, h) {
 // An old pine: a bare trunk to well above the rider's head, then boughs.
 function oldTree(seed, w, h, girth) {
   const s = sheet(w, h),
-    bark = ['#5f432c', '#4b3e30', '#7c583a', '#362f26'].map(hex),
-    leaf = ['#3e7a40', '#2f5d31', '#61b663', '#183519'].map(hex);
+    bark = ['#62472a', '#523e26', '#7e5c36', '#362a1d'].map(hex),
+    leaf = ['#4c5b2c', '#3c4a25', '#618434', '#212b18'].map(hex);
   const cx = w / 2;
   for (let y = 0; y < h; y++) {
     const f = y / h,
@@ -478,7 +478,7 @@ function oldTree(seed, w, h, girth) {
       if (plate < 0.24) c = u < 0 ? bark[1] : bark[3];
       if (u > 0.78) c = bark[3];
       if (f > 0.93 && hash(x >> 1, y >> 1, seed) < (f - 0.93) * 9)
-        c = u < 0 ? hex('#4a8b4c') : hex('#2f5d31'); // moss at the foot
+        c = u < 0 ? hex('#59682e') : hex('#3c4a25'); // moss at the foot
       s.set(x, y, c);
     }
   }
@@ -506,7 +506,7 @@ function oldTree(seed, w, h, girth) {
 }
 function fronds(seed, w, h) {
   const s = sheet(w, h),
-    c = ['#459b6a', '#357751', '#7cc77a'].map(hex);
+    c = ['#47693e', '#3f5032', '#7e9a4a'].map(hex);
   for (let i = 0; i < 9; i++) {
     const lean = (i - 4) / 4,
       len = w * (0.36 + hash(i, 1, seed) * 0.12),
@@ -524,9 +524,9 @@ function fronds(seed, w, h) {
   return s;
 }
 const G = {
-  pine: ['#3e7a40', '#2f5d31', '#61b663', '#4f3825', '#7c583a'],
-  cpine: ['#2f5d31', '#183519', '#4a8b4c', '#4f3825', '#7c583a'],
-  fir: ['#2a412d', '#111d12', '#ccdeed', '#111d12', '#2a412d']
+  pine: ['#4c5b2c', '#3c4a25', '#618434', '#503b23', '#7e5c36'],
+  cpine: ['#3a4a28', '#242e1e', '#5d6939', '#3b3123', '#6d5131'],
+  fir: ['#33412f', '#192218', '#d5d7ce', '#192218', '#33412f']
 };
 const trees = (pal, sizes, snow, bare) =>
   sizes.map(([w, h, m], i) => [conifer(i * 7 + 3, w, h, pal, snow, bare), m]);
@@ -577,37 +577,37 @@ const SPRITES = {
     [fronds(4, 40, 22), 0.85],
     [fronds(9, 32, 19), 0.7]
   ],
-  bush: () => [[lump(2, 30, 19, ['#459b6a', '#357751', '#5eb670'], { rough: 0.5 }), 1.5]],
+  bush: () => [[lump(2, 30, 19, ['#47693e', '#3f5032', '#6e7a44'], { rough: 0.5 }), 1.5]],
   juniper: () => [
-    [lump(4, 34, 42, ['#565530', '#3f3f22', '#827c48'], { rough: 0.6, trunk: '#57441a' }), 3.4],
-    [lump(9, 28, 30, ['#565530', '#3f3f22', '#827c48'], { rough: 0.6, trunk: '#57441a' }), 2.4]
+    [lump(4, 34, 42, ['#575932', '#454626', '#827c41'], { rough: 0.6, trunk: '#594328' }), 3.4],
+    [lump(9, 28, 30, ['#575932', '#454626', '#827c41'], { rough: 0.6, trunk: '#594328' }), 2.4]
   ],
-  sage: () => [[lump(5, 26, 14, ['#827c48', '#565530', '#b3ae83'], { rough: 0.8 }), 0.9]],
-  rabbitbrush: () => [[lump(6, 24, 15, ['#b3ae83', '#826126', '#e5d9a0'], { rough: 0.9 }), 0.9]],
-  rock: () => [[lump(7, 24, 15, ['#76614b', '#5a4a39', '#a08a70'], { domes: 2, flat: true, rough: 0.1 }), 1]],
+  sage: () => [[lump(5, 26, 14, ['#827c41', '#575932', '#a9a471'], { rough: 0.8 }), 0.9]],
+  rabbitbrush: () => [[lump(6, 24, 15, ['#a9a471', '#765b25', '#cdc38a'], { rough: 0.9 }), 0.9]],
+  rock: () => [[lump(7, 24, 15, ['#7b6345', '#634a2d', '#ac946c'], { domes: 2, flat: true, rough: 0.1 }), 1]],
   redrock: () => [
-    [lump(8, 34, 24, ['#bb5442', '#7c392c', '#e5b073'], { domes: 2, flat: true, rough: 0.12 }), 1.8]
+    [lump(8, 34, 24, ['#ab5b3b', '#703a28', '#c19f6b'], { domes: 2, flat: true, rough: 0.12 }), 1.8]
   ],
   boulder: () => [
-    [lump(3, 36, 24, ['#8da3ab', '#667a82', '#ccdeed'], { domes: 2, flat: true, rough: 0.12 }), 1.9],
-    [lump(12, 22, 16, ['#8da3ab', '#667a82', '#ccdeed'], { domes: 2, flat: true, rough: 0.12 }), 1.1]
+    [lump(3, 36, 24, ['#9a9a8f', '#6e716a', '#d5d7ce'], { domes: 2, flat: true, rough: 0.12 }), 1.9],
+    [lump(12, 22, 16, ['#9a9a8f', '#6e716a', '#d5d7ce'], { domes: 2, flat: true, rough: 0.12 }), 1.1]
   ],
   crag: () => [
-    [lump(5, 30, 26, ['#756f7b', '#47434c', '#a39caa'], { domes: 2, flat: true, rough: 0.12 }), 1.7],
-    [lump(14, 40, 22, ['#756f7b', '#47434c', '#a39caa'], { domes: 3, flat: true, rough: 0.12 }), 1.2],
-    [lump(21, 22, 34, ['#756f7b', '#47434c', '#a39caa'], { domes: 2, flat: true, rough: 0.1 }), 2.6]
+    [lump(5, 30, 26, ['#7a746a', '#3c3b2d', '#a29a8b'], { domes: 2, flat: true, rough: 0.12 }), 1.7],
+    [lump(14, 40, 22, ['#7a746a', '#3c3b2d', '#a29a8b'], { domes: 3, flat: true, rough: 0.12 }), 1.2],
+    [lump(21, 22, 34, ['#7a746a', '#3c3b2d', '#a29a8b'], { domes: 2, flat: true, rough: 0.1 }), 2.6]
   ],
   mesa: () => [
     [butte(2, 120, 84), 17],
     [butte(6, 70, 96), 19]
   ],
-  drift: () => [[lump(11, 36, 7, ['#bc8642', '#8f6234', '#f5d0a0'], { domes: 3 }), 0.5]],
+  drift: () => [[lump(11, 36, 7, ['#89693a', '#624a29', '#d3ba83'], { domes: 3 }), 0.5]],
   beachgrass: () => [
-    [blades(1, 26, 18, ['#bc8642', '#ecad5c']), 0.95],
-    [blades(6, 18, 14, ['#bc8642', '#ecad5c']), 0.7]
+    [blades(1, 26, 18, ['#89693a', '#b0925b']), 0.95],
+    [blades(6, 18, 14, ['#89693a', '#b0925b']), 0.7]
   ],
-  tuft: () => [[blades(3, 20, 12, ['#2a412d', '#8da3ab']), 0.6]],
-  flowers: () => [[blades(2, 24, 12, ['#3e7a40', '#4a8b4c'], ['#f7f1e3', '#f2d14c', '#e9a6b8']), 0.6]],
+  tuft: () => [[blades(3, 20, 12, ['#33412f', '#9a9a8f']), 0.6]],
+  flowers: () => [[blades(2, 24, 12, ['#4b5a30', '#5d6939'], ['#e5dcc3', '#edd591', '#c1a18b']), 0.6]],
   marker: () => {
     const s = sheet(10, 22),
       edge = hex('#6e4a2c'),
@@ -629,8 +629,8 @@ const DRAWN = {
   skinShade: ['#977f43']
 };
 // Sun through the trees: each colour lit and in shade, faded with distance like the road.
-const FLOOR = ['#459b6a', '#3e7a40', '#61b663', '#5f432c']; // pine needles, moss and grass
-const DIRT = ['#7c583a', '#6d4d33', '#a08a70', '#5f432c'];
+const FLOOR = ['#47693e', '#4c5b2c', '#618434', '#62472a']; // pine needles, moss and grass
+const DIRT = ['#7e5c36', '#6e4f2e', '#ac946c', '#62472a'];
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
 function trailRamps(biome) {
   const dress = dressOf(biome),
@@ -1575,7 +1575,7 @@ export class FirstPersonRoad {
       // shadow pooled to the right, away from the light
       const rows = Math.min(7, Math.round(wide * 0.06));
       const shady = trail > 0.3 && biome === 'forest',
-        dark = shady ? hex('#2c3f22') : dress.ramp[0].grass[3];
+        dark = shady ? hex('#2c351d') : dress.ramp[0].grass[3];
       for (let y = -1; y < rows; y++) {
         const yy = Math.round(sy) + y - 1,
           hw = Math.min(trail > 0.3 ? (0.75 * F) / z : W, wide * 0.42) * (1 - Math.max(0, y) / (rows + 1));
