@@ -36,6 +36,7 @@ import type {Climb,RouteShape} from './spindlkin-route-view';
 import {createSpindlkinDay} from './spindlkin-day';
 // @ts-ignore: plain JS shared with the other games
 import {createPixelChange} from './pixel-change.js';
+import {createCornerHud,drawCornerRoute} from './corner-hud.js';
 import {DEFAULT_GAME_MESSAGE,isAlertPrompt,shortPrompt} from './spindlkin-prompts';
 import {READOUT_KEYS,READOUT_TITLES,assignReadout,displayedReadouts,loadReadouts,saveReadouts} from './spindlkin-readouts';
 import type {ReadoutKey} from './spindlkin-readouts';
@@ -67,8 +68,8 @@ const U=1920;            // design width; 1 u = screen width / 1920
 const FPV_SPEED_SCALE=2;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#667b40',coast:'#6a9aa8',desert:'#b5915d',mountain:'#a9aba5'};
 const INK='#102f36',CREAM='#fcf0d6';
-// Minimal encounter screen: how far the creature stands below the old spot, and the space between it and its name.
-const MIN_DROP=44,MIN_BAR_GAP=26;
+// Minimal encounter screen: where the lowest drawn row of the creature stands (design units down the screen).
+const MIN_FEET=692;
 const FONT=(px:number)=>'bold '+px+'px "Pedalkin Minecraft", monospace';
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
 /** The rider's FTP from the shared Spokebound character, if one is set. */
@@ -92,21 +93,16 @@ export function fullwidthLayoutEnabled(params=new URLSearchParams(location.searc
  return !['legacy','encounter-03'].includes(artboard)&&params.get('spokemonDynamic')!=='1';
 }
 
-// Pixel icons for the minimal readouts, each with its own dark edge.
-const icon=(cls:string,vb:string,edge:string,fill:string)=>`<svg class="${cls}" viewBox="${vb}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="${edge}"/><path fill="#fff" d="${fill}"/></svg>`;
-const HEART=icon('pk-min-heart','-1 -1 11 10','M0 -1h4v1h1v-1h4v1h1v5h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-5h1z','M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z');
-const PEAK=icon('pk-min-peak','-1 -1 13 9','M4 -1h3v1h1v1h1v1h1v1h1v1h1v4H-1V4h1V3h1V2h1V1h1V0h1z','M5 0h1v1h1v1h1v1h1v1h1v1h1v2H0V5h1V4h1V3h1V2h1V1h1z');
-/* Minimal ride screen (owner, Dec 31). Riding: the buddy's friendship bottom left; time and distance
-   over heart rate and ascent bottom right; the route top right. Encounters: the name and rarity over
-   the creature; at the bottom the effort gauge, then Taming, then Patience; heart rate stays put. */
+/* Minimal ride screen (owner, Dec 31 and Jan 1). The HUD every game shares (corner-hud.js) stays up
+   riding and in encounters, with the buddy's friendship bottom left. Encounters add one block in the
+   middle under the creature: the rider's power between Taming and Patience, the effort gauge, then
+   the name and rarity. */
 const MIN_MARKUP=`  <div class="pk-min" data-pk-min>
-   <canvas class="pk-min-route" width="640" height="124" aria-label="Your route" role="img"></canvas>
    <div class="pk-min-tools"><div class="pk-min-buttons"></div><span class="pk-min-more"></span></div>
    <div class="pk-min-left"><div class="pk-min-buddy"><div><b></b><span></span></div><div class="pk-min-bar" role="img"><i></i></div></div></div>
-   <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div><span class="pk-min-climb">${PEAK}<span class="pk-min-ascent"></span></span><span class="pk-min-hr">${HEART}<b>—</b></span></div></div>
-   <div class="pk-min-creature"><b></b><span></span></div>
-   <div class="pk-min-gauge" role="img"><b><span></span><em></em></b><div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div>
-    <div class="pk-min-meter"><span>Taming</span><div class="pk-min-bar pk-min-taming" role="img"><i></i></div></div><div class="pk-min-meter"><span>Patience</span><div class="pk-min-bar pk-min-patience" role="img"><i></i></div></div></div>
+   <div class="pk-min-gauge" role="img"><div class="pk-min-row"><div class="pk-min-meter"><span>Taming</span><div class="pk-min-bar pk-min-taming" role="img"><i></i></div></div><b class="pk-min-effort"><span></span><em></em></b><div class="pk-min-meter"><span>Patience</span><div class="pk-min-bar pk-min-patience" role="img"><i></i></div></div></div>
+    <div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div>
+    <div class="pk-min-creature"><b></b><span></span></div></div>
   </div>`;
 
 export function mountSpindlkinFullwidth(options:{
@@ -196,6 +192,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  </div>`;
  host.append(root);
  const q=<T extends Element>(s:string)=>root.querySelector<T>(s)!;
+ // The HUD every game shares, up in both scenes.
+ const corner=min?createCornerHud(q<HTMLElement>('[data-pk-min]')):null;
  const screen=q<HTMLElement>('[data-pk-fw-screen]');
  // Spokebound level ring (shared character level, XP ring, coins), top-left while exploring.
  const levelRing=(globalThis as unknown as {LevelRing?:{mount:(h:HTMLElement,o:object)=>unknown}}).LevelRing;
@@ -311,8 +309,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   };
   if(!min){paintLv();setInterval(paintLv,500);}
   // The minimal screen shows Pedalborn's level ring, with this ride's coins counting up in it.
-  else levelRing?.mount(screen,{theme:'spindlkin',left:24,top:24,
-   shown:()=>!root.hidden&&root.dataset.scene==='explore'&&q<HTMLElement>('.pk-fw-pause').hidden&&q<HTMLElement>('.pk-fw-tamed').hidden,
+  else levelRing?.mount(screen,{theme:'hud',left:24,top:24,
+   shown:()=>!root.hidden&&q<HTMLElement>('.pk-fw-pause').hidden&&q<HTMLElement>('.pk-fw-tamed').hidden,
    coins:()=>{const RC=(globalThis as unknown as {RideCharacter:{load():{coins?:number;coinsBank?:number};awardRide?:(o:object)=>{coins?:number}}}).RideCharacter,c=RC.load();
     return liveCoins((Number(c.coins)||0)+(Number(c.coinsBank)||0),RC);}});
   // The cog opens the Game Controls panel (test ride, start, pause, save, cadence).
@@ -457,16 +455,13 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   q<HTMLElement>('.pk-fw-msg').dataset.alert=String(isAlertPrompt(want));
  }
  const setText=(sel:string,text:string)=>{const el=q<HTMLElement>(sel);if(el.textContent!==text)el.textContent=text;};
- const setUnit=(sel:string,value:string,unit:string)=>{const el=q<HTMLElement>(sel),html=value+'<em>'+unit+'</em>';if(el.innerHTML!==html)el.innerHTML=html;};
- const minHeart=(bpm:unknown)=>setText('.pk-min-hr>b',finite(bpm)&&bpm>0?String(Math.round(bpm)):'—');
  function paintMinExplore(h:FullwidthHud){
   const f=h.frame,b=h.buddy;
-  minHeart(f.heartRateBpm);
-  setText('.pk-min-time',fmtClock(f.elapsedSeconds||0).replace(/^0:/,''));
-  setUnit('.pk-min-distance',((f.distanceMeters||0)/METERS_PER_MILE).toFixed(1),'mi');
-  setUnit('.pk-min-ascent',readoutValue('ascent',h).value,'ft');
-  const g=finite(f.gradePercent)?(f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%':'—';
-  setText('.pk-min-more',[BIOME_LABEL[h.biome],g,readoutValue('cadence',h).value+' rpm',h.virtualShifting?'gear '+readoutValue('gear',h).value:''].filter(Boolean).join(' · '));
+  const ridden=f.distanceMeters||0;
+  corner?.update({watts:f.powerWatts,heartRate:f.heartRateBpm,grade:f.gradePercent,cadence:f.cadenceRpm,
+   gear:h.virtualShifting&&finite(h.gear)?h.gear:null,seconds:f.elapsedSeconds||0,meters:ridden,
+   metersLeft:f.endless||!finite(f.totalMeters)?null:f.totalMeters-ridden,ascentFeet:ascentTo(routeOf(f),ridden)*3.28084});
+  setText('.pk-min-more',BIOME_LABEL[h.biome]||'');
   // The buddy: name, level and friendship, in its rarity colour.
   const bud=q<HTMLElement>('.pk-min-buddy');
   bud.dataset.rarity=b?.rarity||'none';
@@ -529,29 +524,15 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
   return {L,rider,focus,base,a0:mapWin.start,a1:Math.max(mapWin.start+100,mapWin.end)};
  }
- /** Minimal screen: the hills by grade, the rider's line, and a climb's name and distance. */
+ /** The HUD's route: the hills by grade, the rider's line, and a climb's name and distance. */
  function drawMinRoute(f:FullwidthFrame,dt:number){
-  const c=q<HTMLCanvasElement>('.pk-min-route'),g=c.getContext('2d')!,w=c.width,h=c.height;
-  g.clearRect(0,0,w,h);
-  if(!Array.isArray(f.samples)||f.samples.length<2||!finite(f.totalMeters)||f.totalMeters<=0)return;
+  const c=corner!.canvas;
+  if(!Array.isArray(f.samples)||f.samples.length<2||!finite(f.totalMeters)||f.totalMeters<=0){c.getContext('2d')!.clearRect(0,0,c.width,c.height);return;}
   const route=routeOf(f),{rider,focus,base,a0,a1}=mapWindow(f,route,dt);
-  const x0=20,iw=w-40,floor=h-18,top=focus?44:24,M=(i:number)=>a0+(a1-a0)*(i+.5)/iw;
-  const pts:number[]=[];for(let i=0;i<iw;i++)pts.push(elevationAt(route,M(i)));
-  const lo=Math.min(...pts),span=Math.max((a1-a0)<(base.end-base.start)*.95?20:30,Math.max(...pts)-lo);
-  const Y=(v:number)=>floor-8-Math.round((v-lo)/span*(floor-8-top));
-  let last=Y(pts[0]);
-  for(let i=0;i<iw;i++){
-   const m=M(i),y=Y(pts[i]),grade=(elevationAt(route,m+15)-elevationAt(route,m-15))/30*100;
-   g.fillStyle=ROUTE_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)];g.fillRect(x0+i,y,1,floor-y);
-   g.fillStyle=CREAM;g.fillRect(x0+i,Math.min(y,last)-1,1,Math.abs(y-last)+3);last=y;
-  }
-  const x=x0+Math.round(clamp((rider-a0)/(a1-a0),0,1)*(iw-1));
-  g.fillStyle='#f6d58c';g.fillRect(x-2,8,4,h-16);
-  if(focus){
-   g.font='32px "Jersey 10", "Pedalkin Minecraft", monospace';g.textBaseline='top';g.textAlign='right';g.fillStyle='#fff';
-   const miles=(focus.onClimb?focus.climb.endMeters-rider:focus.climb.startMeters-rider)/METERS_PER_MILE;
-   g.fillText(climbCategoryLabel(focus.category).replace('CAT','Cat').replace('CLIMB','climb')+(focus.onClimb?', ':' in ')+Math.max(0,miles).toFixed(1)+' mi'+(focus.onClimb?' to top':''),w-20,8);
-  }
+  const miles=focus?(focus.onClimb?focus.climb.endMeters-rider:focus.climb.startMeters-rider)/METERS_PER_MILE:0;
+  const x=drawCornerRoute(c,{elevation:(m:number)=>elevationAt(route,m),color:(m:number,grade:number)=>ROUTE_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)]},
+   {start:a0,end:a1,rider,zoomed:(a1-a0)<(base.end-base.start)*.95,
+    label:focus?climbCategoryLabel(focus.category).replace('CAT','Cat').replace('CLIMB','climb')+(focus.onClimb?', ':' in ')+Math.max(0,miles).toFixed(1)+' mi'+(focus.onClimb?' to top':''):''});
   c.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';c.dataset.window=Math.round(a0)+','+Math.round(a1);c.dataset.riderX=String(x);
  }
  function drawMini(f:FullwidthFrame,dt:number){
@@ -709,12 +690,11 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   root.dataset.encounterHud='true';
   if(a){
    const {f}=framingFor(a);
-   // Minimal screen (owner, Dec 31): lower, so it is centred between its bars and the gauge.
-   const size=f.spriteSize,cx=U/2,feet=720-f.feetFromBottom+(min?MIN_DROP:0);
+   const size=f.spriteSize,cx=U/2,feet=720-f.feetFromBottom;
    creature.style.left=u(cx-size/2);creature.style.top=u(feet-size);creature.style.width=u(size);creature.style.height=u(size);
    shadow.style.left=u(cx-size*.3);shadow.style.top=u(feet-size*.04);shadow.style.width=u(size*.6);shadow.style.height=u(size*.08);
    shadow.style.opacity=min?'0':'1';
-   creatureBox={top:feet-size,size};placeMinBars();
+   creatureSize=size;centreCreature();
   }
   void creature.offsetWidth;creature.style.opacity='';creature.classList.add('pk-fw-pop');
   const name=(snapshot?.name||speciesShown?.name||'Spindlkin').toUpperCase();
@@ -745,20 +725,21 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    });
   },250);
  }
- // The name and rarity sit just above the creature's highest drawn row, whatever its height.
- let creatureBox:{top:number;size:number}|null=null;
- function placeMinBars(){
-  if(!min||!creatureBox)return;
-  let empty=0;
+ // The drawn creature, not its canvas, is centred (owner, Jan 1): sprites have uneven empty edges.
+ let creatureSize=0;
+ function centreCreature(){
+  if(!min||!creatureSize||!creature.naturalWidth)return;
+  const w=creature.naturalWidth,h=creature.naturalHeight;let left=0,right=w,bottom=h;
   try{
-   const c=document.createElement('canvas'),n=creature.naturalHeight;c.width=creature.naturalWidth;c.height=n;
+   const c=document.createElement('canvas');c.width=w;c.height=h;
    const g=c.getContext('2d',{willReadFrequently:true})!;g.drawImage(creature,0,0);
-   const a=g.getImageData(0,0,c.width,n).data;let first=a.findIndex((v,i)=>i%4===3&&v>127);
-   if(first>=0){first=Math.floor(first/4/c.width);empty=first/n;}
-  }catch{/* not drawn yet: the bars sit over the whole sprite */}
-  q<HTMLElement>('.pk-min-creature').style.bottom=u(1080-(creatureBox.top+empty*creatureBox.size)+MIN_BAR_GAP);
+   const a=g.getImageData(0,0,w,h).data;let l=w,r=-1,b=-1;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>127){if(x<l)l=x;if(x>r)r=x;b=y;}
+   if(r>=0){left=l;right=r+1;bottom=b+1;}
+  }catch{/* not readable: the whole sprite is centred */}
+  creature.style.left=u(U/2-(left+right)/2/w*creatureSize);creature.style.top=u(MIN_FEET-bottom/h*creatureSize);
  }
- creature.addEventListener('load',placeMinBars);
+ creature.addEventListener('load',centreCreature);
  let lastOutcome:string|null=null;
  function paintEncounter(){
   if(current!=='encounter')return;
@@ -816,7 +797,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   q<HTMLElement>('[data-fw-etile="patience"] .v').innerHTML=Math.ceil(pat)+'<em>S</em>';
   q<HTMLElement>('.pk-fw-meter-patience').style.width=(pat/pMax*100)+'%';
   if(min){
-   minHeart(f?.heartRateBpm??hud?.frame.heartRateBpm);
    setText('.pk-min-creature>b',who);root.dataset.rarity=rarity||'common';
    setText('.pk-min-creature>span',[titleCase(rarity||''),unit==='BPM'?'':temperament.toLowerCase()].filter(Boolean).join(', '));
    if(s?.startled&&!wasStartled&&!s.outcome){clearTimeout(hintTimer);showBanner('It got startled. Ride smoothly.',2200);}
@@ -824,7 +804,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    const tb=q<HTMLElement>('.pk-min-taming'),pb=q<HTMLElement>('.pk-min-patience');
    tb.querySelector<HTMLElement>('i')!.style.width=trust+'%';tb.setAttribute('aria-label','Taming '+Math.floor(trust)+' percent');
    pb.querySelector<HTMLElement>('i')!.style.width=(pat/pMax*100)+'%';pb.setAttribute('aria-label','Patience '+Math.ceil(pat)+' seconds');
-   setText('.pk-min-gauge>b>span',shownEffort===null?'—':fmtT(shownEffort));setText('.pk-min-gauge>b>em',unit==='W'?'W':unit.toLowerCase());
+   setText('.pk-min-effort>span',shownEffort===null?'—':fmtT(shownEffort));setText('.pk-min-effort>em',unit==='W'?'W':unit.toLowerCase());
    const track=q<HTMLElement>('.pk-min-track'),zoneEl=track.querySelector<HTMLElement>('i')!,at=track.querySelector<HTMLElement>('u')!;
    zoneEl.style.left=pa+'%';zoneEl.style.width=(pbb-pa)+'%';at.style.left=P(effort)+'%';at.hidden=!hasTarget;
    const [lowEl,highEl]=Array.from(root.querySelectorAll<HTMLElement>('.pk-min-target>span'));

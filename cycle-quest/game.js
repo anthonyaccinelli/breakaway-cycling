@@ -184,6 +184,7 @@ import {
   washGradient
 } from '/api/cycle-quest?asset=day-cycle.js';
 import { createPixelChange } from '/api/cycle-quest?asset=pixel-change.js';
+import { createCornerHud, CORNER_REACH } from '/api/cycle-quest?asset=corner-hud.js';
 import { createFlasher } from '/api/cycle-quest?asset=enemy-flash.js';
 import { FirstPersonRoad, glowShades } from '/api/cycle-quest?asset=road-fpv.js';
 import { RIDER_ART, TIER_BARS } from '/api/cycle-quest?asset=rider-fpv-art.js';
@@ -5250,6 +5251,7 @@ const hud = mountRideHud(root, {
   onStart: () => parentSend({ type: live.connected ? 'start' : 'toggle' }),
   onOverlay: () => openOverlayPicker(),
   makeChange: createPixelChange,
+  makeCorner: createCornerHud,
   onPicture: (...a) => pictureFor(...a),
   // SAVE & QUIT ends the ride and opens the ride summary (same as the classic button).
   onQuit: () => {
@@ -6045,8 +6047,10 @@ function closeRanks(places, right) {
   return places.map(p => ({ ...p, x: Math.min(front + (p.x - front) * k, right - p.w / 2) }));
 }
 function battleView(bg) {
-  const box = hud.element;
-  return fieldView(box.clientWidth || 1920, box.clientHeight || 1080, bg?.rows || 120);
+  const w = hud.element.clientWidth || 1920,
+    h = hud.element.clientHeight || 1080,
+    view = fieldView(w, h, bg?.rows || 120);
+  return { ...view, hudUnit: Math.min(w / 1920, h / 1080) / view.fp }; // a HUD unit, in field pixels
 }
 // GRIZZLEHOOT A -> Grizzlehoot A
 const nameCase = name => String(name).toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase());
@@ -6114,7 +6118,7 @@ function flashData(b, e) {
 const stillScreen = () => !!REDUCED_MOTION?.matches,
   flashField = createFlasher({ still: stillScreen }),
   flashOverlay = createFlasher({ still: stillScreen });
-function hudField(b, powerState = '') {
+function hudField(b) {
   const all = Array.isArray(b.enemies) ? b.enemies : [{ ...b, id: b.monsterId }];
   const boss = b.kind !== 'enemy',
     horde = b.form === 'horde',
@@ -6127,7 +6131,11 @@ function hudField(b, powerState = '') {
     return { w, x: Math.min((slots[i] || slots[0])[0], 316 - w / 2) };
   });
   // Off the scenery first, as far as the party leaves room; only the screen's edge may push further.
-  const right = battleView(bg).right,
+  // The HUD stays up in fights (owner, Jan 1), so regular enemies, whose names are under them, keep
+  // clear of its bottom right corner the same way.
+  const view = battleView(bg),
+    hudEdge = view.x0 + view.cols - CORNER_REACH * view.hudUnit,
+    right = boss ? view.right : Math.min(view.right, Math.round(hudEdge)),
     shift = fieldShift(
       place.map(({ w, x }) => [x - w / 2, x + w / 2]),
       Math.min(bg?.clear || 316, right),
@@ -6286,12 +6294,7 @@ function hudField(b, powerState = '') {
         '</span>'
       : '') +
     '<canvas class="cq-fld-cyclist" width="34" height="32"></canvas>' +
-    // Power under the rider, fights only (owner, Dec 31). Green while holding a brace, red over it.
-    '<span class="cq-fld-power" data-state="' +
-    safeText(powerState) +
-    '">' +
-    Math.round(displayedPower()) +
-    '<em>W</em></span></div>' +
+    '</div>' +
     partyMarkup() +
     ironhoofMarkup(b) +
     fieldMeter(b) +
@@ -6697,14 +6700,6 @@ function renderHud(session, L, remaining) {
     'hr-c': unit(hr, 'BPM'),
     'time-c': clock(session.seconds),
     'fight-time': s.battle ? 'FIGHT ' + phaseClock(fightSeconds()) : '',
-    'min-hr': Number(live.heartRate) > 0 ? String(Math.round(live.heartRate)) : '\u2014',
-    'min-time': clock(session.seconds).replace(/^00:/, ''),
-    'min-distance': unit(session.miles.toFixed(1), 'mi'),
-    'min-ascent': unit(
-      fmt(Math.max(0, (Number(live.ascentFeet) || 0) - (Number(s.session?.startAscentFeet) || 0))),
-      'ft'
-    ),
-    'min-more': 'GRADE ' + currentGrade() + ' \xB7 GEAR ' + (live.gear || '\u2014') + ' \xB7 ' + watts + ' W',
     hold: (holdStart ? 'HOLDING + … ' : 'HOLD + FOR ') + (marketReady() ? 'MARKET' : 'BAG')
   };
   text['start-label'] = !live.connected
@@ -6717,10 +6712,29 @@ function renderHud(session, L, remaining) {
       ? 'Keep pedaling \u2014 starting\u2026'
       : 'or just start pedaling'
     : 'Connect your smart trainer to ride';
+  // The HUD every game shares (corner-hud.js). The miles left are the chapter's in the Adventure,
+  // the route's in Freeroam; an endless road has none.
+  const routeTotal = s.route && !s.route.endless ? Number(s.route.distance) || 0 : 0;
   const model = {
     idle: !running,
     mode: encounter ? 'cockpit' : 'road',
     text,
+    ride: {
+      watts,
+      heartRate: Number(live.heartRate) || null,
+      grade: parseFloat(currentGrade()),
+      gear: live.virtualGears === true ? Number(live.gear) || null : null,
+      cadence: Number(live.cadence) || 0,
+      seconds: session.seconds,
+      meters: session.miles * METERS_PER_MILE,
+      metersLeft:
+        s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT
+          ? (chapterLength() - s.miles) * METERS_PER_MILE
+          : routeTotal
+            ? routeTotal - (s.routeMiles || 0) * METERS_PER_MILE
+            : null,
+      ascentFeet: Math.max(0, (Number(live.ascentFeet) || 0) - (Number(s.session?.startAscentFeet) || 0))
+    },
     fill: {
       xp: ((s.xp - threshold(L)) / cost(L)) * 100,
       'cq-hud-hp': (shownHP() / hpMax) * 100,
@@ -6778,7 +6792,10 @@ function renderHud(session, L, remaining) {
         text.effort = p.grace ? 'EASE DOWN' : ok ? 'BRACED \u2713' : 'EASE OFF';
         model.classes['power-tile'] = ok ? 'brace-ok' : p.grace ? '' : 'brace-high';
       } else if (p?.windup) text.target = 'BRACE SOON \xB7 GEAR ' + safeText(live.gear);
-      model.blocks.field = hudField(b, model.classes['power-tile'] || '');
+      // Watts turn green while a brace holds and red over it.
+      model.ride.wattsState =
+        { 'brace-ok': 'good', 'brace-high': 'high' }[model.classes['power-tile']] || '';
+      model.blocks.field = hudField(b);
       model.blocks['min-boss'] = minBoss(b);
       hud.element.style.setProperty('--prompt', BATTLE_BACKGROUNDS[battleChapter()]?.prompt || '#ffe14a');
       [text['min-prompt'], text['min-prompt-sub'], model.classes['min-prompt']] = minPrompt(
@@ -7742,7 +7759,7 @@ adoptSharedXp();
 // The level ring: the shared level, XP ring and coins, top-left of the ride screen.
 if (globalThis.LevelRing)
   globalThis.LevelRing.mount(document.body, {
-    theme: 'pedalborn',
+    theme: 'hud',
     fixed: true,
     left: 24,
     top: 24,
@@ -7751,10 +7768,7 @@ if (globalThis.LevelRing)
       root.querySelector('.cq-game')?.dataset.cqPage === 'ride' &&
       !menu &&
       !introView &&
-      !s.battle &&
-      !s.reward &&
-      !fell &&
-      // nor over the level-up screen (owner, Dec 30)
+      // up in fights too (owner, Jan 1), but not over the level-up screen (owner, Dec 30)
       !levelUp &&
       !document.fullscreenElement?.matches?.('.cq-overlay'),
     coins: () => s.coins || 0,

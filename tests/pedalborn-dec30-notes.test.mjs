@@ -111,7 +111,7 @@ test('battles: enemy names under their health bars; the field fills the window (
 });
 
 test('the level ring stays off the level-up screen; the thin XP strip is gone', () => {
-  assert.match(game, /\/\/ nor over the level-up screen \(owner, Dec 30\)\n\s+!levelUp &&/);
+  assert.match(game, /but not over the level-up screen \(owner, Dec 30\)\n\s+!levelUp &&/);
   assert.match(css, /#cq-preview \.cq-hud-xpstrip \{\n\s+display: none;/);
 });
 

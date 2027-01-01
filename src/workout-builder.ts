@@ -35,6 +35,8 @@ export type WorkoutSnapshot={name:string;control:Control;remaining:string;target
 const RESTORE_KEY='breakaway.workouts.trainer-restore.v1';
 const escape=(value:string)=>value.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const zone=(s:Segment)=>{if(s.free)return 'free';const mid=(s.low+s.high)/2;return mid<.6?'easy':mid<.76?'endurance':mid<.95?'tempo':mid<1.06?'threshold':'hard';};
+/** workout-builder-ui.css has the same colours for the panel's chart. */
+const ZONE_COLORS:Record<string,string>={easy:'#4a6f78',endurance:'#7db7ff',tempo:'#8f9dff',threshold:'#c08cff',hard:'#ff8fd0',free:'#8aa4a8'};
 function chart(segments:Segment[],progress:number|null=null,current=-1):string{
  const total=segments.reduce((sum,s)=>sum+s.minutes,0)||1,top=Math.max(1.2,...segments.map(s=>s.high));
  return '<div class="wb-chart" aria-hidden="true">'+segments.map((s,i)=>
@@ -419,6 +421,14 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
    return host;
   },
   end(){clear();},
+  /** The workout as blocks, for the HUD in first person (classic-first-person.ts). */
+  plan():{segments:{minutes:number;low:number;high:number;color:string}[];progress:number;index:number}|null{
+   if(!session||session.ended)return null;
+   return {segments:session.workout.segments.map(s=>({minutes:s.minutes,low:s.free?.5:s.low,high:s.free?.5:s.high,color:ZONE_COLORS[zone(s)]})),
+    progress:session.done?1:session.elapsed/session.total,index:session.done?-1:session.at().index};
+  },
+  /** Easier, harder, skip or end, from another screen's buttons. */
+  act(name:'down'|'up'|'skip'|'end'){hud.querySelector<HTMLButtonElement>('[data-act="'+name+'"]')?.click();},
   snapshot():WorkoutSnapshot|null{
    if(!session||session.ended)return null;
    const now=session.at();

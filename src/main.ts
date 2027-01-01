@@ -11,6 +11,7 @@ import {workoutRoad} from './workout-route';
 import {mountWorkoutBuilder} from './workout-builder';
 // Shared Spokebound character (patch spec): every ride pays XP into one character.
 import './ride-character.js';
+import './level-ring.js';
 import './ride-loot-items.js';
 // @ts-ignore: plain JS shared with the games
 import {worldPlan} from './ride-world.js';
@@ -39,6 +40,7 @@ import { CLASSIC_DESIGN_OVERLAY_CSS } from './classic-overlay-preview';
 import { fitClassicOverlayNumbers } from './classic-overlay-readout-fit';
 import './classic-masthead.css';
 import {mountClassicCockpit} from './classic-cockpit';
+import {mountClassicFirstPerson} from './classic-first-person';
 import {mountClassicRouteReference} from './classic-route-reference';
 import {createClient} from '@supabase/supabase-js';
 import {accountSession,bootAccount,mountAccountControls} from './account';
@@ -3315,6 +3317,15 @@ window.setInterval(()=>{
 },200);
 
 mountClassicCockpit();
+// First person in Classic, an option beside the elevation profile (owner, Jan 1).
+mountClassicFirstPerson({
+ route:()=>points.length>1?{points,name:routeName,endless}:null,running:()=>running,
+ distance:()=>distance,ridden:()=>sessionDistanceMeters(),speed:()=>speed,
+ cadence:()=>connected?cadence:null,power:()=>threeSecondWatts(),heartRate:()=>Number(document.getElementById('heartRate')?.textContent)||null,grade:()=>displayGrade(),
+ gear:()=>drivetrainMode==='virtual'?gear:null,seconds:()=>activeRideMs/1000,
+ ascentFeet:()=>points.length?gainLossThrough(distance).gain*FEET_PER_METER:0,
+ workout:()=>workoutRuntime?.snapshot()??null,plan:()=>workoutRuntime?.plan()??null,act:name=>workoutRuntime?.act(name)
+});
 mountClassicRouteReference();
 
 // One FTP for every game (shared-ftp.ts keeps Classic's box and the shared character in step).

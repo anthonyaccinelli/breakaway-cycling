@@ -28,6 +28,7 @@ cycle-quest/ride-lights.js
 cycle-quest/ride-loot.js
 cycle-quest/ride-loot-items.js
 cycle-quest/level-ring.js
+cycle-quest/corner-hud.js
 cycle-quest/ride-world.js
 cycle-quest/day-cycle.js
 cycle-quest/pixel-change.js
@@ -41,6 +42,8 @@ games/spindlkin/src/ride-lights.js
 games/spindlkin/src/ride-loot.js
 games/spindlkin/src/ride-loot-items.js
 games/spindlkin/src/level-ring.js
+games/spindlkin/src/corner-hud.js
+games/spindlkin/src/corner-hud.d.ts
 games/spindlkin/src/ride-world.js
 games/spindlkin/src/day-cycle.js
 games/spindlkin/src/pixel-change.js

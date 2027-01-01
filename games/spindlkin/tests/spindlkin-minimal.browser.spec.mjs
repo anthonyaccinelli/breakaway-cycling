@@ -15,28 +15,28 @@ async function ride(page,query='',over={}){
  },over);
 }
 
-test('Riding: the buddy left, time, distance, heart rate and ascent right, route top right, no bands',async({page})=>{
+test('Riding: the buddy left, time, ascent and distance right, route and readouts top right, no bands',async({page})=>{
  await ride(page,'',{buddy:BUDDY});
  await expect(fw(page)).toHaveAttribute('data-hud','min');
- await expect(page.locator('.pk-min-hr b')).toHaveText('148');
+ await expect(page.locator('.ch-reads>span')).toHaveText(['165watts','148bpm','1.2%grade','14gear']);
  await expect(page.locator('.pk-min-buddy b')).toHaveText('Barkbud');
  await expect(page.locator('.pk-min-buddy span')).toHaveText('Lv 12');
- await expect(page.locator('.pk-min-time')).toHaveText('42:18');
- await expect(page.locator('.pk-min-distance')).toHaveText('3.1mi');
- await expect(page.locator('.pk-min-ascent')).toContainText('ft');
+ await expect(page.locator('.ch-time')).toHaveText('42:18');
+ await expect(page.locator('.ch-distance')).toHaveText(/^3\.\d \/ 21\.\dmi$/);
+ await expect(page.locator('.ch-ascent')).toContainText('ft');
  await expect(page.locator('.rb-level-ring')).toBeVisible();
- await expect(page.locator('.pk-min-route')).toBeVisible();
+ await expect(page.locator('.ch-map canvas')).toBeVisible();
  for(const gone of ['.pk-fw-explore-band','.pk-fw-encounter-band','.pk-fw-logo','.pk-min-creature'])expect(await page.locator(gone).evaluate(e=>{const c=getComputedStyle(e);return c.display==='none'||c.opacity==='0';}),gone).toBe(true);
  // The route is a third of the screen, clear of everything else, and nothing leaves the screen.
  const boxes=await page.evaluate(()=>{const s=document.querySelector('.pk-fw-screen').getBoundingClientRect();
-  return ['.rb-level-ring','.pk-min-route','.pk-min-left','.pk-min-right'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {q,inside:r.left>=s.left&&r.right<=s.right+1&&r.top>=s.top&&r.bottom<=s.bottom+1,share:r.width/s.width,l:r.left,r:r.right};});});
+  return ['.rb-level-ring','.ch-box','.pk-min-left','.ch-right'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {q,inside:r.left>=s.left&&r.right<=s.right+1&&r.top>=s.top&&r.bottom<=s.bottom+1,share:r.width/s.width,l:r.left,r:r.right};});});
  for(const b of boxes)expect(b.inside,b.q).toBe(true);
  expect(boxes[1].share).toBeCloseTo(1/3,2);
- // Heart rate holds the corner; the ascent sits beside it and grows to the left, a digit at a time (owner, Jan 1).
- const row=await page.evaluate(()=>{const at=q=>document.querySelector(q).getBoundingClientRect(),hr=at('.pk-min-hr'),up=at('.pk-min-ascent'),bud=at('.pk-min-buddy'),s=at('.pk-fw-screen');
-  const before=hr.left,el=document.querySelector('.pk-min-ascent');const widths=['7','79','642','1,284','12,345'].map(n=>{el.innerHTML=n+'<em>ft</em>';return at('.pk-min-climb').width;});const after=at('.pk-min-hr').left;
-  return {level:Math.abs(hr.bottom-up.bottom),gap:hr.left-up.right,widths,moved:Math.abs(after-before),bud:(bud.left-s.left)/s.width,buddyClear:at('.pk-min-climb').left-bud.right};});
- expect(row.level).toBeLessThan(16);expect(row.gap).toBeGreaterThan(0);expect(row.gap).toBeLessThan(40);expect(row.widths).toEqual([...row.widths].sort((a,b)=>a-b));expect(new Set(row.widths).size).toBe(5);expect(row.moved).toBeLessThan(1);expect(row.buddyClear).toBeGreaterThan(0);expect(row.bud).toBeLessThan(.04);
+ // The ascent holds the corner and grows to the left, a digit at a time, with no space kept for it (owner, Jan 1).
+ const row=await page.evaluate(()=>{const at=q=>document.querySelector(q).getBoundingClientRect(),el=document.querySelector('.ch-ascent'),right=at('.ch-up').right;
+  const widths=['7','79','642','1,284','12,345'].map(n=>{el.innerHTML=n+'<em>ft</em>';return at('.ch-up').width;});
+  return {widths,moved:Math.abs(at('.ch-up').right-right),clear:at('.ch-right').left-at('.pk-min-buddy').right};});
+ expect(new Set(row.widths).size).toBe(5);expect(row.widths).toEqual([...row.widths].sort((a,b)=>a-b));expect(row.moved).toBeLessThan(1);expect(row.clear).toBeGreaterThan(0);
  expect(boxes[0].r).toBeLessThan(boxes[1].l);expect(boxes[2].r).toBeLessThan(boxes[3].l);
 });
 
@@ -52,7 +52,7 @@ test('The buttons appear when the mouse moves or the ride stops, and hide again'
  await expect(fw(page)).toHaveAttribute('data-stopped','');
  await expect(tools).toBeHidden();
  await page.mouse.move(400,400);await expect(tools).toBeVisible();
- await expect(tools).toContainText('88 rpm');await expect(tools).toContainText('gear 14 / 24');
+ await expect(tools).toContainText('MENU');
  await expect(tools).toBeHidden({timeout:6000});
  await page.evaluate(()=>{window.__ride={...window.__ride,stopped:true};});
  await expect(tools).toBeVisible();
@@ -74,7 +74,7 @@ test('First person rests the handlebars on the bottom of the screen',async({page
  expect(stem).toBeGreaterThan(3);
 });
 
-test('Encounters: the scene fills the screen, the name sits over the creature, then gauge, taming and patience stack below',async({page})=>{
+test('Encounters: the scene fills the screen, taming, power and patience in a row under the centred creature, then the gauge, then the name',async({page})=>{
  await page.goto('/?pedalkinPreview=encounter&testInput=power');
  await expect(page.locator('.pk-min-creature')).toHaveCSS('opacity','1',{timeout:20000});
  await expect(page.locator('.pk-min-creature>b')).not.toHaveText('');
@@ -82,15 +82,21 @@ test('Encounters: the scene fills the screen, the name sits over the creature, t
  await expect(page.locator('.pk-min-patience')).toHaveAttribute('aria-label',/^Patience \d+ seconds$/);
  await expect(page.locator('.pk-min-gauge')).toHaveAttribute('aria-label',/target \d+.\d+ W/);
  await page.waitForTimeout(1500);
- const m=await page.evaluate(()=>{const r=q=>{const b=document.querySelector(q).getBoundingClientRect();return {t:b.top,b:b.bottom};};
-  return {screen:r('.pk-fw-screen'),bg:r('.pk-fw-scene-bg'),art:r('.pk-fw-creature'),bars:r('.pk-min-creature'),gauge:r('.pk-min-gauge'),stack:['.pk-min-track','.pk-min-taming','.pk-min-patience'].map(r)};});
+ const m=await page.evaluate(()=>{const r=q=>{const b=document.querySelector(q).getBoundingClientRect();return {t:b.top,b:b.bottom,l:b.left,r:b.right,mid:(b.left+b.right)/2};};
+  // The creature's drawn pixels, not its canvas.
+  const art=document.querySelector('.pk-fw-creature'),c=document.createElement('canvas');c.width=art.naturalWidth;c.height=art.naturalHeight;const g=c.getContext('2d');g.drawImage(art,0,0);
+  const d=g.getImageData(0,0,c.width,c.height).data;let l=c.width,right=0;for(let i=3;i<d.length;i+=4)if(d[i]>127){const x=(i>>2)%c.width;l=Math.min(l,x);right=Math.max(right,x+1);}
+  const box=art.getBoundingClientRect();
+  return {screen:r('.pk-fw-screen'),bg:r('.pk-fw-scene-bg'),art:r('.pk-fw-creature'),drawn:box.left+(l+right)/2/c.width*box.width,taming:r('.pk-min-taming'),effort:r('.pk-min-effort'),patience:r('.pk-min-patience'),track:r('.pk-min-track'),name:r('.pk-min-creature'),gauge:r('.pk-min-gauge')};});
  expect(m.bg.b).toBeGreaterThanOrEqual(m.screen.b);expect(m.bg.t).toBeLessThanOrEqual(m.screen.t);
- expect(m.bars.t).toBeGreaterThan(m.screen.t);expect(m.bars.b).toBeLessThan(m.art.t+40);expect(m.art.b).toBeLessThanOrEqual(m.gauge.t+2);
+ for(const x of [m.drawn,m.effort.mid,m.track.mid,m.name.mid])expect(Math.abs(x-m.screen.mid)).toBeLessThan(3);
+ expect(m.taming.r).toBeLessThan(m.effort.l+1);expect(m.patience.l).toBeGreaterThan(m.effort.r-1);
+ expect(m.effort.b).toBeLessThanOrEqual(m.track.t+1);expect(m.name.t).toBeGreaterThan(m.track.b);expect(m.name.b).toBeLessThanOrEqual(m.screen.b);expect(m.art.t).toBeGreaterThan(m.screen.t);
  // Pine Forest is Pedalborn's Chapter 2 battlefield; no shadow under the creature.
  expect(await page.locator('.pk-fw-scene-bg').getAttribute('src')).toContain('forest-field.png');
- await expect(page.locator('.pk-fw-scene-shadow')).toHaveCSS('opacity','0');expect(m.gauge.b).toBeLessThanOrEqual(m.screen.b);
- for(const i of [0,1])expect(m.stack[i].b).toBeLessThan(m.stack[i+1].t);
- await expect(page.locator('.pk-min-hr')).toBeVisible();await expect(page.locator('.pk-min-climb')).toBeHidden();await expect(page.locator('.pk-min-route')).toBeHidden();
+ await expect(page.locator('.pk-fw-scene-shadow')).toHaveCSS('opacity','0');
+ // The same HUD as riding (owner, Jan 1).
+ for(const same of ['.rb-level-ring','.ch-box','.ch-right','.pk-min-buddy'])await expect(page.locator(same),same).toBeVisible();
 });
 
 test('Every biome meets its Spindlkin on the matching Pedalborn battlefield',async({page})=>{

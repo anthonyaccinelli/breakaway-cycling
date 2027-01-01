@@ -2,7 +2,7 @@
    and the coin count. One file, copied unchanged into each game (like ride-character.js).
 
    LevelRing.mount(host, {
-     theme: 'pedalborn' | 'spindlkin',
+     theme: 'hud' | 'pedalborn' | 'spindlkin',
      left, top,            // px inside host (host should be position: relative/absolute/fixed)
      fixed: true,          // optional: pin to the window instead of the host
      shown: () => bool,    // optional: hide the ring when this returns false
@@ -19,6 +19,11 @@
       bar: '#ffe777', off: '#2a3570', ink: '#f6f7ff', pill: '#060b20', gain: '#fff6c8',
       font: "'VT323', monospace", big: 44, small: 20, coin: 34, xp: 26, coinPx: 32
     },
+    // The same ring on every ride screen (owner, Jan 1).
+    hud: {
+      bar: '#ffe777', off: '#2a3570', ink: '#f6f7ff', pill: '#060b20', gain: '#fff6c8',
+      font: "'Jersey 10', 'VT323', monospace", big: 48, small: 20, coin: 34, xp: 25, coinPx: 32
+    },
     spindlkin: {
       bar: '#f6d58c', off: '#21484e', ink: '#fcf0d6', pill: '#102f36', gain: '#fff6c8',
       font: "'Pedalkin Minecraft', Minecraft, monospace", big: 38, small: 15, coin: 26, xp: 17, coinPx: 32
@@ -27,17 +32,17 @@
   // Spinning coin: a 5-frame, 16x16 pixel sprite sheet (80x16), stepped like the game sprites.
   var COIN_SHEET = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAACXElEQVRYR+WYy3ECMQyGTQNwDbf0QBspgg4y6YAOMumAItIGPXAjV2iA+PdKi2xLtnaZgZnEF2BZvT7LknYXwVgvy+VV/vVzuSyse7Xr98pDJ+uYalvKsm9TdXj9r6Cw4Ol8ybisV8v02+MIdJzOZ5KHiWtYr1YuWTY66Bh8gG2PXU2Wr3l1tOLXfMgASqfDvsir7ZCQPRAZvH1UD7n4eTiG8PbpB8G+HHbz5Er/Pfab8SP299r/EeAoXIIDNYIHEPjegjgCFPCgwhOA3LJHA2zGT45pMSSApvAW/1IpdGRTBS/Q/tCmeCGW/syVC8n/uDr2m/HLhFJOoQ1QwDvsFmGzG45iK5tuR4DujTpwBDevQxxzQEAGy3P8KxBO+ypAxB/hwX7yn+CBhfRFByjg8bFleH2AsXmkbCVozwI4wb4GXmZtSh4spYQZAHOBlIGURX2AsXPGnUvLmQF09/ghA3p2Bpb1v5+B3DBS/bp10H8J0FH/8wxUBDjj/gJAa4LQa+BwCnv1XwCkwZe7LTKQjuJYSOmQWc1gbhF/yBFuzLG13/XkwT6WsecAldkNgjL7ptRArl9zuzA6OK85XXi0T02grF+sOwNYzLyyeWqxF4M0ddAyJcTv1ijSG0a9YwzMJV1fF/foM8rg8Y+bWGpkdgeVYVpPUPIec5CudgIXpBOoBcfhrl4mWBCnwJsLsILohFfHf5t5+T/Lf/NlwvdH/jIB4LA8D/WAqMl7ZGUwrKO3aeWBkdnETaD3DC/t4rvXf/MVlfd1jnXa75XnbPJumgZRXpuyedI267DkfwErQyw+eVsjjwAAAABJRU5ErkJgggAA';
   var R = 40, C = 2 * Math.PI * R;
-  var styled = false;
-  function addStyle() {
-    if (styled || !document.head) return;
-    styled = true;
+  function addStyle(host) {
+    var scope = host.getRootNode ? host.getRootNode() : null, home = scope && scope.host ? scope : document.head;
+    if (!home || (home.querySelector && home.querySelector('[data-level-ring]'))) return;
     var st = document.createElement('style');
     st.textContent =
       '.rb-coin{display:inline-block;flex:none;background:url(' + COIN_SHEET + ') 0 0/500% 100% no-repeat;' +
       'image-rendering:pixelated;animation:rb-coin-spin .8s steps(5) infinite}' +
       '@keyframes rb-coin-spin{to{background-position-x:125%}}' +
       '@media (prefers-reduced-motion: reduce){.rb-coin{animation:none}}';
-    document.head.appendChild(st);
+    if (st.setAttribute) st.setAttribute('data-level-ring', '');
+    home.appendChild(st);
   }
   function coinSvg(px) {
     return '<i class="rb-coin" aria-hidden="true" style="width:' + px + 'px;height:' + px + 'px"></i>';
@@ -48,7 +53,7 @@
 
   function mount(host, opts) {
     opts = opts || {};
-    addStyle();
+    addStyle(host);
     var t = THEMES[opts.theme] || THEMES.pedalborn;
     var el = document.createElement('div');
     el.className = 'rb-level-ring';

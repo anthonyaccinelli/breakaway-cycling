@@ -1648,22 +1648,6 @@
   top: 0;
   image-rendering: pixelated;
 }
-#cq-preview .cq-hud-routebox {
-  grid-column: span 2;
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-  background: #07132f;
-  border: 3px solid #e6ecff;
-  border-radius: 8px;
-  box-sizing: border-box;
-}
-#cq-preview .cq-hud-routebox .cq-hudprofile {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  cursor: default;
-}
 #cq-preview .cq-hud-routelabel {
   position: absolute;
   left: 10px;
@@ -1675,19 +1659,6 @@
   color: #ffe777;
   background: #07132fcc;
   pointer-events: none;
-}
-#cq-preview .cq-hud-routebox .cq-climb-hud {
-  top: 4px;
-  right: 6px;
-  z-index: 2;
-  padding: 2px 8px;
-  font-size: 26px;
-  color: #ffe777;
-  background: #07132fdd;
-  border: 2px solid #ffe777;
-}
-#cq-preview .cq-hud-routebox:has(.cq-climb-hud) .cq-hud-routelabel {
-  display: none;
 }
 /* Chapter battlefield art: the 320 × 120 picture behind the fight, centred, with a mirror image
    of it continuing each side if the screen is wider (game.js fieldArtStyle), and its sky
@@ -1856,9 +1827,6 @@
 }
 #cq-preview .cq-hud-bars-row .cq-hud-bar {
   height: 100px;
-}
-#cq-preview .cq-hud-bars-row .cq-hud-routebox {
-  grid-column: auto;
 }
 /* Seven readouts (TIME, DISTANCE, ASCENT, GRADE, GEAR, POWER, HEART RATE), each sized to what
    it usually holds: GEAR is narrow, TIME is wide. A longer value (a 10,000 ft ascent) shrinks
@@ -3050,8 +3018,7 @@
   background: #07132f;
 }
 #cq-preview .cq-hud[data-mode='road'] .cq-hud-road > :not(.cq-hud-road-profile) .cq-hud-window,
-#cq-preview .cq-hud[data-mode='road'] .cq-hud-road > .cq-hud-window:not(.cq-hud-road-profile),
-#cq-preview .cq-hud[data-mode='road'] .cq-hud-routebox {
+#cq-preview .cq-hud[data-mode='road'] .cq-hud-road > .cq-hud-window:not(.cq-hud-road-profile) {
   background: rgba(7, 19, 47, 0.42);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -3122,10 +3089,9 @@
 
 /* ---- Bottom corners (owner, Dec 31) --------------------------------------------------------
    The picture fills the screen, riding and fighting, and the readouts keep to the bottom
-   corners: heart rate, HP and stamina on the left; time, distance and ascent on the right while
-   riding. The route is top right in the level ring's dark blue, a third of the screen wide. In a fight a boss's name and health
-   take the top centre, other enemies carry theirs under them, and the rider's power is under the
-   rider. Level-ups, boss warmups and the boss's gate keep their own full-screen layout. */
+   corners, the same in a fight (owner, Jan 1): HP and stamina on the left; the HUD every game
+   shares on the right (corner-hud.js). In a fight a boss's name and health take the top centre and
+   other enemies carry theirs under them. Level-ups, boss warmups and the boss's gate keep their own full-screen layout. */
 #cq-preview .cq-min {
   --ink: #0c1424;
   position: absolute;
@@ -3162,21 +3128,6 @@
   align-items: center;
   gap: 27px;
 }
-#cq-preview .cq-min-hr,
-#cq-preview .cq-min-ascent {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-#cq-preview .cq-min-hr svg {
-  width: 45px;
-}
-#cq-preview .cq-min-hr span {
-  min-width: 1.35em; /* three digits, so the bars do not move */
-}
-#cq-preview .cq-min-ascent svg {
-  width: 43px;
-}
 #cq-preview .cq-min-bars {
   display: flex;
   flex-direction: column;
@@ -3212,28 +3163,11 @@
 #cq-preview .cq-hud-min.cq-min-exhausted .cq-min-stamina {
   animation: cq-fld-blink 0.8s steps(1) infinite;
 }
-#cq-preview .cq-min-right {
-  position: absolute;
-  right: 46px;
-  bottom: 33px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-}
-#cq-preview .cq-min-row {
-  display: flex;
-  align-items: baseline;
-  gap: 27px;
-  white-space: nowrap;
-}
-#cq-preview .cq-hud-min[data-mode='cockpit'] .cq-min-right {
-  display: none;
-}
 #cq-preview .cq-min-top {
   position: absolute;
-  left: 15%;
-  right: 15%;
+  /* Centred between the level ring and the route box. */
+  left: 37%;
+  right: 37%;
   top: 34px;
   display: flex;
   flex-direction: column;
@@ -3244,6 +3178,8 @@
   display: none;
 }
 #cq-preview .cq-min-boss {
+  align-self: stretch;
+  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3258,14 +3194,16 @@
   font-weight: 400;
 }
 #cq-preview .cq-min-bosshp {
-  width: 533px;
+  width: 100%;
+  max-width: 533px;
   height: 10px;
 }
 #cq-preview .cq-min-bosshp i {
   background: #ff3b3b;
 }
 #cq-preview .cq-min-stag {
-  width: 533px;
+  width: 100%;
+  max-width: 533px;
   height: 5px;
 }
 #cq-preview .cq-min-stag i {
@@ -3281,23 +3219,9 @@
   color: var(--prompt, #ffe14a); /* stands out on this battlefield (BATTLE_BACKGROUNDS in game.js) */
 }
 #cq-preview .cq-min-prompt b {
-  font-size: 52px;
+  font-size: 50px;
+  text-wrap: balance;
 }
-/* After a fight the results are in the middle: what to do next goes in the free corner. */
-#cq-preview .cq-min-top:has(.cq-min-prompt[data-state='after']) {
-  left: auto;
-  right: 46px;
-  top: auto;
-  bottom: 30px;
-}
-#cq-preview .cq-min-prompt[data-state='after'] {
-  align-items: flex-end;
-  text-align: right;
-}
-#cq-preview .cq-min-prompt[data-state='after'] b {
-  font-size: 44px;
-}
-
 /* The picture takes the whole screen; the boxes it replaces are gone. */
 #cq-preview .cq-hud-min .cq-hud-road {
   --road-sky: 0px;
@@ -3306,33 +3230,18 @@
   margin-bottom: -24px;
 }
 #cq-preview .cq-hud-min .cq-hud-stats,
-#cq-preview .cq-hud-min .cq-hud-road .cq-hud-bars > .cq-hud-bar {
-  display: none;
+#cq-preview .cq-hud.cq-hud-min .cq-hud-road > .cq-hud-bars:not(.cq-hud-top) {
+  display: none !important;
 }
-#cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-road > .cq-hud-bars:not(.cq-hud-top) {
-  display: block;
-  position: absolute;
-  /* Upper right, level with the level ring (owner, Dec 31). */
-  right: 0;
-  top: 0;
-  width: 33.33%;
-  height: 104px;
-  z-index: 3;
-}
-#cq-preview .cq-hud.cq-hud-min[data-mode='road'] .cq-hud-routebox {
+/* Pedalborn's route drawing in the shared HUD's box (corner-hud.js). */
+#cq-preview .ch-map .cq-profile {
   position: absolute;
   inset: 0;
-  background: rgb(6 11 32 / 50%) !important; /* the level ring's blue (level-ring.js), half see-through */
+  width: 100%;
+  height: 100%;
+  margin: 0;
   border: 0;
-  border-radius: 14px;
-  box-shadow: none;
-}
-#cq-preview .cq-hud-min .cq-hud-routebox .cq-hud-routelabel {
-  display: none;
-}
-#cq-preview .cq-hud-min .cq-hud-routebox .cq-profile {
   background: none !important;
-  border: 0;
 }
 #cq-preview .cq-hud-min .cq-hud-segment {
   top: 34px;
@@ -3340,38 +3249,26 @@
 #cq-preview .cq-hud-min .cq-hud-party {
   top: 128px;
 }
-/* The buttons and BOSS IN sit under the route. */
+/* The buttons and BOSS IN sit under the route and readouts. */
 #cq-preview .cq-hud-min .cq-hud-buttons {
-  top: 116px;
+  top: 190px;
 }
 #cq-preview .cq-hud-min .cq-hud-sidenotes {
-  top: 194px;
+  top: 246px;
 }
 /* Buttons and extras: when the mouse moves, when one has the keyboard, or while stopped. */
 #cq-preview .cq-hud-min .cq-hud-buttons,
 #cq-preview .cq-hud-min .cq-hud-bossin,
-#cq-preview .cq-hud-min .cq-hud-holdhint:not([data-state='holding'], [data-state='market']),
-#cq-preview .cq-hud-min .cq-min-more {
+#cq-preview .cq-hud-min .cq-hud-holdhint:not([data-state='holding'], [data-state='market']) {
   opacity: 0;
   transition: opacity 0.2s;
 }
 #cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-buttons,
 #cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-bossin,
 #cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-hud-holdhint,
-#cq-preview .cq-hud-min:is(.cq-hud-awake, .cq-hud-idle) .cq-min-more,
 #cq-preview .cq-hud-min .cq-hud-buttons:focus-within {
   opacity: 1;
 }
-#cq-preview .cq-min-more {
-  position: absolute;
-  right: 46px;
-  top: 292px;
-  font-size: 34px;
-}
-#cq-preview .cq-hud-min[data-mode='cockpit'] .cq-min-more {
-  display: none;
-}
-
 /* The fight, edge to edge. */
 #cq-preview .cq-hud.cq-hud-min.cq-hud-field-on[data-mode='cockpit'] .cq-hud-cockpit {
   display: block;
@@ -3387,7 +3284,7 @@
 #cq-preview .cq-hud.cq-hud-min.cq-hud-field-on .cq-hud-head {
   position: absolute;
   right: 24px;
-  top: 24px;
+  top: 204px;
   z-index: 7;
   height: auto;
   padding: 0;
@@ -3460,37 +3357,6 @@
 #cq-preview .cq-hud-min .cq-fld[data-boss] :is(.cq-fld-hp, .cq-fld-stag, .cq-fld-foename, .cq-fld-hordebar) {
   display: none;
 }
-#cq-preview .cq-fld-power {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 2 * var(--fp));
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 6.2cqh;
-  line-height: 1;
-  --o: calc(0.45 * var(--fp));
-  text-shadow:
-    var(--o) 0 0 #0c1424,
-    calc(-1 * var(--o)) 0 0 #0c1424,
-    0 var(--o) 0 #0c1424,
-    0 calc(-1 * var(--o)) 0 #0c1424,
-    var(--o) var(--o) 0 #0c1424,
-    calc(-1 * var(--o)) var(--o) 0 #0c1424,
-    var(--o) calc(-1 * var(--o)) 0 #0c1424,
-    calc(-1 * var(--o)) calc(-1 * var(--o)) 0 #0c1424;
-}
-#cq-preview .cq-fld-power em {
-  margin-left: 0.18em;
-  font-size: 0.68em;
-  color: inherit;
-}
-#cq-preview .cq-fld-power[data-state='brace-ok'] {
-  color: #5cf08a;
-}
-#cq-preview .cq-fld-power[data-state='brace-high'] {
-  color: #ff6a7a;
-}
 #cq-preview .cq-hud-min .cq-fld-intro {
   left: calc(var(--fld-x0, 0) * var(--fp));
   right: auto;
@@ -3518,10 +3384,10 @@
 #cq-preview .cq-hud-min .cq-fell {
   --fp: calc(100cqh / 180);
 }
-#cq-preview .cq-hud-min .cq-hud-routebox svg > line:not(:last-of-type) {
+#cq-preview .ch-map svg > line:not(:last-of-type) {
   display: none;
 }
-#cq-preview .cq-hud-min .cq-hud-routebox .cq-climb-hud {
+#cq-preview .ch-map .cq-climb-hud {
   top: 6px;
   right: 14px;
   padding: 0 6px;

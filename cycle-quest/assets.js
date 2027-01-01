@@ -63,6 +63,7 @@ export const QUEST_ASSETS = Object.freeze({
       'road-fpv',
       'day-cycle',
       'pixel-change',
+      'corner-hud',
       'enemy-flash',
       'rider-fpv-art',
       'ride-character',

@@ -14,6 +14,8 @@ export const SHARED = {
   'pixel-change.js': [CQ, SK], // into a fight or an encounter: pixel spin, pixel fade
   'day-cycle.js': [CQ, SK], // day and night: the light over the road and battles
   'level-ring.js': [CQ, SK], // the level ring on ride screens
+  'corner-hud.js': [CQ, SK], // the ride HUD: route, readouts, time, distance and ascent
+  'corner-hud.d.ts': [SK],
   'ride-device-bridge.js': [CD, SK], // the connect-once trainer, heart rate and shifters
   'zwift-controllers.js': [CD, SK], // Zwift Click, Click v2, Play and Ride buttons
   'ride-lights.js': [CQ, CD, SK], // what the room lights should show

@@ -46,11 +46,6 @@ const button = (attr, label, extra = '') =>
   `<button type="button" class="cq-hud-small" ${attr}${extra}>${label}</button>`;
 
 // Pixel icons for the minimal readouts.
-const heart =
-  '<svg viewBox="-1 -1 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="M0 -1h4v1h1v-1h4v1h1v5h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-5h1z"/><path fill="#fff" d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/></svg>';
-const peak =
-  '<svg viewBox="-1 -1 13 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="M4 -1h3v1h1v1h1v1h1v1h1v1h1v4H-1V4h1V3h1V2h1V1h1V0h1z"/><path fill="#fff" d="M5 0h1v1h1v1h1v1h1v1h1v1h1v2H0V5h1V4h1V3h1V2h1V1h1z"/></svg>';
-
 const MARKUP =
   `<div class="cq-hud-stage">` +
   // ---- ROAD (exploring) ----
@@ -88,10 +83,6 @@ const MARKUP =
   `<section class="cq-hud-bars cq-hud-bars-row">` +
   bar('cq-hud-hp', 'HP') +
   bar('cq-hud-stamina', 'STAMINA') +
-  // The whole route's elevation, zooming in on categorized climbs: top right, a third of the
-  // screen wide (owner, Dec 31; ride-hud.css "Bottom corners").
-  `<div class="cq-hud-routebox cq-hud-window"><div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
-  `<span class="cq-hud-routelabel" data-h="route-label"></span></div>` +
   `</section>` +
   // Seven readout boxes (readouts.js): click one to choose what it shows.
   `<section class="cq-hud-stats" data-hud-stats>` +
@@ -125,19 +116,17 @@ const MARKUP =
   bar('cq-hud-stamina', 'STAMINA') +
   `</section>` +
   `</div>` +
-  // ---- BOTTOM CORNERS (owner, Dec 31) ----
-  // The minimal readouts over the full-screen picture, exploring and fighting: heart rate, HP and
-  // stamina bottom left; time, distance and ascent bottom right (road only); a boss's name and
-  // health top centre; and a line of instructions only when the fight asks for something.
+  // ---- THE HUD (owner, Dec 31 and Jan 1) ----
+  // Over the full-screen picture, the same exploring and fighting: the HUD every game shares
+  // (corner-hud.js: route and ride numbers top right; time, distance and ascent bottom right) with
+  // HP and stamina bottom left. A fight adds a boss's name and health top centre, and a line of
+  // instructions only when it asks for something.
   `<div class="cq-min">` +
-  `<div class="cq-min-left"><span class="cq-min-hr">${heart}<span data-h="min-hr"></span></span>` +
-  `<span class="cq-min-bars"><span class="cq-min-bar cq-min-hp" role="img" data-h-aria="cq-hud-hp"><i data-h-fill="cq-hud-hp"></i></span>` +
+  `<div class="cq-profile cq-hudprofile" role="img" aria-label="Whole route elevation"></div>` +
+  `<div class="cq-min-left"><span class="cq-min-bars"><span class="cq-min-bar cq-min-hp" role="img" data-h-aria="cq-hud-hp"><i data-h-fill="cq-hud-hp"></i></span>` +
   `<span class="cq-min-bar cq-min-stamina" role="img" data-h-aria="cq-hud-stamina"><i data-h-fill="cq-hud-stamina"></i></span></span></div>` +
-  `<div class="cq-min-right"><span class="cq-min-row"><span data-h="min-time"></span><span data-h="min-distance" data-h-html></span></span>` +
-  `<span class="cq-min-row"><span class="cq-min-ascent">${peak}<span data-h="min-ascent" data-h-html></span></span></span></div>` +
   `<div class="cq-min-top"><div class="cq-min-boss" data-h-block="min-boss"></div>` +
-  `<div class="cq-min-prompt" role="status" data-h-class="min-prompt"><b data-h="min-prompt"></b><span data-h="min-prompt-sub"></span></div></div>` +
-  `<span class="cq-min-more" data-h="min-more"></span></div>` +
+  `<div class="cq-min-prompt" role="status" data-h-class="min-prompt"><b data-h="min-prompt"></b><span data-h="min-prompt-sub"></span></div></div></div>` +
   `<canvas class="cq-hud-change" aria-hidden="true" hidden></canvas>` +
   `</div>`;
 
@@ -172,6 +161,7 @@ export function mountRideHud(
     onQuit = () => {},
     onReadout = () => {},
     makeChange, // pixel-change.js createPixelChange
+    makeCorner, // corner-hud.js createCornerHud
     onPicture = () => {} // (mode, context, w, h): the road or the battlefield, drawn small
   } = {}
 ) {
@@ -184,6 +174,9 @@ export function mountRideHud(
   el.innerHTML = MARKUP;
   host.append(el);
   const stage = el.querySelector('.cq-hud-stage');
+  // Pedalborn's own route drawing (its summits and bosses marked) goes in the shared HUD's box.
+  const corner = makeCorner?.(el.querySelector('.cq-min'));
+  corner?.map.replaceChildren(el.querySelector('.cq-min > .cq-hudprofile'));
   // Outside the scaled stage, so a change covers the whole screen, edges included.
   el.append(el.querySelector('.cq-hud-change'));
   const cache = new Map();
@@ -278,6 +271,7 @@ export function mountRideHud(
     if (model.readoutColumns && changed('readout-columns', model.readoutColumns))
       el.querySelector('[data-hud-stats]').style.gridTemplateColumns = model.readoutColumns;
     if (model.mode !== shownMode) switchMode(model);
+    if (model.ride) corner?.update(model.ride);
     if (changed('idle', !!model.idle)) {
       el.querySelector('.cq-hud-start').hidden = !model.idle;
       el.classList.toggle('cq-hud-idle', !!model.idle);

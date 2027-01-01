@@ -34,11 +34,13 @@ test('enemies past the edge close ranks toward the front one', () => {
 });
 
 test('bottom corners: what each screen shows', () => {
-  for (const key of ['min-hr', 'min-time', 'min-distance', 'min-ascent', 'min-prompt'])
-    assert(hud.includes('data-h="' + key + '"'), key);
-  assert.match(css, /\[data-mode='cockpit'\] \.cq-min-right \{\n\s+display: none;/, 'no time or distance in fights');
-  assert.match(css, /width: 33\.33%;/, 'the route is a third of the screen');
-  assert.match(game, /class="cq-fld-power"/, 'power under the rider');
+  assert(hud.includes('data-h="min-prompt"'));
+  // Owner, Jan 1: one HUD for every game, the same in fights; watts have one place.
+  assert.match(hud, /makeCorner\?\.\(el\.querySelector\('\.cq-min'\)\)/);
+  assert.match(game, /makeCorner: createCornerHud,/);
+  assert.doesNotMatch(game, /cq-fld-power/, 'no second power number under the rider');
+  const ring = game.slice(game.indexOf('globalThis.LevelRing.mount('), game.indexOf('coins: () => s.coins'));
+  assert.doesNotMatch(ring, /!s\.battle/, 'the level ring stays up in fights');
   assert.match(game, /if \(!b \|\| b\.kind === 'enemy'\) return '';/, 'only bosses and hordes take the top');
 });
 
