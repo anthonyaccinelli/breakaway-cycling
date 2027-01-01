@@ -112,9 +112,6 @@ export function mountAccountControls():void{
 
 /* ---------- the way in ---------- */
 export async function bootAccount():Promise<void>{
- // Design previews show made-up riders on this project's own preview address, never a real account.
- if(location.hostname.startsWith('breakaway-cycling-web-v409-ride-recovery-autosave-')&&location.hostname.endsWith('.vercel.app')
-  &&['route','setup','ride','explore','encounter','playing','encounters'].includes(new URLSearchParams(location.search).get('pedalkinPreview')||''))return;
  const url=import.meta.env.VITE_SUPABASE_URL as string|undefined,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string|undefined;
  if(!url||!key)return; // a local copy with no account service
  // Read before Supabase tidies the address bar.

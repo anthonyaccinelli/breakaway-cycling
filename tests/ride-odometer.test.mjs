@@ -74,10 +74,8 @@ function harness() {
     questBandBoost: 1,
     questStoryChapter: 1,
     questFinalSummitResolved: false,
-    cscLastSpeedAt: 0,
-    cscSpeedMps: 0,
-    cscLastCadenceAt: 0,
-    sensorRideOnly: () => false,
+    telemetryAt: 0,
+    TELEMETRY_STALE_MS: 6000,
     weightKg: () => 40,
     num: id => (id === 'difficulty' ? 100 : 1),
     at: d => ({ grade: 6, elevation: d * 0.06 }),
@@ -158,6 +156,15 @@ test('a fight at the end of the route parks the rider on a flat finish and the r
   ride(c, 1);
   assert(c.finished >= 1, 'the ride finishes once the fight is over');
 });
+test('a trainer that goes quiet without disconnecting stops the ride from rolling on its last watts', () => {
+  const { c } = harness();
+  Object.assign(c, { power: 250, cadence: 90, telemetryAt: 1, avgPowerEnergy: 0, avgPowerDuration: 0 });
+  ride(c, 5);
+  assert.equal(c.power, 250, 'a short gap in the signal changes nothing');
+  ride(c, 3);
+  assert.equal(c.power, 0);
+  assert.equal(c.cadence, 0);
+});
 test('ride files and saved rides use the odometer; old samples and checkpoints still work', () => {
   const { c } = harness();
   c.rideSessionStartDistance = 500;
@@ -171,6 +178,5 @@ test('ride files and saved rides use the odometer; old samples and checkpoints s
     vm.runInContext('checkpointOdometer({distance:900,rideSessionStartDistance:100,rideSamples:[]})', c),
     800
   );
-  assert(main.includes('<DistanceMeters>${sampleOdometer(s).toFixed(2)}</DistanceMeters>'));
-  assert(main.includes('rideSamples.push({seconds,distance,odometer:rideOdometer,'));
+  assert(main.includes('rideSamples.push({seconds,distance:cm(distance),odometer:cm(rideOdometer),'));
 });

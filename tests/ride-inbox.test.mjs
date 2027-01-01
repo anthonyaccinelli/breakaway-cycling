@@ -55,7 +55,9 @@ test('rides that are not from a known game, too big, or carry XML entities are r
  assert.ok(cleanInboxRide(good));
  assert.equal(cleanInboxRide({...good,mode:'classic'}),null);
  assert.equal(cleanInboxRide({...good,tcx:'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><TrainingCenterDatabase/>'+' '.repeat(60)}),null);
- assert.equal(cleanInboxRide({...good,tcx:good.tcx+' '.repeat(4*1024*1024)}),null);
+ assert.equal(cleanInboxRide({...good,tcx:good.tcx+' '.repeat(24*1024*1024)}),null);
+ const pro=outboxApi().rideFromSamples(Array.from({length:7*3600},(_,i)=>({t:1767225600+i,w:210,c:88,hr:135,d:i*9})),{mode:'spindlkin'});
+ assert.ok(cleanInboxRide(pro),'a seven-hour ride reaches the history');
  assert.equal(cleanInboxRide({...good,end:'2000-01-01T00:00:00Z'}),null);
 });
 

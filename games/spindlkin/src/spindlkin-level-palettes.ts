@@ -5,7 +5,6 @@
 export type ColorMilestone=0|20|50|100;
 export const colorMilestone=(level:number):ColorMilestone=>
  level>=100?100:level>=50?50:level>=20?20:0;
-export const VARIANT_LEVELS=[20,50,100] as const;
 const palette=(pairs:readonly (readonly [string,string])[])=>{
  const result=new Map<number,[number,number,number]>();
  const unpack=(s:string)=>parseInt(s.replace('#',''),16);

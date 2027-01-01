@@ -189,7 +189,6 @@ body[data-breakaway-screen="home"] #modeLanding summary:focus-visible{
     top:-6.01783%!important;
     transform:none!important;
   }
-  body[data-breakaway-screen="home"] #modeLanding .mode-landing-footer,
 }
 /* Reduced motion remains honored across the original mode cards. */
 @media(prefers-reduced-motion:reduce){

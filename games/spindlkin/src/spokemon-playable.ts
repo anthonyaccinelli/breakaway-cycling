@@ -21,7 +21,6 @@ import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_SECONDS,nextTimedEncounterSec
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import {paintAuthoredBuddyXp,paintBuddyTitle} from './spindlkin-buddy-hud';
-import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {colorMilestone} from './spindlkin-level-palettes';
 import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
 import type {CaptureResult} from './pedalkin-friendship';
@@ -30,7 +29,7 @@ import type {SpokemonInputMode} from './spokemon-input-mode';
 import type {TemperamentFeedback} from './spokemon-temperament';
 import {RealRideCorruption} from './pedalkin-corruption-runtime';
 import {CORRUPTION_EXPANSION_ENABLED,DormantCorruption} from './spindlkin-expansion-flags';
-import {purificationTargetWatts,requiredPurificationSeconds} from './pedalkin-power-purification';
+import {requiredPurificationSeconds} from './pedalkin-power-purification';
 import {paintCorruptionTint,paintCorruptedCreature,purifiedVisual} from './spindlkin-corruption-art';
 import './spokemon-playable.css';
 
@@ -186,7 +185,6 @@ export function mountSpokemonPlayable(options:{
  let cadenceBaseline=82,cadenceSampleSeconds=0;
  let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
- let progressDistance=0;
  // Presentation-only: where the current encounter countdown started, so the
  // empty Creature card can show how close the next Spindlkin is.
  let rustleSeenCooldown=-1,rustleBase=0;
@@ -1338,7 +1336,7 @@ export function mountSpokemonPlayable(options:{
    }else{simulator=false;simulationRunning=false;}
   }
   if(active()){
-   if(ready()&&f.running)progressDistance=f.distanceMeters;
+   
    paint();
   }
  }
@@ -1462,7 +1460,7 @@ export function mountSpokemonPlayable(options:{
   }
   refreshInputControls();
   const measuredDistance=Math.max(0,f.distanceMeters);
-  if(ready()||simulator){progressDistance=measuredDistance;}
+  
    // Companion XP is ACTIVE PEDALING TIME only, never elapsed ride time.
    // Simulated/test rides must not mutate real collection XP.
    const activeSeconds=qualifyingActivitySeconds(dt,ready(),activity);
@@ -1583,7 +1581,6 @@ export function mountSpokemonPlayable(options:{
   harmony=freshHarmony();broadcastHarmony();
   recentPower.reset();encounterPowerTarget=null;
   simDistance=0;simElapsed=0;simKcal=0;
-  progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
   descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;

@@ -4,7 +4,6 @@
  * while simulating; the caller owns persistence and real-vs-demo checks.
  */
 export const SPECIAL_COLOR_CHANCE=0.01;
-export const SPECIAL_COLOR='golden' as const;
 export function rollSpecialColor(random:()=>number=Math.random,chance=SPECIAL_COLOR_CHANCE):boolean{
  const value=random();
  return Number.isFinite(value)&&value>=0&&value<Math.max(0,Math.min(1,chance));

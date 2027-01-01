@@ -61,7 +61,6 @@ import {
   gateTick,
   loseGate,
   renownBonus,
-  renownLeft,
   renownMenu,
   resetRenown,
   spendRenown,
@@ -1482,8 +1481,7 @@ function lootDrop(b) {
 // Maren and Dame Tamsin have HP of their own. Enemies mostly hit you; Tamsin steps in front
 // of a share of every blow and Maren catches a little. A fallen companion stops helping until
 // revived, and gets up at 10% HP when the fight ends. You falling still ends the fight.
-const PARTY_HP_SHARE = { healer: 0.6, knight: 0.9 },
-  PARTY_HIT_SHARE = { healer: 0.1, knight: 0.2 };
+const PARTY_HP_SHARE = { healer: 0.6, knight: 0.9 };
 function partyMaxHP(role, L = level()) {
   return Math.round(baseMaxHP(L) * PARTY_HP_SHARE[role] * (1 + partBonus(s, role, 'frame') / 100));
 }
@@ -2214,7 +2212,6 @@ function finish(win) {
   s.battle = null;
   s.reward = false;
   s.pendingReward = null;
-  if (b.kind === 'summit' && !s.route?.endless) parentSend({ type: 'summit-resolved' });
   s.nextEncounter = encounterDelay();
   if (win) {
     lootDrop(b);
@@ -2588,7 +2585,6 @@ function useItem(id) {
     notice('Your blade is sharp: +' + Math.round(WHETSTONE_BONUS * 100) + '% damage this fight.', 5000);
   } else if (item.kind === 'smoke') {
     music.endBattle('victory');
-    if (s.battle.kind === 'summit' && !s.route?.endless) parentSend({ type: 'summit-resolved' });
     s.battle = null;
     s.nextEncounter = encounterDelay(false);
     message = 'SMOKE BOMB! You slip away. No reward, no harm.';
@@ -4264,7 +4260,6 @@ function fleeSummit() {
     save();
     return;
   }
-  if (!s.route?.endless) parentSend({ type: 'summit-resolved' });
   message = 'Summit battle escaped. No bonus reward.';
   save();
 }
@@ -8249,8 +8244,6 @@ window.addEventListener('message', e => {
         remaining -= part;
       }
     }
-    if (!s.route?.endless && s.summitDoneEnd != null && !s.pendingSummit && !s.battle)
-      parentSend({ type: 'summit-resolved' });
     if (m.routeComplete) {
       running = false;
       if (s.mode === 'adventure' && s.chapter <= CHAPTER_COUNT) {

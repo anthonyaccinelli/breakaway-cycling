@@ -21,7 +21,7 @@ test('a route picked while in Pedalborn goes to the game, comes back marked as a
 });
 
 test('the Climb complete screen sits above Spindlkin’s lifted ride summary', ()=>{
- const css=read('src/pedalkin-ride.css'),screen=read('src/route-complete.ts');
+ const css=read('games/spindlkin/src/pedalkin-ride.css'),screen=read('src/route-complete.ts');
  const summary=Math.max(...[...css.matchAll(/z-index:(\d+)!important/g)].map(m=>Number(m[1])));
  const finish=Number(/\.rcx\{[^}]*z-index:(\d+)/.exec(screen)[1]);
  assert(finish>summary,`finish ${finish} should be above ${summary}`);

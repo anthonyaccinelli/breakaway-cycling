@@ -38,26 +38,14 @@ import './live-ride-themes.css';
 import { CLASSIC_DESIGN_OVERLAY_CSS } from './classic-overlay-preview';
 import { fitClassicOverlayNumbers, fitSurvivalOverlayNumbers } from './classic-overlay-readout-fit';
 import {SURVIVAL_OVERLAY_CSS} from './survival-overlay-theme';
-import {PEDALKIN_OVERLAY_CSS} from './pedalkin-overlay-theme';
-import SPOKEMON_FONT_CSS from './pedalkin-universal-font.css?inline';
-import './pedalkin-universal-font.css';
-import {pixelateElevation} from './pedalkin-pixel-elevation';
-import {mountPedalkinOverlayPreview} from './pedalkin-overlay-preview';
 import {mountSurvivalCockpit} from './survival-cockpit';
 import {mountClassicCockpit} from './classic-cockpit';
 import {mountClassicRouteReference} from './classic-route-reference';
-import './pedalkin-classic-route.css';
-import {mountPedalkinRide} from './pedalkin-ride';
-import {mountPedalkinHandheldRoute} from './pedalkin-handheld-route';
-import {mountPedalkinHandheldDevices} from './pedalkin-handheld-devices';
 import {createClient} from '@supabase/supabase-js';
 import {accountSession,bootAccount,mountAccountControls} from './account';
 import {getAccountUserId,pullAccountSettings} from './account-storage';
 import {rideDeleted,rideSaved,syncRides} from './account-rides';
 import {createQuestParty} from './quest-party';
-import {renderAdvancedRideCharts} from './ride-analysis';
-import {parseCscMeasurement} from './spokemon-csc';
-import type {CscState} from './spokemon-csc';
 import {climbStatus,findClimbs,type ClimbStatus,type RiderClimb} from './climb-finder';
 import {easeOverlayView,overlayTarget,type OverlayView} from './overlay-window';
 import {mountRouteCatalogue} from './route-catalogue';
@@ -77,10 +65,7 @@ type BLEDevice = any;
 const FTMS='00001826-0000-1000-8000-00805f9b34fb';
 const CYCLING_POWER='00001818-0000-1000-8000-00805f9b34fb';
 const CYCLING_POWER_MEASUREMENT='00002a63-0000-1000-8000-00805f9b34fb';
-const CSC_SERVICE='00001816-0000-1000-8000-00805f9b34fb';
-const CSC_MEASUREMENT='00002a5b-0000-1000-8000-00805f9b34fb';
 const CONTROL='00002ad9-0000-1000-8000-00805f9b34fb';
-const STATUS='00002ada-0000-1000-8000-00805f9b34fb';
 const BIKE='00002ad2-0000-1000-8000-00805f9b34fb';
 // Pedalborn: true while a battle, reward, level-up or boss warmup is on screen. The rider
 // stops on the route (distance holds; the odometer still counts every pedal stroke) and the
@@ -116,26 +101,6 @@ function setCycleQuestHold(hold:boolean,flat=false){
  if(typeof running!=='undefined'&&running&&connected&&controlGranted&&realTelemetry&&trainerMode!=='target'){
   void updateSimResistance(performance.now(),true);
  }
-}
-let cscHasSpeed=false,cscHasCadence=false,cscSpeedMps=0,cscLastSpeedAt=0,cscLastCadenceAt=0;
-const cscDevices=new Map<string,BLEDevice>();
-const cscStates=new Map<string,CscState>();
-const cscCapabilities=new Map<string,{speed:boolean;cadence:boolean}>();
-let cscWheelCircumferenceMm=2105;
-try{
- const mm=Number(localStorage.getItem('spokemon-wheel-circumference-mm'));
- if(Number.isFinite(mm)&&mm>=1000&&mm<=3000)cscWheelCircumferenceMm=mm;
-}catch{}
-function sensorReadyForRide(){return rideExperience==='pedalkin'&&cscHasSpeed&&cscHasCadence&&cscDevices.size>0;}
-function sensorRideOnly(){return rideExperience==='pedalkin'&&!trainerReadyForRide()&&sensorReadyForRide();}
-function updateCscStatus(){
- cscHasSpeed=Array.from(cscCapabilities.values()).some(x=>x.speed);
- cscHasCadence=Array.from(cscCapabilities.values()).some(x=>x.cadence);
- document.body.dataset.spokemonCscReady=String(cscHasSpeed&&cscHasCadence&&cscDevices.size>0);
- const label=document.getElementById('speedCadenceStatus');
- if(label)label.textContent=cscDevices.size
-  ?'Speed '+(cscHasSpeed?'✓':'—')+' · Cadence '+(cscHasCadence?'✓':'—')
-  :'Not connected · pair speed and cadence sensor(s)';
 }
 let drivetrainMode:'traditional'|'virtual'='traditional';let realTelemetry=false;let trainerMode:'sim'|'erg'|'target'='sim';let lastTarget=0;let targetErgWatts=180;let lastFixedErgCommand=0;let controlResponseWaiter:((v:DataView)=>void)|null=null;let controlQueue=Promise.resolve();let points:Point[]=[];let distance=0;let speed=0;let power=0;let cadence=0;let cadenceReceivedAt=-Infinity;let gear=6;let running=false;let last=0;let device:BLEDevice;let control:any;let connected=false;let controlGranted=false;let pending=false;let trainerGrade=NaN;
 // Procedural routes: deterministic, streaming terrain; never allocate the entire endless route.
@@ -181,7 +146,6 @@ function accumulateRetiredTerrain(cutIndex:number){
  }
 }
 
-function totalClimb(pts:Point[]){let gain=0;for(let i=1;i<pts.length;i++)gain+=Math.max(0,pts[i].elevation-pts[i-1].elevation);return gain*FEET_PER_METER;}
 function estimatedGain(scale:number){
  let gain=0;
  for(let start=0;start<routeLimit;start+=STEP){const end=Math.min(routeLimit,start+STEP);const grade=Math.max(-12,Math.min(12,terrainGradeRaw((start+end)/2)*scale));gain+=Math.max(0,grade)*(end-start)/100;}
@@ -374,7 +338,7 @@ async function generateClassicRoute():Promise<boolean>{
 // 24% assumed gross efficiency; 150 kcal per illustrative beer (not alcohol guidance).
 const POWER_WINDOW_MS=3000, BEER_KCAL=150, GROSS_EFFICIENCY=0.24;
 let powerHistory:{time:number;watts:number}[]=[];
-let energyKcal=0, activeRideMs=0, lastActiveTick=0, rideSessionStartDistance=0;
+let energyKcal=0, activeRideMs=0, rideSessionStartDistance=0;
 // Real distance pedaled this ride. Equals route progress, except during Pedalborn
 // battles, which hold their starting grade while the route position waits.
 // Ride files, summaries and uploads use this, so they never lose battle miles.
@@ -385,11 +349,11 @@ let rideSamples:RideSample[]=[];let lastSampleSecond=-1;
 const RIDE_RECOVERY_KEY='breakaway-ride-recovery-v409';
 // The catalogue route being ridden, so its position can be kept for next time (declared early: ride autosave reads it).
 let catalogueRoute:{id:string;kind?:'climb'|'rolling';resumed?:boolean;points:Point[]}|null=null;
-type RideCheckpoint={workoutSplit?:number|null;workoutResult?:WorkoutResult|null;catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';catalogueRouteResumed?:boolean;mode?:RideExperience;questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;questWorld?:{mode:'journey'|'stay'|'epic';start:number}|null;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
+type RideCheckpoint={workoutSplit?:number|null;workoutResult?:WorkoutResult|null;catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';catalogueRouteResumed?:boolean;mode?:RideExperience|'pedalkin';questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;questWorld?:{mode:'journey'|'stay'|'epic';start:number}|null;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
 let recoveryWriteFailed=false;
 let pendingQuestRideRecovery:RideCheckpoint|null=null;
 function recoveryMode(c:RideCheckpoint):RideExperience{
- if(c.mode==='classic'||c.mode==='survival'||c.mode==='cyclequest'||c.mode==='pedalkin')return c.mode;
+ if(c.mode==='classic'||c.mode==='survival'||c.mode==='cyclequest')return c.mode;
  // Older checkpoints omitted mode. Only infer Quest from a matching saved route.
  try{const character=JSON.parse(localStorage.getItem('cycle-quest-character-v1')||'null');if(character?.route?.name===c.routeName)return 'cyclequest';}catch{}
  return 'classic';
@@ -417,7 +381,7 @@ function restoreRideRecovery(c:RideCheckpoint){
  questWorld=c.questWorld||null;procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
  retiredGainMeters=c.retiredGainMeters||0;retiredLossMeters=c.retiredLossMeters||0;elevationHistory=c.elevationHistory||[];historyStride=c.historyStride||400;
  workoutSplit=Number.isFinite(c.workoutSplit)?c.workoutSplit!:null;workoutDone=c.workoutResult?{result:c.workoutResult,card:null,bonus:false}:null;
- rideSessionStartDistance=Number.isFinite(c.rideSessionStartDistance)?Math.max(0,c.rideSessionStartDistance!):c.rideSamples[0]?.distance||0;rideOdometer=checkpointOdometer(c);activeRideMs=c.activeRideMs;energyKcal=c.energyKcal;avgPowerEnergy=c.avgPowerEnergy;avgPowerDuration=c.avgPowerDuration;rideSamples=c.rideSamples;lastSampleSecond=rideSamples.at(-1)?.seconds??-1;powerHistory=[];lastActiveTick=0;stationarySince=0;stationaryPromptShown=false;
+ rideSessionStartDistance=Number.isFinite(c.rideSessionStartDistance)?Math.max(0,c.rideSessionStartDistance!):c.rideSamples[0]?.distance||0;rideOdometer=checkpointOdometer(c);activeRideMs=c.activeRideMs;energyKcal=c.energyKcal;avgPowerEnergy=c.avgPowerEnergy;avgPowerDuration=c.avgPowerDuration;rideSamples=c.rideSamples;lastSampleSecond=rideSamples.at(-1)?.seconds??-1;powerHistory=[];stationarySince=0;
  resetSimController();setRideFocus(false);$('start').textContent=rideEnd?'Let’s Ride!':'Resume ride';syncManualFinishButton();svg();update();
  const mode=rideMode=recoveryMode(c);
  if(mode==='cyclequest'){pendingQuestRideRecovery=c;void enterCycleQuest();}
@@ -440,7 +404,7 @@ function recordRideSample(){
  lastSampleSecond=seconds;
  // Centimetres are plenty: full decimals made a five-hour ride's autosave a third larger.
  const cm=(n:number)=>Math.round(n*100)/100;
- rideSamples.push({seconds,distance:cm(distance),odometer:cm(rideOdometer),elevation:cm(at(distance).elevation),power:Math.round(Math.max(0,power)),hasPower:!sensorRideOnly(),cadence:Math.round(Math.max(0,cadence)),heartRate:Number(($('heartRate').textContent||'').trim())||null});
+ rideSamples.push({seconds,distance:cm(distance),odometer:cm(rideOdometer),elevation:cm(at(distance).elevation),power:Math.round(Math.max(0,power)),hasPower:true,cadence:Math.round(Math.max(0,cadence)),heartRate:Number(($('heartRate').textContent||'').trim())||null});
 }
 // Route position includes earlier Story rides; activity totals start at this session's origin.
 function sessionDistanceMeters(){return rideOdometer;}
@@ -450,19 +414,6 @@ function sampleOdometer(s:RideSample){return Number.isFinite(s.odometer)?s.odome
 function sessionGainFeet(){
  if(points.length)return Math.max(0,gainLossThrough(distance).gain-gainLossThrough(rideSessionStartDistance).gain)*FEET_PER_METER;
  return rideSamples.reduce((total,s,i)=>total+(i?Math.max(0,s.elevation-rideSamples[i-1].elevation):0),0)*FEET_PER_METER;
-}
-function tcxEscape(v:string){return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));}
-// The whole ride as one file (still used by checks on session distance); the summary saves one file per part.
-function buildRideTcx(){
- if(!rideStart||!rideEnd||rideSamples.length<2)throw Error('Not enough recorded ride data to upload.');
- const startMs=Date.parse(rideStart),start=new Date(startMs).toISOString();
- const entries=rideSamples.map((s,i)=>{
-  const previous=rideSamples[i-1],seconds=s.seconds-(previous?.seconds??0);
-  const sampleSpeed=seconds>0?Math.max(0,sampleOdometer(s)-(previous?sampleOdometer(previous):0))/seconds:0;
-  const t=new Date(startMs+s.seconds*1000).toISOString();
-  return `<Trackpoint><Time>${t}</Time><AltitudeMeters>${s.elevation.toFixed(2)}</AltitudeMeters><DistanceMeters>${sampleOdometer(s).toFixed(2)}</DistanceMeters>${s.heartRate!==null?`<HeartRateBpm><Value>${s.heartRate}</Value></HeartRateBpm>`:''}<Cadence>${s.cadence}</Cadence><Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2">${s.hasPower===false?'':`<Watts>${s.power}</Watts>`}<Speed>${sampleSpeed.toFixed(2)}</Speed></TPX></Extensions></Trackpoint>`;
- }).join('');
- return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd"><Activities><Activity Sport="Biking"><Id>${start}</Id><Lap StartTime="${start}"><TotalTimeSeconds>${(activeRideMs/1000).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${sessionDistanceMeters().toFixed(2)}</DistanceMeters><Calories>${Math.round(energyKcal)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${entries}</Track></Lap><Notes>${tcxEscape(routeName)}\nElevation gain: ${Math.round(sessionGainFeet())} ft (${Math.round(sessionGainFeet()/FEET_PER_METER)} m)</Notes></Activity></Activities></TrainingCenterDatabase>`;
 }
 
 type SavedRide={id:string;start:string;end:string;name:string;mode?:'classic'|'survival'|'cyclequest'|'pedalkin'|'wattbound'|'spindlkin'|'outdoor';meters:number;elapsed:number;kcal:number;gain:number;avgPower:number|null;tcx:string};
@@ -538,7 +489,7 @@ async function archiveFinishedRide(){
  }catch(e){status('Could not save ride locally: '+String(e));throw e;}
 }
 
-function resetRideMetrics(){endedAtWorkout=false;workoutSplit=null;workoutDone=null;closeWorkoutComplete();rideSessionStartDistance=distance;rideOdometer=0;rideSamples=[];lastSampleSecond=-1;powerHistory=[];energyKcal=0;activeRideMs=0;lastActiveTick=0;avgPowerEnergy=0;avgPowerDuration=0;}
+function resetRideMetrics(){endedAtWorkout=false;workoutSplit=null;workoutDone=null;closeWorkoutComplete();rideSessionStartDistance=distance;rideOdometer=0;rideSamples=[];lastSampleSecond=-1;powerHistory=[];energyKcal=0;activeRideMs=0;avgPowerEnergy=0;avgPowerDuration=0;}
 function threeSecondWatts(){
  return realTelemetry?timeWeightedPower(powerHistory,performance.now(),POWER_WINDOW_MS):null;
 }
@@ -552,18 +503,18 @@ let rideStart:string|null=null;let rideEnd:string|null=null;
 // The game this ride belongs to. Opening another game ends a paused ride, and it must still be paid and filed as its own.
 let rideMode:RideExperience='classic';
 let pedalSince=0;let rideAwaitingPedaling=false;let routeName='Virtual Ride';
-let stationarySince=0;let stationaryPromptShown=false;
+let stationarySince=0;
 const STOP_SPEED_MPS=0.15; // About 0.34 mph; power alone must never trigger a stop.
 function closeStationaryPrompt(){document.getElementById('stationaryRidePrompt')?.remove();}
 function showStationaryPrompt(){
  if(!running||!rideStart||rideEnd)return;
  // Pausing is non-modal: rider can resume with the button or by pedaling.
- stationaryPromptShown=true;
+ 
  pauseRide();
  status('Ride paused after 30 seconds stationary. Pedal for 3 seconds or select Resume ride.');
 }
 function checkStationaryRide(now:number){
- if(!running||!(trainerReadyForRide()||sensorReadyForRide())||!rideStart||rideEnd){stationarySince=0;return;}
+ if(!running||!trainerReadyForRide()||!rideStart||rideEnd){stationarySince=0;return;}
  if(speed>STOP_SPEED_MPS||cadence>=20||power>=15){stationarySince=0;return;}
  if(!stationarySince)stationarySince=now;
  if(now-stationarySince>=30000)showStationaryPrompt();
@@ -577,7 +528,7 @@ function showRideSummary(){
  const workout=parts.find(p=>p.kind==='workout'),free=parts.some(p=>p.kind==='free');
  const buttons:HTMLElement[]=[];
  const button=(text:string,go:()=>void,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(cls)b.className=cls;b.addEventListener('click',go);buttons.push(b);return b;};
- button('Done — new ride',()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen','rr-root');root.replaceChildren();setRideFocus(false);distance=0;speed=0;rideStart=null;rideEnd=null;resetRideMetrics();resetSimController();$('start').textContent='Let’s Ride!';syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');},'rr-go');
+ button('Done — new ride',()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen','rr-root');root.replaceChildren();setRideFocus(false);distance=0;speed=0;rideStart=null;rideEnd=null;resetRideMetrics();resetSimController();$('start').textContent='Let’s Ride!';syncManualFinishButton();update();},'rr-go');
  const saved=()=>{try{return savedRideParts();}catch(e){status(String(e));return [];}};
  if(parts.length>1)parts.forEach((p,i)=>button('⤓ '+(p.kind==='workout'?'Workout':'Free ride')+' TCX',()=>{const r=saved()[i];if(r)downloadTcx(r);}));
  else button('⤓ TCX',()=>{const r=saved()[0];if(r)downloadTcx(r);});
@@ -658,7 +609,7 @@ function showWorkoutComplete(){
  if(!workoutDone||workoutSplit===null)return;
  const screen=document.createElement('div');screen.id='workoutCompleteScreen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Workout complete');
  const [w]=splitSamples(reportSamples(rideSamples),workoutSplit);
- const span=w.length>1?w[w.length-1].seconds-w[0].seconds:0,meters=w.length>1?Math.max(0,w[w.length-1].odometer-w[0].odometer):0;
+ const meters=w.length>1?Math.max(0,w[w.length-1].odometer-w[0].odometer):0;
  const part:ReportPart={kind:'workout',title:'Workout',samples:w,seconds:workoutSplit,meters,gainFeet:partGainFeet(w),kcal:energyKcal,workout:workoutDone.result};
  const banner=document.createElement('section');banner.className='rr-countdown';banner.setAttribute('aria-live','polite');
  banner.innerHTML='<b data-cd-title></b><span data-cd-text></span><div class="rr-track"><i data-cd-bar style="width:100%"></i></div>';
@@ -709,8 +660,8 @@ function confirmManualFinish(){
  overlay.querySelector<HTMLButtonElement>('#manualConfirmFinish')!.onclick=()=>{overlay.remove();finishRide();};
  overlay.querySelector<HTMLButtonElement>('#manualKeepRiding')!.focus();
 }
-function beginRide(){rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;rideMode=rideExperience;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
-function pauseRide(){if(!running)return;rideAwaitingPedaling=(breakawayScreen==='ride'||rideExperience==='cyclequest')&&!rideEnd;running=false;lastActiveTick=0;pedalSince=0;$('start').textContent='Resume ride';if(connected&&controlGranted)void command([0x08,0x02]);}
+function beginRide(){rideAwaitingPedaling=false;stationarySince=0;closeStationaryPrompt();if(running||!points.length||!trainerReadyForRide())return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;rideMode=rideExperience;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');$('start').textContent='Pause ride';syncManualFinishButton();void command([0x07]);if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
+function pauseRide(){if(!running)return;rideAwaitingPedaling=(breakawayScreen==='ride'||rideExperience==='cyclequest')&&!rideEnd;running=false;pedalSince=0;$('start').textContent='Resume ride';if(connected&&controlGranted)void command([0x08,0x02]);}
 function finishRide(){
  closeStationaryPrompt();stationarySince=0;
  if(!rideStart||rideEnd)return;
@@ -729,7 +680,7 @@ function finishRide(){
   const root=$('rideSummary');document.body.append(root);root.replaceChildren();
   const heading=document.createElement('h2');heading.textContent='Ride complete';root.append(heading);
   const note=document.createElement('p');note.textContent='Your ride ended, but some summary statistics could not be displayed.';root.append(note);
-  const reset=document.createElement('button');reset.textContent='Done — New Ride';reset.onclick=()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();resetSimController();syncManualFinishButton();update();if(rideExperience==='pedalkin')showBreakawayScreen('route');};root.append(reset);
+  const reset=document.createElement('button');reset.textContent='Done — New Ride';reset.onclick=()=>{root.hidden=true;root.style.removeProperty('display');root.classList.remove('ride-summary-fullscreen');rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();resetSimController();syncManualFinishButton();update();};root.append(reset);
   root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';
  }
  const testCard=endingWorkout?.card||workoutDone?.card;if(testCard)summaryExtras().append(testCard);
@@ -753,7 +704,7 @@ const routeSeedInput=$('generatedSeed') as HTMLInputElement;
 routeSeedInput.addEventListener('paste',()=>{userEnteredRouteSeed=true;seedLock.checked=true;});
 routeSeedInput.addEventListener('input',()=>{userEnteredRouteSeed=true;seedLock.checked=routeSeedInput.value.trim()!=='';});
 $('generatedGain').addEventListener('input',()=>{generatedGainIsAutoFilled=false;});
-$('generateRoute').addEventListener('click',()=>{if(['classic','pedalkin'].includes(document.body.dataset.rideExperience||''))void generateClassicRoute();else prepareProcedural(false);});
+$('generateRoute').addEventListener('click',()=>{if(document.body.dataset.rideExperience==='classic')void generateClassicRoute();else prepareProcedural(false);});
 $('endlessRoute').addEventListener('click',()=>prepareProcedural(true));
 $('surpriseRoute').addEventListener('click',()=>{
  const terrainInput=$('generatedTerrain') as HTMLSelectElement;
@@ -774,7 +725,7 @@ $('surpriseRoute').addEventListener('click',()=>{
  seedLock.checked=false;
  userEnteredRouteSeed=false;
  generatedGainIsAutoFilled=false;
- if(['classic','pedalkin'].includes(document.body.dataset.rideExperience||''))void generateClassicRoute();else prepareProcedural(false);
+ if(document.body.dataset.rideExperience==='classic')void generateClassicRoute();else prepareProcedural(false);
 });
 
 const num=(id:string)=>Number(($(id) as HTMLInputElement).value);
@@ -1033,7 +984,6 @@ function updateRiderDot(marker:Element|null,position:number){
  const min=Math.min(...elevations),range=Math.max(1,Math.max(...elevations)-min);
  const d=Math.max(start,Math.min(max,position));
  const x=12+(d-start)/Math.max(1,max-start)*876;
- const y=210-12-(overviewAt(d).elevation-min)/range*(210-24);
  marker.setAttribute('x1',x.toFixed(2));
  marker.setAttribute('x2',x.toFixed(2));
 }
@@ -1125,7 +1075,6 @@ function refreshHeartRateProfile(){
   return '<line x1="'+x(prev.distance).toFixed(1)+'" y1="'+y(prev.power).toFixed(1)+'" x2="'+x(sample.distance).toFixed(1)+'" y2="'+y(sample.power).toFixed(1)+'" stroke="'+color+'" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>';
  }).join('');
  const latestHr=heart.at(-1)?.heartRate;
- const latestPower=watts.at(-1)?.power;
  for(const root of [$('chart'),document.getElementById('floatChart')]){
   if(!root)continue;
   const trace=root.querySelector<SVGPolylineElement>('.ride-hr-trace');
@@ -1194,29 +1143,6 @@ function svg(){
  $('chart').innerHTML=`<div id="profileLiveGrade" class="profile-live-grade" aria-label="Current gradient">0.0%</div><div class="profile-telemetry"><span class="profile-gear-readout"></span><span class="profile-hr-readout">— bpm</span></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><clipPath id="breakaway-main-grade-clip"><path d="${terrainPath}"/></clipPath></defs><g class="grade-bands" shape-rendering="crispEdges" clip-path="url(#breakaway-main-grade-clip)">${colored}</g><polyline points="${line}" fill="none" stroke="#e9f0f2" stroke-width="1.6"/><line id="marker" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ffc85c" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none"/><line id="surviveProfileThreat" x1="${pad}" x2="${pad}" y1="0" y2="${h}" stroke="#ff304b" stroke-width="3.5" vector-effect="non-scaling-stroke" pointer-events="none" style="display:none"/></svg>`;
  zoomDisplay();syncProfileCharts();refreshHeartRateProfile();refreshInspection();
 }
-// Read-only bridge: Pedalkin uses the same real, generated elevation profile
-// as Spokebound's trainer, without changing speed, SIM resistance or recording.
-let lastPedalkinRideFrameAt=0;
-function publishPedalkinRideFrame(){
- if(document.body.dataset.rideExperience!=='pedalkin'||document.body.dataset.breakawayScreen!=='ride')return;
- const totalMeters=routeEndForProfile();
- if(!Number.isFinite(totalMeters)||totalMeters<=1)return;
- const now=performance.now();
- if(now-lastPedalkinRideFrameAt<800)return;
- lastPedalkinRideFrameAt=now;
- const samples=Array.from({length:97},(_,i)=>overviewAt(totalMeters*i/96).elevation);
- window.dispatchEvent(new CustomEvent('pedalkin:ride-frame',{detail:{
-  distanceMeters:Math.max(0,distance),totalMeters,samples,elapsedSeconds:activeRideMs/1000,
-  gradePercent:displayGrade(),
-  powerWatts:sensorRideOnly()?undefined:Math.max(0,threeSecondWatts()??power),cadenceRpm:(realTelemetry||cscHasCadence)?cadence:0,
-  powerAvailable:trainerReadyForRide(),cadenceAvailable:trainerReadyForRide()||cscHasCadence,
-  heartRateBpm:Number(($('heartRate').textContent||'').trim())||null,
-  speedMph:speed*MPH_PER_MPS,caloriesKcal:energyKcal,
-  gear:drivetrainMode==='virtual'?gear:null,
-  ftpWatts:Math.max(50,Math.min(1000,Number(($('ftp') as HTMLInputElement).value)||250)),
-  running,connected:trainerReadyForRide()||sensorReadyForRide()
- }}));
-}
 function update(){const currentClimb=refreshClimbState();const p=at(distance),max=procedural?routeLimit:(points.at(-1)?.distance||0);
  zoomDisplay();
  const liveGrade=$('profileLiveGrade');const hud=gradeHud(displayGrade());const barGrade=document.getElementById('profileBarGrade');if(barGrade){barGrade.textContent=hud.label;barGrade.style.color=hud.color;}
@@ -1228,7 +1154,7 @@ function update(){const currentClimb=refreshClimbState();const p=at(distance),ma
  updateFloatingProfile();
  refreshHeartRateProfile();
  publishDesktopOverlay();
- publishPedalkinRideFrame();
+ 
 }
 // Serialize FTMS control point operations and wait for the indicated result.
 // A successful GATT write is NOT proof that the trainer accepted a command.
@@ -1346,15 +1272,14 @@ function advanceRide(now:number){
  const dt=Math.max(0,Math.min(3,(now-last)/1000||0));last=now;
  // A trainer that goes quiet without disconnecting must not keep riding on its last watts.
  if(telemetryAt&&now-telemetryAt>TELEMETRY_STALE_MS){power=0;cadence=0;}
- const cscOnly=typeof sensorRideOnly==='function'&&sensorRideOnly();
- if(running&&points.length&&((connected&&controlGranted&&realTelemetry)||cscOnly)){
+ if(running&&points.length&&connected&&controlGranted&&realTelemetry){
   activeRideMs+=dt*1000;
-  if(typeof workoutRuntime!=='undefined')workoutRuntime?.tick(dt,power,realTelemetry&&!cscOnly);
+  if(typeof workoutRuntime!=='undefined')workoutRuntime?.tick(dt,power,true);
   if(typeof logRideProgress==='function'&&Date.now()-rideLogWrittenAt>60000)logRideProgress();
   // Power measured in joules per second; estimate metabolic calories using
   // a fixed cycling efficiency. Do not accrue calories while coasting at 0 W.
-  if(!cscOnly)energyKcal+=Math.max(0,power)*dt/(GROSS_EFFICIENCY*4184);
-  if(!cscOnly&&realTelemetry){avgPowerEnergy+=Math.max(0,power)*dt;avgPowerDuration+=dt;}
+  energyKcal+=Math.max(0,power)*dt/(GROSS_EFFICIENCY*4184);
+  avgPowerEnergy+=Math.max(0,power)*dt;avgPowerDuration+=dt;
   // Time-stepped road dynamics: pedaling force, gravity, rolling friction,
   // and aerodynamic drag. Coasting works at zero watts on flats and descents.
   const mass=Math.max(35,weightKg('weight')+weightKg('bikeWeight'));
@@ -1365,20 +1290,6 @@ function advanceRide(now:number){
   const step=dt/steps;
   if(procedural)ensureTerrain();
   for(let i=0;i<steps;i++){
-   if(cscOnly){
-    // The wheel sensor drives genuine distance; never fake power or trainer load.
-    if(procedural)ensureTerrain();
-    const limit=procedural?routeLimit:points.at(-1)!.distance;
-    speed=now-cscLastSpeedAt<4500?cscSpeedMps:0;
-    cadence=now-cscLastCadenceAt<4500?cadence:0;
-    // Pedalborn at the end of the route: real distance still counts.
-    if(questParked()){rideOdometer+=speed*step;continue;}
-    const before=distance;
-    distance=Math.min(limit,distance+speed*step);
-    rideOdometer+=distance-before;
-    if(distance>=limit)break;
-    continue;
-   }
    // Pedalborn fight (or the chapter boss at the route end): the rider stops on the route.
    // Speed follows the rider's watts at the locked grade and the odometer counts it.
    if(questParked()){
@@ -1405,9 +1316,9 @@ function advanceRide(now:number){
    // ending at its top (most climbs) used to wait for a fight that never came.
    if(!(rideExperience==='cyclequest'&&(questStoryChapter>0||cycleQuestHold))){finishRide();status('Route complete');}
   }
-  if(!cscOnly&&trainerMode==='sim')void updateSimResistance(now);
-  if(!cscOnly&&trainerMode==='erg'&&now-lastGearUpdate>250){lastGearUpdate=now;void setVirtualGearResistance();}
-  if(!cscOnly&&trainerMode==='target'&&now-lastGearUpdate>1500){lastGearUpdate=now;void setFixedErgPower();}
+  if(trainerMode==='sim')void updateSimResistance(now);
+  if(trainerMode==='erg'&&now-lastGearUpdate>250){lastGearUpdate=now;void setVirtualGearResistance();}
+  if(trainerMode==='target'&&now-lastGearUpdate>1500){lastGearUpdate=now;void setFixedErgPower();}
   recordRideSample();
   update();
  }
@@ -1571,85 +1482,6 @@ async function connectTrainerDevice(selected:any){try{
 }
 $('connect').addEventListener('click',async()=>{try{const bluetooth=(navigator as any).bluetooth;if(!bluetooth)throw Error('Web Bluetooth unavailable');const selected=await bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[FTMS,CYCLING_POWER]});pausedBleRoles.delete('trainer');rememberDevice('trainer',selected);await connectTrainerDevice(selected);}catch(err){status('Trainer connection error: '+String(err));}});
 
-// A read-only Bluetooth CSC sensor can drive Spokemon without a smart trainer.
-// Pair two separate CSC sensors if the wheel and crank are separate devices.
-const cscButton=document.createElement('button');
-cscButton.type='button';cscButton.id='connectSpeedCadence';cscButton.hidden=true;
-document.body.append(cscButton);
-const cscStatus=document.createElement('span');cscStatus.id='speedCadenceStatus';
-cscStatus.hidden=true;document.body.append(cscStatus);
-const CSC_REMEMBERED_KEY='spokemon-remembered-csc-v1';
-const rememberedCscIds:string[]=(()=>{
- try{const ids=JSON.parse(localStorage.getItem(CSC_REMEMBERED_KEY)||'[]');return Array.isArray(ids)?ids.filter(x=>typeof x==='string').slice(0,4):[];}
- catch{return [];}
-})();
-function rememberCsc(deviceId:string){
- if(!rememberedCscIds.includes(deviceId))rememberedCscIds.push(deviceId);
- try{localStorage.setItem(CSC_REMEMBERED_KEY,JSON.stringify(rememberedCscIds.slice(-4)));}catch{}
-}
-async function connectCscDevice(selected:any){
- if(!selected?.id)throw Error('Sensor has no Bluetooth device ID.');
- if(cscDevices.has(selected.id)&&selected.gatt?.connected)return;
- const server=await selected.gatt.connect();
- const service=await server.getPrimaryService(CSC_SERVICE);
- const measurement=await service.getCharacteristic(CSC_MEASUREMENT);
- await measurement.startNotifications();
- cscDevices.set(selected.id,selected);
- cscStates.set(selected.id,{});
- cscCapabilities.set(selected.id,{speed:false,cadence:false});
- selected.addEventListener('gattserverdisconnected',()=>{
-  cscDevices.delete(selected.id);cscStates.delete(selected.id);cscCapabilities.delete(selected.id);
-  updateCscStatus();
-  if(running&&!trainerReadyForRide()&&!sensorReadyForRide()){
-   pauseRide();saveRideRecovery();status('Speed/cadence sensors disconnected — ride saved and paused.');
-  }
- });
- measurement.addEventListener('characteristicvaluechanged',(event:any)=>{
-  try{
-   const reading=parseCscMeasurement(event.target.value,cscStates.get(selected.id)||{},cscWheelCircumferenceMm);
-   cscStates.set(selected.id,reading.state);
-   const caps=cscCapabilities.get(selected.id);
-   if(caps){caps.speed||=reading.wheelPresent;caps.cadence||=reading.crankPresent;}
-   const now=performance.now();
-   if(reading.speedMps!==null){cscSpeedMps=reading.speedMps;cscLastSpeedAt=now;}
-   if(reading.cadenceRpm!==null){
-    cscLastCadenceAt=now;
-    if(!trainerReadyForRide())cadence=reading.cadenceRpm;
-   }
-   updateCscStatus();
-   if(rideExperience==='pedalkin'&&!trainerReadyForRide()){
-    if(running)advanceRide(now);
-    update();
-   }
-  }catch(error){status('CSC sensor packet error: '+String(error));}
- });
- updateCscStatus();
- status('CSC sensor paired. Pedal to initialize speed and cadence; pair a second sensor if necessary.');
-}
-cscButton.addEventListener('click',async()=>{
- try{
-  const bluetooth=(navigator as any).bluetooth;
-  if(!bluetooth)throw Error('Use desktop Chrome/Edge over HTTPS for Bluetooth CSC sensors.');
-  const selected=await bluetooth.requestDevice({filters:[{services:[CSC_SERVICE]}],optionalServices:[CSC_SERVICE]});
-  await connectCscDevice(selected);rememberCsc(selected.id);
- }catch(error){status('Speed/cadence sensor: '+String(error));}
-});
-async function reconnectRememberedCsc(){
- if(localStorage.getItem('breakaway-auto-bluetooth-v1')==='false'||document.hidden)return;
- const bluetooth=(navigator as any).bluetooth;
- if(typeof bluetooth?.getDevices!=='function')return;
- try{
-  const granted:any[]=await bluetooth.getDevices();
-  for(const id of rememberedCscIds){
-   if(cscDevices.has(id))continue;
-   const selected=granted.find(x=>x.id===id);
-   if(selected)try{await connectCscDevice(selected);}catch{/* retry after sensor wakes */}
-  }
- }catch{/* permissions unavailable in this browser */}
-}
-window.setInterval(()=>{if(rideExperience==='pedalkin')void reconnectRememberedCsc();},12000);
-window.addEventListener('focus',()=>{if(rideExperience==='pedalkin')void reconnectRememberedCsc();});
-updateCscStatus();
 
 // v3.8.7 — persist rider and trainer preferences on this browser.
 // Restore values before the existing trainer-mode event listeners are installed.
@@ -1897,7 +1729,6 @@ function shareDevicesWithGames(){
  if(device?.gatt?.connected&&connected)hub.register('trainer',device);
  if(hrDevice?.gatt?.connected)hub.register('hr',hrDevice);
  for(const info of clickHub.devices())if(info.connected)hub.register('click',clickDevices.get(info.id));
- for(const csc of cscDevices.values())if(csc?.gatt?.connected)hub.register('csc',csc);
 }
 setInterval(shareDevicesWithGames,1000);
 function roleConnected(role:DeviceRole){
@@ -1978,7 +1809,7 @@ function publishProfile(){
  if(popout&&!popout.closed)popout.postMessage(profileSnapshot(),location.origin);
 }
 function updateFloatingProfile(){
- const p=at(distance),max=points.at(-1)?.distance||0;
+ const p=at(distance);
  $('floatDistance').textContent=(sessionDistanceMeters()/METERS_PER_MILE).toFixed(2)+' mi';
  $('floatGrade').textContent=displayGrade().toFixed(1)+'%';
  const floatingHud=$('floatLiveGrade');if(floatingHud){const hud=gradeHud(displayGrade());floatingHud.textContent=hud.label;floatingHud.style.color=hud.color;floatingHud.style.fontSize=(['classic','survival'].includes(document.body.dataset.rideExperience||'')?hud.size*.8:hud.size)+'px';floatingHud.innerHTML=hud.label+climbHud(climbNow());}
@@ -2032,7 +1863,7 @@ $('nativeProfile').addEventListener('click',async()=>{
   // Classic and Survival use Pedalborn's compact floating dimensions:
   // 170px high, 80% of available screen width, clamped to 600–1600px.
   // Keep Pedalborn and other modes' existing window behavior unchanged.
-  const questSizedOverlay=['classic','survival','pedalkin'].includes(document.body.dataset.rideExperience||'');
+  const questSizedOverlay=['classic','survival'].includes(document.body.dataset.rideExperience||'');
   const questWidth=Math.max(600,Math.min(1600,Math.round(window.screen.availWidth*.8)));
   const classicLayout=document.body.dataset.rideExperience==='classic'?savedOverlayLayout():'full';
   const pip=await (window as any).documentPictureInPicture.requestWindow(questSizedOverlay
@@ -2127,13 +1958,9 @@ $('nativeProfile').addEventListener('click',async()=>{
   const classicTheme=pip.document.createElement('style');
   classicTheme.textContent=CLASSIC_DESIGN_OVERLAY_CSS;
   pip.document.head.append(classicTheme);
-  const pedalkinTheme=pip.document.createElement('style');
-  pedalkinTheme.textContent=PEDALKIN_OVERLAY_CSS+'\n'+SPOKEMON_FONT_CSS;
-  pip.document.head.append(pedalkinTheme);
   pip.document.body.innerHTML='<div id="overlayContent"><div id="overlayTop"><strong>SPOKEBOUND</strong><div id="overlayLabel"></div><div id="overlayActions"><button id="overlayMode" type="button" aria-label="Switch overlay layout">Expand</button><div id="overlayZoomControls" role="group" aria-label="Elevation zoom"><button type="button" data-zoom="1">1×</button><button type="button" data-zoom="2">2×</button><button type="button" data-zoom="5">5×</button><button type="button" data-zoom="10">10×</button></div><button id="overlaySettingsToggle" type="button" aria-label="Overlay settings">⚙</button></div></div><div id="overlayMetrics"></div><div id="overlayChart"></div></div><div id="overlaySettings"><label for="overlayOpacity">Opacity</label><input id="overlayOpacity" type="range" min="20" max="100" step="5" value="100"><output id="overlayOpacityValue">100%</output></div>';
   pip.document.body.classList.toggle('survival-overlay-theme',document.body.dataset.rideExperience==='survival');
   pip.document.body.classList.toggle('classic-design-overlay',document.body.dataset.rideExperience==='classic');
-  pip.document.body.classList.toggle('pedalkin-overlay-theme',document.body.dataset.rideExperience==='pedalkin');
   const modeButton=pip.document.getElementById('overlayMode') as HTMLButtonElement;
   const settingsButton=pip.document.getElementById('overlaySettingsToggle') as HTMLButtonElement;
   const settingsPanel=pip.document.getElementById('overlaySettings') as HTMLElement;
@@ -2269,9 +2096,7 @@ function overlayChart(start:number,stop:number,markerDistance:number){
  const x=(d:number)=>pad+(d-start)/Math.max(1,stop-start)*(w-2*pad);
  const y=(e:number)=>h-pad-(e-min)/range*(h-2*pad);
  // Use the same discrete grade palette as the main profile.
- const clipId='breakaway-terrain-clip-'+Math.random().toString(36).slice(2,10);
  const terrain=reduced.map(p=>`${x(p.distance)},${y(p.elevation)}`).join(' ');
- const fillPath=`M ${x(start)} ${h-pad} L ${terrain.replaceAll(' ', ' L ')} L ${x(stop)} ${h-pad} Z`;
  // Draw each grade-colored segment as a terrain-bounded polygon rather than
  // relying on SVG clipPath (which can fail in Document Picture-in-Picture).
  const strips=240;
@@ -2290,30 +2115,7 @@ function overlayChart(start:number,stop:number,markerDistance:number){
  // Opaque label matches the overlay profile background, even on tall peaks.
  // A solid yellow outline replaces all text shadow. Classic uses dark text
  // against its light background; Survival keeps the current thematic color.
- if(document.body.dataset.rideExperience==='pedalkin'){
-  // GBC-inspired step pixels from the SAME sampled route as the SIM trainer.
-  // Only presentation changes. Zoom, actual grade and rider distance stay live.
-  const sampledY=Array.from({length:113},(_,i)=>{
-   const atDistance=start+(stop-start)*i/112;
-   return y(overviewAt(atDistance).elevation);
-  });
-  const pixels=pixelateElevation(sampledY,pad,w-pad,9,h-pad,112,5);
-  const riderFraction=(Math.max(start,Math.min(stop,markerDistance))-start)/Math.max(1,stop-start);
-  const markerPixel=pixels.at(riderFraction);
-  const markerPercent=Math.max(5,Math.min(92,markerPixel.x/w*100));
-  const trees=Array.from({length:36},(_,i)=>{
-   const tx=i*w/35,th=18+(i*17%24),base=h;
-   return '<path d="M '+tx.toFixed(1)+' '+(base-th).toFixed(1)+' l -11 14 h 6 l -8 13 h 26 l -8 -13 h 6 Z" fill="'+(i%3===0?'#0a3539':'#0b4441')+'"/>';
-  }).join('');
-  return '<div class="overlay-profile-graphic pk-forest-graphic" style="position:relative;width:100%;height:100%;overflow:hidden">'
-   +'<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" shape-rendering="crispEdges" style="display:block;width:100%;height:100%">'
-   +'<path d="'+pixels.fill+'" fill="#a7d49c" opacity="0.94"/>'+trees
-   +'<path d="'+pixels.line+'" fill="none" stroke="#10282c" stroke-width="8" stroke-linejoin="miter"/>'
-   +'<path d="'+pixels.line+'" fill="none" stroke="#fff1d4" stroke-width="3" stroke-linejoin="miter"/>'
-   +'<line x1="'+markerPixel.x+'" x2="'+markerPixel.x+'" y1="24" y2="'+(h-pad)+'" stroke="#fbcf7a" stroke-width="2" stroke-dasharray="8 7"/>'
-   +'<circle cx="'+markerPixel.x+'" cy="'+markerPixel.y+'" r="7" stroke="#0f292f" stroke-width="2" fill="#fbcf7a"/></svg>'
-   +'<div class="overlay-profile-grade" aria-label="Current gradient" style="left:calc('+markerPercent+'% - 35px);">'+hud.label+'</div></div>';
- }
+
  const classicOverlay=['classic','survival'].includes(document.body.dataset.rideExperience||'');
  const gradeBackdrop=classicOverlay?'#e5ebf5':'#141019';
  const labelColor=classicOverlay?'#142449':hud.color;
@@ -2498,12 +2300,11 @@ function publishDesktopOverlay(){
   // A reused PiP window follows the active game mode; Classic-only styles
   // must not leak into Survival if the rider changes modes.
   doc.body.classList.toggle('classic-design-overlay',snapshot.rideExperience==='classic');
-  doc.body.classList.toggle('pedalkin-overlay-theme',snapshot.rideExperience==='pedalkin');
   const overlayBrand=doc.querySelector('#overlayTop>strong');
-  if(overlayBrand)overlayBrand.textContent=survivalOverlay?'SURVIVAL / UNDEAD':snapshot.rideExperience==='pedalkin'?'SPOKEMON / PEDALKIN':'SPOKEBOUND';
+  if(overlayBrand)overlayBrand.textContent=survivalOverlay?'SURVIVAL / UNDEAD':'SPOKEBOUND';
   const chase=surviveData(),root=doc.getElementById('overlayContent');if(root){root.classList.toggle('survive-overlay',chase.active||chase.caught);root.classList.toggle('survive-phase-chase',chase.active&&!chase.warming&&chase.phase==='CHASE');root.classList.toggle('survive-phase-recover',chase.active&&!chase.warming&&chase.phase==='RECOVER');root.classList.toggle('survive-phase-prepare',chase.active&&chase.warming);root.classList.toggle('survive-danger',chase.active&&!chase.warming&&chase.gap<65);root.classList.toggle('survive-critical',chase.active&&!chase.warming&&chase.gap<25);let hud=doc.getElementById('surviveHud');if(chase.active||chase.caught){if(!hud){hud=doc.createElement('div');hud.id='surviveHud';root.append(hud);}hud.innerHTML='<div class="survive-hud-head"><strong>☣ UNDEAD PURSUIT · '+(chase.warming?'THREAT STARTS SOON':chase.phase==='RECOVER'?'RECOVERY MODE':'THREAT PURSUING')+'</strong><span>'+chase.theme+' · WAVE '+chase.wave+'</span></div><div class="survive-hud-grid"><div class="survive-hud-metric"><small>YOU MPH</small><b>'+chase.you.toFixed(1)+'</b></div><div class="survive-hud-profile">'+snapshot.detailChart+'<div class="survive-hud-timer"><div><small>'+(chase.warming?'THREAT STARTS':'CHASE ELAPSED')+'</small><strong>'+surviveFormatTime(chase.warming?chase.remaining:surviveElapsed)+'</strong></div><div><small>GAP</small><strong class="survive-hud-gap">'+chase.gap+' m</strong></div><div><small>'+(surviveMode==='finish'?'EST. TIME LEFT':'WAVE')+'</small><strong>'+(surviveMode==='finish'?surviveFormatTime(Math.max(0,surviveFinishDistance-distance)/Math.max(1,speed)):String(chase.wave))+'</strong></div></div></div><div class="survive-hud-metric"><small>WATTS</small><b>'+(snapshot.power??'—')+'</b></div><div class="survive-hud-metric"><small>THREAT MPH</small><b>'+chase.enemy.toFixed(1)+'</b></div><div class="survive-hud-spacer"></div><div class="survive-hud-metric"><small>WAVE #</small><b>'+chase.wave+'</b></div></div>';}else hud?.remove();}
   const chart=doc.getElementById('overlayChart');if(chart)chart.innerHTML=snapshot.climbComplete?'<div style="height:210px;display:grid;place-items:center;font:900 45px system-ui;color:#6cf5c9;text-align:center;text-shadow:0 3px 18px #000">⛰ CLIMB COMPLETE!</div>':snapshot.detailChart;
-  const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.rideExperience==='pedalkin'?'♠ PINE FOREST ♠':snapshot.workout
+  const label=doc.getElementById('overlayLabel');if(label)label.textContent=snapshot.workout
     ?(snapshot.workout.done?'WORKOUT COMPLETE':'WORKOUT · '+snapshot.workout.name+' · '+snapshot.workout.remaining+(snapshot.workout.target===null?' · FREE RIDE':' · TARGET '+snapshot.workout.target+'W'))
     :(survivalOverlay?'ESCAPE / ':'')+(running?'● RIDING · ':rideStart&&!rideEnd?'Ⅱ PAUSED · ':'')+snapshot.detailLabel;
   renderOverlayLayouts(doc,{power:threeSecondWatts(),workout:snapshot.workout??null,cadence:snapshot.cadence===null?'–':String(snapshot.cadence),
@@ -2517,11 +2318,11 @@ function publishDesktopOverlay(){
    Array.from(metrics.querySelectorAll<HTMLElement>('.tile')).forEach(tile=>{if(!selectedOverlayMetrics.includes(tile.dataset.metricKey as OverlayMetricKey)&&!['power','heartRate','elapsedTime','distance'].includes(tile.dataset.metricKey||''))tile.remove();});
    // Compact: four tiles left, three right, and an uninterrupted central profile.
    // Elapsed time spans both right columns so its digits never clip.
-   const compactKeys=snapshot.rideExperience==='pedalkin'?['gear','speed','elapsedTime','cadence','distance','heartRate']:['gear','speed','power','cadence','heartRate','totalGain','elapsedTime'];
+   const compactKeys=['gear','speed','power','cadence','heartRate','totalGain','elapsedTime'];
    const compactSlots:[string,string][]=[['1','2'],['2','2'],['1','3'],['2','3'],['4','2'],['5','2'],['4 / span 2','3']];
-   const storedSlots=(()=>{if(snapshot.rideExperience==='pedalkin')return compactKeys.slice();try{const v=JSON.parse(localStorage.getItem('breakaway-overlay-compact-slots-v1')||'null');return Array.isArray(v)&&v.length===7&&new Set(v).size===7&&compactKeys.every(k=>v.includes(k))?v as string[]:compactKeys.slice();}catch{return compactKeys.slice();}})();
+   const storedSlots=(()=>{try{const v=JSON.parse(localStorage.getItem('breakaway-overlay-compact-slots-v1')||'null');return Array.isArray(v)&&v.length===7&&new Set(v).size===7&&compactKeys.every(k=>v.includes(k))?v as string[]:compactKeys.slice();}catch{return compactKeys.slice();}})();
    const compactPositions:Record<string,[string,string]>={};
-   storedSlots.forEach((key,i)=>{compactPositions[key]=snapshot.rideExperience==='pedalkin'?([['1','2'],['2','2'],['1','3'],['2','3'],['4 / span 2','2'],['4 / span 2','3']][i] as [string,string]):compactSlots[i];});
+   storedSlots.forEach((key,i)=>{compactPositions[key]=compactSlots[i];});
    const expanded=doc.body.classList.contains('expanded');
    for(const key of compactKeys){
     if(metrics.querySelector('[data-metric-key="'+key+'"]'))continue;
@@ -2824,7 +2625,6 @@ applyDrivetrainMode();
 type BreakawayScreen='route'|'setup'|'ride';
 let breakawayScreen:BreakawayScreen='route';
 let rideCountdownTimer:number|null=null;
-let rideCountdownRemaining=0;
 const originalRouteStudio=document.getElementById('routeStudio')!;
 const originalProfile=document.getElementById('profileSection')!;
 const originalDashboard=document.querySelector<HTMLElement>('.ride-dashboard')!;
@@ -3151,18 +2951,6 @@ if(bluetoothPanel){
 const QUICK_RIDE_KEY='breakaway.quickRide.v1';
 type QuickRideSettings={difficulty:string;terrain:string;miles:string;gain:string;seed:string};
 const quickRideIds={difficulty:'generatedDifficulty',terrain:'generatedTerrain',miles:'generatedMiles',gain:'generatedGain',seed:'generatedSeed'} as const;
-function readQuickRide():QuickRideSettings|null{
- try{
-  const value=JSON.parse(localStorage.getItem(QUICK_RIDE_KEY)||'null');
-  if(!value||typeof value!=='object')return null;
-  if(!['flat','rolling','mountain','punchy'].includes(value.terrain))return null;
-  if(!['0.55','1','1.35'].includes(value.difficulty))return null;
-  if(!Number.isFinite(Number(value.miles))||Number(value.miles)<=0||Number(value.miles)>1000)return null;
-  if(!Number.isFinite(Number(value.seed)))return null;
-  if(value.gain!==''&&(!Number.isFinite(Number(value.gain))||Number(value.gain)<0))return null;
-  return value as QuickRideSettings;
- }catch{return null;}
-}
 function saveQuickRide(){
  const value={} as QuickRideSettings;
  for(const [key,id] of Object.entries(quickRideIds)) (value as unknown as Record<string,string>)[key]=(document.getElementById(id) as HTMLInputElement|HTMLSelectElement).value;
@@ -3218,7 +3006,7 @@ refreshQuickRide();
 workspace.prepend(screenRide);
 workspace.prepend(screenSetup);
 workspace.prepend(screenRoute);
-function stopRideCountdown(){if(rideCountdownTimer!==null){window.clearInterval(rideCountdownTimer);rideCountdownTimer=null;}rideCountdownRemaining=0;}
+function stopRideCountdown(){if(rideCountdownTimer!==null){window.clearInterval(rideCountdownTimer);rideCountdownTimer=null;}}
 function trainerReadyForRide(){return connected&&controlGranted&&realTelemetry;}
 // Stays ready through the second or two one side of a Click v2 needs to restart.
 function clickReadyForRide(){return clickHub.ready;}
@@ -3265,13 +3053,13 @@ for(const entry of setupDeviceDefinitions){
  document.getElementById(entry.id)?.addEventListener('click',()=>{setupPairingPending[entry.id]=true;refreshSetupDeviceCards();});
 }
 function updateSetupReadiness(){
- const ready=trainerReadyForRide()||sensorReadyForRide();
+ const ready=trainerReadyForRide();
  const fromHome=document.body.dataset.deviceShortcut==='true';
  const button=document.getElementById('goToRide') as HTMLButtonElement;
- button.disabled=fromHome||rideExperience==='pedalkin'?false:!ready;
- button.textContent=fromHome?'Choose your game →':rideExperience==='pedalkin'?'03 Ride → (trainer optional)':ready?'Start Riding →':'Connect Trainer to Continue';
+ button.disabled=!fromHome&&!ready;
+ button.textContent=fromHome?'Choose your game →':ready?'Start Riding →':'Connect Trainer to Continue';
  const label=document.getElementById('setupReadiness')!;
- label.textContent=rideExperience==='pedalkin'?(ready?'Trainer connected · ready to ride.':'Trainer optional · use 03 Ride without connecting anything.'):fromHome?(ready?'✓ Trainer ready · your games will use these devices.':'Connect devices now, or choose a mode and connect later.'):ready?'✓ Trainer ready · HRM and Zwift Click are optional.':'Trainer required · HRM and Zwift Click are optional.';
+ label.textContent=fromHome?(ready?'✓ Trainer ready · your games will use these devices.':'Connect devices now, or choose a mode and connect later.'):ready?'✓ Trainer ready · HRM and Zwift Click are optional.':'Trainer required · HRM and Zwift Click are optional.';
  refreshSetupDeviceCards();
 }
 function showBreakawayScreen(screen:BreakawayScreen){
@@ -3306,14 +3094,7 @@ function showBreakawayScreen(screen:BreakawayScreen){
 function enterRideScreen(){
  if(document.body.dataset.deviceShortcut==='true'){openModeLanding();return;}
  stopRideCountdown();
- // SPOKEMON always permits entering the ride screen without hardware.
- // Do not start the real ride engine or record synthetic workouts until an actual trainer is ready.
- if(rideExperience==='pedalkin'&&!trainerReadyForRide()&&!sensorReadyForRide()){
-  showBreakawayScreen('ride');
-  status('Spokemon ready: connect speed/cadence sensors, a power trainer, or start a play test.');
-  return;
- }
- if(!trainerReadyForRide()&&!sensorReadyForRide()){updateSetupReadiness();status('Connect and initialize a smart trainer or speed/cadence sensors first');return;}
+ if(!trainerReadyForRide()){updateSetupReadiness();status('Connect your smart trainer first.');return;}
  // Start the ride from the Connect Trainer action itself. FTMS power and
  // cadence notifications will advance the ride when the rider pedals.
  showBreakawayScreen('ride');
@@ -3329,10 +3110,9 @@ function checkAutomaticRideCountdown(){updateSetupReadiness();}
  checkAutomaticRideCountdown();
 });
 document.getElementById('goToRide')!.addEventListener('click',enterRideScreen);
-// Navigation is free between all Spokemon screens; only hardware-controlled recording requires a trainer.
 document.getElementById('stepRoute')!.addEventListener('click',()=>{stopRideCountdown();if(running){status('Pause or finish your ride before changing screens');return;}if(document.body.dataset.rideExperience==='cyclequest'){showCycleQuest();questSend({type:'navigate',page:'route'});return;}showBreakawayScreen('route');});
 document.getElementById('stepSetup')!.addEventListener('click',()=>{if(running){status('Pause or finish your ride before changing screens');return;}showBreakawayScreen('setup');checkAutomaticRideCountdown();});
-document.getElementById('stepRide')!.addEventListener('click',()=>{if(document.body.dataset.deviceShortcut==='true'){openModeLanding();return;}if(document.body.dataset.rideExperience==='cyclequest'){showCycleQuest();questSend({type:'navigate',page:'ride'});return;}if(rideExperience==='pedalkin'){enterRideScreen();return;}if(running){showBreakawayScreen('ride');return;}if(trainerReadyForRide())enterRideScreen();else if(document.body.dataset.rideExperience==='classic'&&['setup','ride'].includes(new URLSearchParams(location.search).get('classicPreview')||'')){showBreakawayScreen('ride');}else if(document.body.dataset.rideExperience==='survival'&&['setup','ride'].includes(new URLSearchParams(location.search).get('survivalPreview')||'')){showBreakawayScreen('ride');}else{showBreakawayScreen('setup');updateSetupReadiness();status('Connect and initialize your trainer to access the ride screen.');}});
+document.getElementById('stepRide')!.addEventListener('click',()=>{if(document.body.dataset.deviceShortcut==='true'){openModeLanding();return;}if(document.body.dataset.rideExperience==='cyclequest'){showCycleQuest();questSend({type:'navigate',page:'ride'});return;}if(running){showBreakawayScreen('ride');return;}if(trainerReadyForRide())enterRideScreen();else if(document.body.dataset.rideExperience==='classic'&&['setup','ride'].includes(new URLSearchParams(location.search).get('classicPreview')||'')){showBreakawayScreen('ride');}else if(document.body.dataset.rideExperience==='survival'&&['setup','ride'].includes(new URLSearchParams(location.search).get('survivalPreview')||'')){showBreakawayScreen('ride');}else{showBreakawayScreen('setup');updateSetupReadiness();status('Connect and initialize your trainer to access the ride screen.');}});
 document.getElementById('backToRoute')!.addEventListener('click',()=>{stopRideCountdown();showBreakawayScreen('route');});
 document.getElementById('backToSetup')!.addEventListener('click',()=>{if(running){status('Pause or finish your ride before changing screens');return;}showBreakawayScreen('setup');});
 document.getElementById('backToStudio')!.addEventListener('click',()=>{if(running){status('Pause or finish your ride before changing screens');return;}showBreakawayScreen('route');});
@@ -3340,7 +3120,7 @@ window.setInterval(checkAutomaticRideCountdown,500);
 showBreakawayScreen('route');
 
 // Two distinct entry experiences, sharing the real route editor and trainer workflow.
-type RideExperience='classic'|'survival'|'cyclequest'|'pedalkin';
+type RideExperience='classic'|'survival'|'cyclequest';
 let rideExperience:RideExperience='classic';
 const modeLanding=document.createElement('section');
 modeLanding.id='modeLanding';
@@ -3509,8 +3289,6 @@ function openModeLanding(){
  return true;
 }
 modeLanding.querySelector('#chooseClassic')!.addEventListener('click',()=>chooseRideExperience('classic'));
-// Pedalkin now ships independently. Keep the legacy engine temporarily as a
-// rollback path while the standalone launch and hardware are validated.
 // Connect once (owner, Dec 24): Spindlkin and The Chainrings open inside this page, so the trainer,
 // heart-rate strap and shifters connected here stay connected and each game uses them at once.
 // A game's own link, or a raid invite, opened outside this page (see the guard in each game's index.html):
@@ -3608,7 +3386,7 @@ const rideLights=mountRideLights({autoConnect:()=>autoBluetoothEnabled,ride:()=>
  if(!deepLink&&(!seen||riderWeight.get()===null||knownFtp()===null))openDeviceStart();else openAskedGame();
  // Home's Devices button shows what is connected and reopens the devices screen.
  const devicesButton=document.createElement('button');devicesButton.type='button';devicesButton.id='rbDevicesButton';devicesButton.className='rb-devices-button';
- const paint=()=>{const list=deviceHub()?.list()||[];const names:Record<string,string>={trainer:'Trainer',hr:'Heart rate',click:'Shifters',csc:'Speed/cadence'};
+ const paint=()=>{const list=deviceHub()?.list()||[];const names:Record<string,string>={trainer:'Trainer',hr:'Heart rate',click:'Shifters'};
   const roles=[...new Set(list.map(d=>d.role))];devicesButton.dataset.connected=String(roles.length);
   devicesButton.textContent=roles.length?'Devices · '+roles.map(r=>names[r]||r).join(', '):'Connect devices';
   devicesButton.title=roles.length?'Connected: '+list.map(d=>d.name||names[d.role]).join(', '):'Connect your trainer, heart rate and shifters once for every game';};
@@ -3623,7 +3401,7 @@ window.addEventListener('popstate',event=>{
  if(state?.breakawayPage==='mode'){
   if(surviveOn){status('End your current Survival session before changing modes.');return;}
   if(state.breakawayMode==='cyclequest'){if(questAuthenticated)launchCycleQuest(false);else enterCycleQuest();}
-  else if(state.breakawayMode==='classic'||state.breakawayMode==='survival'||state.breakawayMode==='pedalkin')chooseRideExperience(state.breakawayMode,false);
+  else if(state.breakawayMode==='classic'||state.breakawayMode==='survival')chooseRideExperience(state.breakawayMode,false);
  }else if(!openModeLanding())history.pushState({...(state||{}),breakawayPage:'mode',breakawayMode:rideExperience},'');
 });
 
@@ -3744,14 +3522,14 @@ cycleQuestHost.querySelector('#questDevices')!.addEventListener('click',()=>{que
  return window.open('','cycle-quest-overlay',`popup,width=${width},height=${height}${place}`);
 };
 let questProfileRevision='';
-let questFinalSummitResolved=false;let questStoryChapter=0;
+let questStoryChapter=0;
 function questHighestSummit(){return climbs.reduce<Climb|null>((best,c)=>!best||at(c.end).elevation>at(best.end).elevation||(at(c.end).elevation===at(best.end).elevation&&c.gain>best.gain)?c:best,null);}
 function routeFromQuest(data:any){
  const r=data.route;if(!r||!Array.isArray(r.points)||r.points.length<2||r.points.length>1000||!Number.isFinite(r.distance)||r.distance<10||typeof r.name!=='string')return;
  if(!r.points.every((p:any,i:number)=>Number.isFinite(p.d)&&Number.isFinite(p.e)&&p.d>=0&&(!i||p.d>r.points[i-1].d)))return;
  if(r.endless===true&&(!Number.isInteger(r.seed)||!['flat','rolling','mountain','punchy'].includes(r.terrain)||!Number.isFinite(r.windowStart||0)||(r.windowStart||0)<0))return;
  if(running)pauseRide();if(rideStart&&!rideEnd)finishRide();
- questProfileRevision='';questFinalSummitResolved=false;questBossGrade=0;questBossActive=false;questStoryChapter=Number.isInteger(r.storyChapter)&&r.storyChapter>=1&&r.storyChapter<=10?r.storyChapter:0;
+ questProfileRevision='';questBossGrade=0;questBossActive=false;questStoryChapter=Number.isInteger(r.storyChapter)&&r.storyChapter>=1&&r.storyChapter<=10?r.storyChapter:0;
  if(r.endless===true){
   procedural=true;endless=true;routeLimit=Infinity;proceduralTerrain=r.terrain;proceduralSeed=r.seed;questWorld=readQuestWorld(r.world);proceduralIntensity=1;gainScale=1;plannedGainFeet=null;resetHills();resetClimbingTotals();clearElevationEditor();zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;
   const start=r.windowStart||0;points=r.points.map((p:any,i:number)=>{const a=r.points[Math.max(0,i-1)],b=r.points[Math.min(r.points.length-1,i+1)];return {distance:p.d+start,elevation:p.e,grade:(b.e-a.e)/Math.max(1,b.d-a.d)*100};});
@@ -3804,7 +3582,6 @@ window.addEventListener('message',event=>{
   }
   void savedRides().then(rides=>questSend({type:'indoor-history',workouts:rides.slice(0,5000).map(r=>({start:r.start,end:r.end}))})).catch(()=>{});
   sendQuestFtp();}
- else if(data.type==='summit-resolved'){questFinalSummitResolved=true;}
  else if(data.type==='party'){questParty.handle(data);}
  else if(data.type==='party-boost'){const f=Number(data.factor);questBandBoost=Number.isFinite(f)?Math.max(1,Math.min(1.3,f)):1;}
  else if(data.type==='shared-ftp-request'){sendQuestFtp();}
@@ -3852,10 +3629,6 @@ window.setInterval(()=>{
 mountSurvivalCockpit();
 mountClassicCockpit();
 mountClassicRouteReference();
-// Pedalkin shares the mounted Classic route reference; no duplicate route shell.
-mountPedalkinHandheldRoute();
-mountPedalkinHandheldDevices();
-mountPedalkinRide();
 
 // One FTP for every game (shared-ftp.ts keeps Classic's box and the shared character in step).
 function riderFtp(){return Math.max(50,Math.min(1000,Math.round(Number(ftpSetting.value))||250));}
@@ -3913,24 +3686,6 @@ workoutRuntime=mountWorkoutBuilder({
 });
 document.addEventListener('click',event=>{const t=event.target as HTMLElement;if(t.closest?.('#openWorkoutBuilder'))workoutRuntime?.open();else if(t.closest?.('#openWorkoutLibrary'))workoutRuntime?.open({library:true});});
 
-// Pedalkin preview: opens the actual shared route generator and navigation.
-const pedalkinPreviewScreen=new URLSearchParams(location.search).get('pedalkinPreview');
-if(['route','setup','ride','encounter','explore','playing','encounters'].includes(pedalkinPreviewScreen||'')){
- chooseRideExperience('pedalkin',false);
- if(!points.length){
-  ($('generatedDifficulty') as HTMLSelectElement).value='0.55';
-  ($('generatedTerrain') as HTMLSelectElement).value='rolling';
-  ($('generatedMiles') as HTMLInputElement).value='15';
-  ($('generatedGain') as HTMLInputElement).value='';
-  ($('generateRoute') as HTMLButtonElement).click();
- }
- // Route and devices are safe to preview; actual ride requires FTMS trainer.
- showBreakawayScreen(['ride','explore','encounter','playing','encounters'].includes(pedalkinPreviewScreen||'')?'ride':pedalkinPreviewScreen as BreakawayScreen);
- if(pedalkinPreviewScreen==='route')requestAnimationFrame(()=>{svg();syncStudioRoutePreview();});
-}
-
-// Pedalkin's approved compact overlay can be reviewed without BLE or PiP.
-mountPedalkinOverlayPreview();
 
 // Preview-branch entry points are design-only and never start a trainer,
 // spoof BLE sensor data or bypass the live ride's safety checks.

@@ -11,9 +11,6 @@ export type BiomeTimeline={version:1;mode:BiomeMode;startBiome:BiomeId;stops:Bio
 export const BIOME_LABEL:Record<BiomeId,string>={
  forest:'PINE FOREST',coast:'COAST',desert:'HIGH DESERT',mountain:'MOUNTAINS'
 };
-export const BIOME_COLOR:Record<BiomeId,string>={
- forest:'#667b40',coast:'#6a9aa8',desert:'#b5915d',mountain:'#a9aba5'
-};
 export function isBiomeId(input:unknown):input is BiomeId{
  return typeof input==='string'&&(BIOMES as readonly string[]).includes(input);
 }

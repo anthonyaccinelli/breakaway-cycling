@@ -121,7 +121,6 @@ export function partyFor(chapter, seen = {}) {
 export function techUnlocks(level) {
   return { crit: level >= 3, stagger: level >= 12, heavy: level >= 25 };
 }
-export const knownTechs = level => TECHS.filter(t => level >= t.level);
 export const newTechs = (from, to) => TECHS.filter(t => t.level > from && t.level <= to);
 const knows = (level, id) => level >= (TECHS.find(t => t.id === id)?.level ?? Infinity);
 

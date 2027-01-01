@@ -11,7 +11,6 @@
  */
 import type {BiomeId} from './spindlkin-biome-journey';
 
-export const SCENE_SIZE={width:480,height:290} as const;
 export const ENCOUNTER_FRAME={width:240,height:135} as const;
 /** Encounter template inside the 240x135 frame (see docs/NATIVE_BACKDROPS.md). */
 export const BACKDROP_TEMPLATE={width:240,height:135,groundRow:89,viewBottomRow:90,

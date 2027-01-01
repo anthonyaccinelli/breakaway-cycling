@@ -142,7 +142,6 @@ export function spireFor(state) {
   state.spire = p;
   return p;
 }
-export const spireOpen = state => campaignDone(state);
 
 // Entering a floor: any floor from 1 to the highest opened.
 export function startSpire(state, floor) {

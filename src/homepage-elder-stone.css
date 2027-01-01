@@ -78,7 +78,6 @@ body[data-breakaway-screen="home"] #modeLanding .mode-nav-link:focus-visible{
   outline-offset:3px!important;
 }
 /* Footer */
-body[data-breakaway-screen="home"] #modeLanding .mode-landing-footer,
 @media(max-width:760px){
   body[data-breakaway-screen="home"] #modeLanding .mode-nav-link{padding-inline:12px!important}
 }

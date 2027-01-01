@@ -30,8 +30,6 @@ export type LootPanel={
 /** The test tools show everywhere except on the live sites. */
 export const isLiveSite=(host:string):boolean=>/(^|\.)(spokebound\.com|ridebreakaway\.com)$/.test(host);
 
-const FROM:Record<string,string>={ride:'From 20 minutes of riding',outdoor:'From an outdoor ride',chainring:'From a completed chainring',boss:'From a chapter boss',gate:'From a World Tier guardian',
-  mini:'From a mini-boss',summit:'From a summit boss',test:'A test chest'};
 // The chests (Admurin's, recolored: docs/credits.md and scripts/build-chest-art.py). A shut chest shows
 // where it came from; as it opens it turns the color of what is inside.
 const ROW:Record<string,number>={ride:0,chainring:1,boss:2,mini:8,summit:8,outdoor:4,gate:5,test:0,rare:3,epic:7,legendary:6};

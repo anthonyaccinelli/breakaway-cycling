@@ -65,7 +65,6 @@ export type FullwidthHud={
 const U=1920;            // design width; 1 u = screen width / 1920
 // First-person road (Dec 20): scenery pixels per real metre its hills and bends are tuned for.
 const FPV_SPEED_SCALE=2;
-const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#667b40',coast:'#6a9aa8',desert:'#b5915d',mountain:'#a9aba5'};
 const INK='#102f36',CREAM='#fcf0d6';
 // Minimal encounter screen: how far the creature stands below the old spot, and the space between it and its name.

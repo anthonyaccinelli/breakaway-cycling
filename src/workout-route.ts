@@ -102,5 +102,3 @@ export function workoutRoad(segments:Segment[],rider:RoadRider):WorkoutRoad{
  }
  return {points,sections,gainMeters:Math.round(gain),meters:Math.round(at)};
 }
-/** Short words for a section, for the road view's interval card. */
-export const ROAD_WORDS:Record<RoadKind,string>={flat:'Flat road',rolling:'Rolling road',climb:'Climb',descent:'Descent'};

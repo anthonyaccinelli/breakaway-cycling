@@ -27,7 +27,6 @@ export function mountClassicRouteReference():void {
   '<span class="wb-entry-cta">Open builder →</span></button>'+
   '<button type="button" id="openWorkoutLibrary"><span class="wb-entry-title">Workout Library</span><span class="wb-entry-text">46 workouts, from recovery spins to VO2 max.</span><span class="wb-entry-cta">Browse →</span></button></div>'+
   '<div class="cr-upload-row"><button type="button" class="cr-upload" aria-controls="gpx">Upload GPX Route</button><button type="button" class="cr-catalogue" aria-haspopup="dialog">Route catalogue</button><button type="button" class="cr-badges" aria-haspopup="dialog">Route badges</button></div><div class="sr-mode-row" hidden><span class="sr-mode-step" aria-hidden="true">1</span><div class="sr-mode-controls" role="group" aria-label="Survival game setup"></div></div><h1 class="cr-heading"><span aria-hidden="true">1</span>Create Your Route</h1><div class="cr-config"><div class="cr-controls"></div><div class="cr-summary"></div><div class="cr-actions"><div class="cr-tools"></div><div class="cr-callout"></div><button type="button" class="cr-overlay-options" aria-haspopup="dialog" hidden>Overlay options</button></div></div><div class="cr-profile"></div>';
- shell.insertAdjacentHTML('afterbegin','<div class="pk-classic-banner" hidden><span class="pk-banner-title">PEDALKIN</span><span class="pk-banner-subtitle">A LITTLE WONDER, EVERY MILE.</span><span class="pk-banner-detail">EXPLORE. RIDE. BEFRIEND.</span></div>');
  const uploadButton=shell.querySelector<HTMLButtonElement>('.cr-upload')!;
  uploadButton.addEventListener('click',()=>upload.click());
  upload.addEventListener('change',()=>{uploadButton.title=upload.files?.[0]?.name||'Upload a GPX or TCX route';});
@@ -78,17 +77,13 @@ export function mountClassicRouteReference():void {
  function mount(){
   if(document.body.classList.contains('cr-reference-mounted'))return;
   document.body.classList.add('cr-reference-mounted');
-  const isPedalkin=document.body.dataset.rideExperience==='pedalkin';
   const isSurvival=document.body.dataset.rideExperience==='survival';
-  document.body.classList.toggle('pk-classic-reference',isPedalkin);
-  const pedalkinBanner=shell.querySelector<HTMLElement>('.pk-classic-banner');
-  if(pedalkinBanner)pedalkinBanner.hidden=!isPedalkin;
   document.body.classList.toggle('sr-reference-mounted',isSurvival);
   error.hidden=true;
   route!.append(shell);
   const survival=document.body.dataset.rideExperience==='survival';
   const workoutEntry=shell.querySelector<HTMLButtonElement>('#openWorkoutBuilder');
-  if(workoutEntry){workoutEntry.hidden=survival||isPedalkin;workoutEntry.closest<HTMLElement>('.wb-entry-row')!.hidden=workoutEntry.hidden;}
+  if(workoutEntry){workoutEntry.hidden=survival;workoutEntry.closest<HTMLElement>('.wb-entry-row')!.hidden=workoutEntry.hidden;}
   survivalRow.hidden=!survival;
   if(survival){
    const prompts=['CHOOSE GAME MODE','CHOOSE DIFFICULTY','CHOOSE THREAT'];
@@ -118,13 +113,13 @@ export function mountClassicRouteReference():void {
    if(label?.nodeType===Node.TEXT_NODE){statText.push({node:label,text:label.textContent||''});label.textContent=statLabels[index]||label.textContent;}
   });
   const gainLabel=document.getElementById('generatedGain')?.closest('label')?.firstChild;
-  if(gainLabel?.nodeType===Node.TEXT_NODE){statText.push({node:gainLabel,text:gainLabel.textContent||''});gainLabel.textContent=isPedalkin?'Total Elevation':'Total elevation gain (feet)';}
+  if(gainLabel?.nodeType===Node.TEXT_NODE){statText.push({node:gainLabel,text:gainLabel.textContent||''});gainLabel.textContent='Total elevation gain (feet)';}
   editingLabel();formatChart();
  }
  const statText:{node:Node;text:string}[]=[];
  function unmount(){
   if(!document.body.classList.contains('cr-reference-mounted'))return;
-  document.body.classList.remove('cr-reference-mounted','sr-reference-mounted','pk-classic-reference');
+  document.body.classList.remove('cr-reference-mounted','sr-reference-mounted');
   for(const {node,home} of moves.reverse()){home.replaceWith(node);}
   moves.length=0;
   for(const {node,html} of copies)node.innerHTML=html;
@@ -138,12 +133,9 @@ export function mountClassicRouteReference():void {
   shell.remove();survivalRow.hidden=true;
  }
  function sync(){
-  const active=['classic','survival','pedalkin'].includes(document.body.dataset.rideExperience||'')&&document.body.dataset.breakawayScreen==='route';
+  const active=['classic','survival'].includes(document.body.dataset.rideExperience||'')&&document.body.dataset.breakawayScreen==='route';
   if(!active){unmount();return;}
   const survival=document.body.dataset.rideExperience==='survival';
-  const pedalkin=document.body.dataset.rideExperience==='pedalkin';
-  if(document.body.classList.contains('cr-reference-mounted') &&
-     document.body.classList.contains('pk-classic-reference')!==pedalkin)unmount();
   if(document.body.classList.contains('cr-reference-mounted') &&
      document.body.classList.contains('sr-reference-mounted')!==survival)unmount();
   mount();

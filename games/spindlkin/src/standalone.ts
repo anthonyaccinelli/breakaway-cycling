@@ -17,7 +17,7 @@ import type {CscState} from './spokemon-csc';
 import {advanceCadenceSensorRide} from './spokemon-sensor-progress';
 import {coastStep} from './pedalkin-coasting';
 import {hasPedalingEvidence,advanceAutoStart} from './pedalkin-auto-start';
-import {generateProfile,metersForMiles,parseGpxRoute} from './standalone-route';
+import {generateProfile,parseGpxRoute} from './standalone-route';
 import {biomeAtDistance,normalizedBiome,normalizedMode} from './spindlkin-biome-journey';
 import {EPIC_MILES,extendEndless,layProfile,oneBiome} from './spindlkin-world';
 import {validSeed,readSeededRoute,rememberSeededRoute} from './pedalkin-seed-library';

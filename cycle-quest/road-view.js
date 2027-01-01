@@ -213,11 +213,6 @@ export function biomeAt(route, meters = 0) {
   }
   return ROAD_BIOMES.includes(route?.biomeId) ? route.biomeId : 'forest';
 }
-// Every biome a route passes through.
-const routeBiomes = route =>
-  Array.isArray(route?.biomeStops) && route.biomeStops.length
-    ? [...new Set(route.biomeStops.map(st => biomeAt({ biomeId: st.biome })))]
-    : [biomeAt(route)];
 // ---- From one place to the next (owner, Dec 31) -------------------------------------------------
 // One biome becomes the next over a mile and a half, each part in its own time. w: 0 = all the
 // old place, 0.5 = the border, 1 = all the new one.
@@ -346,7 +341,6 @@ function line(P, x0, y0, x1, y1, c) {
 
 // Spindlkin's cyclist, 34 × 32 pixels, facing right: crank and wheel are angles (radians).
 // Also the rider on the 3/4 battlefield.
-export const CYCLIST_SIZE = Object.freeze({ width: 34, height: 32 });
 // jersey: [light, shade, helmet, skin], from the rider's choices (ride-character.js kit()).
 // pack: the courier's light-leather backpack (chapter 1 story), worn on the rider's back.
 // tire: the tire colour (game.js → tireColor shows effort with it).
