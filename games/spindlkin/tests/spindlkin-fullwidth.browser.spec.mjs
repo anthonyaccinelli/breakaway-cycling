@@ -444,7 +444,7 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  const route={...ROUTE,biomeTimeline:{version:1,mode:'journey',startBiome:'forest',stops:[{startMeters:0,biome:'forest'},{startMeters:3000,biome:'desert'}]}};
- await page.evaluate(route=>{window.__d=2700;
+ await page.evaluate(route=>{window.__d=1700;
   setInterval(()=>{const b=window.__d<3000?'forest':'desert';window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
    scene:'explore',biome:b,message:'',status:'',statusState:'real',metric:'power',buddy:null,friendship:'',xpRatio:0,
    encounterInSeconds:null,virtualShifting:false,gear:null,
@@ -454,7 +454,8 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
  await expect.poll(tint,{timeout:10000}).toBe('#102f36');
  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
  const seen=[];
- for(let d=2700;d<=3300;d+=10){
+ // A change takes a mile and a half (owner, Dec 31).
+ for(let d=1700;d<=4300;d+=45){
   await page.evaluate(x=>{window.__d=x;},d);
   await page.waitForTimeout(140);
   seen.push(await tint());
@@ -463,7 +464,7 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
  const distinct=[...new Set(seen)];
  expect(distinct.length).toBeGreaterThan(10);                 // a gradual fade, not a switch
  let worst=0;for(let i=1;i<seen.length;i++){const a=rgb(seen[i-1]),b=rgb(seen[i]);worst=Math.max(worst,...a.map((v,k)=>Math.abs(v-b[k])));}
- expect(worst).toBeLessThan(40);                              // 10 m steps: no single-frame jump
+ expect(worst).toBeLessThan(40);                              // 45 m steps: no single-frame jump
  // The page behind the screen (16:10 bars) uses the same colour.
  expect(await fw(page).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(221, 143, 52)');
 });

@@ -155,7 +155,7 @@ import {
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
 import { RED_ZONE, redZoneTimer, redZoneFrame, redZoneChestLeft } from '/api/cycle-quest?asset=red-zone.js';
-import { journeyChapterAt, journeyStart, journeyStretches } from '/api/cycle-quest?asset=chapter-journey.js';
+import { journeyChapterAt, journeyStart, journeyStretches, onTheMap } from '/api/cycle-quest?asset=chapter-journey.js';
 import {
   createPartyHub,
   broadcastChannelOpener,
@@ -1850,39 +1850,47 @@ const hudProfileMiles = 0,
 // The chapter's biomes (road-view.js CHAPTER_BIOMES). A chapter with two changes at its
 // midpoint, where the mini-boss waits; other routes change at their own midpoint, and endless
 // routes keep the first.
-// Freeroam's chapter journey (chapter-journey.js): the ride runs through the chapters in order,
-// with each chapter's scenery, monsters and battle backdrops; enemies scale to the rider.
+// Freeroam on the world map (chapter-journey.js): a generated ride is a road across it. A
+// journey goes from place to place, each with its scenery, monsters and battle backdrops;
+// staying never leaves one. What the rider picked, as { mode, start (a chapter) }:
+function pickedWorld() {
+  if (!(s.freeroamTier > 1)) {
+    if (s.freeroamEpic) return { mode: 'epic', start: 1 };
+    if (s.freeroamJourney) return { mode: 'journey', start: journeyStart(s.freeroamJourneyStart) };
+    if (s.freeroamStay >= 1) return { mode: 'stay', start: journeyStart(s.freeroamStay) };
+  }
+  const chapter = Number(s.freeroamChapter) >= 1 ? Math.floor(s.freeroamChapter) : s.chapter || 1;
+  return { mode: 'stay', start: Math.min(5, Math.max(1, chapter)) };
+}
+// The ride's own place on the map goes with its route, so a party rides the same scenery.
+const rideWorld = () => s.route?.world || pickedWorld();
 function journeyOn() {
-  return s.mode === 'training' && !!s.freeroamJourney && !(s.freeroamTier > 1);
+  return s.mode === 'training' && !(s.freeroamTier > 1) && rideWorld().mode !== 'stay';
 }
 function journeyPlan() {
   const r = s.route;
   return {
+    ...rideWorld(),
     totalMeters: (r?.distance || 0) + (r?.windowStart || 0),
     seed: Number.isFinite(r?.seed) ? r.seed : Math.round(r?.distance || 1),
-    endless: !!r?.endless,
-    start: journeyStart(s.freeroamJourneyStart)
+    endless: !!r?.endless
   };
 }
 function journeyChapter() {
   return journeyChapterAt((s.routeMiles || 0) * METERS_PER_MILE, journeyPlan());
 }
+// The chapter whose place a ride in one place is in.
+const stayChapter = () => (s.mode === 'adventure' ? s.chapter : rideWorld().start) || 1;
 function roadChapter() {
-  if (journeyOn()) return journeyChapter();
-  const chapter =
-    s.mode === 'adventure'
-      ? s.chapter
-      : Number(s.freeroamChapter) >= 1
-        ? Math.floor(s.freeroamChapter)
-        : s.chapter || 1;
-  return Math.min(5, Math.max(1, chapter || 1));
+  return Math.min(5, Math.max(1, journeyOn() ? journeyChapter() : stayChapter()));
 }
 function roadStops() {
   if (journeyOn() && s.route) {
     // Each chapter's stretch of this road window, split between that chapter's settings.
     const start = s.route.windowStart || 0,
       stops = [];
-    for (const part of journeyStretches(start, start + s.route.distance, journeyPlan())) {
+    // A little past the road that is laid, so a border just ahead is already on its way.
+    for (const part of journeyStretches(start, start + s.route.distance + 2500, journeyPlan())) {
       const biomes = chapterBiomes(part.chapter),
         each = (part.to - part.from) / biomes.length;
       biomes.forEach((biome, i) => stops.push({ from: Math.max(0, part.from - start + i * each), biome }));
@@ -1920,6 +1928,7 @@ function roadRoute() {
     const n = Math.max(2, Math.ceil(s.route.distance / 10) + 1),
       samples = Array.from({ length: n }, (_, i) => sample(s.route, (i / (n - 1)) * s.route.distance));
     const shape = { samples, totalMeters: s.route.distance, biomeId: stops[0].biome, biomeStops: stops };
+    if (s.route.world) shape.seaLevel = 3; // on the world map the sea is always at the same height
     roadCache = { key, shape, climbs: findClimbs(shape) };
   }
   return roadCache;
@@ -1986,7 +1995,9 @@ function encounter(kind, forcedCount = null) {
           : freeroamScaled()
             ? journeyOn()
               ? journeyChapter()
-              : tierChapter()
+              : s.freeroamStay >= 1
+                ? roadChapter() // staying in one place: its own monsters
+                : tierChapter()
             : freeroamChapter(),
     contentMiles = s.mode === 'adventure' ? s.miles : null;
   if (kind === 'boss') {
@@ -6093,16 +6104,7 @@ function fieldArtStyle(bg) {
     '\')"'
   );
 }
-function battleChapter() {
-  if (journeyOn()) return journeyChapter();
-  const chapter =
-    s.mode === 'adventure'
-      ? s.chapter
-      : Number(s.freeroamChapter) >= 1
-        ? Math.floor(s.freeroamChapter)
-        : s.chapter || 1;
-  return Math.min(10, Math.max(1, chapter || 1));
-}
+const battleChapter = () => roadChapter();
 // Summit hordes: up to 8 small or 5 medium monsters in staggered rows, front row first (the
 // one fighting you), each nudged a little so the pack doesn't look like a grid.
 const HORDE_SLOTS = {
@@ -6953,9 +6955,13 @@ function syncFreeroamPicker() {
     freeroamSelect.dataset.key = reached + '/' + tiers;
     freeroamSelect.innerHTML =
       '<option value="0">Scaled to me</option>' +
-      // One journey per place to start from.
+      // On the map: a journey from any place, the epic climb, or one place for good.
       ROAD_PLACES.map(
         (place, i) => '<option value="j' + (i + 1) + '">Biome journey \u00b7 start: ' + place + '</option>'
+      ).join('') +
+      '<option value="epic">The epic climb \u00b7 coast to snow</option>' +
+      ROAD_PLACES.map(
+        (place, i) => '<option value="w' + (i + 1) + '">Stay in ' + place + '</option>'
       ).join('') +
       Array.from(
         { length: reached },
@@ -6976,8 +6982,12 @@ function syncFreeroamPicker() {
   freeroamSelect.value =
     activeTier(s) > 1
       ? 't' + activeTier(s)
-      : journeyOn()
+      : s.freeroamEpic
+        ? 'epic'
+        : s.freeroamJourney
         ? 'j' + journeyStart(s.freeroamJourneyStart)
+        : s.freeroamStay >= 1
+        ? 'w' + journeyStart(s.freeroamStay)
         : Number(s.freeroamChapter) >= 1
         ? String(Math.min(reached, Math.floor(s.freeroamChapter)))
         : '0';
@@ -6990,9 +7000,12 @@ if (freeroamSelect)
     if (externalSaveChanged || s.battle || s.reward) return;
     const v = freeroamSelect.value;
     s.freeroamTier = v.startsWith('t') ? Number(v.slice(1)) : 0;
+    s.freeroamEpic = v === 'epic';
     s.freeroamJourney = v.startsWith('j');
     if (s.freeroamJourney) s.freeroamJourneyStart = journeyStart(Number(v.slice(1)));
-    s.freeroamChapter = s.freeroamTier || s.freeroamJourney ? 0 : Number(v);
+    s.freeroamStay = v.startsWith('w') ? journeyStart(Number(v.slice(1))) : 0;
+    s.freeroamChapter = Number(v) || 0;
+    moveRoute();
     const r = tierRewards(s.freeroamTier || 1);
     message = s.freeroamTier
       ? tierName(s.freeroamTier) +
@@ -7006,6 +7019,10 @@ if (freeroamSelect)
         (s.freeroamTier === endgameFor(s).tier
           ? ' Its guardian finds you after ' + TIER.gateMiles + ' miles.'
           : '')
+      : s.freeroamEpic
+        ? 'The epic climb: twelve miles and 4,000 feet from the beach to the snow. Give it a route of 15 miles or more.'
+      : s.freeroamStay
+        ? 'This ride stays in ' + ROAD_PLACES[journeyStart(s.freeroamStay) - 1] + ', with its monsters at your level.'
       : s.freeroamJourney
         ? 'Biome journey: the ride starts in ' +
           ROAD_PLACES[journeyStart(s.freeroamJourneyStart) - 1] +
@@ -7506,6 +7523,31 @@ $('#story-route').onclick = () => {
     render();
   }
 };
+// Lays a generated route on the map where the rider's pick takes it. The steps it was made from
+// go with it, so a different pick can lay the same hills somewhere else.
+function mapRoute(miles, terrain, gainFeet = null, seed = undefined, endless = false) {
+  const world = pickedWorld();
+  // Long enough to reach the top.
+  if (world.mode === 'epic' && !endless) miles = Math.max(15, miles);
+  const route = generateRoute(miles, terrain, world.mode === 'epic' ? null : gainFeet, seed);
+  if (endless) Object.assign(route, { endless: true, windowStart: 0 });
+  return { ...onTheMap(route, world, world.mode === 'epic' ? null : gainFeet), recipe: { miles, terrain, gainFeet } };
+}
+// A new pick moves a route that has not been ridden yet; once under way only the scenery changes.
+function moveRoute() {
+  const r = s.route,
+    world = pickedWorld();
+  if (s.mode !== 'training' || !r?.world) return;
+  if (r.world.mode === world.mode && r.world.start === world.start) return;
+  if (r.recipe && Number.isFinite(r.seed) && !running && (s.routeMiles || 0) < 0.05) {
+    const { miles, terrain, gainFeet } = r.recipe,
+      name = r.name;
+    s.route = { ...mapRoute(miles, terrain, gainFeet, r.seed, !!r.endless), name };
+    s.routeMiles = 0;
+    lastLiveDistance = 0;
+    parentSend({ type: 'route', route: s.route });
+  } else s.route = { ...r, world };
+}
 function useRoute(route) {
   profileInspect = null;
   s.route = route;
@@ -7519,7 +7561,9 @@ function useRoute(route) {
   parentSend({ type: 'route', route: s.route });
   view = 'ride';
   message = route.endless
-    ? 'Endless ride ready. Pedal to gain XP and battle monsters; chapter progress is paused.'
+    ? 'Endless ride ready' +
+      (journeyOn() ? ': a biome journey that never ends. To stay in one place, pick it under CHAPTER.' : '.') +
+      ' Chapter progress is paused.'
     : 'Route loaded: ' + s.route.name + '. Start pedaling when ready.';
   if (routeDialog.open) routeDialog.close();
   save();
@@ -7583,13 +7627,17 @@ $('#surprise-route').onclick = () => {
   if (!canPlan()) return;
   const terrain = ['flat', 'rolling', 'climbing', 'punchy'][Math.floor(Math.random() * 4)],
     miles = 10 + Math.floor(Math.random() * 31);
-  useRoute(generateRoute(miles, terrain));
+  useRoute(mapRoute(miles, terrain));
 };
 $('#endless-route').onclick = () => {
   if (!canPlan()) return;
-  const route = generateRoute(5, terrainInput.value);
-  route.endless = true;
-  route.windowStart = 0;
+  // Endless is a biome journey unless the rider has picked something else (owner, Dec 31).
+  const picked = s.freeroamEpic || s.freeroamJourney || s.freeroamStay >= 1 || s.freeroamTier > 1 || s.freeroamChapter >= 1;
+  if (!picked) {
+    s.freeroamJourney = true;
+    s.freeroamJourneyStart = journeyStart(s.freeroamJourneyStart || Math.min(5, s.chapter || 1));
+  }
+  const route = mapRoute(5, terrainInput.value, null, undefined, true);
   route.name = 'Endless ' + route.terrain + ' ride';
   useRoute(route);
 };
@@ -7600,7 +7648,7 @@ routeGenerate.onclick = () => {
   try {
     routeError.textContent = '';
     previewRoute(
-      generateRoute(
+      mapRoute(
         Number(distanceInput.value),
         terrainInput.value,
         gainInput.value.trim() === '' ? null : Number(gainInput.value)

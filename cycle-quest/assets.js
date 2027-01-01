@@ -68,7 +68,8 @@ export const QUEST_ASSETS = Object.freeze({
       'ride-loot-items',
       'ride-loot',
       'ride-lights',
-      'level-ring'
+      'level-ring',
+      'ride-world'
     ].map(name => [name + '.js', 'text/javascript; charset=utf-8'])
   ),
   // Monster art (pixel PNGs, shown at 2×). See monsters.js → art.

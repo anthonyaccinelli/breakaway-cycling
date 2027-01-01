@@ -18,7 +18,7 @@ export const CLIMB_MAX_DIP_METERS=100;
 export const CLIMB_LOOKAHEAD_METERS=1.5*METERS_PER_MILE;
 
 export type Climb={startMeters:number;endMeters:number;lengthMeters:number;averageGrade:number};
-export type RouteShape={samples:readonly number[];totalMeters:number;biomeTimeline?:BiomeTimeline;biomeId?:string};
+export type RouteShape={samples:readonly number[];totalMeters:number;biomeTimeline?:BiomeTimeline;biomeId?:string;seaLevel?:number};
 
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
 
@@ -41,6 +41,28 @@ export function biomeAt(route:RouteShape,meters:number):BiomeId{
  if(route.biomeTimeline&&Array.isArray(route.biomeTimeline.stops)&&route.biomeTimeline.stops.length)
   return biomeAtDistance(route.biomeTimeline,meters);
  return isBiomeId(route.biomeId)?route.biomeId:'forest';
+}
+/** From one place to the next (owner, Dec 31): a change takes a mile and a half, each part in its own
+ * time. w: 0 = all the old place, 0.5 = the border, 1 = all the new one. Pedalborn's road-view.js has
+ * the same numbers. */
+const MIX_HALF=1200; // metres each side of the border
+const over=(w:number,a:number,b:number)=>{const t=Math.max(0,Math.min(1,(w-a)/(b-a)));return t*t*(3-2*t);};
+export const MIX={
+ trees:(w:number)=>over(w,.02,.8), // what grows here changes first
+ land:(w:number)=>over(w,.05,.5), // the sea draws off
+ rise:(w:number)=>over(w,.18,.72), // the new horizon comes up
+ sink:(w:number)=>over(w,.3,.85), // the old one goes down
+ ground:(w:number)=>over(w,.3,.95) // the ground goes last, in patches
+};
+export function mixAt(route:RouteShape,m:number):{from:BiomeId;to:BiomeId;w:number}{
+ const stops=route.biomeTimeline?.stops||[];
+ for(let i=1;i<stops.length;i++){
+  const d=m-stops[i].startMeters;
+  if(Math.abs(d)<MIX_HALF&&stops[i].biome!==stops[i-1].biome)
+   return {from:stops[i-1].biome,to:stops[i].biome,w:.5+d/(2*MIX_HALF)};
+ }
+ const b=biomeAt(route,m);
+ return {from:b,to:b,w:0};
 }
 /** Total climbing (m) from the start of the route to `meters`. */
 export function ascentTo(route:RouteShape,meters:number):number{

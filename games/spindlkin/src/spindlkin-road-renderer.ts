@@ -5,7 +5,7 @@
  * on Nov 24, was 960x360 at 2x). No ride, trainer, TCX or
  * encounter state is read back from this module. */
 import {ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
-import {biomeAt,elevationAt,gradeAt,gradeBucket} from './spindlkin-route-view';
+import {biomeAt,elevationAt,gradeAt,gradeBucket,MIX,mixAt} from './spindlkin-route-view';
 import type {RouteShape} from './spindlkin-route-view';
 import type {BiomeId} from './spindlkin-biome-journey';
 
@@ -17,7 +17,6 @@ const MPP=.6;            // metres per world pixel along the road
 const LAYER_TOP=80;      // manifest row shown at the top of the window
 const RX=Math.min(170,Math.round(W*.3)); // rider column
 const BASE_ROW=Math.round(H*(.649-.21*.357)); // road row at rest (before resting on the profile)
-const BLEND=240;         // metres over which two biome backdrops dither together
 const MILE=1609.344;
 const ROOT='pedalkin/biomes/side/';
 
@@ -51,6 +50,23 @@ export function hash2(x:number,y:number,s:number):number{
 }
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x:number,y:number)=>BAYER[(y&3)*4+(x&3)];
+/** 0 to 1 at a place on the ground (x along it, k rows down): big soft patches, broken up by stones. */
+function patch(x:number,k:number):number{
+ const ease=(f:number)=>f*f*(3-2*f),u=x/34,v=k/13,i=Math.floor(u),j=Math.floor(v),a=ease(u-i),b=ease(v-j);
+ const row=(n:number)=>hash2(i,n,91)*(1-a)+hash2(i+1,n,91)*a;
+ return (row(j)*(1-b)+row(j+1)*b)*.6+hash2(x>>1,k>>1,92)*.4;
+}
+const blendColor=(a:number,b:number,t:number)=>{
+ const m=(s:number)=>Math.round(((a>>>s)&255)+(((b>>>s)&255)-((a>>>s)&255))*t);
+ return ((255<<24)|(m(16)<<16)|(m(8)<<8)|m(0))>>>0;
+};
+/** The first row of a backdrop layer with anything on it. */
+const firstRows=new WeakMap<Pix,number>();
+function firstRow(p:Pix):number{
+ let n=firstRows.get(p);
+ if(n===undefined){const i=p.d.findIndex(c=>c>>>24>=128);firstRows.set(p,n=i<0?p.h:Math.floor(i/p.w));}
+ return n;
+}
 const canvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const assetUrl=(path:string)=>new URL(ROOT+path,document.baseURI).pathname;
 
@@ -228,6 +244,22 @@ export class SpindlkinRoadRenderer{
   for(const k of ['far','mid','near'] as const)
    this.layer(buf,a[k],camPx*L[k].speed,this.layerTop-Math.round(es*(L[k].drift||0)),a.cycle[k]);
  }
+ /** Between two places: the new one's hills rise from behind the road while the old ones sink. */
+ private between(buf:Uint32Array,{from,to,w}:{from:BiomeId;to:BiomeId;w:number},camPx:number,es:number,low:number){
+  const A=this.biomeArt(from),B=this.biomeArt(to),L=this.manifest!.layers,t=w*w*(3-2*w);
+  this.sky(buf,A.sky,this.layerTop);this.sky(this.alt,B.sky,this.layerTop);
+  for(let i=0;i<W*this.rows;i++)buf[i]=blendColor(buf[i],this.alt[i],t);
+  for(let i=0;i<5;i++){
+   const art=hash2(i,4,7)<t?B:A;if(!art.clouds.length)continue;
+   const span=W+120,x=((i*173+hash2(i,9,1)*300-camPx*.06-this.time*4)%span+span)%span-60;
+   this.blit(buf,art.clouds[i%art.clouds.length],x,12+Math.round(hash2(i,3,2)*Math.max(10,(150+es*.12)*.45)));
+  }
+  for(const k of ['far','mid','near'] as const)for(const [a,up] of [[A,1-MIX.sink(w)],[B,MIX.rise(w)]] as const){
+   const pix=a[k];if(!pix||up<=0)continue;
+   const top=this.layerTop-Math.round(es*(L[k].drift||0)),down=Math.max(0,low+top-firstRow(pix)); // rows until it is out of sight
+   this.layer(buf,pix,camPx*L[k].speed,top-Math.round((1-up)*down),a.cycle[k]);
+  }
+ }
  private pickEntry(list:Prop[],q:number):Prop|null{
   let acc=0;for(const p of list){acc+=p.weight;if(q<acc)return p;}return null;
  }
@@ -320,26 +352,25 @@ export class SpindlkinRoadRenderer{
   }
   this.lastRoadBottom=bottom*S;this.lastRoadTop=highest*S;this.lastProfileGap=gap;
   const es=Math.max(-120,Math.min(120,-(camElev-elevationAt(route,0))*VEX*.25));
-  // Backdrop: dither two biomes together across a boundary.
-  const center=camM+W*MPP*.5,here=biomeAt(route,center);
-  let a=here,b:BiomeId|null=null,t=0;
-  const ahead=biomeAt(route,center+BLEND/2),behind=biomeAt(route,center-BLEND/2);
-  // Continuous dither weight from the boundary's distance to screen centre.
-  const boundary=(lo:number,hi:number,after:BiomeId)=>{for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(biomeAt(route,mid)===after)hi=mid;else lo=mid;}return hi;};
-  if(ahead!==here){b=ahead;t=.5-(boundary(center,center+BLEND/2,ahead)-center)/BLEND;}
-  else if(behind!==here){a=behind;b=here;t=.5+(center-boundary(center-BLEND/2,center,here))/BLEND;}
-  this.lastBackdrop=b&&b!==a?{from:a,to:b,t:Math.max(0,Math.min(1,t))}:{from:a,to:a,t:0};
-  this.background(buf,a,camPx,es);
-  if(b&&b!==a){this.background(this.alt,b,camPx,es);for(let y=0;y<this.rows;y++)for(let x=0;x<W;x++)if(bay(x,y)<t)buf[y*W+x]=this.alt[y*W+x];}
-  // Per-column biome, dithered over 80 m at a boundary.
-  const cb:BiomeId[]=new Array(W),cbo:BiomeId[]=new Array(W),ctt=new Float32Array(W);
-  for(let x=0;x<W;x++){const m=(camPx+x)*MPP;cb[x]=biomeAt(route,m);const prev=biomeAt(route,m-80);cbo[x]=prev;
-   if(prev!==cb[x]){let lo=m-80,hi=m;for(let i=0;i<8;i++){const mid=(lo+hi)/2;if(biomeAt(route,mid)===cb[x])hi=mid;else lo=mid;}ctt[x]=(m-hi)/80;}else ctt[x]=1;}
-  const pb=(x:number,y:number)=>bay(x,y)<ctt[x]?cb[x]:cbo[x];
+  // Backdrop: one place's hills rise as the other's sink.
+  const now=mixAt(route,camM+W*MPP*.5);
+  this.lastBackdrop={from:now.from,to:now.to,t:now.w};
+  if(now.from===now.to)this.background(buf,now.from,camPx,es);
+  else{let low=0;for(let x=0;x<W;x++)low=Math.max(low,ry[x]);this.between(buf,now,camPx,es,low);}
+  // Per-column biome: cb the new place, cbo the old. ctt: how much of what grows here is the new
+  // place's; cgt: how much of the ground is (1 = all).
+  const cb:BiomeId[]=new Array(W),cbo:BiomeId[]=new Array(W),ctt=new Float32Array(W),cgt=new Float32Array(W);
+  for(let x=0;x<W;x++){
+   const q=mixAt(route,(camPx+x)*MPP),same=q.from===q.to;
+   cb[x]=q.to;cbo[x]=q.from;ctt[x]=same?1:MIX.trees(q.w);cgt[x]=same?1:MIX.ground(q.w);
+  }
+  // The ground turns in soft patches and single stones that belong to the road, not the screen.
+  const fresh=(x:number,k:number)=>cgt[x]>=1||(cgt[x]>0&&patch(camPx+x,k)<cgt[x]);
+  const pb=(x:number,k:number)=>fresh(x,k)?cb[x]:cbo[x];
   const colB=(x:number)=>{const xc=Math.max(0,Math.min(W-1,x));return hash2(camPx+xc,0,77)<ctt[xc]?cb[xc]:cbo[xc];};
   // Back verge (6 rows above the road).
   for(let x=0;x<W;x++){const tx=(((camPx+x)%64)+64)%64,y0=ry[x];
-   for(let k=0;k<6;k++){const y=y0-6+k;if(y<0||y>=this.rows)continue;const v=this.biomeArt(pb(x,y)).verge;buf[y*W+x]=v.d[Math.min(5,k)*v.w+tx];}}
+   for(let k=0;k<6;k++){const y=y0-6+k;if(y<0||y>=this.rows)continue;const v=this.biomeArt(pb(x,k-6)).verge;buf[y*W+x]=v.d[Math.min(5,k)*v.w+tx];}}
   // Props behind the road every 5 m, chosen by route seed; a marker every half mile.
   for(let k=Math.floor(camM/5)-8;k<=Math.floor((camM+W*MPP)/5)+2;k++){
    const m=k*5+hash2(k,1,this.seed)*3;if(m<0)continue;
@@ -364,11 +395,11 @@ export class SpindlkinRoadRenderer{
    const wx=camPx+x,tx=((wx%64)+64)%64,y0=ry[x];
    const mg=(Math.floor(wx/4)*4+2)*MPP,gg=mg>=0?gradeBucket(gradeAt(route,mg)):1,edge=((wx%4)+4)%4===3;
    // Colours are fixed for a column unless it straddles a biome boundary.
-   const mixed=ctt[x]<1,b0=cb[x],b1=cbo[x];
+   const mixed=cgt[x]<1,b0=cb[x],b1=cbo[x];
    const sh0=gradeShades(ROAD_GRADE_PALETTES[b0][gg]),sh1=mixed?gradeShades(ROAD_GRADE_PALETTES[b1][gg]):sh0;
    const road0=this.biomeArt(b0).road,road1=mixed?this.biomeArt(b1).road:road0;
    for(let y=Math.max(0,y0);y<this.rows;y++){
-    const useNew=!mixed||bay(x,y)<ctt[x],k=y-y0;let c:number;
+    const k=y-y0,useNew=!mixed||fresh(x,k);let c:number;
     if(k>=10){const sh=useNew?sh0:sh1,d=k-10;c=d<2?sh[1]:edge?sh[3]:(bay(x,y)<Math.min(.6,d/260)?sh[2]:sh[0]);}
     else{const r=useNew?road0:road1;c=r.d[k*r.w+tx];}
     buf[y*W+x]=c;

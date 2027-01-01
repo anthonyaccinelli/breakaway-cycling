@@ -10,7 +10,7 @@
 // the real route elevation; bends come from the route seed, so a chapter always looks the same.
 // Every pixel is drawn into one small canvas that CSS scales up.
 import {ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
-import {biomeAt,elevationAt,gradeAt,gradeBucket} from './spindlkin-route-view';
+import {biomeAt,elevationAt,gradeAt,gradeBucket,MIX,mixAt} from './spindlkin-route-view';
 import type {RouteShape} from './spindlkin-route-view';
 
 // Spindlkin's biomes are the art sets themselves.
@@ -206,6 +206,16 @@ const drift = (x, row) => {
     f = x - i,
     t = f * f * (3 - 2 * f);
   return (noise(i, row) * (1 - t) + noise(i + 1, row) * t) / 255;
+};
+// Smoothly varying 2-D noise, 0 to 255: soft-edged patches.
+const soft2 = (x, y) => {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    a = smooth(x - i),
+    b = smooth(y - j);
+  return (
+    (noise(i, j) * (1 - a) + noise(i + 1, j) * a) * (1 - b) + (noise(i, j + 1) * (1 - a) + noise(i + 1, j + 1) * a) * b
+  );
 };
 const BIG = /pine|fir|juniper/;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
@@ -716,9 +726,10 @@ export class FirstPersonRoad {
     if (this.seaSamples !== route.samples || this.seaTimeline !== route.biomeTimeline) {
       this.seaSamples = route.samples;
       this.seaTimeline = route.biomeTimeline;
-      let low = Infinity;
-      for (const e of route.samples) if (e < low) low = e;
-      this.rise = route.samples.map(e => e - low);
+      // A ride on the world map knows where the sea is; any other takes its own lowest point.
+      let low = route.seaLevel ?? route.biomeTimeline?.seaLevel ?? Infinity;
+      if (low === Infinity) for (const e of route.samples) if (e < low) low = e;
+      this.rise = route.samples.map(e => Math.max(0, e - low));
     }
     return elevationAt({ samples: this.rise, totalMeters: route.totalMeters }, m);
   }
@@ -824,6 +835,66 @@ export class FirstPersonRoad {
       }
     }
   }
+  // Between two places: the new one's hills rise from behind the horizon while the old ones sink.
+  between(buf, { from, to, w }, horizon) {
+    const { W, H } = this,
+      A = this.art[artSet(from)],
+      B = this.art[artSet(to)],
+      ha = this.dress(from).hor,
+      hb = this.dress(to).hor;
+    const skyTop = Math.round(146 - this.eye + (this.eye - horizon) * 0.5),
+      pan = Math.round(this.pan * this.F),
+      t = smooth(w);
+    for (let y = 0; y < H; y++) {
+      const ra = clamp(y + skyTop, 0, A.sky.h - 1) * A.sky.w;
+      for (let x = 0; x < W; x++) {
+        const o = mod(x + pan + 190, A.sky.w);
+        buf[y * W + x] = mix(A.sky.d[ra + o], [B.sky.d[ra + o] & 255, (B.sky.d[ra + o] >> 8) & 255, (B.sky.d[ra + o] >> 16) & 255], t);
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const art = hash(i, 4, 7) < t ? B : A,
+        c = art.clouds[i % art.clouds.length];
+      const cx = mod(i * 137 + hash(i, 9, 1) * 90 - pan - this.time * 2.5, 900) - 60;
+      this.stamp(buf, c.d, c.w, c.h, Math.round(cx), Math.round(horizon * (0.1 + hash(i, 3, 2) * 0.5)));
+    }
+    const top = s => {
+      if (s.top === undefined) {
+        const i = s.d.findIndex(c => c >>> 24 >= 128);
+        s.top = i < 0 ? s.h : Math.floor(i / s.w);
+      }
+      return s.top;
+    };
+    // While there is still sea beside the road it fills everything below the horizon; the other
+    // place only shows above it.
+    const sea = b => !!this.dress(b).cliff,
+      wet = (sea(from) && MIX.land(w) < 1) || (sea(to) && MIX.land(1 - w) < 1),
+      hidden = (b, k) => (BIOMES[b]?.hide || []).includes(k);
+    const shift = Math.floor(this.time * 5);
+    const draw = (s, hor, up, clip, cyc = []) => {
+      if (!s || up <= 0) return;
+      const dy = hor - horizon - Math.round((1 - up) * Math.max(0, hor - top(s)));
+      for (let y = Math.max(0, -dy); y < clip; y++) {
+        const row = Math.min(s.h - 1, y + dy) * s.w;
+        for (let x = 0, sx = mod(pan, s.w); x < W; x++, sx = sx + 1 === s.w ? 0 : sx + 1) {
+          let c = s.d[row + sx];
+          if (c >>> 24 < 128) continue;
+          if (cyc.length) {
+            const i = cyc.indexOf(c);
+            if (i >= 0) c = cyc[(i + shift) % cyc.length];
+          }
+          buf[y * W + x] = c;
+        }
+      }
+    };
+    for (const k of ['far', 'mid', 'near'])
+      for (const [b, art, hor, up] of [
+        [from, A, ha, 1 - MIX.sink(w)],
+        [to, B, hb, MIX.rise(w)]
+      ])
+        if (!hidden(b, k))
+          draw(art[k], hor[k], wet && sea(b) && k === 'far' ? 1 : up, wet && !sea(b) ? Math.min(H, horizon + 1) : H, k === 'far' ? art.cycle : []);
+  }
   stamp(buf, d, w, h, x, y) {
     const { W, H } = this;
     for (let j = Math.max(0, -y); j < h && y + j < H; j++)
@@ -871,10 +942,13 @@ export class FirstPersonRoad {
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * dt;
     const reach = (SLICES * STEP) / scale,
       here = biomeAt(route, m),
-      ahead = biomeAt(route, Math.min(total, m + reach));
+      ahead = biomeAt(route, Math.min(total, m + reach)),
+      now = mixAt(route, Math.min(total, m + reach * 0.5));
+    this.load(now.from).catch(() => {});
+    this.load(now.to).catch(() => {});
     // The next biome's art loads miles before it comes into view.
     for (const far of [0, reach, ...PRELOAD]) this.load(biomeAt(route, Math.min(total, m + far))).catch(() => {});
-    if (!this.art[artSet(here)] || !this.art[artSet(ahead)]) {
+    if (![here, ahead, now.from, now.to].every(b => this.art[artSet(b)])) {
       // Still loading: hold the last picture. Only the very first one starts from a plain screen.
       if (this.drawn) return true;
       this.ctx.fillStyle = '#0b1a44';
@@ -889,6 +963,11 @@ export class FirstPersonRoad {
       const at = clamp(v / scale, 0, total),
         g = gradeAt(route, at);
       return steep(g) * (g < 0 && coast(biomeAt(route, at)) ? clamp(this.above(route, at) / 3, 0, 1) : 1);
+    };
+    // How far the sea has drawn off at a slice (0 = at the road's edge, 1 = out of sight).
+    const seaside = q => {
+      const off = coast(q.from) ? (q.from === q.to ? 0 : MIX.land(q.w)) : coast(q.to) ? MIX.land(1 - q.w) : 1;
+      return { blend: q, off, sea: off < 1 };
     };
     const slope = tilt(V);
     const jump = this.lastV === null || Math.abs(V - this.lastV) > 60,
@@ -951,7 +1030,7 @@ export class FirstPersonRoad {
         e: BEACH,
         brink: 0,
         k: 0,
-        sea: coast(biomeAt(route, clamp(v / scale, 0, total)))
+        ...seaside(mixAt(route, clamp(v / scale, 0, total)))
       });
     }
     // Riders look into the bend: turn the view part-way toward the road 25 m ahead.
@@ -960,7 +1039,7 @@ export class FirstPersonRoad {
     this.seaRow = horizon + 2;
     // How high the road stands over the water here, as drawn (climbs are exaggerated), and
     // never so low that land ahead would dip under it.
-    const high = Math.max(Math.min(45, (coast(here) ? this.above(route, m) : 0) * 5.4), -low);
+    const high = Math.max(Math.min(45, (this.above(route, m) * (coast(now.from) || coast(now.to) ? 1 : 0)) * 5.4), -low);
     this.deep = high + CAMERA_HEIGHT + 0.7;
     for (const p of P) {
       p.sx = W / 2 + F * (p.x / p.z - this.yaw);
@@ -982,35 +1061,21 @@ export class FirstPersonRoad {
       p.k = p.sea
         ? clamp((this.above(route, clamp(p.v / scale, 0, total)) - ROCK[0]) / (ROCK[1] - ROCK[0]), 0, 1)
         : 0;
+      const draw = p.sea ? p.off * p.off * p.off * 900 + p.off * 40 : 0; // metres of new land
       p.bank = clamp(p.up / 9, 0, 1); // low banks above the beach are grassy dunes
-      p.e = p.sea ? BEACH + (drift(p.v / 14, 41) - 0.5) * 5 * (1 - p.k) + (this.shore(p.v) - BEACH) * p.k : 0;
+      p.e = p.sea ? BEACH + (drift(p.v / 14, 41) - 0.5) * 5 * (1 - p.k) + (this.shore(p.v) - BEACH) * p.k + draw : 0;
       p.drop = Math.min(14 + p.fall * 1.12, (p.up * F) / p.z);
       p.brink =
         RIM +
         0.5 +
         p.k +
-        Math.max(0, p.e - 19) * 0.75 * p.k +
+        Math.max(0, p.e - 19) * (0.75 + 0.2 * p.off) * Math.max(p.k, p.off) +
         (hash(j, 6, 9) * (1 - w) + hash(j + 1, 6, 9) * w) * (0.6 + 1.3 * p.k);
     }
     const pan = this.pan;
-    let mixAhead = 0;
     this.pan += this.yaw;
-    this.backdrop(buf, here, Math.round(horizon));
-    if (
-      ahead !== here &&
-      artSet(ahead) + (BIOMES[ahead]?.hide || '') !== artSet(here) + (BIOMES[here]?.hide || '')
-    ) {
-      // Two biomes' backdrops dither together as the border comes into view.
-      let lo = m,
-        hi = Math.min(total, m + reach);
-      for (let i = 0; i < 10; i++)
-        biomeAt(route, (lo + hi) / 2) === here ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
-      const t = (mixAhead = 1 - (hi - m) / reach);
-      this.backdrop(this.alt, ahead, Math.round(horizon));
-      for (let y = 0; y < H; y++)
-        for (let q = 0; q < W; q++)
-          if (BAYER[(y & 3) * 4 + (q & 3)] < t) buf[y * W + q] = this.alt[y * W + q];
-    }
+    if (now.from === now.to) this.backdrop(buf, here, Math.round(horizon));
+    else this.between(buf, now, Math.round(horizon));
     // Past a crest in the woods there is more shaded forest, not the backdrop's bright meadow.
     if (onTrail && here === 'forest')
       for (let y = Math.max(0, Math.round(horizon) - 6), U = this.ramps(here)[3][2]; y < H; y++)
@@ -1018,14 +1083,15 @@ export class FirstPersonRoad {
           if (BAYER[(y & 3) * 4 + (q & 3)] < onTrail)
             buf[y * W + q] = U[noise((q + Math.round(this.pan * F)) >> 2, y >> 1) < 120 ? 0 : 1];
     this.pan = pan;
-    this.lastBackdrop = { from: here, to: ahead, t: mixAhead };
+    this.lastBackdrop = { from: now.from, to: now.to, t: now.w };
     for (let i = P.length - 2; i >= 0; i--) {
       const a = P[i],
         b = P[i + 1],
-        biome = biomeAt(route, clamp(a.v / scale, 0, total));
-      if (a.sea) this.wall(buf, a, b, biome, horizon);
-      this.ground(buf, a, b, biome, V);
-      this.roadside(buf, a, b, biome, scale, total);
+        q = a.blend,
+        shoreline = coast(q.from) ? q.from : q.to;
+      if (a.sea) this.wall(buf, a, b, shoreline, horizon);
+      this.ground(buf, a, b, q, V, shoreline);
+      this.roadside(buf, a, b, q, scale, total);
     }
     // The whole view tips a little with the bike on the trail.
     const roll = this.still ? 0 : Math.tan(this.lean * 0.3) * onTrail;
@@ -1146,22 +1212,25 @@ export class FirstPersonRoad {
   }
   // One slice of land: every column between its far and near edge, every pixel by its real
   // place on the ground, so gravel, ruts and grass stream past in true perspective.
-  ground(buf, a, b, biome, V) {
+  ground(buf, a, b, q0, V, shoreline) {
     const { W, H, F } = this;
     if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea && !a.trail) return; // faces away: hidden behind the crest
-    const dress = this.dress(biome),
-      sea = !!dress.cliff,
-      surf = this.surface[artSet(biome)],
+    const turned = q0.from === q0.to ? 0 : MIX.ground(q0.w) * 256,
+      biome = turned > 128 ? q0.to : q0.from,
+      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze)],
+      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze)],
+      shoreR = this.dress(shoreline).ramp,
+      sea = a.sea,
       iz0 = 1 / a.z,
       iz1 = 1 / b.z;
     const paint = hex(roadGradeColor(biome, a.g)),
-      fog = rgb(dress.haze);
+      hazeNow = rgb(this.dress(biome).haze);
     const strips = HAZE_STEPS.map(t =>
       [paint, mix(paint, [255, 255, 255], 0.28), mix(paint, [40, 32, 30], 0.16)].map(c =>
-        t ? mix(c, fog, t * 0.6) : c
+        t ? mix(c, hazeNow, t * 0.6) : c
       )
     );
-    const T = a.trail || b.trail ? this.ramps(biome) : null;
+    const wild = a.trail || b.trail ? [this.ramps(q0.from), this.ramps(q0.to)] : null;
     // Everything that depends only on distance, worked out once per step through the slice.
     const N = clamp(Math.ceil(a.sy - b.sy) + 1, 2, 90),
       rows = this.rows || (this.rows = []);
@@ -1235,7 +1304,15 @@ export class FirstPersonRoad {
           continue;
         }
         const lv = (r.far | 0) + (r.far % 1 > BAYER[(y & 3) * 4 + (q & 3)] ? 1 : 0),
-          R = dress.ramp[lv],
+          // Patches of the new ground turn up in the old, then run together.
+          side = turned <= 0 ? old : turned >= 256 ? young :
+            (au < ROAD_HALF + 0.42
+              ? soft2(u * 0.35, r.v * 0.045) * 0.3 + noise(Math.floor(u * r.icu), Math.floor(r.v * r.icv)) * 0.7 // stone by stone
+              : soft2(u * 0.16, r.v * 0.07) * 0.72 + noise(Math.floor(u * r.icu), Math.floor(r.v * r.icv)) * 0.28) < turned ? young : old,
+          R = side[0].ramp[lv],
+          C = shoreR[lv],
+          surf = side[1],
+          fog = side[2],
           soft = r.soft;
         // Each column of stones is shifted along the road by its own amount, so they never line up.
         const bigU = Math.floor(u * r.icu * 0.5),
@@ -1251,10 +1328,10 @@ export class FirstPersonRoad {
           // sand, darker where the waves have just been, with the odd shell
           const foot = r.edge + u;
           if (foot > r.dune + rag * 12) c = R.grass[n < 70 ? 3 : n > 185 ? 2 : n & 1];
-          else c = foot < r.wet + rag * 4 ? R.sand[3] : R.sand[n < 60 ? 1 : n > 205 ? 2 : 0];
+          else c = foot < r.wet + rag * 4 ? C.sand[3] : C.sand[n < 60 ? 1 : n > 205 ? 2 : 0];
           if (foot > r.dune + rag * 12);
           else if (deep < 0.35) c = R.grass[n < 128 ? 3 : 2];
-          else if (n < 5) c = R.sand[4];
+          else if (n < 5) c = C.sand[4];
         } else if (deep > 0) {
           // stone stepping down in ledges: each has a sunlit top, then a shadowed face
           const d = deep / r.ledge + r.gully / 150,
@@ -1265,11 +1342,12 @@ export class FirstPersonRoad {
           if (deep < 0.5 + r.mpp)
             c = R.grass[3]; // grass hanging over the lip
           else if (foot < 1.6 + r.mpp && y > this.seaRow)
-            c = R.cliff[n < 120 ? 1 : 3]; // wet boulders
-          else if (step < 0.2 && m > 50) c = R.cliff[4];
-          else if (step > 0.78 && m > 40) c = R.cliff[3];
-          else c = R.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
+            c = C.cliff[n < 120 ? 1 : 3]; // wet boulders
+          else if (step < 0.2 && m > 50) c = C.cliff[4];
+          else if (step > 0.78 && m > 40) c = C.cliff[3];
+          else c = C.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
         } else if (r.trail > 0 && r.trail * 256 >= noise(iu + 91, iv + 47)) {
+          const T = wild[side === young ? 1 : 0];
           // Sun through the trees: soft-edged patches of light on a shaded floor.
           const gu = Math.floor(u * 0.55 + r.v * 0.13),
             sun = noise(gu, Math.floor(r.v * 0.42 + noise(gu, 205) / 256) + 130) + (n - 128) * 0.35;
@@ -1357,10 +1435,13 @@ export class FirstPersonRoad {
     }
   }
   // Trees, rocks and grass rooted in this slice, and a post every half mile.
-  roadside(buf, a, b, biome, scale, total) {
+  roadside(buf, a, b, q0, scale, total) {
     const { F, W, H } = this,
-      dress = this.dress(biome),
       k = Math.floor(a.v / STEP + 1e-6),
+      turned = q0.from === q0.to ? 0 : MIX.trees(q0.w),
+      kind = salt => (hash(k, 12, this.seed + salt) < turned ? q0.to : q0.from), // what grows in this spot
+      biome = kind(1),
+      dress = this.dress(biome),
       list = [];
     if (a.z < 1.5) return;
     const half = 804.672 * scale;
@@ -1372,7 +1453,9 @@ export class FirstPersonRoad {
     if (!ends && trail < 1)
       for (const side of [-1, 1])
         for (let j = 0; j < 2; j++) {
-          const s = this.seed + side * 31 + j * 57;
+          const s = this.seed + side * 31 + j * 57,
+            biome = kind(s),
+            dress = this.dress(biome);
           if (hash(k, 1, s) > dress.density || hash(k, 8, s) < trail) continue;
           let pick = hash(k, 2, s),
             name = null;
@@ -1386,6 +1469,7 @@ export class FirstPersonRoad {
             huge = name === 'mesa',
             r = hash(k, 3, s);
           let u = ROAD_HALF + (huge ? 22 + r * 40 : big ? 2.6 + r * r * 26 : 1 + r * r * 14);
+          if (!dress.cliff && a.sea && side < 0 && u > a.brink - 1) continue;
           if (dress.cliff && side < 0) {
             // crags along the brink, grass on the lip, the odd pine holding on
             const high = a.k > 0.45;
@@ -1403,14 +1487,16 @@ export class FirstPersonRoad {
           }
           const at = (k + hash(k, 5, s)) * STEP; // its exact spot along the road
           if (at < a.v || at >= b.v) continue;
-          list.push([name, side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v)]);
+          list.push([name, side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v), biome]);
         }
     // More trees where the setting asks for them (the coast): extra chances that only grow trees,
     // as many again as the mix's own share times (trees - 1).
-    if (!ends && trail < 1 && dress.trees > 1)
+    if (!ends && trail < 1)
       for (const side of [-1, 1]) {
-        const tree = dress.props.find(([n]) => BIG.test(n) || FPV_ART[n]?.big);
-        if (!tree) break;
+        const biome = kind(side * 47 + 9),
+          dress = this.dress(biome),
+          tree = dress.props.find(([n]) => BIG.test(n) || FPV_ART[n]?.big);
+        if (!tree || !(dress.trees > 1)) continue;
         const extra = 2 * (dress.trees - 1);
         for (let j = 0; j < Math.ceil(extra); j++) {
           const s = this.seed + side * 47 + j * 83 + 5000;
@@ -1420,10 +1506,10 @@ export class FirstPersonRoad {
             u = dress.cliff && side < 0 ? RIM + 1.2 + r * 6 : ROAD_HALF + 2.6 + r * r * 26,
             at = (k + hash(k, 5, s)) * STEP;
           if (at < a.v || at >= b.v) continue;
-          list.push([tree[0], side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v)]);
+          list.push([tree[0], side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v), biome]);
         }
       }
-    for (const [name, u0, r, t] of list) {
+    for (const [name, u0, r, t, home = biome] of list) {
       const set = (this.sprites[name] ||= SPRITES[name]()),
         [s, metres] = set[Math.floor(r * set.length)];
       // Where the road is kept clear, a prop's whole width stands off its edge.
@@ -1441,7 +1527,7 @@ export class FirstPersonRoad {
       // Where the road has its own art, nothing goes past its grass edge (owner, Dec 30): the
       // shadow and the foot of the prop stop at it. Above the slice the prop may still stand in
       // front of road farther off, as a tree beside the road does.
-      const art = this.surface[artSet(biome)],
+      const art = this.surface[artSet(home)],
         keep = art?.edges
           ? {
               c: a.sx + (b.sx - a.sx) * w,
@@ -1463,7 +1549,7 @@ export class FirstPersonRoad {
       this.billboard(
         buf,
         s,
-        this.haze(s, Math.round(clamp((z - 45) / 300, 0, 1) * (HAZE - 1)), biome),
+        this.haze(s, Math.round(clamp((z - 45) / 300, 0, 1) * (HAZE - 1)), home),
         sx,
         sy + 1,
         tall,

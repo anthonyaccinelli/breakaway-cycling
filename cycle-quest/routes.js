@@ -126,7 +126,8 @@ export function generateRoute(
       let lo = 0,
         hi = 1;
       while (estimate(hi) < target && hi < 1000000) hi *= 2;
-      if (estimate(hi) + 0.01 < target)
+      // Natural terrain on a short, steep route can sit right at the limit: take what fits.
+      if (gainFeet !== null && estimate(hi) + 0.01 < target)
         throw Error(
           'Requested ascent exceeds the 12% grade limit for this route. Try more miles, less ascent, or natural terrain.'
         );

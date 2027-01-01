@@ -13,7 +13,9 @@ export function mountCombinedRideDevices():void {
  const shell=document.createElement('section');shell.className='pk-combined';shell.hidden=true;
  const modeKey='spindlkin-generated-biome-mode-v1';
  let selectedMode:BiomeMode='single';
- try{selectedMode=normalizedMode(localStorage.getItem(modeKey));}catch{}
+ // Whether the rider has ever picked a mode: until then an endless ride is a Biome Journey.
+ const chosen=()=>{document.body.dataset.spindlkinBiomeModeChosen='1';};
+ try{const kept=localStorage.getItem(modeKey);selectedMode=normalizedMode(kept);if(kept!==null)chosen();}catch{}
  document.body.dataset.spindlkinBiomeMode=selectedMode;
  document.body.dataset.spindlkinStartingBiome='forest';
 
@@ -28,7 +30,7 @@ export function mountCombinedRideDevices():void {
   :'<img class="pk-combined-art" src="'+artUrl+'" draggable="false" alt=""/>'}
  <div class="pk-combined-layer">
  <div class="pk-combined-profile" data-combined-chart aria-label="Route elevation profile"></div>
- <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast">Coast</option><option value="mountain">Mountains</option><option value="desert">High Desert</option></select>
+ <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast">Coast</option><option value="mountain">Mountains</option><option value="desert">High Desert</option><option value="epic">Epic Climb</option></select>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:637.4;--w:180.2;--h:40.7':'--x:253;--y:643;--w:180;--h:41'}" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:692.3;--w:180.2;--h:40.7':'--x:253;--y:698;--w:180;--h:41'}" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:747.2;--w:180.2;--h:40.7':'--x:253;--y:753;--w:180;--h:41'}" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="number" min="1" max="1000000000" placeholder="Auto"/>
@@ -101,32 +103,38 @@ export function mountCombinedRideDevices():void {
  const q=<T extends Element=HTMLElement>(selector:string)=>shell.querySelector<T>(selector)!;
  const biomeSelect=q<HTMLSelectElement>('[data-combined-biome]');
  biomeSelect.addEventListener('change',()=>{
-  const selected=biomeSelect.value==='pine'?'forest':biomeSelect.value;
+  // The epic climb, coast to snow, is picked here too: one road, so it overrides the two modes.
+  const epic=biomeSelect.value==='epic',selected=biomeSelect.value==='pine'?'forest':epic?'coast':biomeSelect.value;
   document.body.dataset.spindlkinStartingBiome=normalizedBiome(selected);
-  q<HTMLElement>('[data-combined-biome-summary]').textContent='START · '+BIOME_LABEL[normalizedBiome(selected)];
+  document.body.dataset.spindlkinBiomeMode=epic?'epic':selectedMode;
+  q<HTMLElement>('[data-combined-biome-summary]').textContent=epic?'EPIC CLIMB · COAST TO SNOW':'START · '+BIOME_LABEL[normalizedBiome(selected)];
   window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
  });
  modeButtons.forEach(button=>button.addEventListener('click',()=>{
   selectedMode=normalizedMode(button.dataset.combinedMode);
+  chosen();
   document.body.dataset.spindlkinBiomeMode=selectedMode;
+  if(biomeSelect.value==='epic')biomeSelect.value='coast';
   try{localStorage.setItem(modeKey,selectedMode);}catch{}
   syncMode();
   window.dispatchEvent(new Event('spindlkin:biome-selection-change'));
  }));
  window.addEventListener('spindlkin:biome-mode-restored',(event:Event)=>{
-  const detail=(event as CustomEvent<{mode:BiomeMode;startBiome:string}>).detail;
-  selectedMode=normalizedMode(detail?.mode);
-  document.body.dataset.spindlkinBiomeMode=selectedMode;
+  const detail=(event as CustomEvent<{mode:BiomeMode;startBiome:string;keep?:boolean}>).detail;
+  const mode=normalizedMode(detail?.mode);
+  if(mode!=='epic')selectedMode=mode;
+  document.body.dataset.spindlkinBiomeMode=mode;
   const biome=normalizedBiome(detail?.startBiome);
   document.body.dataset.spindlkinStartingBiome=biome;
-  biomeSelect.value=biome==='forest'?'pine':biome;
-  try{localStorage.setItem(modeKey,selectedMode);}catch{}
+  biomeSelect.value=mode==='epic'?'epic':biome==='forest'?'pine':biome;
+  if(detail?.keep!==false&&mode!=='epic')try{localStorage.setItem(modeKey,selectedMode);}catch{}
   syncMode();
  });
  window.addEventListener('spindlkin:biome-plan',(event:Event)=>{
   const detail=(event as CustomEvent<{timeline?:BiomeTimeline;terrain:string}>).detail;
   const timeline=detail?.timeline;
   const summary=detail?.terrain==='GPX'?'GPX · FOREST (AUTO MAPPING LATER)':
+   timeline?.mode==='epic'?'EPIC CLIMB · COAST TO SNOW':
    timeline?.mode==='journey'&&timeline.stops.length>1?
    'BIOME JOURNEY · '+BIOME_LABEL[timeline.startBiome]+' → '+BIOME_LABEL[timeline.stops[1].biome]+' AT '+(timeline.stops[1].startMeters/1609.344).toFixed(1)+' MI':
    timeline?describeJourney(timeline):'PINE FOREST';

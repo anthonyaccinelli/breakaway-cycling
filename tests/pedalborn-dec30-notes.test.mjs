@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chapterJourney, journeyChapterAt, journeyChapterCount, journeyStretches, JOURNEY } from '../cycle-quest/chapter-journey.js';
+import { loadQuestModule } from './quest-loader.mjs';
 import { RED_ZONE, redZoneChestLeft, redZoneTimer } from '../cycle-quest/red-zone.js';
 import { dayLight } from '../cycle-quest/day-cycle.js';
 
@@ -16,45 +16,55 @@ const game = read('cycle-quest/game.js'),
   hudJs = read('cycle-quest/ride-hud.js'),
   assets = read('cycle-quest/assets.js');
 const MILE = 1609.344;
+const { journeyChapterAt, journeyStretches, onTheMap } = await loadQuestModule('chapter-journey.js');
 
-test('a chapter journey starts at Chapter 1 and visits more chapters on longer routes', () => {
-  assert.equal(journeyChapterCount(3), 2);
-  assert.equal(journeyChapterCount(12), 3);
-  assert.equal(journeyChapterCount(20), 4);
-  assert.equal(journeyChapterCount(45), 5);
-  const stops = chapterJourney(40 * MILE, 7);
-  assert.deepEqual(
-    stops.map(s => s.chapter),
-    [1, 2, 3, 4, 5]
-  );
-  for (let i = 1; i < stops.length; i++) assert.ok(stops[i].from > stops[i - 1].from);
-  assert.equal(journeyChapterAt(0, { totalMeters: 40 * MILE, seed: 7 }), 1);
-  assert.equal(journeyChapterAt(39.9 * MILE, { totalMeters: 40 * MILE, seed: 7 }), 5);
-  // The same route changes chapter at the same places every time.
-  assert.deepEqual(chapterJourney(40 * MILE, 7), stops);
+// Places now come from the world map (owner, Dec 31; tests/ride-world.test.mjs has the map's own).
+test('a journey rides through the chapters in order, each long enough to settle into', () => {
+  const ride = { seed: 7, mode: 'journey', start: 1, endless: true },
+    parts = journeyStretches(0, 130 * MILE, ride),
+    order = parts.map(p => p.chapter);
+  assert.deepEqual(order.slice(0, 4), [1, 2, 3, 4]);
+  // The Lair is in the middle of the pines, so the road to it and from it goes through them.
+  assert.deepEqual(order.slice(4, 7), [2, 5, 2]);
+  parts.forEach((p, i) => i && assert.equal(p.from, parts[i - 1].to));
+  for (const p of parts.slice(1, 4)) assert.ok(p.to - p.from > 12 * MILE && p.to - p.from < 32 * MILE);
+  // The same route changes at the same places every time, whole or a window at a time.
+  for (const p of parts.slice(0, 5)) {
+    assert.equal(journeyChapterAt((p.from + p.to) / 2, ride), p.chapter);
+    assert.equal(journeyStretches(p.from + 100, p.to - 100, ride)[0].chapter, p.chapter);
+  }
 });
 
-test('an endless journey moves on a chapter every few miles and starts over after the last', () => {
-  const at = m => journeyChapterAt(m * MILE, { endless: true });
-  assert.equal(at(0), 1);
-  assert.equal(at(JOURNEY.endlessMiles + 0.1), 2);
-  assert.equal(at(JOURNEY.endlessMiles * 5 + 0.1), 1);
-  const parts = journeyStretches(5 * MILE, 8 * MILE, { endless: true });
+test('a route laid on the map keeps its length and its seed and says where it is', () => {
+  const route = {
+      distance: 20 * MILE,
+      seed: 5,
+      terrain: 'rolling',
+      points: Array.from({ length: 401 }, (_, i) => ({ d: (i / 400) * 20 * MILE, e: 600 + 10 * Math.sin(i / 9) }))
+    },
+    laid = onTheMap(route, { mode: 'stay', start: 4 });
+  assert.deepEqual(laid.world, { mode: 'stay', start: 4 });
   assert.deepEqual(
-    parts.map(p => p.chapter),
-    [1, 2]
+    laid.points.map(p => p.d),
+    route.points.map(p => p.d)
   );
-  assert.equal(parts[0].to, parts[1].from);
+  assert.ok(laid.points.every(p => p.e / 0.3048 > 4000), 'the mountains are high');
+  assert.equal(route.points[0].e, 600, 'the generated route itself is untouched');
 });
 
-test('Freeroam offers the chapter journey beside each chapter, and the setup screen calls it CHAPTER', () => {
+test('Freeroam offers a journey from any place, the epic climb and staying put, and the setup screen calls it CHAPTER', () => {
   assert.match(assets, /'chapter-journey',/);
+  assert.match(assets, /'ride-world'/);
   assert.match(game, /'<option value="j' \+ \(i \+ 1\) \+ '">Biome journey/);
-  assert.match(game, /s\.freeroamJourney = v\.startsWith\('j'\);/);
-  assert.match(game, /function roadChapter\(\) \{\n\s+if \(journeyOn\(\)\) return journeyChapter\(\);/);
-  assert.match(game, /function battleChapter\(\) \{\n\s+if \(journeyOn\(\)\) return journeyChapter\(\);/);
-  assert.match(game, /\? journeyOn\(\)\n\s+\? journeyChapter\(\)\n\s+: tierChapter\(\)/);
+  assert.match(game, /'<option value="epic">The epic climb/);
+  assert.match(game, /'<option value="w' \+ \(i \+ 1\) \+ '">Stay in ' \+ place/);
+  assert.match(game, /const battleChapter = \(\) => roadChapter\(\);/);
+  assert.match(game, /\? journeyOn\(\)\n\s+\? journeyChapter\(\)\n\s+: s\.freeroamStay >= 1/);
   assert.match(ui, /<span>CHAPTER<\/span><select data-setup-freeroam>/);
+  // Endless is a journey unless the rider has picked something else.
+  assert.match(game, /if \(!picked\) \{\n\s+s\.freeroamJourney = true;/);
+  // Story chapters keep their own hills.
+  assert.doesNotMatch(read('cycle-quest/chapters.js'), /onTheMap|ride-world/);
 });
 
 test('endless rides show a rolling five-mile route box with the rider a fifth of the way in, as Spindlkin does', () => {
@@ -183,18 +193,14 @@ test('one palette per biome: ground, grade colours and first person all use the 
 });
 
 // Owner, Dec 31: "an option of which biome to start in so I'm not always starting on the coast."
-test('a journey starts where the rider picks and goes round from there', async () => {
-  const j = await import('../cycle-quest/chapter-journey.js'),
-    total = 40 * 1609.344;
-  for (const endless of [false, true])
-    for (let start = 1; start <= 5; start++) {
-      const plan = { totalMeters: total, seed: 9, endless, start };
-      assert.equal(j.journeyChapterAt(0, plan), start);
-      const seen = j.journeyStretches(0, endless ? total * 0.7 : total, plan).map(p => p.chapter);
-      assert.deepEqual(seen, [0, 1, 2, 3, 4].map(i => ((start - 1 + i) % 5) + 1));
-      for (const part of j.journeyStretches(0, total, plan))
-        assert.equal(j.journeyChapterAt((part.from + part.to) / 2, plan), part.chapter);
-    }
-  assert.equal(j.journeyChapterAt(0, { totalMeters: total, start: 0 }), 1);
-  assert.equal(j.journeyChapterAt(0, { totalMeters: total }), 1);
+test('a journey starts where the rider picks and goes round from there', () => {
+  for (let start = 1; start <= 5; start++) {
+    const order = journeyStretches(0, 160 * MILE, { seed: 9, start, endless: true })
+      .map(p => p.chapter)
+      .filter((c, i, all) => !(c === 2 && (all[i - 1] === 4 || all[i - 1] === 5) && all[i + 1] !== 3)); // pines round The Lair
+    assert.equal(order[0], start);
+    assert.deepEqual(order.slice(0, 4), [0, 1, 2, 3].map(i => ((start - 1 + i) % 5) + 1));
+  }
+  assert.equal(journeyChapterAt(0, { start: 0 }), 1);
+  assert.equal(journeyChapterAt(0, {}), 1);
 });

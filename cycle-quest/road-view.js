@@ -221,8 +221,31 @@ const routeBiomes = route =>
   Array.isArray(route?.biomeStops) && route.biomeStops.length
     ? [...new Set(route.biomeStops.map(st => biomeAt({ biomeId: st.biome })))]
     : [biomeAt(route)];
-const BLEND = 240; // metres over which two biomes' backdrops dither together (Spindlkin's)
-const GROUND_BLEND = 80; // metres over which the road, verge and props hand over
+// ---- From one place to the next (owner, Dec 31) -------------------------------------------------
+// One biome becomes the next over a mile and a half, each part in its own time. w: 0 = all the
+// old place, 0.5 = the border, 1 = all the new one.
+const MIX_HALF = 1200; // metres each side of the border
+const over = (w, a, b) => {
+  const t = Math.max(0, Math.min(1, (w - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+export const MIX = {
+  trees: w => over(w, 0.02, 0.8), // what grows here changes first
+  land: w => over(w, 0.05, 0.5), // the sea draws off
+  rise: w => over(w, 0.18, 0.72), // the new horizon comes up
+  sink: w => over(w, 0.3, 0.85), // the old one goes down
+  ground: w => over(w, 0.3, 0.95) // the ground goes last, in patches
+};
+export function mixAt(route, m) {
+  const stops = route.biomeStops || [];
+  for (let i = 1; i < stops.length; i++) {
+    const d = m - stops[i].from;
+    if (Math.abs(d) < MIX_HALF && stops[i].biome !== stops[i - 1].biome)
+      return { from: stops[i - 1].biome, to: stops[i].biome, w: 0.5 + d / (2 * MIX_HALF) };
+  }
+  const b = biomeAt(route, m);
+  return { from: b, to: b, w: 0 };
+}
 // Every climb: at least 3% average over at least 300 m, held together while the grade stays
 // at 2% or more, with dips of up to 100 m allowed.
 export function findClimbs(route) {
@@ -347,6 +370,30 @@ function hash2(x, y, s) {
 }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+// 0 to 1 at a place on the ground (x along it, k rows down): big soft patches, broken up by stones.
+function patch(x, k) {
+  const ease = f => f * f * (3 - 2 * f),
+    u = x / 34,
+    v = k / 13,
+    i = Math.floor(u),
+    j = Math.floor(v),
+    a = ease(u - i),
+    b = ease(v - j),
+    row = n => hash2(i, n, 91) * (1 - a) + hash2(i + 1, n, 91) * a;
+  return (row(j) * (1 - b) + row(j + 1) * b) * 0.6 + hash2(x >> 1, k >> 1, 92) * 0.4;
+}
+const blendColor = (a, b, t) => {
+  const m = s => Math.round(((a >>> s) & 255) + (((b >>> s) & 255) - ((a >>> s) & 255)) * t);
+  return ((255 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)) >>> 0;
+};
+// The first row of a backdrop layer with anything on it.
+function firstRow(p) {
+  if (p.first === undefined) {
+    const i = p.d.findIndex(c => c >>> 24 >= 128);
+    p.first = i < 0 ? p.h : Math.floor(i / p.w);
+  }
+  return p.first;
+}
 function line(P, x0, y0, x1, y1, c) {
   x0 = Math.round(x0);
   y0 = Math.round(y0);
@@ -714,6 +761,35 @@ export class RoadRenderer {
     for (const k of ['far', 'mid', 'near'])
       this.layer(buf, a[k], camPx * L[k].speed, LAYER_TOP - Math.round(es * (L[k].drift || 0)), a.cycle[k]);
   }
+  // Between two places: the new one's hills rise from behind the road while the old ones sink.
+  // low: the lowest row of road on screen.
+  between(buf, { from, to, w }, camPx, es, low) {
+    const A = this.biomeArt(from),
+      B = this.biomeArt(to),
+      L = ROAD_MANIFEST.layers,
+      t = w * w * (3 - 2 * w);
+    this.alt ||= new Uint32Array(W * H);
+    this.sky(buf, A.sky, LAYER_TOP);
+    this.sky(this.alt, B.sky, LAYER_TOP);
+    for (let i = 0; i < W * H; i++) buf[i] = blendColor(buf[i], this.alt[i], t);
+    for (let i = 0; i < 5; i++) {
+      const art = hash2(i, 4, 7) < t ? B : A;
+      if (!art.clouds.length) continue;
+      const span = W + 120,
+        x = ((((i * 173 + hash2(i, 9, 1) * 300 - camPx * 0.06 - this.time * 4) % span) + span) % span) - 60;
+      this.blit(buf, art.clouds[i % art.clouds.length], x, 12 + Math.round(hash2(i, 3, 2) * Math.max(10, (150 + es * 0.12) * 0.45)));
+    }
+    for (const k of ['far', 'mid', 'near'])
+      for (const [a, up] of [
+        [A, 1 - MIX.sink(w)],
+        [B, MIX.rise(w)]
+      ]) {
+        if (!a[k] || up <= 0) continue;
+        const top = LAYER_TOP - Math.round(es * (L[k].drift || 0)),
+          down = Math.max(0, low + top - firstRow(a[k])); // rows until it is out of sight
+        this.layer(buf, a[k], camPx * L[k].speed, top - Math.round((1 - up) * down), a.cycle[k]);
+      }
+  }
   pickEntry(list, q) {
     let acc = 0;
     for (const p of list) {
@@ -743,7 +819,10 @@ export class RoadRenderer {
     this.wheel += ((Math.max(0, f.speedMps) * scale) / 0.34) * f.dt;
     for (const b of routeBiomes(f.route)) this.load(b).catch(() => {});
     // What is on screen now must be loaded; until it is, hold the last picture rather than a blank one.
-    const around = [-400, 0, 400].map(d => biomeAt(f.route, Math.max(0, f.riderMeters + d)));
+    const around = [-400, 0, 400].flatMap(d => {
+      const q = mixAt(f.route, Math.max(0, f.riderMeters + d));
+      return [q.from, q.to];
+    });
     if (around.some(b => !this.art[artSet(b)])) {
       if (this.drawn) return;
       ctx.fillStyle = '#0b1a44';
@@ -787,61 +866,33 @@ export class RoadRenderer {
       -120,
       Math.min(120, -(camElev - elevationAt(route, 0)) * f.verticalExaggeration * 0.25)
     );
-    // Backdrop: two biomes dither together across a boundary (Spindlkin's blend). Biome
+    // Backdrop: one place's hills rise as the other's sink (Spindlkin's does the same). Biome
     // positions are real route metres.
-    const center = real(camM + W * MPP * 0.5),
-      here = biomeAt(route, center);
-    let from = here,
-      to = null,
-      t = 0;
-    const ahead = biomeAt(route, center + BLEND / 2),
-      behind = biomeAt(route, center - BLEND / 2);
-    const boundary = (lo, hi, after) => {
-      for (let i = 0; i < 12; i++) {
-        const mid = (lo + hi) / 2;
-        if (biomeAt(route, mid) === after) hi = mid;
-        else lo = mid;
-      }
-      return hi;
-    };
-    if (ahead !== here) {
-      to = ahead;
-      t = 0.5 - (boundary(center, center + BLEND / 2, ahead) - center) / BLEND;
-    } else if (behind !== here) {
-      from = behind;
-      to = here;
-      t = 0.5 + (center - boundary(center - BLEND / 2, center, here)) / BLEND;
+    const now = mixAt(route, real(camM + W * MPP * 0.5));
+    this.lastBackdrop = { from: now.from, to: now.to, t: now.w };
+    if (now.from === now.to) this.background(buf, now.from, camPx, es);
+    else {
+      let low = 0;
+      for (let x = 0; x < W; x++) low = Math.max(low, ry[x]);
+      this.between(buf, now, camPx, es, low);
     }
-    t = Math.max(0, Math.min(1, t));
-    this.lastBackdrop = to && to !== from ? { from, to, t } : { from, to: from, t: 0 };
-    this.background(buf, from, camPx, es);
-    if (to && to !== from) {
-      this.alt ||= new Uint32Array(W * H);
-      this.background(this.alt, to, camPx, es);
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) if (bay(x, y) < t) buf[y * W + x] = this.alt[y * W + x];
-    }
-    // Per-column biome, handing over across GROUND_BLEND metres at a boundary: cb is the
-    // column's biome, cbo the one behind it, ctt how far into the new one (1 = all new).
+    // Per-column biome: cb is the new place, cbo the old one. ctt: how much of what grows here is
+    // the new place's; cgt: how much of the ground is (1 = all).
     const cb = new Array(W),
       cbo = new Array(W),
-      ctt = new Float32Array(W);
+      ctt = new Float32Array(W),
+      cgt = new Float32Array(W);
     for (let x = 0; x < W; x++) {
-      const m = real((camPx + x) * MPP);
-      cb[x] = biomeAt(route, m);
-      cbo[x] = biomeAt(route, m - GROUND_BLEND);
-      if (cbo[x] !== cb[x]) {
-        let lo = m - GROUND_BLEND,
-          hi = m;
-        for (let i = 0; i < 8; i++) {
-          const mid = (lo + hi) / 2;
-          if (biomeAt(route, mid) === cb[x]) hi = mid;
-          else lo = mid;
-        }
-        ctt[x] = (m - hi) / GROUND_BLEND;
-      } else ctt[x] = 1;
+      const q = mixAt(route, real((camPx + x) * MPP)),
+        same = q.from === q.to;
+      cb[x] = q.to;
+      cbo[x] = q.from;
+      ctt[x] = same ? 1 : MIX.trees(q.w);
+      cgt[x] = same ? 1 : MIX.ground(q.w);
     }
-    const pb = (x, y) => (bay(x, y) < ctt[x] ? cb[x] : cbo[x]);
+    // The ground turns in soft patches and single stones that belong to the road, not the screen.
+    const fresh = (x, k) => cgt[x] >= 1 || (cgt[x] > 0 && patch(camPx + x, k) < cgt[x]);
+    const pb = (x, k) => (fresh(x, k) ? cb[x] : cbo[x]);
     const colB = x => {
       const xc = Math.max(0, Math.min(W - 1, x));
       return hash2(camPx + xc, 0, 77) < ctt[xc] ? cb[xc] : cbo[xc];
@@ -853,7 +904,7 @@ export class RoadRenderer {
       for (let k = 0; k < 6; k++) {
         const y = y0 - 6 + k;
         if (y < 0 || y >= H) continue;
-        const v = this.biomeArt(pb(x, y)).verge;
+        const v = this.biomeArt(pb(x, k - 6)).verge;
         buf[y * W + x] = v.d[Math.min(5, k) * v.w + tx];
       }
     }
@@ -906,21 +957,21 @@ export class RoadRenderer {
         gg = mg >= 0 ? gradeBucket(gradeAt(route, mg)) : 1,
         edge = ((wx % 4) + 4) % 4 === 3;
       // Colours are fixed for a column unless it straddles a biome boundary.
-      const mixed = ctt[x] < 1,
+      const mixed = cgt[x] < 1,
         sh0 = gradeShades(ROAD_GRADE_PALETTES[cb[x]][gg]),
         sh1 = mixed ? gradeShades(ROAD_GRADE_PALETTES[cbo[x]][gg]) : sh0,
         road0 = this.biomeArt(cb[x]).road,
         road1 = mixed ? this.biomeArt(cbo[x]).road : road0;
       for (let y = Math.max(0, y0); y < H; y++) {
         const k = y - y0,
-          fresh = !mixed || bay(x, y) < ctt[x];
+          turned = !mixed || fresh(x, k);
         let c;
         if (k >= 10) {
-          const sh = fresh ? sh0 : sh1,
+          const sh = turned ? sh0 : sh1,
             d = k - 10;
           c = d < 2 ? sh[1] : edge ? sh[3] : bay(x, y) < Math.min(0.6, d / 260) ? sh[2] : sh[0];
         } else {
-          const r = fresh ? road0 : road1;
+          const r = turned ? road0 : road1;
           c = r.d[k * r.w + tx];
         }
         buf[y * W + x] = c;

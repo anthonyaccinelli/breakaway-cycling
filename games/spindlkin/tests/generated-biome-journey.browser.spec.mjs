@@ -58,3 +58,32 @@ test('a copied numeric seed restores the same journey and mode after refresh',as
  await expect(page.locator('[data-combined-biome-summary]')).toHaveText(itinerary.trim());
  await expect(page.locator('[data-combined-mode="journey"]')).toHaveAttribute('aria-pressed','true');
 });
+
+// Owner, Dec 31: endless is a Biome Journey unless the rider has chosen otherwise; staying is a choice.
+test('Endless defaults to a Biome Journey from the chosen biome, and keeps to one biome once Single is picked',async({page})=>{
+ await page.goto('/');
+ const summary=page.locator('[data-combined-biome-summary]');
+ await expect(page.locator('[data-combined-mode="single"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-combined-biome]').selectOption('desert');
+ await page.locator('[data-combined-action="endless"]').click();
+ await expect(summary).toContainText('BIOME JOURNEY · HIGH DESERT →');
+ await expect(page.locator('[data-combined-mode="journey"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-combined-mode="single"]').click();
+ await page.locator('[data-combined-action="endless"]').click();
+ await expect(summary).toHaveText('HIGH DESERT');
+ await page.reload();
+ await page.locator('[data-combined-action="endless"]').click();
+ await expect(summary).toHaveText('PINE FOREST');
+});
+test('the Epic Climb is a choice beside the biomes: coast to snow, and off again when a mode is picked',async({page})=>{
+ await page.goto('/');
+ const summary=page.locator('[data-combined-biome-summary]');
+ await page.locator('[data-combined-miles]').fill('10');
+ await page.locator('[data-combined-biome]').selectOption('epic');
+ await expect(summary).toHaveText('EPIC CLIMB · COAST TO SNOW');
+ await page.locator('[data-combined-action="generate"]').click();
+ await expect(summary).toHaveText('EPIC CLIMB · COAST TO SNOW');
+ await page.locator('[data-combined-mode="single"]').click();
+ await expect(page.locator('[data-combined-biome]')).toHaveValue('coast');
+ await expect(summary).toHaveText('COAST');
+});

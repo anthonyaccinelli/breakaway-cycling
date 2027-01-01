@@ -25,3 +25,16 @@ On both Explore and Encounter, ONLY the background polygon, the clipped landscap
 - Any synthetic preview cannot create or alter recorded data.
 - Validate the two mode buttons, selected green state and reload, generated itinerary, seed restore, GPX isolation, 2-mile encounter profile, real ride pause/reconnect and TCX export.
 - No production release until browser and physical trainer tests plus original biome scenery/content approval.
+
+## The world map (owner, Dec 31, 2026)
+
+This replaces the planner described above. Generated rides now cross one shared map, 40 miles a side
+(`src/ride-world.js` in the repository root): coast top left, pine forest bottom left, high desert
+bottom right, mountains top right, and a ring of pines round the middle. `src/spindlkin-world.ts` lays
+a generated profile on it, so the route climbs and drops to the height of the places it crosses.
+
+- A journey's first change comes 5 to 7 miles in; the mountains lead down to the desert or the forest, never the coast.
+- Single Biome never leaves the chosen biome, and an endless ride in it keeps drawing new road.
+- Endless is a Biome Journey until the rider has picked a mode. Epic Climb (coast to snow) is in the Biome list.
+- A change of scenery takes a mile and a half (`MIX` in `src/spindlkin-route-view.ts`; Pedalborn's `road-view.js` has the same numbers).
+- GPX and catalogue routes keep their own elevation and stay in one biome. The Lair in the middle of the map is Pedalborn's alone.

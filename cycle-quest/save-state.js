@@ -183,6 +183,7 @@ export function validCharacter(state) {
     optional(state.bossLosses, n => Number.isInteger(n) && n >= 0 && n <= 1000) &&
     optional(state.freeroamChapter, n => Number.isInteger(n) && n >= 0 && n <= 10) &&
     optional(state.freeroamJourneyStart, n => Number.isInteger(n) && n >= 1 && n <= 5) &&
+    optional(state.freeroamStay, n => Number.isInteger(n) && n >= 0 && n <= 5) &&
     // After the campaign (endgame.js, market.js).
     optional(state.freeroamTier, n => Number.isInteger(n) && n >= 0) &&
     optional(state.boardName, v => typeof v === 'string' && v.length <= 20) &&

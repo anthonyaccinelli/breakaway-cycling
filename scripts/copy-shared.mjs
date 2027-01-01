@@ -10,6 +10,7 @@ export const SHARED = {
   'ride-character.js': [CQ, CD, SK], // XP, level, coins, FTP, gear, outdoor rides
   'ride-loot-items.js': [CQ, CD, SK], // the 1,000 loot items
   'ride-loot.js': [CQ, CD, SK], // chests, worn loot and what it does in a fight
+  'ride-world.js': [CQ, SK], // the world map: where generated rides go and how high the land is
   'level-ring.js': [CQ, SK], // the level ring on ride screens
   'ride-device-bridge.js': [CD, SK], // the connect-once trainer, heart rate and shifters
   'zwift-controllers.js': [CD, SK], // Zwift Click, Click v2, Play and Ride buttons
