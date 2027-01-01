@@ -107,7 +107,6 @@ test('every biome in the story has something to wear in first person', async () 
   const road = new (await roadClass())(pretendCanvas(), f => f);
   for (const biome of new Set(Object.values(CHAPTER_BIOMES).flat())) {
     assert.ok(road.dress(biome).ramp.length, biome);
-    assert.equal(road.ramps(biome).length, 5); // the trail's line at each distance
     // Distant sprites fade toward the biome's haze: this stopped the view in the plains and beyond.
     assert.ok(road.haze({ d: new Uint32Array([0xff112233]) }, 2, biome)[0]);
   }
@@ -172,7 +171,7 @@ test('singletrack is the road art narrowed, not ground of its own', () => {
     const t = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.match(t, /at = au \+ Math\.max\(0, ROAD_HALF - r\.half - bank\)/);
     assert.match(t, /roadTexel\(surf, w, r, lv, fog\)/);
-    assert.match(t, /TRAIL_LINE = \{ forest: '#4e3a23'/); // the worn line: the road's own darker dirt
+    assert.match(t, /c = mix\(c, \[0, 0, 0\], Math\.min\(1, step\) \* LINE_DARK/); // the worn middle: that same surface, shaded
     assert.doesNotMatch(t, /const FLOOR|const DIRT/);
   }
 });

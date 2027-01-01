@@ -19,7 +19,6 @@ const artSet = biome => biome;
 // Places and art only one game has. Spindlkin has none beyond its own four biomes.
 const OWN_DRESS = {};
 const OWN_ROAD = {};
-const OWN_LINE = {};
 const OWN_ART = {};
 const roadGradeColor = (biome, grade) => (ROAD_GRADE_PALETTES[biome] || ROAD_GRADE_PALETTES.forest)[gradeBucket(grade)];
 
@@ -557,17 +556,11 @@ const DRAWN = {
   skinShade: ['#977f43']
 };
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
-// The line worn down the middle of the trail: the darker dirt in each road's own art, so the middle
-// reads as a shallow dip and not a crown (owner, Jan 1). Faded with distance like the road.
-const TRAIL_LINE = { forest: '#4e3a23', coast: '#6b522d', desert: '#88663a', mountain: '#8f9086', ...OWN_LINE };
-const LINE_IN = 0.08,
-  LINE_OUT = 0.46; // metres from the middle: all line, then pixel by pixel into the road's dirt
-function trailRamps(biome) {
-  const dress = dressOf(biome),
-    fog = rgb(dress.haze),
-    line = hex(TRAIL_LINE[artSet(biome)] || dress.road[2]);
-  return HAZE_STEPS.map(t => mix(line, fog, t * 0.8));
-}
+// The worn middle of the trail: the same road surface, shaded, so it dips and keeps its texture
+// (owner, Jan 1). It fades out from the middle and with distance.
+const LINE_DARK = 0.42,
+  LINE_IN = 0.06,
+  LINE_OUT = 0.5; // metres from the middle: full shade, then none
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
   constructor(target, assetUrl, size = FPV_SCREEN) {
@@ -584,7 +577,6 @@ export class FirstPersonRoad {
     this.cockpit = true;
     this.scale = 1;
     this.start = 0;
-    this.trailColours = {};
     this.barsDown = false; // true: the stem always meets the bottom of the picture (Pedalborn)
     this.still = false; // true: no bob or sway (reduced motion)
     this.sprites = {};
@@ -701,9 +693,6 @@ export class FirstPersonRoad {
       s = Math.sin(Math.PI * (v / TRAIL_TURN - i));
     const way = (i & 1 ? 1 : -1) * (hash(i >> 3, 23, this.seed) < 0.5 ? -1 : 1);
     return ((way * 2.3 * (0.7 + hash(i, 21, this.seed) * 0.6)) / TRAIL_TURN) * s * s;
-  }
-  ramps(biome) {
-    return (this.trailColours[biome] ||= trailRamps(biome));
   }
   // Sideways bend of the road at a scenery position: gentle sweepers with straights between,
   // and tighter switchbacks where the road is steep.
@@ -1178,7 +1167,6 @@ export class FirstPersonRoad {
         t ? mix(c, hazeNow, t * 0.6) : c
       )
     );
-    const wild = a.trail || b.trail ? [this.ramps(q0.from), this.ramps(q0.to)] : null;
     // Everything that depends only on distance, worked out once per step through the slice.
     const N = clamp(Math.ceil(a.sy - b.sy) + 1, 2, 90),
       rows = this.rows || (this.rows = []);
@@ -1258,7 +1246,8 @@ export class FirstPersonRoad {
           at = au + Math.max(0, ROAD_HALF - r.half - bank),
           // the dark shoulder slims with the road, or nothing else would fit beside the line
           aw = at < ROAD_HALF ? at - Math.min((ROAD_HALF - at) * 3, TRAIL_SHOULDER) * r.trail : at,
-          w = u < 0 ? -aw : aw;
+          // (its two halves meet in the middle, along a ragged join so no seam shows)
+          w = (r.trail > 0 && au < 0.12 ? u + (noise(Math.floor(r.v * 16), 77) - 128) * 0.0009 : u) < 0 ? -aw : aw;
         const lv = (r.far | 0) + (r.far % 1 > BAYER[(y & 3) * 4 + (q & 3)] ? 1 : 0),
           // Patches of the new ground turn up in the old, then run together.
           side = turned <= 0 ? old : turned >= 256 ? young :
@@ -1337,15 +1326,11 @@ export class FirstPersonRoad {
           if (aw < ROAD_HALF + 0.75 && n < 130) c = R.grass[3];
         }
         if (r.trail > 0 && au < LINE_OUT && deep <= 0) {
-          // On the road art's own pixels, so the two dirts mingle: line, half and half, road.
-          const L = wild[side === young ? 1 : 0][lv],
-            cell = 2 ** Math.max(0, Math.floor(Math.log2(r.mpp * 32))) / 32,
-            worn = smooth((LINE_OUT - au) / (LINE_OUT - LINE_IN)) * r.trail * 330,
-            grain =
-              noise(Math.floor(u / cell) + 7, Math.floor(r.v / cell / 2)) * 0.6 +
-              noise(Math.floor(u / cell / 3) + 31, Math.floor(r.v / cell / 7)) * 0.4;
-          if (worn > grain + 75) c = L;
-          else if (worn > grain) c = mix(c, [L & 255, (L >>> 8) & 255, (L >>> 16) & 255], 0.5);
+          // In a few steps of shade, the steps broken up on the road art's own pixels.
+          const cell = 2 ** Math.max(0, Math.floor(Math.log2(r.mpp * 32))) / 32,
+            worn = smooth((LINE_OUT - au) / (LINE_OUT - LINE_IN)) * r.trail,
+            step = Math.floor(worn * 4 + noise(Math.floor(u / cell) + 7, Math.floor(r.v / cell / 2)) / 256) / 4;
+          if (step > 0) c = mix(c, [0, 0, 0], Math.min(1, step) * LINE_DARK * (1 - HAZE_STEPS[lv] * 0.8));
         }
         buf[y * W + q] = c;
       }
