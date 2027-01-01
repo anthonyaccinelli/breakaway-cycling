@@ -19,6 +19,7 @@ const artSet = biome => biome;
 // Places and art only one game has. Spindlkin has none beyond its own four biomes.
 const OWN_DRESS = {};
 const OWN_ROAD = {};
+const OWN_LINE = {};
 const OWN_ART = {};
 const roadGradeColor = (biome, grade) => (ROAD_GRADE_PALETTES[biome] || ROAD_GRADE_PALETTES.forest)[gradeBucket(grade)];
 
@@ -556,13 +557,16 @@ const DRAWN = {
   skinShade: ['#977f43']
 };
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
-// The pale line worn down the middle of the trail, faded with distance like the road: the line,
-// then its darker specks.
+// The line worn down the middle of the trail: the lighter dirt in each road's own art (owner, Jan 1:
+// option A), faded with distance like the road.
+const TRAIL_LINE = { forest: '#84653c', coast: '#987947', desert: '#bd9967', mountain: '#bcbfb6', ...OWN_LINE };
+const LINE_IN = 0.08,
+  LINE_OUT = 0.46; // metres from the middle: all line, then pixel by pixel into the road's dirt
 function trailRamps(biome) {
   const dress = dressOf(biome),
     fog = rgb(dress.haze),
-    cols = biome === 'forest' ? ['#ac946c', '#6e4f2e'] : [dress.road[2], dress.road[1]];
-  return HAZE_STEPS.map(t => cols.map(c => mix(hex(c), fog, t * 0.8)));
+    line = hex(TRAIL_LINE[artSet(biome)] || dress.road[2]);
+  return HAZE_STEPS.map(t => mix(line, fog, t * 0.8));
 }
 export class FirstPersonRoad {
   // target: one canvas. assetUrl(path) turns 'road/coast/sky.png' into a URL the browser loads.
@@ -1299,9 +1303,6 @@ export class FirstPersonRoad {
           else if (step < 0.2 && m > 50) c = C.cliff[4];
           else if (step > 0.78 && m > 40) c = C.cliff[3];
           else c = C.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
-        } else if (r.trail > 0 && au < 0.24 + rag && r.trail * 256 >= noise(iu + 91, iv + 47)) {
-          // the line everyone rides, polished pale
-          c = wild[side === young ? 1 : 0][lv][n < 34 * soft ? 1 : 0];
         } else if (fades && surf && aw > ROAD_HALF - FADE_IN && aw < ROAD_HALF + FADE_OUT) {
           // Stone by stone from the road's own dark shoulder to the ground: the chance of ground grows
           // outward, in clumps, so it reads as red dust blown over the edge rather than a line.
@@ -1334,6 +1335,17 @@ export class FirstPersonRoad {
           if (n < 34 * soft) c = R.grass[3];
           else if (n > 255 - 46 * soft) c = R.grass[2];
           if (aw < ROAD_HALF + 0.75 && n < 130) c = R.grass[3];
+        }
+        if (r.trail > 0 && au < LINE_OUT && deep <= 0) {
+          // On the road art's own pixels, so the two dirts mingle: line, half and half, road.
+          const L = wild[side === young ? 1 : 0][lv],
+            cell = 2 ** Math.max(0, Math.floor(Math.log2(r.mpp * 32))) / 32,
+            worn = smooth((LINE_OUT - au) / (LINE_OUT - LINE_IN)) * r.trail * 330,
+            grain =
+              noise(Math.floor(u / cell) + 7, Math.floor(r.v / cell / 2)) * 0.6 +
+              noise(Math.floor(u / cell / 3) + 31, Math.floor(r.v / cell / 7)) * 0.4;
+          if (worn > grain + 75) c = L;
+          else if (worn > grain) c = mix(c, [L & 255, (L >>> 8) & 255, (L >>> 16) & 255], 0.5);
         }
         buf[y * W + q] = c;
       }

@@ -172,7 +172,7 @@ test('singletrack is the road art narrowed, not ground of its own', () => {
     const t = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.match(t, /at = au \+ Math\.max\(0, ROAD_HALF - r\.half - bank\)/);
     assert.match(t, /roadTexel\(surf, w, r, lv, fog\)/);
-    assert.match(t, /\['#ac946c', '#6e4f2e'\]/); // the line
+    assert.match(t, /TRAIL_LINE = \{ forest: '#84653c'/); // the worn line (option A), from the road's own dirt
     assert.doesNotMatch(t, /const FLOOR|const DIRT/);
   }
 });
