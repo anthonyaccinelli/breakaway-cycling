@@ -47,7 +47,7 @@ const lairArt = (metres, files, big = false) => ({
 });
 // The lair's road art (owner, Dec 30): its own road surface, like the shared sets' (FPV_ROAD).
 const OWN_ROAD = { lair: { file: 'lair/fpv/road.png', edges: true } };
-const OWN_LINE = { lair: '#332b25' }; // its worn trail line (TRAIL_LINE)
+const OWN_LINE = { lair: '#171411' }; // its worn trail line (TRAIL_LINE)
 const OWN_ART = {
   spire: lairArt(9.5, ['spire-a', 'spire-b', 'spire-c'], true),
   vent: lairArt(5.5, ['vent-a', 'vent-b'], true),
@@ -582,9 +582,9 @@ const DRAWN = {
   skinShade: ['#977f43']
 };
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
-// The line worn down the middle of the trail: the lighter dirt in each road's own art (owner, Jan 1:
-// option A), faded with distance like the road.
-const TRAIL_LINE = { forest: '#84653c', coast: '#987947', desert: '#bd9967', mountain: '#bcbfb6', ...OWN_LINE };
+// The line worn down the middle of the trail: the darker dirt in each road's own art, so the middle
+// reads as a shallow dip and not a crown (owner, Jan 1). Faded with distance like the road.
+const TRAIL_LINE = { forest: '#4e3a23', coast: '#6b522d', desert: '#88663a', mountain: '#8f9086', ...OWN_LINE };
 const LINE_IN = 0.08,
   LINE_OUT = 0.46; // metres from the middle: all line, then pixel by pixel into the road's dirt
 function trailRamps(biome) {
