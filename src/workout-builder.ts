@@ -326,6 +326,8 @@ export function mountWorkoutBuilder(bridge:WorkoutBridge){
   hudHost.hidden=!session;
   // Classic swaps the elevation profile for the workout while one is on.
   if(session)document.body.dataset.workout='on';else delete document.body.dataset.workout;
+  // The ride screen's time left is the workout's, not the extra-long road under it.
+  if(session&&!session.done&&!session.ended)document.body.dataset.workoutLeft=String(Math.max(0,Math.ceil(session.total-session.elapsed)));else delete document.body.dataset.workoutLeft;
   if(!session)return;
   hud.dataset.place='over'; // The coach's prompt sits right over the workout chart.
   const s=session,now=s.at(),over=s.done||s.ended,test=over?s.review().test:null;

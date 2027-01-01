@@ -62,9 +62,10 @@ export function mountClassicCockpit():void {
  function readouts(){
   const text=(id:string)=>(get(id)?.textContent||'—').trim();
   const set=(id:string,value:string)=>{const node=get(id);if(node&&node.textContent!==value)node.textContent=value;};
-  set('ccRemaining',text('remaining'));set('ccGain',text('totalGain'));set('ccGear',text('profileBarGear'));set('ccGrade',text('profileBarGrade'));
+  const workoutLeft=document.body.dataset.workoutLeft,left=workoutLeft===undefined?null:Number(workoutLeft);
+  set('ccRemaining',left===null?text('remaining'):'—');set('ccGain',text('totalGain'));set('ccGear',text('profileBarGear'));set('ccGrade',text('profileBarGrade'));
   const distance=Number.parseFloat(text('remaining')),speed=Number.parseFloat(text('speed'));
-  const minutes=Number.isFinite(distance)&&Number.isFinite(speed)&&speed>=1?Math.ceil(distance/speed*60):null;
+  const minutes=left!==null?Math.ceil(left/60):Number.isFinite(distance)&&Number.isFinite(speed)&&speed>=1?Math.ceil(distance/speed*60):null;
   set('ccEta',minutes===null?'—':Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m');
  }
  function sync(){
