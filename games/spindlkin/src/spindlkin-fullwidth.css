@@ -410,7 +410,7 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 /* Bottom left: the buddy. */
 .pk-min-left{position:absolute;left:calc(var(--u) * 56);bottom:calc(var(--u) * 46)}
 .pk-min-hr{display:flex;align-items:center;gap:calc(var(--u) * 14)}
-.pk-min-hr b{min-width:1.35em}
+.pk-min-hr b{min-width:1.09em;text-align:right}
 .pk-min-heart{width:calc(var(--u) * 55)}
 .pk-min-peak{width:calc(var(--u) * 52)}
 .pk-min-buddy{width:calc(var(--u) * 320);font-size:calc(var(--u) * 40)}
@@ -418,10 +418,10 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-min-buddy[data-rarity="uncommon"] i{background:#5aa9ff}
 .pk-min-buddy[data-rarity="rare"] i{background:#ffd35c}
 .pk-min-buddy[data-rarity="mystic"] i{background:#c08bff}
-/* Bottom right: time and distance over heart rate and ascent. The ascent keeps room for five
-   figures, so heart rate never moves. */
-.pk-min-right>div+div{gap:calc(var(--u) * 20)!important}
-.pk-min-climb{display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--u) * 12);min-width:calc(var(--u) * 270)}
+/* Bottom right: time and distance over ascent and heart rate. Heart rate holds the corner; the
+   ascent sits next to it and grows to the left as it gains digits (owner, Jan 1). */
+.pk-min-right>div+div{gap:calc(var(--u) * 32)!important}
+.pk-min-climb{display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--u) * 12)}
 .pk-min-right{position:absolute;right:calc(var(--u) * 56);bottom:calc(var(--u) * 40);display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * 14);white-space:nowrap}
 .pk-min-right>div{display:flex;align-items:center;gap:calc(var(--u) * 12)}
 .pk-min-right>div:first-child{gap:calc(var(--u) * 32);align-items:baseline}

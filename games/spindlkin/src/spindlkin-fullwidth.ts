@@ -103,7 +103,7 @@ const MIN_MARKUP=`  <div class="pk-min" data-pk-min>
    <canvas class="pk-min-route" width="640" height="124" aria-label="Your route" role="img"></canvas>
    <div class="pk-min-tools"><div class="pk-min-buttons"></div><span class="pk-min-more"></span></div>
    <div class="pk-min-left"><div class="pk-min-buddy"><div><b></b><span></span></div><div class="pk-min-bar" role="img"><i></i></div></div></div>
-   <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div><span class="pk-min-hr">${HEART}<b>—</b></span><span class="pk-min-climb">${PEAK}<span class="pk-min-ascent"></span></span></div></div>
+   <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div><span class="pk-min-climb">${PEAK}<span class="pk-min-ascent"></span></span><span class="pk-min-hr">${HEART}<b>—</b></span></div></div>
    <div class="pk-min-creature"><b></b><span></span></div>
    <div class="pk-min-gauge" role="img"><b><span></span><em></em></b><div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div>
     <div class="pk-min-meter"><span>Taming</span><div class="pk-min-bar pk-min-taming" role="img"><i></i></div></div><div class="pk-min-meter"><span>Patience</span><div class="pk-min-bar pk-min-patience" role="img"><i></i></div></div></div>

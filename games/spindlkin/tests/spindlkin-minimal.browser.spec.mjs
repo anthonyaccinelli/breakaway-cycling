@@ -32,11 +32,11 @@ test('Riding: the buddy left, time, distance, heart rate and ascent right, route
   return ['.rb-level-ring','.pk-min-route','.pk-min-left','.pk-min-right'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {q,inside:r.left>=s.left&&r.right<=s.right+1&&r.top>=s.top&&r.bottom<=s.bottom+1,share:r.width/s.width,l:r.left,r:r.right};});});
  for(const b of boxes)expect(b.inside,b.q).toBe(true);
  expect(boxes[1].share).toBeCloseTo(1/3,2);
- // Heart rate sits beside the ascent, which keeps room for five figures: heart rate never moves (owner, Dec 31).
+ // Heart rate holds the corner; the ascent sits beside it and grows to the left, a digit at a time (owner, Jan 1).
  const row=await page.evaluate(()=>{const at=q=>document.querySelector(q).getBoundingClientRect(),hr=at('.pk-min-hr'),up=at('.pk-min-ascent'),bud=at('.pk-min-buddy'),s=at('.pk-fw-screen');
-  const before=hr.left;document.querySelector('.pk-min-ascent').innerHTML='12,345<em>ft</em>';const after=at('.pk-min-hr').left;
-  return {level:Math.abs(hr.bottom-up.bottom),gap:up.left-hr.right,moved:Math.abs(after-before),bud:(bud.left-s.left)/s.width,clear:at('.pk-min-climb').left-at('.pk-min-hr').right};});
- expect(row.level).toBeLessThan(16);expect(row.gap).toBeGreaterThan(0);expect(row.moved).toBeLessThan(1);expect(row.clear).toBeGreaterThan(0);expect(row.bud).toBeLessThan(.04);
+  const before=hr.left,el=document.querySelector('.pk-min-ascent');const widths=['7','79','642','1,284','12,345'].map(n=>{el.innerHTML=n+'<em>ft</em>';return at('.pk-min-climb').width;});const after=at('.pk-min-hr').left;
+  return {level:Math.abs(hr.bottom-up.bottom),gap:hr.left-up.right,widths,moved:Math.abs(after-before),bud:(bud.left-s.left)/s.width,buddyClear:at('.pk-min-climb').left-bud.right};});
+ expect(row.level).toBeLessThan(16);expect(row.gap).toBeGreaterThan(0);expect(row.gap).toBeLessThan(40);expect(row.widths).toEqual([...row.widths].sort((a,b)=>a-b));expect(new Set(row.widths).size).toBe(5);expect(row.moved).toBeLessThan(1);expect(row.buddyClear).toBeGreaterThan(0);expect(row.bud).toBeLessThan(.04);
  expect(boxes[0].r).toBeLessThan(boxes[1].l);expect(boxes[2].r).toBeLessThan(boxes[3].l);
 });
 
