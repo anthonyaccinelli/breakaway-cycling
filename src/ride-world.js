@@ -345,7 +345,14 @@ function makePlan(seed, start, mode, story, miles) {
     let i = 1;
     while (i < leg.along.length - 1 && leg.along[i] < d) i++;
     const t = clamp((d - leg.along[i - 1]) / (leg.along[i] - leg.along[i - 1] || 1), 0, 1);
-    return [lerp(leg.points[i - 1][0], leg.points[i][0], t), lerp(leg.points[i - 1][1], leg.points[i][1], t)];
+    const [ax, ay] = leg.points[i - 1],
+      [bx, by] = leg.points[i],
+      long = Math.hypot(bx - ax, by - ay) || 1,
+      // No road runs dead straight: it swings half a mile to either side, and back on line at the borders.
+      swing =
+        (0.32 * Math.sin(m / 0.83 + seed) + 0.22 * Math.sin(m / 0.47 + seed * 2)) *
+        smooth(Math.min(m - leg.from, leg.to - m) / 1.5);
+    return [lerp(ax, bx, t) - ((by - ay) / long) * swing, lerp(ay, by, t) + ((bx - ax) / long) * swing];
   };
   const land = m => landFeet(...point(m));
   const AVERAGE = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5]; // miles: the road takes the easy line over each lump

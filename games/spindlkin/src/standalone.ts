@@ -124,6 +124,9 @@ function layRoute(r:RouteRecipe):Profile{
 let profile:Profile=layRoute(recipe);
 let previousBiome='forest';
 let isEndless=false;
+/** Where the test ride's simulated rider is (?testRide=1), so its endless road goes on too. */
+let testRideMeters=0;
+if(new URLSearchParams(location.search).get('testRide')==='1')window.addEventListener('spindlkin:test-drive',event=>{testRideMeters=Number((event as CustomEvent).detail?.distanceMeters)||0;});
 let lastViewportTenth=-1;
 let riding=false,elapsed=0,distance=0,gear=6,caloriesKcal=0;
 // A catalogue route, and where on it this ride started (0, or the rider's saved place).
@@ -1030,7 +1033,7 @@ function publishFrame(now:number){
   }
  }
  if(riding&&!sessionLive)estimatedRideSpeedMps=0;
- if(isEndless&&distance>profile.totalMeters-16000){
+ if(isEndless&&Math.max(distance,testRideMeters)>profile.totalMeters-16000){
   const extra=generateProfile(100,profile.terrain,profile.seed+Math.floor(profile.totalMeters/1000));
   profile=extendEndless(profile,extra);
   renderProfile();

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spokebound test ride</title>
+<meta name="claude:search" content="A self-riding preview of two pixel-art cycling games, Pedalborn and Spindlkin. Pick a kind of ride, a starting biome and a distance, and a simulated rider covers it in minutes while a map, an elevation profile and a road report follow along. Jump to any biome change or fight. A simulator or autoplay demo for testing routes, scenery and climbs.">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#0d2329;--panel:#15343b;--line:#2b545c;--ink:#fcf0d6;--soft:#a9c6c2;--sun:#ffd84d;--sea:#378add}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;color-scheme:dark}
+h1,h2,b,.big,button,select{font-family:"Jersey 10",Inter,system-ui,sans-serif;font-weight:400}
+button,select{font-size:21px;line-height:1;min-height:42px;padding:6px 14px;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover,select:hover{border-color:var(--soft)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#10262b}
+.pair{display:flex}.pair button{border-radius:0;margin-left:-2px}.pair button:first-child{border-radius:6px 0 0 6px;margin:0}.pair button:last-child{border-radius:0 6px 6px 0}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 18px}
+h1{font-size:34px;line-height:1;margin:0 auto 0 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:0 18px 18px}
+.screen{position:relative;aspect-ratio:16/9;background:#07161a;border-radius:6px;overflow:hidden}
+.screen iframe{position:absolute;left:0;top:0;width:1440px;height:810px;border:0;transform-origin:0 0}
+.screen p[hidden]{display:none!important}.screen p{position:absolute;inset:0;z-index:1;background:#07161a;display:grid;place-content:center;margin:0;font:28px "Jersey 10";color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#go{min-width:104px}
+#profile{display:block;width:100%;height:150px;border-radius:6px;background:#07161a;cursor:pointer;touch-action:none}
+.hint{margin:6px 0 0;color:var(--soft);font-size:14px}
+aside{display:flex;flex-direction:column;gap:14px}
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.setup label{display:grid;gap:3px;font-size:14px;color:var(--soft)}.setup select{width:100%;padding:6px 8px}
+.setup button{grid-column:1/-1}
+#map{display:block;width:100%;border-radius:6px}
+#map text{font:22px "Jersey 10",sans-serif;text-anchor:middle}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:0}
+dt{font-size:13px;color:var(--soft)}dd{margin:0;font:27px/1 "Jersey 10",sans-serif}
+h2{font-size:24px;line-height:1;margin:4px 0 6px}
+#places{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#places button{display:flex;gap:8px;width:100%;font-size:19px;min-height:34px;padding:3px 10px;align-items:center}
+#places i{width:14px;height:14px;border-radius:3px;flex:none}#places span{margin-left:auto;color:var(--soft)}#places button[aria-current=true]{border-color:var(--sun)}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spokebound test ride</h1>
+  <div class="pair" id="game" role="group" aria-label="Game"><button data-v="pedalborn" aria-pressed="true">Pedalborn</button><button data-v="spindlkin" aria-pressed="false">Spindlkin</button></div>
+  <div class="pair" id="view" role="group" aria-label="View"><button data-v="side" aria-pressed="true">Side view</button><button data-v="first" aria-pressed="false">First person</button></div>
+</header>
+<main>
+  <section>
+    <div class="screen"><p id="wait">Loading the game…</p><iframe id="frame" title="The game, riding itself" allow="autoplay"></iframe></div>
+    <div class="bar">
+      <button id="go" aria-pressed="true">Pause</button>
+      <div class="pair" id="speed" role="group" aria-label="Speed"><button data-v="auto" aria-pressed="true">Auto</button><button data-v="1" aria-pressed="false">1×</button><button data-v="10" aria-pressed="false">10×</button><button data-v="40" aria-pressed="false">40×</button><button data-v="100" aria-pressed="false">100×</button></div>
+      <button id="next">Next biome change</button>
+      <button id="fight">Start a battle</button>
+      <select id="fights" aria-label="Battles"><option value="each">One battle per biome</option><option value="none">No battles</option></select>
+      <select id="hour" aria-label="Time of day"><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="dawn">Dawn</option><option value="">Moving clock</option></select>
+    </div>
+    <svg id="profile" role="img" aria-label="Elevation of this ride. Click to jump to a mile."></svg>
+    <p class="hint" id="hint">Auto slows down for each biome change. Click the elevation to jump anywhere.</p>
+  </section>
+  <aside>
+    <div class="setup">
+      <label>Ride<select id="mode"><option value="journey">Biome Journey</option><option value="stay">Stay in one biome</option><option value="epic">The epic climb</option></select></label>
+      <label>Start in<select id="start"><option value="coast">Coast</option><option value="forest">Pine forest</option><option value="desert">Red rock</option><option value="mountain">Mountains</option><option value="lair">The Lair</option></select></label>
+      <label>Distance<select id="miles"><option value="20">20 miles</option><option value="50">50 miles</option><option value="100">100 miles</option><option value="0">Endless</option></select></label>
+      <label>Terrain<select id="terrain"><option value="rolling">Rolling</option><option value="flat">Flat</option><option value="mountain">Mountainous</option><option value="punchy">Punchy</option></select></label>
+      <button id="again">New road</button>
+    </div>
+    <svg id="map" viewBox="0 0 400 400" role="img" aria-label="The world map with this ride's road and the rider"></svg>
+    <dl id="now"></dl>
+    <div><h2>On this ride</h2><ul id="places"></ul></div>
+    <dl id="report"></dl>
+  </aside>
+</main>
+<script type="module" src="./test-ride.js"></script>
+</body>
+</html>

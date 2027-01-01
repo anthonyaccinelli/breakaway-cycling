@@ -38,7 +38,7 @@ import {purificationTargetWatts,requiredPurificationSeconds} from './pedalkin-po
 import {paintCorruptionTint,paintCorruptedCreature,purifiedVisual} from './spindlkin-corruption-art';
 import './spokemon-playable.css';
 
-import {isBiomeId} from './spindlkin-biome-journey';
+import {biomeAtDistance,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId,BiomeTimeline} from './spindlkin-biome-journey';
 export type SpokemonRideTelemetry={
  distanceMeters:number;totalMeters:number;samples:number[];elapsedSeconds:number;endless?:boolean;
@@ -228,6 +228,17 @@ export function mountSpokemonPlayable(options:{
  const broadcastHarmony=()=>window.dispatchEvent(new CustomEvent('pedalkin:harmony',{detail:{percent:harmonyPercent(harmony),full:harmony.phase==='bonus'}}));
  let simulator=false,simulationRunning=false,simDistance=0,simPower=165,simCadence=82,simSpeed=12,simElapsed=0,simKcal=0;
  const isPreviewSession=()=>simulator&&!ready();
+ // The test ride (/test-ride/, ?testRide=1) says where its simulated rider is and asks for each
+ // encounter it wants. Like every test ride, it never reaches a real recording, trainer or save.
+ type TestDrive={distanceMeters:number;elapsedSeconds:number;powerWatts:number;speedMph:number;running:boolean};
+ let testDrive:TestDrive|null=null;
+ if(new URLSearchParams(location.search).get('testRide')==='1')window.addEventListener('spindlkin:test-drive',event=>{
+  const drive=(event as CustomEvent<TestDrive>).detail;
+  if(physicalSensorPaired||ready()||!Number.isFinite(drive?.distanceMeters))return;
+  testDrive=drive;simulator=true;simulationRunning=drive.running;
+  simDistance=Math.max(0,drive.distanceMeters);simElapsed=drive.elapsedSeconds;simPower=drive.powerWatts;
+  paint();
+ });
  let cadenceBaseline=82,cadenceSampleSeconds=0;
  let speedBaselineMph=12,speedSampleSeconds=0;
  let encounterInputMode:SpokemonInputMode='none';
@@ -336,12 +347,14 @@ export function mountSpokemonPlayable(options:{
   // Never use stale real power, calories, speed or distance in offline mode.
   const i=clamp(Math.floor(simDistance/totalMeters*(samples.length-1)),0,samples.length-2);
   const slope=(samples[i+1]-samples[i])/Math.max(1,totalMeters/(samples.length-1))*100;
-  return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,biomeId:route?.biomeId,
+  return {distanceMeters:simulator?simDistance:0,totalMeters,samples,elapsedSeconds:simElapsed,endless:route?.endless,
+   // The place the simulated rider has reached, not the one the real ride is waiting in.
+   biomeId:simulator&&route?.biomeTimeline?biomeAtDistance(route.biomeTimeline,simDistance):route?.biomeId,
    biomeTimeline:route?.biomeTimeline,routeSeed:route?.routeSeed,
    gradePercent:simulator?slope:lastKnownGradePercent,powerWatts:simulator&&inputMode()==='power'?simPower:undefined,
     ftpWatts:Math.max(50,Math.min(1000,Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||250)),
    cadenceRpm:simulator?simCadence:0,heartRateBpm:simulator?130:null,heartRateAvailable:simulator,
-   speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
+   speedMph:testDrive?testDrive.speedMph:simulator?(inputMode()==='speed'?simSpeed:inputMode()==='cadence'?simCadence*.15:simPower*.083):0,caloriesKcal:simulator?simKcal:0,
    running:simulator&&simulationRunning,connected:false,gear:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual'?Number(document.getElementById('gear')?.textContent||'6'):null,powerAvailable:false,cadenceAvailable:false};
  };
  function hideAuthoredExploreProfile(svg:SVGSVGElement){
@@ -1461,7 +1474,8 @@ export function mountSpokemonPlayable(options:{
   if(!ready()&&simulator&&simulationRunning){
    // 5x traversal speed is exclusively a trainer-free game test. The native
    // Breakaway activity recorder never receives synthetic data.
-   simElapsed+=dt*5;simDistance+=(inputMode()==='speed'?simSpeed/2.236936:inputMode()==='cadence'?simCadence*.0105:simPower*.042)*dt*5;
+   if(!testDrive)simElapsed+=dt*5;
+   if(!testDrive)simDistance+=(inputMode()==='speed'?simSpeed/2.236936:inputMode()==='cadence'?simCadence*.0105:simPower*.042)*dt*5;
    const mode=inputMode();
    const lbs=Number(document.querySelector<HTMLInputElement>('[data-pk-total-mass]')?.value)||220;
    simKcal+=estimatedCaloriesDelta({
@@ -1675,7 +1689,7 @@ export function mountSpokemonPlayable(options:{
   }
   if(getScene()==='explore'&&!corruption.pendingId&&!descentPausedEncounter&&encounterGradeSafe&&moving&&
    (simulator||(ready()&&f.running&&mode!=='none'))&&
-   exploreSeconds>=encounterCooldown)encounter();
+   !testDrive&&exploreSeconds>=encounterCooldown)encounter();
   if(getScene()==='encounter'&&!corruption.pendingId&&!descentPausedEncounter){
    if(outcome){
     if(now>=resolveAt)returnExplore();

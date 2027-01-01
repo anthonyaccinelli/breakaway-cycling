@@ -369,6 +369,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  let encounterFrame:FullwidthFrame|null=null;
  let current:'explore'|'encounter'='explore';
  let speciesShown:SpokemonSpecies|undefined;
+ const TEST_RIDE=new URLSearchParams(location.search).get('testRide')==='1';
  let shownRider=0,lastT=performance.now(),raf=0,vex=5;
  // Frame caps keep the main thread light on small machines: road 30 fps,
  // profile 15 fps, mini-map 4 fps (the rider moves a few pixels a second).
@@ -856,7 +857,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    // Smooth the rider between 4 Hz frames; snap on big jumps (seek, reset).
    const target=finite(f.distanceMeters)?f.distanceMeters:0;
    const v=finite(f.speedMph)&&f.running!==false?f.speedMph/2.236936:0;
-   if(Math.abs(target-shownRider)>250)shownRider=target;
+   // The test ride gives the exact place many times a second, at any speed.
+   if(Math.abs(target-shownRider)>250||TEST_RIDE)shownRider=target;
    else shownRider+=v*dt+(target-shownRider)*Math.min(1,dt*2);
    roadDt+=dt;
    if((current==='explore'||transitioning)&&now>=roadDue){
