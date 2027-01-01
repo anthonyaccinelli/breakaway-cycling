@@ -59,7 +59,7 @@ export async function openHistoricalRideList(){
  document.querySelector('.pk-history-overlay')?.remove();
  const overlay=document.createElement('section');
  overlay.className='pk-history-overlay';
- overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Pedalkin ride history');
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Spindlkin ride history');
  overlay.style.cssText='position:fixed;inset:0;z-index:2147483004;overflow:auto;background:#214f55;color:#fcf0d6;font:18px "Pedalkin Minecraft",monospace;padding:24px;text-align:center';
  const h=document.createElement('h1');h.textContent='RIDE HISTORY';
  const intro=document.createElement('p');intro.textContent='Saved on this browser. Export a backup to keep your full recorded history.';

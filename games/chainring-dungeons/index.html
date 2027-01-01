@@ -906,7 +906,7 @@ function vgStatus(){
 }
 function vgShift(d){
   VG.gear=Math.max(1,Math.min(24,VG.gear+d));try{localStorage.setItem('wb-gear',VG.gear)}catch(e){}
-  VG.lastAt=0;vgTick(true);if(typeof flashGear==='function')flashGear();
+  VG.lastAt=0;vgTick(true);
 }
 /* Virtual gears hold the trainer in ERG at the power the chosen gear and cadence would take on a flat
    road, so they only make sense with shifters to change gear. Without a connected Zwift controller the
@@ -1131,7 +1131,17 @@ function recRoad(){let o={};try{o=JSON.parse(localStorage.getItem('breakaway-rid
   return RideOutbox.flatRoad(chSum().weightKg,o.bikeWeight,o.crr)}
 const recMiles=()=>(REC.d/1609.344).toFixed(1)+' mi'
 function recSample(){if(!G||G.t===REC.lastT)return;const dt=REC.lastT<0?1:clamp(G.t-REC.lastT,0,5);REC.lastT=G.t;const hr=pw.hr&&Date.now()-(pw.hrAt||0)<5000?pw.hr:null;const w=Math.round(curWatts()),v0=REC.v;REC.v=RideOutbox.roadStep(v0,w,dt,REC.road||(REC.road=recRoad()));REC.d+=(v0+REC.v)/2*dt;
-  REC.s.push({t:REC.t0+G.t,w,c:myCad(),hr,d:Math.round(REC.d*10)/10})}
+  REC.s.push({t:REC.t0+G.t,w,c:myCad(),hr,d:Math.round(REC.d*10)/10});if(pw.live&&REC.s.length%10===0)recKeep()}
+/* a raid cut off half way (closed tab, browser Back, a crash) still counts: the ride so far is kept every 10 s and paid the next time this page opens */
+const REC_KEY='wb-live-recorder';
+function recKeep(){try{localStorage.setItem(REC_KEY,JSON.stringify({dl:G.dl||1,cls:meR().cls,t0:REC.t0,d:REC.d,s:REC.s.map(x=>[x.t-REC.t0,x.w,Math.round(x.c||0),Math.round(x.hr||0),x.d])}))}catch(e){}}
+function recDone(){try{localStorage.removeItem(REC_KEY)}catch(e){}}
+function recRecover(){let o=null;try{o=JSON.parse(localStorage.getItem(REC_KEY)||'null')}catch(e){}recDone();
+  if(!o||!Array.isArray(o.s)||o.s.length<60||!RCH)return;
+  const s=o.s.map(a=>({t:o.t0+a[0],w:a[1],c:a[2],hr:a[3]||null,d:a[4]})),res=RCH.awardRide({game:'wattbound',samples:s.map(x=>x.w),elapsed:s.length,meters:o.d});
+  try{RCH.recordWattbound(o.cls,{seconds:s.length})}catch(e){}
+  try{if(window.RideOutbox)RideOutbox.add(RideOutbox.rideFromSamples(s,{mode:'wattbound',name:'The Chainrings · '+teeth(o.dl)+' · cut short'})).catch(()=>{})}catch(e){}
+  chSync();$('goHint').dataset.back='Your last raid was cut off at '+mmss(s.length)+'. That ride is saved: +'+res.xp.toLocaleString()+' XP'+(res.coins?' and '+res.coins.toLocaleString()+' coins':'')+'.'}
 const CLK={w:null,iv:0,fn:null,last:0,step:1000};
 function clockPump(){if(!CLK.fn)return;const now=performance.now();let n=Math.floor((now-CLK.last)/CLK.step);if(n<=0)return;if(n>900){CLK.last=now-900*CLK.step;n=900}
   const f=CLK.fn;for(let i=0;i<n&&CLK.fn===f;i++){CLK.last+=CLK.step;try{f()}catch(e){console.error(e)}}}
@@ -1196,7 +1206,7 @@ function lbReady(){
   lbTargets();lbBand();
   const miss=Object.keys(LP).filter(k=>!ok[k]),dev=pw.live||TEST_SIM,ready=!miss.length&&!wait&&dev,go=$('go');
   go.disabled=!ready;go.classList.toggle('ready',ready);go.textContent='Leeeeeroy Jenkins!';go.classList.remove('sim');
-  $('goHint').textContent=wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':dev?'Ready. Clip in.':'Connect your trainer to ride.';
+  $('goHint').textContent=($('goHint').dataset.back?$('goHint').dataset.back+' ':'')+(wait?'Waiting for '+((NET.members[NET.hostUid]||{}).name||'the leader')+' to start the raid.':!ok.char?(chSum().ftp?'Enter your name to ride.':'Enter your weight and rider type so we can estimate your FTP.'):!ok.raid?'Create or join a raid, or switch to solo.':dev?'Ready. Clip in.':'Connect your trainer to ride.');
 }
 let lbLive=null;setInterval(()=>{if($('lobby').hidden)return;if(lbLive!==!!pw.live){lbLive=!!pw.live;lbReady()}$('dvTr').classList.toggle('on',!!pw.live);$('dvHr').classList.toggle('on',!!pw.hrLive);$('dvZc').classList.toggle('on',!!(zcHub&&zcHub.connectedCount))},400);
 function meInfo(){const p=myPow();return{uid:ME_UID,name:me.name||'Rider',cls:me.cls,sub:(me.subs||{})[me.cls],ftp:me.ftp,mhr:me.mhr,pw:{atk:p.atk,hp:p.hp,taken:p.taken,saddle:p.saddle,helmet:p.helmet,bars:p.bars,gloves:p.gloves,shoes:p.shoes,socks:p.socks,lv:p.lv,par:p.par,pet:p.pet,loot:window.RideLoot?RideLoot.wornList():[]},lead:!!NET.host,to:NET.host?null:NET.hostUid}}
@@ -1318,14 +1328,14 @@ $('mpJoin').addEventListener('click',()=>{const c=$('mpCode').value.trim().toUpp
 $('mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpJoin').click()});
 $('mpLeave').addEventListener('click',()=>{netClose();lobby()});
 $('mpCopy').addEventListener('click',async()=>{const u=location.origin+location.pathname+'?room='+NET.room;try{await navigator.clipboard.writeText(u);$('mpCopy').textContent='Link copied'}catch(e){prompt('Copy this invite link:',u)}setTimeout(()=>{$('mpCopy').textContent='Copy invite link'},2000)});
-window.addEventListener('pagehide',()=>{if(NET.on)netSend('bye',{uid:ME_UID})});
+window.addEventListener('pagehide',()=>{if(G&&pw.live&&REC.s.length>=60)recKeep();if(NET.on)netSend('bye',{uid:ME_UID})});
 function start(){
   const wk=WORLDS[me.world]?me.world:pick(Object.keys(WORLDS));applyWorld(wk);if(!DIFF[me.diff])me.diff='medium';ROUTE=buildRoute(wk,me.diff,0);
   G={world:wk,diff:me.diff,dl:me.dl,lap:0,bossCut:0,camp:null,fork:null,ch:null,t:0,quick:false,si:-1,mode:'travel',segT:0,riders:ORDER.map(rider),log:[],paused:false,retries:0,loot:null};
   pw.hist=[];
   /* dungeon level vs character power: enemy health scales with the party's attack, damage taken with each rider's health */
   {const sc=dlScale(G.dl),a=G.riders.reduce((t,r)=>t+r.atk,0)/G.riders.length;G.lvHp=sc/a;for(const r of G.riders)r.lvIn=sc/r.hpM*r.taken/(r.loot?r.loot.health:1);G.atk=a;G.t0=Date.now()}
-  nxdStop();
+  nxdStop();delete $('goHint').dataset.back;
   $('lobby').hidden=true;$('result').hidden=true;$('raid').hidden=false;
   recReset();syncSim();setSpeed(1);nextSeg();draw();FX.start();
 }
@@ -2027,11 +2037,7 @@ function drawMC(){
     {const v3=G.ev,mk=v3&&v3.tgt===x&&(v3.type==='mark'||v3.type==='grip')&&G.mode==='fight';el.classList.toggle('marked',!!(mk&&v3.type==='mark'));el.classList.toggle('grabbed',!!(mk&&v3.type==='grip'));
      let tg2=el.querySelector('.ttag');if(!tg2){tg2=document.createElement('span');tg2.className='ttag';el.prepend(tg2)}tg2.hidden=!mk;if(mk){tg2.textContent=v3.type==='mark'?'☠ MARKED':'✊ GRABBED';tg2.className='ttag'+(v3.type==='grip'?' grab':'')}}
     let tj=el.querySelector('.tjob');if(!tj){tj=document.createElement('div');tj.className='tjob';tj.innerHTML='<i></i><span></span>';el.appendChild(tj)}
-    const v2=G.ev,wn=G.lastWin&&G.lastWin.cls===x.cls&&Date.now()-G.lastWin.t<2500;
-    if(false){const need=holdFor(v2)||1;tj.hidden=false;tj.querySelector('i').style.width=Math.min(100,v2.prog/need*100)+'%';
-      tj.querySelector('span').textContent=({slam:'BRACING',mark:'CLEANSING',weak:'WEAK POINT',grip:'BREAKING GRIP',sanctuary:'CHANNELING',adds:'PULLING'})[v2.type]+' · '+Math.min(v2.prog,need)+'/'+need+'s'}
-
-    else if(x.cls==='dps'&&x.furyOn){tj.hidden=false;tj.querySelector('i').style.width=Math.round(x.furyOn/x.m.furyDur*100)+'%';tj.querySelector('span').textContent='FURY ON'}
+    if(x.cls==='dps'&&x.furyOn){tj.hidden=false;tj.querySelector('i').style.width=Math.round(x.furyOn/x.m.furyDur*100)+'%';tj.querySelector('span').textContent='FURY ON'}
     else if(x.cls==='healer'&&x.gh>=100){tj.hidden=false;tj.querySelector('i').style.width='100%';tj.querySelector('span').textContent='GROUP HEAL READY'}
     else tj.hidden=true;
   });
@@ -2217,13 +2223,6 @@ const FX=(()=>{
     for(const q of SPX)q.t+=dt*1000;
     shake*=Math.pow(.86,dt*60);flash=Math.max(0,flash-dt);
   }
-  function drawRider(c,r){return;
-    const p=at(c),col=r.down?'#8a9699':{tank:'#8fc4ff',dps:'#ffb36b',healer:'#8ff0aa'}[c];
-    ctx.font='700 '+Math.round(34*sc+8)+'px Rajdhani, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.lineWidth=6;ctx.strokeStyle='#081418cc';ctx.strokeText(r.name,p.x,p.y);ctx.fillStyle=col;ctx.fillText(r.name,p.x,p.y);
-    if(r.down){ctx.font='700 '+Math.round(18*sc+6)+'px Rajdhani, sans-serif';ctx.fillStyle='#ffb3ab';ctx.fillText('DOWN',p.x,p.y+30*sc)}
-    ctx.textBaseline='alphabetic';
-  }
   /* boss intermission: pixel-fade out, gone while the party rests, pixel-fade back in wearing new colours */
   let IW={v:0,at:0,start:0,burst:0};
   const EF=e=>e&&ELEM[e]?ELEM[e].filter:'';
@@ -2273,7 +2272,6 @@ const FX=(()=>{
     if(hr&&!hr.down&&me.cls!=='healer'){const h=at('healer');ctx.globalCompositeOperation='lighter';const pulse=1+.08*Math.sin(tm*3);const g=glow(subOf(hr)==='necro'?'#9b5cff':'#3ddc84');ctx.globalAlpha=.55;ctx.drawImage(g,h.x-160*sc*pulse,h.y-70*sc*pulse,320*sc*pulse,150*sc*pulse);ctx.globalAlpha=1;
       ctx.globalCompositeOperation='source-over';if(subOf(hr)==='necro'){const b2=bossAt();sdraw('curse',b2.x+50*sc,b2.y-60*sc,3.6*sc,tm*1000)}else sdraw('regen',h.x,h.y+44*sc,3.6*sc,tm*1000);
       cd.spark-=1/60;if(cd.spark<=0&&!RM){cd.spark=.04;add({x:h.x+rnd(-90,90)*sc,y:h.y+rnd(0,40)*sc,vy:-rnd(60,160)*sc,c:C.heal,size:rnd(8,16)*sc,max:rnd(.8,1.4),drag:.99})}}
-    for(const c of ORDER)drawRider(c,byCls(c));
     ctx.globalCompositeOperation='lighter';
     for(const c of ['dps','healer']){const r=byCls(c);if(!r||r.down||!shields[c])continue;const p=at(c),a=Math.min(1,shields[c]);ctx.globalAlpha=.25*a;ctx.drawImage(glow('#6fb1ff'),p.x-70*sc,p.y-76*sc,140*sc,140*sc);ctx.globalAlpha=1;sdraw('shield',p.x,p.y+52*sc,2.9*sc,tm*1000,0,a);ctx.globalCompositeOperation='lighter'}
     {const v=G.ev;
@@ -2432,7 +2430,7 @@ function gradeFor(){const base=(DIFF.medium.mins[0]+DIFF.medium.mins[1])/2*60,ex
   const jt=G.riders.reduce((a,r)=>a+r.jobsT,0),jd=G.riders.reduce((a,r)=>a+r.jobs,0),mech=jt?jd/jt:1;
   const g=act<=exp*.85&&mech>=.7?'S':act<=exp?'A':act<=exp*1.1?'B':'C';return{g,exp,act,mech}}
 function award(win){
-  if(!RCH)return null;
+  recDone();if(!RCH)return null;
   const watts=REC.s.map(x=>x.w),sim=!pw.live,dl=G.dl||1;
   let gr=null,kill=0;if(win){gr=gradeFor();kill=Math.round(KILL_XP[gr.g]*(1+.02*(dl-1)))}
   const secs=Math.max(REC.s.length,Math.round(G.t||0));
@@ -2533,7 +2531,7 @@ document.addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return
   if(e.key==='ArrowUp'){pw.sim=Math.min(me.ftp*2,pw.sim+10);syncSim();e.preventDefault()}
   if(e.key==='ArrowDown'){pw.sim=Math.max(0,pw.sim-10);syncSim();e.preventDefault()}});
 $('loot').addEventListener('click',e=>{const b=e.target.closest('.lc');const L=myLoot();if(!b||!L)return;choose(+b.dataset.i);draw()});
-netWrapFx();
+netWrapFx();recRecover();
 if(/[?&]net=local/.test(location.search))window.WB={get G(){return G},get NET(){return NET},nextSeg,seg:()=>seg(),pw,EV,startEv,get ROUTE(){return ROUTE}};
 lobby();showPick();
 /* invite links: ?room=CODE joins that raid */

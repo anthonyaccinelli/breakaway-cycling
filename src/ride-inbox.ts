@@ -13,7 +13,8 @@ export type InboxDeps={
 export type InboxResult={added:InboxRide[];failed:number};
 
 const MODES=new Set(['wattbound','spindlkin']);
-const MAX_TCX=4*1024*1024;
+// An hour is about 0.9 MB. At 4 MB a ride of five hours or so was thrown away as unreadable.
+const MAX_TCX=24*1024*1024;
 const num=(v:unknown,d=0)=>typeof v==='number'&&isFinite(v)&&v>=0?v:d;
 
 /** Checks a ride from another game before it is kept. Returns null if it is not a usable ride. */

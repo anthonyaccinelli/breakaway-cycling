@@ -635,7 +635,7 @@ get('connect').onclick=async()=>{
   const granted=await newController.requestControl();
   deviceIndicator('connect','connected',granted?'Connected · FTMS control ready':'Connected · telemetry only');
   updateConnection();
-  status(granted?'FTMS connected. SIM and ERG resistance enabled for real rides.':
+  status(granted?'Trainer connected. It follows the hills once you start riding.':
    'FTMS data connected but control denied: '+(newController.lastError||'trainer did not grant control')+'. Reconnect to retry.');
  }catch(e){
   trainerConnected=false;controller?.disconnect();controller=null;
@@ -667,11 +667,12 @@ get('start').onclick=()=>{
  if(recorder.length===0&&elapsed===0)
   window.dispatchEvent(new Event('pedalkin:ride-start'));
  riding=true;lastResistanceAt=0;get('start').textContent='PAUSE REAL RIDE';
- get('rideFinishNow').hidden=false;status('Recording real ride from connected sensor.');
+ get('rideFinishNow').hidden=false;status('Ride started.');
 };
 function tcx(){
  const esc=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
- const started=new Date(Date.now()-elapsed*1000).toISOString();
+ // When the ride began, not now minus the riding time: a pause would move the start.
+ const started=new Date(recorder[0].t).toISOString();
  const points=recorder.map(p=>{
   const powerField=p.power===undefined?'':'<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>'+Math.round(p.power)+'</Watts></TPX></Extensions>';
   return '<Trackpoint><Time>'+new Date(p.t).toISOString()+'</Time>'+
@@ -680,7 +681,7 @@ function tcx(){
    (p.hr?'<HeartRateBpm><Value>'+Math.round(p.hr)+'</Value></HeartRateBpm>':'')+
    (p.cadence>0?'<Cadence>'+Math.round(p.cadence)+'</Cadence>':'')+powerField+'</Trackpoint>';
  }).join('');
- return '<?xml version="1.0" encoding="utf-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>'+esc(started)+'</Id><Lap StartTime="'+esc(started)+'"><TotalTimeSeconds>'+elapsed.toFixed(0)+'</TotalTimeSeconds><DistanceMeters>'+distance.toFixed(2)+'</DistanceMeters><Track>'+points+'</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
+ return '<?xml version="1.0" encoding="utf-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>'+esc(started)+'</Id><Lap StartTime="'+esc(started)+'"><TotalTimeSeconds>'+elapsed.toFixed(0)+'</TotalTimeSeconds><DistanceMeters>'+Math.max(0,distance-rideOrigin).toFixed(2)+'</DistanceMeters><Track>'+points+'</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
 }
 function download(name:string,content:string,type:string){
  const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');
@@ -743,23 +744,26 @@ async function finishRide():Promise<boolean>{
   try{const award=awardSpindlkinRide(samples,{seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet});if(award)sharedXp=' +'+award.xp.toLocaleString()+' Spokebound XP'+(award.coins?' and +'+award.coins.toLocaleString()+' coins':'')+' ('+award.label+').';}
   catch(error){console.warn('Shared character XP failed; the ride archive is safe',error);}
   // Every ride goes to Spokebound's ride history, after the ride is safely archived.
-  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' Sent to Spokebound; it joins your ride history next time you open Spokebound home.';}
+  try{if(await sendSpindlkinRideToCoach({tcx:exportXml,points:samples,seconds:saved.seconds,meters:saved.distanceMeters,climbingFeet:detail.climbingFeet}))sharedXp+=' It joins your Spokebound history when you go home.';}
   catch(error){console.warn('Sending the ride to Coach failed; the ride archive is safe',error);}
   let downloadRequested=false;
   try{
-   download(pedalkinTcxFilename({date:new Date(saved.date),biome:'Pine Forest',mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
+   download(pedalkinTcxFilename({date:new Date(saved.date),biome:({forest:'Pine Forest',coast:'Coast',desert:'High Desert',mountain:'Mountains'} as const)[normalizedBiome(previousBiome)],mode:isEndless?'Endless':profile.terrain,distanceMeters:saved.distanceMeters}),exportXml,'application/xml');
    downloadRequested=true;
   }catch(error){console.warn('TCX download request failed; full local history is safe',error);}
   const catalogueEnd=catalogueRide?{ride:catalogueRide,at:distance,total:profile.totalMeters,seconds:elapsed,points:samples}:null;
-  recorder=[];
+  // The next ride starts from nothing: on the same route it used to carry on from this one's time and miles,
+  // and never started by itself. A finished route starts over; a catalogue route keeps its place (below).
+  recorder=[];elapsed=0;caloriesKcal=0;estimatedRideSpeedMps=0;lastViewportTenth=-1;
+  if(!catalogueEnd||catalogueEnd.at>=catalogueEnd.total-50){distance=0;rideOrigin=0;previousBiome=biomeAtDistance(profile.biomeTimeline,0);}
   get('rideFinishNow').hidden=true;
   get('start').textContent='START REAL RIDE';
   // Only the committed history archive allows deletion of the emergency checkpoint.
   try{await clearLiveCheckpoint();}
   catch(error){console.warn('Archived ride checkpoint cleanup failed',error);}
   status((downloadRequested
-   ?'Ride safely archived in this browser. TCX download requested; verify it in Downloads.'
-   :'Ride safely archived in history. TCX download could not start; keep a backup of history.')+sharedXp);
+   ?'Ride saved. Its TCX file is in your downloads.'
+   :'Ride saved to your history. Its TCX file could not be downloaded.')+sharedXp);
   if(catalogueEnd){
    // The next ride on this route carries on from here; a finished route is done with.
    if(catalogueEnd.at>=catalogueEnd.total-50)catalogueRide=null;else{catalogueRide={...catalogueEnd.ride,origin:catalogueEnd.at,resumed:true};rideOrigin=catalogueEnd.at;}
@@ -870,7 +874,7 @@ if(controls){
   for(const key of PORTABLE_SAVE_KEYS)data[key]=progressStorage().getItem(key);
   return data;
  };
- const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT PEDALKIN SAVE';
+ const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORT SPINDLKIN SAVE';
  exportButton.onclick=()=>{
   try{
    download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
@@ -881,7 +885,7 @@ if(controls){
  const importInput=document.createElement('input');importInput.type='file';
  importInput.accept='.json,application/json';importInput.hidden=true;
  importInput.setAttribute('aria-label','Import Pedalkin save file');
- const importButton=document.createElement('button');importButton.type='button';importButton.textContent='IMPORT PEDALKIN SAVE';
+ const importButton=document.createElement('button');importButton.type='button';importButton.textContent='IMPORT SPINDLKIN SAVE';
  importButton.onclick=()=>importInput.click();
  importInput.onchange=async()=>{
   const file=importInput.files?.[0];importInput.value='';
@@ -956,7 +960,7 @@ if(layoutPreview==='encounter'){
  // effort feedback and a capture attempt without connecting any BLE hardware.
  window.dispatchEvent(new Event('spokemon:demo-start'));
 }
-status('Pedalkin standalone playtest · Original Illustrator artwork preserved · Test Ride available without hardware.');
+status('Pick a route, then pedal to begin.');
 // Opt-in preview overlay: render after native screen initialization, with no changes to route/ride runtime.
 mountSpindlkinWelcomePreview();
 function publishFrame(now:number){
@@ -1078,7 +1082,7 @@ void readLiveCheckpoint().then(snapshot=>{
  if(snapshot.savedAt>Date.now()+60000)return;
  pendingRecovery=snapshot;
  const panel=document.createElement('section');
- panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Recover previous Pedalkin ride');
+ panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Recover previous Spindlkin ride');
  panel.style.cssText='position:fixed;z-index:2147483646;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,24,29,.85);padding:20px;';
  const card=document.createElement('div');
  card.style.cssText='max-width:520px;width:100%;padding:24px;background:#fcf0d6;border:5px solid #102f36;border-radius:12px;color:#102f36;font:700 18px monospace;display:grid;gap:16px;max-height:90vh;overflow:auto;';

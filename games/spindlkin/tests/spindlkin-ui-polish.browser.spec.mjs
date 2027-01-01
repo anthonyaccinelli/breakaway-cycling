@@ -88,7 +88,7 @@ test('Encounter is truly full screen: tabs tuck away and controls compact',async
  const hidden=await page.evaluate(()=>['collection','fullscreen','encounter'].map(id=>
   getComputedStyle(document.querySelector('[data-pk-control="'+id+'"]')).display));
  expect(hidden).toEqual(['none','none','none']);
- const save=page.getByRole('button',{name:'EXPORT PEDALKIN SAVE'});
+ const save=page.getByRole('button',{name:'EXPORT SPINDLKIN SAVE'});
  if(await save.count())await expect(save).toBeHidden();
  // Test-ride input stays reachable while it is the only way to play.
  await expect(page.locator('[data-pk-control="simulate"]')).toBeVisible();

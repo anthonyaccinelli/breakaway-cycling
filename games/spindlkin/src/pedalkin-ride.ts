@@ -84,7 +84,7 @@ export function mountPedalkinRide():void {
  host.setAttribute('aria-label','Pedalkin ride');
  host.innerHTML=`
    <header class="pk-ride-nav" aria-label="Pedalkin ride navigation">
-     <span class="pk-ride-nav-name">PEDALKIN <small> / 03 RIDE</small></span>
+     <span class="pk-ride-nav-name">SPINDLKIN <small> / 03 RIDE</small></span>
      <nav class="pk-ride-tabs" aria-label="Ride navigation">
        <button type="button" data-pk-nav="route">01 ROUTE</button>
        <button type="button" data-pk-nav="devices">02 DEVICES</button>
@@ -653,7 +653,7 @@ export function mountPedalkinRide():void {
    playable?.paint();
    return;
   }
-  if(explored===null||encounterSvg===null){slot.textContent='Pedalkin artwork is loading…';return;}
+  if(explored===null||encounterSvg===null){slot.textContent='Loading…';return;}
   // Render SVG as live vector DOM so its text can update from trainer data.
   const parser=new DOMParser();
   const root=parser.parseFromString(stageName==='explore'?explored:encounterSvg,'image/svg+xml').documentElement;
@@ -793,7 +793,7 @@ export function mountPedalkinRide():void {
   switch(button.dataset.pkAction){
    case 'journal':openPedaldex(()=>playable?.getCollection()||[]);break;
    case 'buddy':{
-    if(!exactArtwork||!playable){popupOpen('YOUR BUDDY','Befriend your first Pedalkin to choose a companion.');break;}
+    if(!exactArtwork||!playable){popupOpen('YOUR BUDDY','Befriend your first Spindlkin to choose a companion.');break;}
     const captured=playable.getCollection();
     const selected=playable.getBuddy();
     popupOpen('ACTIVE COMPANION',

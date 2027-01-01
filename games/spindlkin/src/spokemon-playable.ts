@@ -205,7 +205,7 @@ export function mountSpokemonPlayable(options:{
   '<div class="pk-game-toolbar-body"><p data-pk-game-note>Pair a power, cadence or speed sensor, or use Test Ride.</p>'+ 
   '<div class="pk-game-toolbar-buttons"><button data-pk-control="simulate">START TEST RIDE</button>'+
   '<button data-pk-control="session">START / PAUSE REAL RIDE</button>'+
-  '<button data-pk-control="encounter">FIND PEDALKIN</button>'+
+  '<button data-pk-control="encounter">FIND SPINDLKIN</button>'+
   '<button data-pk-control="collection">COLLECTION</button>'+ 
   '<button data-pk-control="fullscreen">FULL SCREEN</button>'+
   '<button data-pk-control="finish">SAVE & FINISH REAL RIDE</button></div>'+

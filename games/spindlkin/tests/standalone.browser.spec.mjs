@@ -32,7 +32,7 @@ test('portable player backup remains in Game Controls, not the cycling setup scr
  const details=page.locator('.pk-game-toolbar details');
  await details.locator('summary').click();
  const got=page.waitForEvent('download');
- await page.getByRole('button',{name:'EXPORT PEDALKIN SAVE'}).click();
+ await page.getByRole('button',{name:'EXPORT SPINDLKIN SAVE'}).click();
  const file=await got;
  expect(file.suggestedFilename()).toMatch(/^pedalkin-save-.*\.json$/);
 });

@@ -36,7 +36,7 @@ export async function drawFinishedRide(canvas:HTMLCanvasElement,ride:FinishedRid
  ctx.fillStyle=COLORS.deep;ctx.fillRect(0,0,1080,height);
  ctx.strokeStyle=COLORS.ink;ctx.lineWidth=12;ctx.strokeRect(13,13,1054,height-26);
  rounded(ctx,42,40,996,100,20,COLORS.cream,COLORS.ink);
- label(ctx,'PEDALKIN TAMED',540,95,55,COLORS.ink,'center');
+ label(ctx,'SPINDLKIN TAMED',540,95,55,COLORS.ink,'center');
  label(ctx,ride.preview?'DESIGN PREVIEW — SAMPLE CATCHES':'PINE FOREST  /  RIDE COMPLETE',540,174,24,COLORS.cream,'center');
  label(ctx,formattedDate(ride.date).toUpperCase()+(ride.climbingFeet!==undefined?'  ·  '+Math.round(safe(ride.climbingFeet))+' FT CLIMBED':''),540,212,20,COLORS.mint,'center');
  const stats=[
@@ -54,7 +54,7 @@ export async function drawFinishedRide(canvas:HTMLCanvasElement,ride:FinishedRid
   label(ctx,value,x+159,y+71,33,COLORS.ink,'center');
  });
  rounded(ctx,42,header,996,panelHeight,16,COLORS.cream,COLORS.ink);
- label(ctx,captures.length?'THIS RIDE\'S PEDALKIN':'NO PEDALKIN TAMED THIS RIDE',540,526,30,COLORS.ink,'center');
+ label(ctx,captures.length?'THIS RIDE\'S SPINDLKIN':'NO SPINDLKIN TAMED THIS RIDE',540,526,30,COLORS.ink,'center');
  if(!captures.length){
   label(ctx,'EVERY RIDE IS AN ADVENTURE.',540,636,27,COLORS.deep,'center');
   label(ctx,'KEEP PEDALING TO DISCOVER MORE!',540,691,21,COLORS.deep,'center');
@@ -76,7 +76,7 @@ export async function drawFinishedRide(canvas:HTMLCanvasElement,ride:FinishedRid
   if(suffix)label(ctx,suffix.trim(),x+cardW/2,y+size-15,14,c.newDiscovery?COLORS.green:COLORS.deep,'center');
  });
  const footerY=header+panelHeight+52;
- label(ctx,'PEDALKIN  ·  SPOKEBOUND',540,footerY,29,COLORS.cream,'center');
+ label(ctx,'SPINDLKIN  ·  SPOKEBOUND',540,footerY,29,COLORS.cream,'center');
  label(ctx,'EXPLORE  •  PEDAL  •  TAME',540,footerY+48,22,COLORS.mint,'center');
 }
 export function openPedalkinFinishCard(ride:FinishedRide){
@@ -84,7 +84,7 @@ export function openPedalkinFinishCard(ride:FinishedRide){
  const overlay=document.createElement('section');
  overlay.className='pk-finish-overlay';
  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
- overlay.setAttribute('aria-label','Pedalkin Tamed — finished ride');
+ overlay.setAttribute('aria-label','Spindlkin Tamed — finished ride');
  overlay.innerHTML=`<div class="pk-finish-toolbar">
  <strong>RIDE COMPLETE</strong><span data-pk-finish-status role="status">Preparing your ride card…</span>
  <button type="button" data-pk-finish="download" disabled>DOWNLOAD PNG</button>
@@ -115,7 +115,7 @@ export function openPedalkinFinishCard(ride:FinishedRide){
  share.onclick=async()=>{
   try{const blob=await png();const file=new File([blob],'Pedalkin-Tamed.png',{type:'image/png'});
    const nav=navigator as Navigator&{canShare?:(options:{files:File[]})=>boolean;share?:(data:{files:File[];title:string})=>Promise<void>};
-   if(nav.canShare?.({files:[file]})&&nav.share)await nav.share({files:[file],title:'Pedalkin Tamed'});
+   if(nav.canShare?.({files:[file]})&&nav.share)await nav.share({files:[file],title:'Spindlkin Tamed'});
    else download.click();
   }catch(e){message.textContent=String(e);}
  };

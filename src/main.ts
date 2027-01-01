@@ -395,9 +395,11 @@ function recoveryMode(c:RideCheckpoint):RideExperience{
  return 'classic';
 }
 function clearRideRecovery(){try{localStorage.removeItem(RIDE_RECOVERY_KEY);}catch{}}
+// The finished ride already in the history: its checkpoint is done with, so the next visit never offers to recover it.
+let archivedRide:string|null=null;
 function saveRideRecovery(){if(typeof logRideProgress==='function')logRideProgress();
- if(!rideStart||!points.length)return;
- const checkpoint:RideCheckpoint={workoutSplit,workoutResult:workoutDone?.result||null,catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,catalogueRouteResumed:!!catalogueRoute?.resumed,mode:rideExperience,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,questWorld,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
+ if(!rideStart||!points.length||archivedRide===rideStart)return;
+ const checkpoint:RideCheckpoint={workoutSplit,workoutResult:workoutDone?.result||null,catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,catalogueRouteResumed:!!catalogueRoute?.resumed,mode:rideMode,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,questWorld,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
  try{localStorage.setItem(RIDE_RECOVERY_KEY,JSON.stringify(checkpoint));recoveryWriteFailed=false;}
  catch(error){if(!recoveryWriteFailed){console.warn('Ride autosave unavailable',error);status('Ride autosave unavailable — storage full or blocked. Export your TCX when finished.');}recoveryWriteFailed=true;}
 }
@@ -417,7 +419,7 @@ function restoreRideRecovery(c:RideCheckpoint){
  workoutSplit=Number.isFinite(c.workoutSplit)?c.workoutSplit!:null;workoutDone=c.workoutResult?{result:c.workoutResult,card:null,bonus:false}:null;
  rideSessionStartDistance=Number.isFinite(c.rideSessionStartDistance)?Math.max(0,c.rideSessionStartDistance!):c.rideSamples[0]?.distance||0;rideOdometer=checkpointOdometer(c);activeRideMs=c.activeRideMs;energyKcal=c.energyKcal;avgPowerEnergy=c.avgPowerEnergy;avgPowerDuration=c.avgPowerDuration;rideSamples=c.rideSamples;lastSampleSecond=rideSamples.at(-1)?.seconds??-1;powerHistory=[];lastActiveTick=0;stationarySince=0;stationaryPromptShown=false;
  resetSimController();setRideFocus(false);$('start').textContent=rideEnd?'Let’s Ride!':'Resume ride';syncManualFinishButton();svg();update();
- const mode=recoveryMode(c);
+ const mode=rideMode=recoveryMode(c);
  if(mode==='cyclequest'){pendingQuestRideRecovery=c;void enterCycleQuest();}
  else{chooseRideExperience(mode);showBreakawayScreen('ride');}
  if(rideEnd){showRideSummary();status('Finished ride summary recovered.');}else status('Ride recovered and paused. Reconnect trainer, then resume or finish.');
@@ -436,7 +438,9 @@ function recordRideSample(){
  const seconds=Math.floor(activeRideMs/1000);
  if(seconds<=lastSampleSecond)return;
  lastSampleSecond=seconds;
- rideSamples.push({seconds,distance,odometer:rideOdometer,elevation:at(distance).elevation,power:Math.round(Math.max(0,power)),hasPower:!sensorRideOnly(),cadence:Math.round(Math.max(0,cadence)),heartRate:Number(($('heartRate').textContent||'').trim())||null});
+ // Centimetres are plenty: full decimals made a five-hour ride's autosave a third larger.
+ const cm=(n:number)=>Math.round(n*100)/100;
+ rideSamples.push({seconds,distance:cm(distance),odometer:cm(rideOdometer),elevation:cm(at(distance).elevation),power:Math.round(Math.max(0,power)),hasPower:!sensorRideOnly(),cadence:Math.round(Math.max(0,cadence)),heartRate:Number(($('heartRate').textContent||'').trim())||null});
 }
 // Route position includes earlier Story rides; activity totals start at this session's origin.
 function sessionDistanceMeters(){return rideOdometer;}
@@ -518,7 +522,7 @@ function logRideProgress(){
  try{
   const id='breakaway:'+rideStart,now=Date.now();
   const log=(JSON.parse(localStorage.getItem(RIDE_LOG_KEY)||'[]') as any[]).filter(e=>e&&e.id!==id&&Number.isFinite(e.start)&&now-e.start<60*86400000);
-  log.push({id,mode:rideExperience,name:routeName||'',start:Date.parse(rideStart),end:rideEnd?Date.parse(rideEnd):now,elapsed:Math.round(activeRideMs/1000),avgPower:Math.round(avgPowerEnergy/avgPowerDuration),
+  log.push({id,mode:rideMode,name:routeName||'',start:Date.parse(rideStart),end:rideEnd?Date.parse(rideEnd):now,elapsed:Math.round(activeRideMs/1000),avgPower:Math.round(avgPowerEnergy/avgPowerDuration),
    // Time Played: a ride left unfinished still counts, with its distance, climbing and bests.
    meters:Math.round(sessionDistanceMeters()),ascent:Math.round(sessionGainFeet()/FEET_PER_METER),...bestsOf(toSeries(rideSamples.map(s=>({t:s.seconds,w:s.hasPower===false?null:s.power,h:s.heartRate}))))});
   localStorage.setItem(RIDE_LOG_KEY,JSON.stringify(log.slice(-500)));
@@ -544,7 +548,10 @@ function rideClock(){
  return `${String(Math.floor(seconds/3600)).padStart(2,'0')}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
 }
 
-let rideStart:string|null=null;let rideEnd:string|null=null;let pedalSince=0;let rideAwaitingPedaling=false;let routeName='Virtual Ride';
+let rideStart:string|null=null;let rideEnd:string|null=null;
+// The game this ride belongs to. Opening another game ends a paused ride, and it must still be paid and filed as its own.
+let rideMode:RideExperience='classic';
+let pedalSince=0;let rideAwaitingPedaling=false;let routeName='Virtual Ride';
 let stationarySince=0;let stationaryPromptShown=false;
 const STOP_SPEED_MPS=0.15; // About 0.34 mph; power alone must never trigger a stop.
 function closeStationaryPrompt(){document.getElementById('stationaryRidePrompt')?.remove();}
@@ -620,7 +627,7 @@ function savedRideParts():SavedRide[]{
   const name=p.kind==='workout'?(p.workout?.name||routeName):p.kind==='free'?'Free ride after '+(parts[0].workout?.name||'workout'):routeName;
   const start=new Date(startMs+t0*1000).toISOString(),end=i===parts.length-1?rideEnd!:new Date(startMs+t1*1000).toISOString();
   const pw=p.samples.filter(s=>s.hasPower!==false);
-  return {id:i?start:rideStart!,start,end,name,mode:rideExperience,meters:p.meters,elapsed:p.seconds,kcal:p.kcal,gain:p.gainFeet,
+  return {id:i?start:rideStart!,start,end,name,mode:rideMode,meters:p.meters,elapsed:p.seconds,kcal:p.kcal,gain:p.gainFeet,
    avgPower:pw.length?pw.reduce((a,s)=>a+Math.max(0,s.power),0)/pw.length:null,tcx:buildTcx(p.samples,{startMs,name,kcal:p.kcal,gainFeet:p.gainFeet})};
  });
 }
@@ -702,7 +709,7 @@ function confirmManualFinish(){
  overlay.querySelector<HTMLButtonElement>('#manualConfirmFinish')!.onclick=()=>{overlay.remove();finishRide();};
  overlay.querySelector<HTMLButtonElement>('#manualKeepRiding')!.focus();
 }
-function beginRide(){rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
+function beginRide(){rideAwaitingPedaling=false;stationarySince=0;stationaryPromptShown=false;closeStationaryPrompt();if(running||!points.length||!(trainerReadyForRide()||sensorReadyForRide()))return; if(!rideStart||rideEnd){editElevation=false;chartEl.classList.remove('editing');$('editElevation').textContent='Edit elevation';rideStart=new Date().toISOString();rideEnd=null;rideMode=rideExperience;clearRideRecovery();resetRideMetrics();$('rideSummary').hidden=true;}running=true;setRideFocus(true);if(rideExperience==='cyclequest')showCycleQuest();else showBreakawayScreen('ride');lastActiveTick=performance.now();$('start').textContent='Pause ride';syncManualFinishButton();if(trainerReadyForRide())void command([0x07]);if(sensorRideOnly()){status('Speed/cadence ride started · no resistance control');return;}if(trainerMode==='target')void setFixedErgPower(true);else if(trainerMode==='erg')void setVirtualGearResistance();else{resetSimController();void updateSimResistance(performance.now(),true);}status('Ride started');}
 function pauseRide(){if(!running)return;rideAwaitingPedaling=(breakawayScreen==='ride'||rideExperience==='cyclequest')&&!rideEnd;running=false;lastActiveTick=0;pedalSince=0;$('start').textContent='Resume ride';if(connected&&controlGranted)void command([0x08,0x02]);}
 function finishRide(){
  closeStationaryPrompt();stationarySince=0;
@@ -726,11 +733,11 @@ function finishRide(){
   root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';
  }
  const testCard=endingWorkout?.card||workoutDone?.card;if(testCard)summaryExtras().append(testCard);
- try{const award=awardSharedRide({mode:rideExperience,samples:rideSamples,workoutBonus:!!(endingWorkout?.bonus||workoutDone?.bonus),legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){summaryExtras().append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
+ try{const award=awardSharedRide({mode:rideMode,samples:rideSamples,workoutBonus:!!(endingWorkout?.bonus||workoutDone?.bonus),legacyFtp:Number((document.getElementById('ftp') as HTMLInputElement|null)?.value)||0});if(award){summaryExtras().append(award.card);sharedFtpSync.afterRide(award.ftpUp,award.ftp);}}
  catch(error){console.warn('Shared character award failed',error);}
  try{const card=catalogueRideEndCard();if(card)summaryExtras().append(card);}catch(error){console.warn('Route progress card failed',error);}
  const completedRideId=rideStart;
- void archiveFinishedRide().then(()=>{const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
+ void archiveFinishedRide().then(()=>{archivedRide=completedRideId;const saved=readRideRecovery();if(saved?.rideStart===completedRideId)clearRideRecovery();}).catch(error=>console.warn('Ride archive failed; recovery checkpoint retained',error));
  status('Ride complete');
 }
 // Traditional drivetrain SIM stays a direct gradient command. Virtual gears
@@ -1227,20 +1234,24 @@ function update(){const currentClimb=refreshClimbState();const p=at(distance),ma
 // A successful GATT write is NOT proof that the trainer accepted a command.
 async function command(bytes:number[]):Promise<boolean>{
  const operation=async()=>{
+  let timer:ReturnType<typeof setTimeout>|undefined;
   if(!control||!connected) return false;
   // A game opened from home is driving the trainer through the shared connection: stay out of its way.
   if(deviceHub()?.trainerLeased()) return false;
   try{
    const response=new Promise<DataView>((resolve,reject)=>{
-    const timer=setTimeout(()=>{controlResponseWaiter=null;reject(Error('FTMS response timeout'));},3000);
-    controlResponseWaiter=(v)=>{clearTimeout(timer);controlResponseWaiter=null;resolve(v);};
+    timer=setTimeout(()=>reject(Error('FTMS response timeout')),3000);
+    // Only this command's answer: a late answer to the one before would count as a refusal.
+    controlResponseWaiter=v=>{if(v.getUint8(1)===bytes[0])resolve(v);};
    });
+   response.catch(()=>{}); // the write below may fail first
    await control.writeValue(new Uint8Array(bytes));
    const v=await response;
    if(v.byteLength<3||v.getUint8(0)!==0x80||v.getUint8(1)!==bytes[0]||v.getUint8(2)!==1)
     throw Error(`FTMS rejected opcode ${bytes[0]} (result ${v.byteLength>=3?v.getUint8(2):'missing'})`);
    return true;
-  }catch(e){controlResponseWaiter=null;status('FTMS: '+String(e));return false;}
+  }catch(e){status('FTMS: '+String(e));return false;}
+  finally{clearTimeout(timer);controlResponseWaiter=null;} // never left running: it would cut off the next command
  };
  const result=controlQueue.then(operation,operation);
  controlQueue=result.then(()=>undefined,()=>undefined);
@@ -1319,7 +1330,7 @@ function parseBikeData(v:DataView){
  if(has(11))o+=2; // elapsed time
  if(has(12))o+=2; // remaining time
  realTelemetry=true;
- const sampleTime=performance.now();
+ const sampleTime=telemetryAt=performance.now();
  powerHistory.push({time:sampleTime,watts:Math.max(0,power)});
  powerHistory=powerHistory.filter(sample=>sampleTime-sample.time<=POWER_WINDOW_MS+2000);
  // Advance distance from actual trainer notifications even when Chrome throttles background animation frames.
@@ -1330,8 +1341,11 @@ function parseBikeData(v:DataView){
 }
 function shift(delta:number){if(drivetrainMode!=='virtual')return;gear=Math.max(1,Math.min(24,gear+delta));update();if(trainerMode==='erg')void setVirtualGearResistance(true);else if(trainerMode==='sim'&&running)void updateSimResistance(performance.now(),true);}
 let lastChartUpdate=0;let lastGearUpdate=0;
+const TELEMETRY_STALE_MS=6000;let telemetryAt=0;
 function advanceRide(now:number){
  const dt=Math.max(0,Math.min(3,(now-last)/1000||0));last=now;
+ // A trainer that goes quiet without disconnecting must not keep riding on its last watts.
+ if(telemetryAt&&now-telemetryAt>TELEMETRY_STALE_MS){power=0;cadence=0;}
  const cscOnly=typeof sensorRideOnly==='function'&&sensorRideOnly();
  if(running&&points.length&&((connected&&controlGranted&&realTelemetry)||cscOnly)){
   activeRideMs+=dt*1000;
@@ -1483,13 +1497,10 @@ function parseCyclingPowerMeasurement(v:DataView){
  power=Math.max(0,v.getInt16(2,true));
  // Crank revolution data is optional; use it only when present and safely bounded.
  let o=4;
- if(flags&(1<<0))o+=1;
- if(flags&(1<<2))o+=1;
- if(flags&(1<<4))o+=6;
- if(flags&(1<<5))o+=4;
- if(flags&(1<<6))o+=4;
- if(flags&(1<<7))o+=2;
- if((flags&(1<<8))&&o+4<=v.byteLength){
+ if(flags&(1<<0))o+=1; // pedal balance
+ if(flags&(1<<2))o+=2; // accumulated torque
+ if(flags&(1<<4))o+=6; // wheel revolutions
+ if((flags&(1<<5))&&o+4<=v.byteLength){ // crank revolutions
   const rev=v.getUint16(o,true),eventTime=v.getUint16(o+2,true);
   if(lastSnapCrank){
    const dr=(rev-lastSnapCrank.rev+65536)%65536;
@@ -1499,7 +1510,7 @@ function parseCyclingPowerMeasurement(v:DataView){
   lastSnapCrank={rev,time:eventTime};
  }
  realTelemetry=true;
- const sampleTime=performance.now();
+ const sampleTime=telemetryAt=performance.now();
  powerHistory.push({time:sampleTime,watts:power});
  powerHistory=powerHistory.filter(sample=>sampleTime-sample.time<=POWER_WINDOW_MS+2000);
  update();
@@ -1525,12 +1536,14 @@ async function connectLegacyCyclingPower(server:any,selected:any){
  controlGranted=false;
  status('Wahoo '+(selected.name||'trainer')+' connected: cycling power telemetry only. SIM/ERG resistance control is not yet supported. This is a diagnostic connection, not a ride-ready trainer.');
 }
+const watchedDevices=new WeakSet<object>();
 async function connectTrainerDevice(selected:any){try{
  if(connected&&device?.id===selected.id)return;
  if(device?.gatt?.connected&&device.id!==selected.id)device.gatt.disconnect();
  const bluetooth=(navigator as any).bluetooth;if(!bluetooth)throw Error('Use desktop Chrome or Edge over localhost/HTTPS.');
  device=selected;
- device.addEventListener('gattserverdisconnected',()=>{if(rideStart&&!rideEnd){pauseRide();saveRideRecovery();}connected=false;void syncWakeLock();controlGranted=false;realTelemetry=false;running=false;setRideFocus(false);resetSimController();speed=0;power=0;cadence=0;$('start').textContent='Let’s Ride!';update();status('Trainer disconnected — ride paused and saved. Reconnect to resume.');});
+ // Reconnecting tries again every 12 seconds while a trainer is off: one listener a device, and only the one in use counts.
+ if(!watchedDevices.has(selected)){watchedDevices.add(selected);selected.addEventListener('gattserverdisconnected',()=>{if(device!==selected)return;if(rideStart&&!rideEnd){pauseRide();saveRideRecovery();}connected=false;void syncWakeLock();controlGranted=false;realTelemetry=false;running=false;setRideFocus(false);resetSimController();speed=0;power=0;cadence=0;$('start').textContent='Let’s Ride!';update();status('Trainer disconnected — ride paused and saved. Reconnect to resume.');});}
  const server=await device.gatt.connect();
  let service:any;
  try{service=await server.getPrimaryService(FTMS);}catch(err){
@@ -1768,7 +1781,7 @@ async function connectHrDevice(selected:any){
   if(hrDevice?.id===selected.id&&hrDevice.gatt?.connected)return;
   if(hrDevice?.gatt?.connected)hrDevice.gatt.disconnect();
   hrDevice=selected;
-  selected.addEventListener('gattserverdisconnected',()=>{if(hrDevice===selected){$('heartRate').textContent='—';hrMessage('Heart rate monitor disconnected');}});
+  if(!watchedDevices.has(selected)){watchedDevices.add(selected);selected.addEventListener('gattserverdisconnected',()=>{if(hrDevice===selected){$('heartRate').textContent='—';hrMessage('Heart rate monitor disconnected');}});}
   const server=await selected.gatt.connect();
   const service=await server.getPrimaryService(HR_SERVICE);
   hrCharacteristic=await service.getCharacteristic(HR_MEASUREMENT);
@@ -3527,6 +3540,8 @@ function closeHostedGame(showHome=true){
  const frame=gameFrameHost.querySelector('iframe');
  if(frame){try{if(frame.contentWindow)deviceHub()?.releaseWindow(frame.contentWindow);}catch{}frame.remove();}
  deviceHub()?.releaseAll();
+ // The game is gone, and with it whatever was easing its last climb or target: give the rider an easy flat road.
+ if(frame&&connected&&controlGranted){resetSimController();void setGrade(0);}
  gameFrameHost.hidden=true;delete gameFrameHost.dataset.game;if(typeof rideLights!=='undefined')rideLights.clear();
  if(showHome){if(openModeLanding())history.replaceState({...(history.state||{}),breakawayPage:'home'},'');void takeRidesFromGames();homeCharacter.render();}
 }

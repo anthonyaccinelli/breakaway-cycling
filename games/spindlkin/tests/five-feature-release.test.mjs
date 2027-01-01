@@ -34,7 +34,7 @@ test('TCX filename includes local date, biome, Endless mode, and miles safely',a
  const {pedalkinTcxFilename}=await load('../src/pedalkin-tcx-name.ts');
  const d=new Date(2026,10,4,15);
  assert.equal(pedalkinTcxFilename({date:d,biome:'Pine Forest',mode:'Endless',distanceMeters:16093.44}),
-  'Pedalkin_Pine-Forest_Endless_10.0mi_2026-11-04.tcx');
+  'Spindlkin_Pine-Forest_Endless_10.0mi_2026-11-04.tcx');
  assert.doesNotMatch(pedalkinTcxFilename({date:d,biome:'Pine/Forest',mode:'<RIDE>',distanceMeters:0}),/[<>/]/);
 });
 test('Historical stats computed from valid recorded samples only',async()=>{
