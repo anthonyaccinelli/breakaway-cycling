@@ -23,14 +23,14 @@ test('Encounter keeps the original user layout and swaps only biome background, 
  expect(initial.metricBoxes).toBeGreaterThanOrEqual(6);
  expect(initial.hasTrust).toBe(true);
  for(const [button,id,color] of [
-  ['COAST','coast','rgb(23, 111, 164)'],
-  ['MOUNTAINS','mountain','rgb(189, 194, 216)'],
-  ['HIGH DESERT','desert','rgb(221, 143, 52)']
+  ['COAST','coast','rgb(53, 106, 122)'],
+  ['MOUNTAINS','mountain','rgb(187, 189, 183)'],
+  ['HIGH DESERT','desert','rgb(186, 122, 61)']
  ]){
   await page.getByRole('button',{name:button,exact:true}).click();
   await expect.poll(async()=> (await art(page)).biome).toBe(id);
   const current=await art(page);
-  expect([color,color.replace('rgb(23, 111, 164)','#176fa4').replace('rgb(189, 194, 216)','#bdc2d8').replace('rgb(221, 143, 52)','#dd8f34')]).toContain(current.background);
+  expect([color,color.replace('rgb(53, 106, 122)','#356a7a').replace('rgb(187, 189, 183)','#bbbdb7').replace('rgb(186, 122, 61)','#ba7a3d')]).toContain(current.background);
   expect(current.images.find(x=>x.name===id)?.opacity).toBe('1');
   expect(current.images.find(x=>x.name===id)?.href).toBe('/pedalkin/biomes/'+id+'-landscape.svg');
   expect(current.metricBoxes).toBe(initial.metricBoxes);

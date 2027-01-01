@@ -80,10 +80,10 @@ test('approved Nov 8 overlay text and geometry remain intact as biome landscapes
   ['coast'],['mountain'],['desert'],[]
  ]);
  const colors=observed.snapshots.map(x=>x.color);
- expect(colors[0]).toMatch(/#176fa4|rgb\(23, 111, 164\)/);
- expect(colors[1]).toMatch(/#bdc2d8|rgb\(189, 194, 216\)/);
- expect(colors[2]).toMatch(/#dd8f34|rgb\(221, 143, 52\)/);
- expect(colors[3]).toMatch(/#102f36|rgb\(16, 47, 54\)/);
+ expect(colors[0]).toMatch(/#356a7a|rgb\(53, 106, 122\)/);
+ expect(colors[1]).toMatch(/#bbbdb7|rgb\(187, 189, 183\)/);
+ expect(colors[2]).toMatch(/#ba7a3d|rgb\(186, 122, 61\)/);
+ expect(colors[3]).toMatch(/#232e22|rgb\(35, 46, 34\)/);
  expect(errors).toEqual([]);
 });
 
@@ -109,8 +109,8 @@ test('manual biome selector also changes cropped scenery while keeping text pane
  });
  expect(observed.desert.active).toBe('desert');
  expect(observed.coast.active).toBe('coast');
- expect(observed.desert.color).toMatch(/#dd8f34|rgb\(221, 143, 52\)/);
- expect(observed.coast.color).toMatch(/#176fa4|rgb\(23, 111, 164\)/);
+ expect(observed.desert.color).toMatch(/#ba7a3d|rgb\(186, 122, 61\)/);
+ expect(observed.coast.color).toMatch(/#356a7a|rgb\(53, 106, 122\)/);
  expect(observed.coast.titleWidth).toBe(observed.desert.titleWidth);
  expect(observed.coast.titleWidth).toBe('490');
 });

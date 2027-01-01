@@ -379,7 +379,7 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
    frame:{...route,distanceMeters:window.__d,elapsedSeconds:600,gradePercent:0,biomeId:b,speedMph:0,running:false}}}));},60);
  },route);
  const tint=()=>page.evaluate(()=>document.getElementById('pk-fullwidth').dataset.frameTint||'');
- await expect.poll(tint,{timeout:10000}).toBe('#102f36');
+ await expect.poll(tint,{timeout:10000}).toBe('#232e22');
  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
  const seen=[];
  // A change takes a mile and a half (owner, Dec 31).
@@ -388,13 +388,13 @@ test('Biome change: the frame colour fades in step with the pixel dissolve, neve
   await page.waitForTimeout(140);
   seen.push(await tint());
  }
- expect(seen.at(-1)).toBe('#dd8f34');
+ expect(seen.at(-1)).toBe('#ba7a3d');
  const distinct=[...new Set(seen)];
  expect(distinct.length).toBeGreaterThan(10);                 // a gradual fade, not a switch
  let worst=0;for(let i=1;i<seen.length;i++){const a=rgb(seen[i-1]),b=rgb(seen[i]);worst=Math.max(worst,...a.map((v,k)=>Math.abs(v-b[k])));}
  expect(worst).toBeLessThan(40);                              // 45 m steps: no single-frame jump
  // The page behind the screen (16:10 bars) uses the same colour.
- expect(await fw(page).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(221, 143, 52)');
+ expect(await fw(page).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(186, 122, 61)');
 });
 
 /** Feed a mid-ride snapshot: gear 17 of 24 with virtual shifting, live power.
