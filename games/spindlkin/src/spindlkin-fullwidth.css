@@ -11,9 +11,8 @@ body.pk-riding .pk-ride-host .pk-fw{
  container-type:inline-size;--u:calc(100cqw / 1920);overflow:hidden;
 }
 .pk-fw canvas{display:block;image-rendering:pixelated;background:transparent;border:0;border-radius:0;aspect-ratio:auto}
-.pk-fw-sprites{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 720)}
 /* The road's ground runs on behind the readouts to the bottom of the screen (owner, Dec 27). */
-.pk-fw-road,.pk-fw-fpv{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 1080)}
+.pk-fw-fpv{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 1080)}
 .pk-fw .pk-fw-explore-band{background:none}
 .pk-fw[data-scene="explore"] .pk-fw-seam{display:none}
 
@@ -35,15 +34,8 @@ body.pk-riding .pk-ride-host .pk-fw{
  padding:calc(var(--u) * 14) calc(var(--u) * 31.4) 0 calc(var(--u) * 36.6);
  font-size:calc(var(--u) * 56);font-weight:900;letter-spacing:.04em;line-height:1.03}
 .pk-fw canvas[hidden]{display:none}
-/* Switches the road between the side view and first person (Dec 20). It sits low because
-   the hidden ride header covers the top of the screen and takes the clicks there. */
-.pk-fw-view{position:absolute;z-index:5;right:calc(var(--u) * 24);top:calc(var(--u) * 640);pointer-events:auto;cursor:pointer;
- background:#fcf0d6;color:#102f36;border:calc(var(--u) * 5) solid #102f36;border-radius:calc(var(--u) * 10);
- padding:calc(var(--u) * 12) calc(var(--u) * 18) calc(var(--u) * 6);font:900 calc(var(--u) * 30)/1 inherit;font-family:inherit}
-.pk-fw-view:hover,.pk-fw-view:focus-visible{background:#9eca96}
 /* In first person a steep climb's summit sits right where the wordmark is. */
-.pk-fw[data-scene="explore"][data-road-view="first"] .pk-fw-logo{opacity:0}
-.pk-fw[data-scene="encounter"] .pk-fw-view{opacity:0;pointer-events:none;transition:opacity .25s}
+.pk-fw[data-scene="explore"] .pk-fw-logo{opacity:0}
 .pk-fw-mini{flex:1 1 auto;width:100%;height:calc(var(--u) * 210);border-radius:calc(var(--u) * 10)}
 
 /* Bottom third */
@@ -278,7 +270,6 @@ body.pk-riding .pk-ride-host[data-pk-fullwidth="true"] .pk-game-toolbar:has(deta
 .pk-fw[data-explore-band="trail"] .pk-fw-msg,.pk-fw[data-explore-band="trail"] .pk-fw-msgbar>.pk-fw-grade{display:none}
 /* Title pill names the biome; the camera switch moves to the top right. */
 .pk-fw[data-explore-band="trail"] .pk-fw-logo{font-size:calc(var(--u) * 44);border-radius:calc(var(--u) * 12);padding:calc(var(--u) * 12) calc(var(--u) * 30) calc(var(--u) * 4)}
-.pk-fw[data-explore-band="trail"] .pk-fw-view{top:max(calc(var(--u) * 26),58px);right:calc(var(--u) * 30);padding:calc(var(--u) * 16) calc(var(--u) * 20) calc(var(--u) * 10)}
 /* The camera switch sits at the top right, under the hidden tab bar (52 px),
    where the hidden Game Controls tab was, so in the trail band that tab drops
    just below it. */
@@ -332,9 +323,6 @@ body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host
 /* top row */
 .pk-fw[data-explore-band="trail"] .pk-fw-logo{color:var(--wood-ink);display:flex;align-items:center;justify-content:center;text-align:center;
  height:calc(var(--u) * 92);padding:calc(var(--u) * 9) calc(var(--u) * 34) 0!important;top:max(calc(var(--u) * 26),58px);font-size:calc(var(--u) * 40);line-height:1}
-.pk-fw[data-explore-band="trail"] .pk-fw-view{color:var(--wood-ink);right:calc(var(--u) * 126);top:max(calc(var(--u) * 26),58px);height:calc(var(--u) * 84);
- display:flex;align-items:center;justify-content:center;padding:calc(var(--u) * 4) calc(var(--u) * 14) 0!important;font-size:calc(var(--u) * 24)}
-.pk-fw[data-explore-band="trail"] .pk-fw-view:hover,.pk-fw[data-explore-band="trail"] .pk-fw-view:focus-visible{filter:brightness(1.08)}
 .pk-fw-cog{display:none}
 .pk-fw[data-explore-band="trail"] .pk-fw-cog{display:grid;place-items:center;position:absolute;z-index:5;right:calc(var(--u) * 30);top:max(calc(var(--u) * 26),58px);
  width:calc(var(--u) * 84);height:calc(var(--u) * 84);padding:0!important;color:var(--wood-ink);cursor:pointer;pointer-events:auto}
@@ -386,9 +374,6 @@ body.pk-riding:has(.pk-fw[data-explore-band="trail"]) .pk-ride-host.pk-ride-host
 .pk-fw[data-hud="min"] .pk-fw-band,.pk-fw[data-hud="min"] .pk-fw-seam,.pk-fw[data-hud="min"] .pk-fw-logo{display:none!important}
 .pk-fw[data-hud="min"][data-explore-band="trail"] .rb-level-ring{display:flex!important}
 .pk-fw[data-hud="min"][data-scene="encounter"] .rb-level-ring{display:none!important}
-/* The side view, one and a half times closer: the rider a quarter across, wheels 64% down. */
-.pk-fw[data-hud="min"] .pk-fw-road,.pk-fw[data-hud="min"] .pk-fw-sprites{
- transform:translate(calc(var(--u) * -285),calc(var(--u) * -204)) scale(1.5);transform-origin:0 0}
 .pk-fw[data-hud="min"] .pk-fw-scene{height:calc(var(--u) * 1080)}
 /* The forest painting ends in one pale row: one painting pixel (8 u) lower, it stays off the screen. */
 .pk-fw[data-hud="min"] .pk-fw-scene-bg{transform:translateY(calc(var(--u) * 8))}
@@ -418,10 +403,10 @@ body .pk-ride-host .pk-fw[data-hud="min"] :is(.pk-min,.rb-level-ring) :is(button
 .pk-min-buttons{display:flex;gap:calc(var(--u) * 10);text-shadow:none}
 .pk-min-more{font-size:calc(var(--u) * 38)}
 .pk-min-buttons .pk-fw-menu{display:flex;gap:calc(var(--u) * 10)}
-.pk-fw[data-hud="min"] .pk-min-buttons :is(.pk-fw-slot,.pk-fw-view,.pk-fw-cog){position:relative;inset:auto;display:grid;place-items:center;box-sizing:border-box;
+.pk-fw[data-hud="min"] .pk-min-buttons :is(.pk-fw-slot,.pk-fw-cog){position:relative;inset:auto;display:grid;place-items:center;box-sizing:border-box;
  height:calc(var(--u) * 58);padding:0 calc(var(--u) * 16);border:0;border-radius:calc(var(--u) * 10);background:rgba(16,47,54,.85);color:#fcf0d6;
  font:400 calc(var(--u) * 32)/1 "Jersey 10","Pedalkin Minecraft",monospace;cursor:pointer;pointer-events:auto;white-space:nowrap;overflow:hidden}
-.pk-fw[data-hud="min"] .pk-min-buttons :is(.pk-fw-slot,.pk-fw-view,.pk-fw-cog):is(:hover,:focus-visible){background:#2f6a5e}
+.pk-fw[data-hud="min"] .pk-min-buttons :is(.pk-fw-slot,.pk-fw-cog):is(:hover,:focus-visible){background:#2f6a5e}
 /* Bottom left: the buddy. */
 .pk-min-left{position:absolute;left:calc(var(--u) * 56);bottom:calc(var(--u) * 46)}
 .pk-min-hr{display:flex;align-items:center;gap:calc(var(--u) * 14)}
@@ -487,7 +472,7 @@ body.pk-riding:has(.pk-fw[data-hud="min"]) .pk-ride-host.pk-ride-host.pk-ride-ho
 .pk-fw:not([data-day="changed"]) :is(.pk-day-grade,.pk-day-light,.pk-day-lit){display:none!important}
 .pk-fw[data-day="changed"] .pk-fw-scene-bg{filter:var(--day-grade,none)}
 .pk-fw[data-day="changed"] .pk-fw-creature{filter:var(--day-creature,none)}
-/* The pixel transitions cover the road and the battlefield, never the readouts. */
+/* The pixel fade covers the road and the battlefield, never the readouts. */
 .pk-fw canvas.pk-change{z-index:4}
 .pk-fw canvas.pk-change[hidden],.pk-fw canvas.pk-day-lit[hidden]{display:none}
 .pk-fw[data-hud="min"] .pk-fw-scene{transition:none}

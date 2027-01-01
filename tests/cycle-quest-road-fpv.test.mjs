@@ -19,16 +19,13 @@ test('Pedalborn serves the first-person road and the rider art', () => {
   assert.match(read('rider-fpv-art.js'), /export const RIDER_ART = \{\s*bars:/);
 });
 
-test('the ride HUD switches between side view and first person; the choice stays on the device', () => {
-  assert.match(read('ride-hud.js'), /data-hud-view/);
-  assert.match(read('ride-hud.js'), /class="cq-hud-roadfpv" width="480" height="180" hidden/);
-  const game = read('game.js');
-  assert.match(game, /ROAD_VIEW_KEY = 'pedalborn-road-view-v1'/);
-  assert.match(game, /get\('roadView'\)/);
-  // first person draws instead of the side view, never on top of it
-  assert.match(game, /if \(roadView === 'first' && roadFpv\) \{[\s\S]*?return;\s*\}\s*road\.render\(/);
-  // presentation only: the view is not part of the save
-  assert.doesNotMatch(read('save-state.js'), /roadView/);
+// Owner, Dec 31: "Let's remove the side view from Pedalborn and Spindlkin entirely."
+test('the road is always seen over the handlebars, riding and in the overlay windows, in both games', () => {
+  const all = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  for (const f of ['cycle-quest/game.js', 'cycle-quest/ride-hud.js', 'cycle-quest/road-view.js', 'cycle-quest/handheld-overlay.js', 'cycle-quest/ride-hud.css', 'games/spindlkin/src/spindlkin-fullwidth.ts', 'games/spindlkin/src/spindlkin-fullwidth.css', 'games/spindlkin/src/spindlkin-handheld-overlay.ts'])
+    assert.doesNotMatch(all(f), /RoadRenderer|roadView|data-hud-view|data-fw-view|roadsprites|hh-sprites|SIDE VIEW/, f);
+  assert.equal((all('cycle-quest/game.js').match(/new FirstPersonRoad\(/g) || []).length, 2, 'ride screen and overlay');
+  assert.equal((all('games/spindlkin/src/spindlkin-fullwidth.ts') + all('games/spindlkin/src/spindlkin-handheld-overlay.ts')).match(/new FirstPersonRoad\(/g).length, 2);
 });
 
 // Owner, Dec 26: no bike computer and no front wheel in first person, in either game.
@@ -118,7 +115,7 @@ test('every biome in the story has something to wear in first person', async () 
 });
 
 // Owner, Dec 31: "before each transition the screen flickers dark blue." The next biome's art
-// was only asked for as it came into view, and both roads painted a blank screen until it came.
+// was only asked for as it came into view, and the road painted a blank screen until it came.
 test('a biome still loading never blanks a road that has been drawn', async () => {
   const route = {
     samples: Array(50).fill(10),
@@ -128,9 +125,7 @@ test('a biome still loading never blanks a road that has been drawn', async () =
       { from: 9000, biome: 'forest' }
     ]
   };
-  const Fpv = await roadClass(),
-    { RoadRenderer } = await import('../cycle-quest/road-view.js');
-  for (const View of [Fpv, RoadRenderer]) {
+  for (const View of [await roadClass()]) {
     const asked = new Set();
     let blanks = 0;
     const road = Object.assign(Object.create(View.prototype), {
@@ -153,4 +148,12 @@ test('a biome still loading never blanks a road that has been drawn', async () =
     at(9010);
     assert.equal(blanks, 1, View.name + ': later the last picture stays up');
   }
+});
+
+// Owner, Dec 31: "Pixel fade for Spindlkin and spin for Pedalborn."
+test('fights spin in and out in Pedalborn; encounters fade in and out in Spindlkin', () => {
+  const all = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  assert.match(all('cycle-quest/ride-hud.js'), /makeChange\(el\.querySelector\('\.cq-hud-change'\), 'spin'\)/);
+  assert.match(all('games/spindlkin/src/spindlkin-fullwidth.ts'), /createPixelChange\(q<HTMLCanvasElement>\('\.pk-change'\),'fade'\)/);
+  assert.doesNotMatch(all('cycle-quest/ride-hud.js'), /iris|swirl/);
 });

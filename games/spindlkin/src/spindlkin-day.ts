@@ -6,12 +6,9 @@
 // @ts-expect-error a plain script shared with Pedalborn
 import {dayLight,fighterFilter,gradeFilter,paintLight} from './day-cycle.js';
 
-const LAMP={x:12,y:7,reach:72};
-/** A road pixel is 4.5 design units on the minimal screen, and the picture starts this far into the road canvas. */
-const CELL={w:427,h:240,x:285/4.5,y:204/4.5};
-const same=(l:readonly number[])=>l[0]===1&&l[1]===1&&l[2]===1&&l[3]>254&&l[21]<.01&&l[38]<.01;
+const same=(l:readonly number[])=>l[0]===1&&l[1]===1&&l[2]===1&&l[3]>254&&l[21]<.01&&l[37]<.01;
 
-export function createSpindlkinDay(root:HTMLElement,canvases:{side:HTMLCanvasElement;field:HTMLCanvasElement}){
+export function createSpindlkinDay(root:HTMLElement,canvases:{road:HTMLCanvasElement;field:HTMLCanvasElement}){
  const ask=new URLSearchParams(location.search),fast=Number(ask.get('dayMinutes'));
  let hold=ask.get('dayLight')||'',light:number[]|null=null,key='',due=0,base=0,last=-1,ready=false;
  const drawn=new WeakMap<HTMLCanvasElement,string>();
@@ -33,23 +30,15 @@ export function createSpindlkinDay(root:HTMLElement,canvases:{side:HTMLCanvasEle
    root.dataset.day=same(light)?'day':'changed';
   },
   hold(part:string){hold=part;due=0;light=null;},
-  headlight:()=>light?.[38]||0,
+  headlight:()=>light?.[37]||0,
   grade:()=>light?gradeFilter(light):'none',
   isDay:()=>!light||same(light),
-  /** The side view: rider and ahead are the road's rows under the wheels and where the beam lands. */
-  side(riderX:number,rider:number,ahead:number){
+  /** The road: composed for 180 of its 270 rows; the road's own headlight is drawn by road-fpv. */
+  road(){
    if(!light||same(light))return;
-   const k=key+'|'+Math.round(rider)+'|'+Math.round(ahead),c=canvases.side;if(drawn.get(c)===k)return;drawn.set(c,k);
-   if(c.width!==CELL.w)c.width=CELL.w;if(c.height!==CELL.h)c.height=CELL.h;
-   const y=rider-CELL.y;
-   paintLight(c,light,{view:'side',w:CELL.w,h:CELL.h,lamp:LAMP,x:riderX-CELL.x,y:y-10,road:{y,slope:Math.round(ahead-rider)/LAMP.reach}} as never);
-  },
-  /** First person: composed for 180 of its 270 rows; the road's own headlight is drawn by road-fpv. */
-  first(){
-   if(!light||same(light))return;
-   const k=key+'|first',c=canvases.side;if(drawn.get(c)===k)return;drawn.set(c,k);
+   const k=key,c=canvases.road;if(drawn.get(c)===k)return;drawn.set(c,k);
    if(c.width!==480)c.width=480;if(c.height!==270)c.height=270;
-   paintLight(c,light,{view:'first',w:480,h:270,vh:180,x:240,y:108} as never);
+   paintLight(c,light,{w:480,h:270,vh:180,x:240,y:108} as never);
   },
   /** Encounters: lit wide, around the creature in the middle. */
   field(){
@@ -60,4 +49,3 @@ export function createSpindlkinDay(root:HTMLElement,canvases:{side:HTMLCanvasEle
   }
  };
 }
-export const LAMP_REACH=LAMP.x+LAMP.reach;

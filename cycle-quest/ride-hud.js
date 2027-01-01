@@ -1,6 +1,6 @@
 // Ride HUD: the full-screen view on the ride page, sized to read from about 6 feet on a 13"
 // laptop. Two layouts designed at 1440×900, scaled to the window and stretched to fill it:
-//   ROAD     (exploring)  the side-view pixel road with the rider, its sky up to the top of
+//   ROAD     (exploring)  the pixel road over the handlebars, its sky up to the top of
 //                         the screen (grade, small buttons, BOSS IN; an XP bar along
 //                         its bottom edge); then HP,
 //                         stamina and the whole route's elevation; then time, distance,
@@ -8,13 +8,11 @@
 //   COCKPIT  (encounters) power (with gear) and heart rate, then the enemies and time, then the
 //                         damage band (or boss phase), then HP and stamina. Rewards, level-ups
 //                         and the boss warmup take over the enemy and damage rows.
-// Moving between the two plays a battle swirl into the fight and a stepped fade back out.
+// Moving between the two plays the pixel spin, both ways (pixel-change.js).
 // Windows use the same framed style as the setup screen. The game computes a plain model each
 // frame (see renderHud in game.js); this module only draws it, skipping unchanged DOM writes.
 const STAGE_W = 1440,
-  STAGE_H = 900,
-  SWIRL_IN_MS = 1300,
-  FADE_OUT_MS = 900;
+  STAGE_H = 900;
 
 // How much of the battlefield a w × h screen shows (owner, Dec 31: battles fill the screen). The
 // picture is `rows` field pixels tall (120, or 180 for widescreen art) and always fills the
@@ -62,16 +60,12 @@ const MARKUP =
   `<div class="cq-hud-buttons">` +
   button('data-hud-menu', 'MENU', ' aria-label="Show menu and ride controls"') +
   button('data-hud-overlay', 'OVERLAY', ' aria-label="Open the always-on-top overlay"') +
-  // Side view or first person (game.js sets the label; Dec 22).
-  button('data-hud-view', '1ST PERSON', ' aria-label="Show the road in first person"') +
   `<button type="button" class="cq-hud-small cq-hud-quit" data-hud-quit data-h="quit-label"></button>` +
   `</div>` +
   `</section>` +
-  // The road: Spindlkin's side-view pixel road with the rider (road-view.js), drawn by game.js,
-  // or the first-person road over the handlebars (road-fpv.js).
+  // The road over the handlebars (road-fpv.js), drawn by game.js.
   `<section class="cq-hud-road-profile cq-hud-window">` +
-  `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadworld"></canvas>` +
-  `<canvas class="cq-hud-roadsprites"></canvas><canvas class="cq-hud-roadfpv" width="480" height="180" hidden></canvas>` +
+  `<div class="cq-hud-roadart" aria-hidden="true"><canvas class="cq-hud-roadfpv" width="480" height="180"></canvas>` +
   // Day and night (day-cycle.js): colour and light over the finished picture.
   `<i class="cq-day-grade"></i><canvas class="cq-day-light"></canvas><canvas class="cq-day-glow"></canvas><canvas class="cq-day-lit"></canvas></div>` +
   // BOSS IN under the buttons on the right (the grade moved down to the readouts).
@@ -144,7 +138,7 @@ const MARKUP =
   `<div class="cq-min-top"><div class="cq-min-boss" data-h-block="min-boss"></div>` +
   `<div class="cq-min-prompt" role="status" data-h-class="min-prompt"><b data-h="min-prompt"></b><span data-h="min-prompt-sub"></span></div></div>` +
   `<span class="cq-min-more" data-h="min-more"></span></div>` +
-  `<div class="cq-hud-iris" aria-hidden="true"></div>` +
+  `<canvas class="cq-hud-change" aria-hidden="true" hidden></canvas>` +
   `</div>`;
 
 // Make `from` match `to` with the fewest DOM changes: same-shaped trees are patched
@@ -176,7 +170,9 @@ export function mountRideHud(
     onStart = () => {},
     onOverlay = () => {},
     onQuit = () => {},
-    onReadout = () => {}
+    onReadout = () => {},
+    makeChange, // pixel-change.js createPixelChange
+    onPicture = () => {} // (mode, context, w, h): the road or the battlefield, drawn small
   } = {}
 ) {
   const doc = host.ownerDocument,
@@ -187,11 +183,9 @@ export function mountRideHud(
   el.setAttribute('aria-label', 'Ride display');
   el.innerHTML = MARKUP;
   host.append(el);
-  const stage = el.querySelector('.cq-hud-stage'),
-    iris = el.querySelector('.cq-hud-iris');
-  // The transition overlay sits outside the rippling stage so its white (or black) covers the
-  // whole screen, edges included.
-  el.append(iris);
+  const stage = el.querySelector('.cq-hud-stage');
+  // Outside the scaled stage, so a change covers the whole screen, edges included.
+  el.append(el.querySelector('.cq-hud-change'));
   const cache = new Map();
   const changed = (key, value) => {
     if (cache.get(key) === value) return false;
@@ -199,7 +193,6 @@ export function mountRideHud(
     return true;
   };
   let shownMode = null,
-    irisTimer = null,
     lastModel = null,
     quitArmedUntil = 0;
   // The buttons, BOSS IN and the small extras (grade, gear) stay out of the picture until the mouse
@@ -245,101 +238,32 @@ export function mountRideHud(
   }
   win.addEventListener('resize', fit);
 
-  // Transitions between ROAD and COCKPIT (SNES style, Final Fantasy VI's battle swirl):
-  //   into a fight: the screen ripples line by line and zooms on the rider until it whites
-  //     out, then the fight settles out of the ripple;
-  //   back to the road: a 16-step fade to black and back up (the SNES's brightness levels).
-  // The ripple is an SVG displacement filter driven by a sine-band image; frames run on
-  // requestAnimationFrame and the layouts swap at the white (or black) midpoint.
-  const reducedMotion = () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const road = el.querySelector('.cq-hud-road');
-  let waveMap = null;
-  function waveFilter() {
-    if (waveMap) return waveMap;
-    // 1 × 512 sine bands (64 periods): red carries the sideways shift, green stays neutral.
-    const c = doc.createElement('canvas');
-    c.width = 1;
-    c.height = 512;
-    const g = c.getContext('2d'),
-      img = g.createImageData(1, 512);
-    for (let y = 0; y < 512; y++) {
-      const v = Math.round(128 + 127 * Math.sin((y / 512) * Math.PI * 2 * 64));
-      img.data.set([v, 128, 128, 255], y * 4);
-    }
-    g.putImageData(img, 0, 0);
-    const ns = 'http://www.w3.org/2000/svg',
-      svg = doc.createElementNS(ns, 'svg');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute';
-    svg.innerHTML =
-      '<filter id="cq-hud-swirl" x="-0.2" y="0" width="1.4" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">' +
-      '<feImage preserveAspectRatio="none" x="0" y="-1" width="1" height="2" result="bands"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="bands" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
-    const image = svg.querySelector('feImage');
-    image.setAttribute('href', c.toDataURL('image/png'));
-    el.append(svg);
-    waveMap = { image, map: svg.querySelector('feDisplacementMap') };
-    return waveMap;
-  }
-  const step16 = a => Math.round(Math.max(0, Math.min(1, a)) * 15) / 15;
-  const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-  function riderPoint(model) {
-    const profile = el.querySelector('.cq-hud-road-profile');
-    const x = profile.offsetLeft + profile.offsetWidth * Math.max(0, Math.min(1, model.riderFraction ?? 0.2)),
-      y = profile.offsetTop + profile.offsetHeight * 0.76;
-    return x.toFixed(0) + 'px ' + y.toFixed(0) + 'px';
-  }
-  function frame(t, into, f) {
-    // t: 0..1 through the whole transition.
-    if (into) {
-      const u = seg(t, 0, 0.6),
-        v = seg(t, 0.6, 1);
-      const amp = t < 0.6 ? 0.11 * u * u : 0.04 * (1 - v) * (1 - v);
-      f.map.setAttribute('scale', amp.toFixed(4));
-      f.image.setAttribute('y', (-1 + ((t * 3) % 1)).toFixed(4));
-      stage.style.filter = amp > 0.0005 ? 'url(#cq-hud-swirl)' : '';
-      road.style.transform = t < 0.6 ? 'scale(' + (1 + 0.8 * u * u).toFixed(3) + ')' : '';
-      iris.style.opacity = String(t < 0.6 ? step16(seg(t, 0.3, 0.6)) : step16(1 - seg(t, 0.6, 0.78)));
-    } else {
-      iris.style.opacity = String(t < 0.5 ? step16(seg(t, 0, 0.5)) : step16(1 - seg(t, 0.5, 1)));
-    }
-  }
+  // Between the road and a fight, both ways: the pixel spin (pixel-change.js). The canvas covers
+  // the whole screen with the old picture, the layouts swap under it, and it unwinds as the new one.
+  const change = makeChange(el.querySelector('.cq-hud-change'), 'spin');
   function switchMode(model) {
-    if (shownMode === null || reducedMotion()) {
+    if (shownMode === null) {
       shownMode = model.mode;
       el.dataset.mode = model.mode;
       return;
     }
-    if (irisTimer) return;
-    const into = shownMode === 'road',
-      ms = into ? SWIRL_IN_MS : FADE_OUT_MS,
-      f = into ? waveFilter() : null;
-    if (into) road.style.transformOrigin = riderPoint(model);
-    iris.className = 'cq-hud-iris ' + (into ? 'cq-hud-iris-white' : 'cq-hud-iris-black');
-    const t0 = win.performance.now();
-    let swapped = false;
-    const tick = now => {
-      const t = Math.min(1, (now - t0) / ms);
-      if (!swapped && t >= (into ? 0.6 : 0.5)) {
-        swapped = true;
-        shownMode = lastModel?.mode ?? model.mode;
-        el.dataset.mode = shownMode;
-        if (lastModel) update(lastModel); // fill the new layout while the screen is black
-      }
-      frame(t, into, f);
-      if (t < 1) irisTimer = win.requestAnimationFrame(tick);
-      else {
-        stage.style.filter = '';
-        road.style.transform = '';
-        iris.className = 'cq-hud-iris';
-        iris.style.opacity = '';
-        irisTimer = null;
+    if (change.isRunning()) return;
+    const into = model.mode,
+      box = el.getBoundingClientRect(),
+      picture = mode => (g, w, h) => onPicture(mode, g, w, h);
+    change.run({
+      from: picture(shownMode),
+      to: picture(into),
+      live: true,
+      height: Math.max(90, Math.min(480, Math.round((480 * box.height) / (box.width || 1)) || 270)),
+      swap: () => {
+        shownMode = into;
+        el.dataset.mode = into;
+      },
+      done: () => {
         if (lastModel && lastModel.mode !== shownMode) switchMode(lastModel);
       }
-    };
-    irisTimer = win.requestAnimationFrame(tick);
+    });
   }
 
   const fitted = new WeakMap();
@@ -354,9 +278,6 @@ export function mountRideHud(
     if (model.readoutColumns && changed('readout-columns', model.readoutColumns))
       el.querySelector('[data-hud-stats]').style.gridTemplateColumns = model.readoutColumns;
     if (model.mode !== shownMode) switchMode(model);
-    // Fading back to the road: the fight's screen stays as it was until the black, instead of
-    // emptying out (an empty level-up-style panel flashed after every victory).
-    if (irisTimer && shownMode === 'cockpit' && model.mode === 'road') return;
     if (changed('idle', !!model.idle)) {
       el.querySelector('.cq-hud-start').hidden = !model.idle;
       el.classList.toggle('cq-hud-idle', !!model.idle);

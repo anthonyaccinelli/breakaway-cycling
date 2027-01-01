@@ -51,6 +51,7 @@ for (const name of Object.keys(QUEST_ASSETS)) {
       ],
       ['if (m.running && next !== undefined && !s.pendingSummit)', 'if (!demoQuiet && m.running && next !== undefined && !s.pendingSummit)'],
       ['          summitChoices.get(id) &&\n', '          !demoQuiet &&\n          summitChoices.get(id) &&\n'],
+      ['            s.nextEncounter <= 0 &&\n', '            !demoQuiet &&\n            s.nextEncounter <= 0 &&\n'],
       ["  if (tipView || introView || !tipsEnabled() || hud.element.hidden) return;", "  if (demoQuiet || tipView || introView || !tipsEnabled() || hud.element.hidden) return;"],
       [
         "if (m.type === 'telemetry')",

@@ -2,7 +2,7 @@
 // demoQuiet: no fights, bosses or tips of their own; the test ride asks for each fight it wants.
 let demoQuiet=false;
 function clearDemoScene(){rewardChoice=null;levelUps.clear();levelUp=null;s.battle=null;s.reward=false;s.pendingReward=null;s.pendingSummit=null;s.nextEncounter=99999;}
-// The test ride (public/test-ride/): a new ride on the map, a jump along it, a fight, the view or the hour.
+// The test ride (public/test-ride/): a new ride on the map, a jump along it, a fight or the hour.
 function handleTestRide(a){
  if(a.ride){
   demoQuiet=true;clearDemoScene();s.hp=maxHP();s.mode='training';s.freeroamTier=0;syncFreeroamPicker();
@@ -12,7 +12,6 @@ function handleTestRide(a){
  if(Number.isFinite(a.seek)){clearDemoScene();s.routeMiles=s.miles=a.seek/METERS_PER_MILE;lastLiveDistance=a.seek;roadShown=null;}
  if(a.fight){clearDemoScene();s.hp=maxHP();encounter('enemy');return;}
  if(a.clear){clearDemoScene();s.hp=maxHP();}
- if(a.view)setRoadView(a.view,false);
  if('hour' in a){DAY_ASK.hold=a.hour;light=null;lightDue=0;}
  render();
 }

@@ -183,16 +183,14 @@ import {
   fighterFilter,
   washGradient
 } from '/api/cycle-quest?asset=day-cycle.js';
+import { createPixelChange } from '/api/cycle-quest?asset=pixel-change.js';
 import { createFlasher } from '/api/cycle-quest?asset=enemy-flash.js';
 import { FirstPersonRoad, glowShades } from '/api/cycle-quest?asset=road-fpv.js';
 import { RIDER_ART, TIER_BARS } from '/api/cycle-quest?asset=rider-fpv-art.js';
 import {
   GLOW_COLORS,
-  RoadRenderer,
   drawCyclist,
   ROAD_GRADE_PALETTES,
-  ROAD_RIDER,
-  ROAD_DEPTH,
   chapterBiomes,
   biomeStops,
   biomeAt,
@@ -5268,6 +5266,8 @@ const hud = mountRideHud(root, {
   // START RIDE begins right away; without a trainer it opens the devices page instead.
   onStart: () => parentSend({ type: live.connected ? 'start' : 'toggle' }),
   onOverlay: () => openOverlayPicker(),
+  makeChange: createPixelChange,
+  onPicture: (...a) => pictureFor(...a),
   // SAVE & QUIT ends the ride and opens the ride summary (same as the classic button).
   onQuit: () => {
     introView?.close();
@@ -5349,72 +5349,25 @@ function highlightMoments(encounter) {
     });
   }
 }
-// ---- The road (Spindlkin's side-view pixel road) -------------------------------------
+// ---- The road, over the handlebars (owner, Dec 31: the side view is gone) ----------------
 // Drawn at up to 30 fps while the ride display shows the road. One world pixel is a whole
-// number of screen pixels; the canvas is cropped to the box, with the road about 78% of
-// the way down. The rider glides along at the current speed between telemetry updates.
+// number of screen pixels; The rider glides along at the current speed between telemetry updates.
 const roadHost = hud.element.querySelector('.cq-hud-roadart'),
-  roadWorld = roadHost.querySelector('.cq-hud-roadworld'),
-  roadSprites = roadHost.querySelector('.cq-hud-roadsprites'),
-  road = new RoadRenderer(roadWorld, roadSprites, roadAssetUrl);
-// ---- Road view: from the side, or over the handlebars (Dec 22) ---------------------------
-// The same route, biomes, road art and grade colours either way (road-fpv.js, ported from
-// Spindlkin). Kept on this device under its own key, never in a save: it only changes the
-// picture. ?roadView=first|side previews either one. Battles and the handheld keep their views.
-const ROAD_VIEW_KEY = 'pedalborn-road-view-v1',
   roadFpvCanvas = roadHost.querySelector('.cq-hud-roadfpv'),
   // The headlight's lit trail in first person, above the night's light (road-fpv.js litTrail).
   roadLit = roadHost.querySelector('.cq-day-lit'),
-  roadViewButton = hud.element.querySelector('[data-hud-view]'),
-  roadReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let roadView = 'side',
-  roadFpv = null;
-function setRoadView(next, remember) {
-  roadView = next === 'first' ? 'first' : 'side';
-  const first = roadView === 'first';
-  // Built the first time it is needed, so side-view riders pay nothing for it.
-  if (first && !roadFpv) {
-    roadFpv = new FirstPersonRoad(roadFpvCanvas, path => roadAssetUrl('road/' + path));
-    roadFpv.setLit(roadLit);
-    roadFpv.setRider(RIDER_ART);
-    roadFpv.barsDown = true;
-  }
-  roadFpvCanvas.hidden = roadLit.hidden = !first;
-  roadWorld.hidden = roadSprites.hidden = first;
-  roadHost.dataset.roadView = roadView;
-  if (roadViewButton) {
-    roadViewButton.textContent = first ? 'SIDE VIEW' : '1ST PERSON';
-    roadViewButton.setAttribute(
-      'aria-label',
-      first ? 'Show the road from the side' : 'Show the road in first person'
-    );
-  }
-  roadDue = 0;
-  roadFit = '';
-  if (remember)
-    try {
-      localStorage.setItem(ROAD_VIEW_KEY, roadView);
-    } catch {
-      /* private mode: this ride only */
-    }
-}
-roadViewButton?.addEventListener('click', () => {
-  setRoadView(roadView === 'first' ? 'side' : 'first', true);
-  roadViewButton.blur();
-});
-let roadFpvRows = 180,
-  roadShown = null,
+  roadReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)'),
+  // road-fpv.js, the same drawing as Spindlkin's.
+  roadFpv = new FirstPersonRoad(roadFpvCanvas, path => roadAssetUrl('road/' + path));
+roadFpv.setLit(roadLit);
+roadFpv.setRider(RIDER_ART);
+roadFpv.barsDown = true;
+let roadShown = null,
   roadDrawn = 0,
   roadLast = 0,
   roadDue = 0,
-  roadFit = '',
-  roadRiderFraction = 0.27;
-// The road scene's top --road-sky design px are sky over the old top band: the road is
-// fitted to the part below it, so it stays where it was, and the setting's sky picture
-// (sky.png, whose window rows start at row 70) continues upward behind POWER and HEART RATE.
-const ROAD_WHEEL_ROW = 180,
-  ROAD_COLUMNS = 427, // about how many road pixels the screen is wide
-  FPV_ROWS = 264; // first person: 180 composed rows and the ground under them
+  roadFit = '';
+const FPV_ROWS = 264; // 180 composed rows and the ground under them
 const ROAD_SKY_TOP = { coast: '#3f8fd0', desert: '#5d9fd6', forest: '#4f98ad', mountain: '#4f7cc4', lair: '#3a2a5c' };
 function fitRoad() {
   // The picture runs on below the scene box, behind the readouts, to the bottom of the screen
@@ -5428,55 +5381,24 @@ function fitRoad() {
     below = Math.max(0, Math.round((hudBox.bottom - sceneBox.bottom) / k0));
   if (roadHost.style.getPropertyValue('--road-below') !== below + 'px')
     roadHost.style.setProperty('--road-below', below + 'px');
-  const rect = roadHost.getBoundingClientRect(),
-    boxHeight = sceneBox.height;
+  const rect = roadHost.getBoundingClientRect();
   if (!rect.width || !roadHost.offsetWidth) return;
   const k = rect.width / roadHost.offsetWidth,
-    sky = (parseFloat(getComputedStyle(roadHost).getPropertyValue('--road-sky')) || 0) * k,
-    height = Math.max(1, boxHeight - sky),
-    // Closer in than the whole 640-column picture (owner, Dec 31: the readouts are out of the way).
-    scale = Math.max(1, Math.ceil(rect.width / ROAD_COLUMNS - 0.2), Math.ceil(height / 240 - 0.01));
-  // The wheels (row 180 on flat ground) stand 64% of the way down, over the readouts.
-  const top = Math.max(
-    rect.height - (240 + ROAD_DEPTH) * scale,
-    Math.round(sky + height * 0.64) - ROAD_WHEEL_ROW * scale
-  );
-  // The rider rides a quarter of the way across.
-  const riderX = (ROAD_RIDER.x / ROAD_RIDER.width) * 640 * scale,
-    left = Math.round(Math.min(0, Math.max(rect.width - 640 * scale, rect.width * 0.25 - riderX)));
-  const biome = roadBiome();
-  const key = [rect.width, rect.height, scale, top, biome].join('|');
+    biome = roadBiome(),
+    key = [rect.width, rect.height, biome].join('|');
   if (key === roadFit) return;
   roadFit = key;
-  // First person: the picture is composed for its top 180 rows; the rows under them, to the bottom
-  // of the screen, show more of the trail, and the bars.
-  const fpvView = Math.max(1, (rect.height * 180) / FPV_ROWS);
+  // The picture is composed for its top 180 rows; the rows under them, to the bottom of the
+  // screen, show more of the trail, and the bars.
   roadFpvCanvas.style.width = roadLit.style.width = '100%';
   roadFpvCanvas.style.height = roadLit.style.height = rect.height / k + 'px';
-  roadFpvRows = FPV_ROWS;
-  for (const c of [roadWorld, roadSprites]) {
-    c.style.width = (640 * scale) / k + 'px';
-    c.style.height = ((240 + ROAD_DEPTH) * scale) / k + 'px';
-    c.style.top = top / k + 'px';
-    c.style.left = left / k + 'px';
-  }
   roadHost.style.setProperty('--road-sky-top', ROAD_SKY_TOP[artSet(biome)] || '#3f8fd0');
-  roadHost.style.setProperty(
-    '--road-sky-art',
-    "url('" + roadAssetUrl('road/' + artSet(biome) + '/sky.png') + "')"
-  );
-  roadHost.style.backgroundSize = (580 * scale) / k + 'px ' + (430 * scale) / k + 'px';
-  roadHost.style.backgroundPosition = left / k + 'px ' + (top - 70 * scale) / k + 'px';
   roadLightBox = {
     k,
-    scale,
-    left,
     width: rect.width,
     height: rect.height,
-    floor: fpvView,
-    wheels: top + 172 * scale
+    floor: Math.max(1, (rect.height * 180) / FPV_ROWS)
   };
-  roadRiderFraction = (left + riderX) / rect.width;
 }
 // A chapter journey announces each new chapter as the ride reaches it.
 let journeyShown = 0;
@@ -5540,24 +5462,11 @@ function lightStep(t) {
     small.setProperty('--day-wash', washGradient(light));
   }
 }
-// The side view's road under and ahead of the lamp, in light-canvas rows: the beam stops there.
-const LAMP = { x: 12, y: 7, reach: 72 };
-function lampRoad(box) {
-  const ry = road.ry;
-  if (!ry || !box) return null;
-  const at = Math.round((roadRiderFraction * box.width - box.left) / box.scale) + LAMP.x,
-    a = ry[Math.max(0, Math.min(ry.length - 1, at))],
-    b = ry[Math.max(0, Math.min(ry.length - 1, at + LAMP.reach))],
-    shift = box.wheels / box.scale - 172;
-  return { y: a + shift, slope: Math.round(b - a) / LAMP.reach };
-}
 function lightRoad() {
   const box = roadLightBox;
   if (!box || !light) return;
-  const first = roadView === 'first',
-    cell = first ? box.width / 480 : box.scale,
-    lit = !first && light[38] > 0.05 ? lampRoad(box) : null,
-    key = [lightKey, first, box.width, box.height, box.wheels, lit ? Math.round(lit.y) + ':' + lit.slope : ''].join('|');
+  const cell = box.width / 480,
+    key = [lightKey, box.width, box.height].join('|');
   if (lightDrawn.get(roadLight) === key) return;
   lightDrawn.set(roadLight, key);
   const w = box.width / cell,
@@ -5566,16 +5475,70 @@ function lightRoad() {
   if (roadLight.height !== Math.ceil(h)) roadLight.height = Math.ceil(h);
   roadLight.style.width = (roadLight.width * cell) / box.k + 'px';
   roadLight.style.height = (roadLight.height * cell) / box.k + 'px';
-  paintLight(roadLight, light, {
-    view: first ? 'first' : 'side',
-    w,
-    h,
-    vh: box.floor / cell,
-    lamp: LAMP,
-    road: lit,
-    x: w * (first ? 0.5 : roadRiderFraction),
-    y: first ? (box.floor / cell) * 0.6 : box.wheels / cell - 10
-  });
+  paintLight(roadLight, light, { w, h, vh: box.floor / cell, x: w * 0.5, y: (box.floor / cell) * 0.6 });
+}
+// What is on screen, drawn small for the pixel spin: the road, or the battlefield's scenery, each
+// in its light. Riders, enemies and readouts are not in it; they are there when it stops.
+const spinArt = new Map();
+function spinImage(url) {
+  if (!spinArt.has(url)) {
+    const img = new Image();
+    img.src = url;
+    spinArt.set(url, img);
+  }
+  const img = spinArt.get(url);
+  return img.complete && img.naturalWidth ? img : null;
+}
+function pictureFor(mode, g, w, h) {
+  const all = hud.element.getBoundingClientRect(),
+    k = w / (all.width || 1),
+    at = e => {
+      const r = e.getBoundingClientRect();
+      return [(r.left - all.left) * k, (r.top - all.top) * k, r.width * k, r.height * k];
+    },
+    shade = light ? gradeFilter(light) : 'none',
+    lit = c => {
+      g.filter = 'none';
+      g.globalCompositeOperation = 'multiply';
+      if (c?.width) g.drawImage(c, ...at(c));
+      g.globalCompositeOperation = 'source-over';
+    };
+  g.filter = shade;
+  if (mode === 'road') {
+    g.drawImage(roadFpvCanvas, 0, 0, w, h);
+    g.filter = 'none';
+    g.globalCompositeOperation = 'multiply';
+    if (roadLight.width) g.drawImage(roadLight, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+    if (!roadGlow.hidden) g.drawImage(roadGlow, 0, 0, w, h);
+    g.drawImage(roadLit, 0, 0, w, h);
+    return;
+  }
+  const field = hud.element.querySelector('.cq-hud-field .cq-fld');
+  if (!field) return; // a level-up or a boss warmup: plain dark blue
+  if (!field.classList.contains('cq-fld-art')) {
+    g.fillStyle = '#2e8649';
+    g.fillRect(0, 0, w, h);
+  }
+  const sky = field.querySelector('.cq-fld-sky'),
+    back = field.querySelector('.cq-fld-backdrop');
+  if (sky) {
+    g.fillStyle = getComputedStyle(sky).backgroundColor;
+    g.fillRect(...at(sky));
+  }
+  if (back) {
+    const css = getComputedStyle(back),
+      img = spinImage(css.backgroundImage.slice(5, -2)),
+      [x, y, , high] = at(back),
+      unit = back.getBoundingClientRect().height / (back.offsetHeight || 1),
+      wide = parseFloat(css.backgroundSize) * unit * k;
+    if (img && wide > 0) {
+      let left = x + (parseFloat(css.backgroundPositionX) || 0) * unit * k;
+      while (left > 0) left -= wide;
+      for (; left < w; left += wide) g.drawImage(img, left, y, wide, high);
+    }
+  }
+  lit(field.querySelector('.cq-fld-light'));
 }
 // Lava, hot mud and the blue light under the rocks shine through the dark: their pixels are
 // copied from the finished picture onto a canvas above the light.
@@ -5585,8 +5548,7 @@ let glowSet = null,
 function glowRoad() {
   const biome = roadBiome(),
     colours = GLOW_COLORS[artSet(biome)],
-    first = roadView === 'first' && !!roadFpv,
-    src = first ? roadFpvCanvas : roadWorld;
+    src = roadFpvCanvas;
   roadGlow.hidden = !colours;
   if (!colours) return;
   if (glowFor !== biome) {
@@ -5596,19 +5558,12 @@ function glowRoad() {
   if (roadGlow.width !== src.width) roadGlow.width = src.width;
   if (roadGlow.height !== src.height) roadGlow.height = src.height;
   for (const k of ['width', 'height', 'top', 'left']) roadGlow.style[k] = src.style[k];
-  roadGlow.style.objectFit = first ? getComputedStyle(src).objectFit : '';
-  roadGlow.style.objectPosition = first ? getComputedStyle(src).objectPosition : '';
+  roadGlow.style.objectFit = getComputedStyle(src).objectFit;
+  roadGlow.style.objectPosition = getComputedStyle(src).objectPosition;
   const img = src.getContext('2d').getImageData(0, 0, src.width, src.height),
     d = new Uint32Array(img.data.buffer);
   for (let i = 0; i < d.length; i++) if (!glowSet.has(d[i])) d[i] = 0;
-  const g = roadGlow.getContext('2d');
-  g.putImageData(img, 0, 0);
-  if (!first) {
-    // Riders stand in front of the glow.
-    g.globalCompositeOperation = 'destination-out';
-    g.drawImage(roadSprites, 0, 0, roadGlow.width, roadGlow.height);
-    g.globalCompositeOperation = 'source-over';
-  }
+  roadGlow.getContext('2d').putImageData(img, 0, 0);
 }
 // A battle's light covers the scenery; riders and enemies stand in it with a lighter wash of
 // their own (--day-fighter), and health bars, names and effects stay at full brightness.
@@ -5770,7 +5725,6 @@ function roadFrame(t) {
   roadLast = t;
   const rr = roadRoute();
   if (!rr) return;
-  road.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
   const actual = Math.max(0, (s.routeMiles || 0) * METERS_PER_MILE - (s.route.windowStart || 0)),
     speed = running ? (Number(live.speed) || 0) * (METERS_PER_MILE / 3600) : 0;
   // Snap to the real position after any time away from the road (a battle, a menu, a hidden
@@ -5782,68 +5736,27 @@ function roadFrame(t) {
   journeyStep();
   lightStep(t);
   lightRoad();
-  if (roadView === 'first' && roadFpv) {
-    roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
-    roadFpv.still = !!roadReducedMotion?.matches;
-    roadFpv.wear(partyOn() ? riderKit('you') : myKit());
-    roadFpv.fitBars(s.gear?.you?.handlebars ?? -1, TIER_BARS);
-    if (roadFpv.H !== roadFpvRows) roadFpv.resize({ width: 480, height: roadFpvRows, view: 180 });
-    roadHost.dataset.roadFpv = roadFpv.render({
-      route: rr.shape,
-      startMeters: s.route.windowStart || 0,
-      riderMeters: roadShown,
-      dt,
-      cadenceRpm: running ? Number(live.cadence) || 0 : 0,
-      speedMps: speed,
-      speedScale: ROAD_SPEED_SCALE,
-      headlight: light ? light[38] || 0 : 0
-    })
-      ? 'live'
-      : 'loading';
-    glowRoad();
-    return;
-  }
-  road.render({
+  roadFpv.setSeed(Math.round(s.route.distance) ^ (s.chapter || 1));
+  roadFpv.still = !!roadReducedMotion?.matches;
+  roadFpv.wear(partyOn() ? riderKit('you') : myKit());
+  roadFpv.fitBars(s.gear?.you?.handlebars ?? -1, TIER_BARS);
+  if (roadFpv.H !== FPV_ROWS) roadFpv.resize({ width: 480, height: FPV_ROWS, view: 180 });
+  roadHost.dataset.roadFpv = roadFpv.render({
     route: rr.shape,
+    startMeters: s.route.windowStart || 0,
     riderMeters: roadShown,
     dt,
     cadenceRpm: running ? Number(live.cadence) || 0 : 0,
     speedMps: speed,
-    verticalExaggeration: 5,
-    pack: riderHasPack(),
-    // The road scrolls faster than real life so riding feels quick; miles, grade and the
-    // rider's place on the route stay exact (road-view.js → speedScale).
+    // The road goes by faster than real life so riding feels quick; miles, grade and the
+    // rider's place on the route stay exact.
     speedScale: ROAD_SPEED_SCALE,
-    jersey: partyOn() ? riderKit('you') : myKit(),
-    tire: tireColor(),
-    headlight: light ? light[38] || 0 : 0,
-    tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null,
-    // Teammates sit at their real gap, drawn at 1 px a metre so the whole free zone fits.
-    mates: partyOn()
-      ? partyMates().map(m => ({
-          dx: (partySim.gap[m.role] ?? 0) - m.gap,
-          meters: partySim.gap[m.role] ?? 0,
-          jersey: riderKit(m.role),
-          tire: mateTire(m),
-          name: m.name,
-          phase: m.phase,
-          color: m.tag
-        }))
-      : null
-  });
+    headlight: light ? light[37] || 0 : 0
+  })
+    ? 'live'
+    : 'loading';
   glowRoad();
 }
-setRoadView(
-  new URLSearchParams(location.search).get('roadView') ||
-    (() => {
-      try {
-        return localStorage.getItem(ROAD_VIEW_KEY);
-      } catch {
-        return null;
-      }
-    })(),
-  false
-);
 requestAnimationFrame(roadFrame);
 // Fight clock for the cockpit's TIME tile.
 let fightClock = { battle: null, start: 0 };
@@ -5853,10 +5766,6 @@ function fightSeconds() {
     fightClock = { battle: s.battle.name + '|' + s.battle.max, start: s.rideSeconds };
   }
   return Math.max(0, s.rideSeconds - fightClock.start);
-}
-// Where the rider line sits across the ride display's profile (0–1), for the iris wipe.
-function hudRiderFraction() {
-  return roadRiderFraction;
 }
 // Pedaling alone also starts the ride: whenever the ride page is open with a connected
 // trainer and no ride running, ask the app to start the ride as soon as the rider pedals.
@@ -6826,7 +6735,6 @@ function renderHud(session, L, remaining) {
       : 'or just start pedaling'
     : 'Connect your smart trainer to ride';
   const model = {
-    riderFraction: hudRiderFraction(),
     idle: !running,
     mode: encounter ? 'cockpit' : 'road',
     text,
@@ -7280,17 +7188,18 @@ function handheldFrame(t) {
       handheldRoadShown = actual;
     else handheldRoadShown += speed * dt + (actual - handheldRoadShown) * Math.min(1, dt * 0.8);
     handheldRoadAt = t;
+    handheldRoad.still = !!roadReducedMotion?.matches;
+    handheldRoad.wear(partyOn() ? riderKit('you') : myKit());
+    handheldRoad.fitBars(s.gear?.you?.handlebars ?? -1, TIER_BARS);
     handheldRoad.render({
       route: rr.shape,
+      startMeters: s.route.windowStart || 0,
       riderMeters: handheldRoadShown,
       dt,
       cadenceRpm: cadence,
       speedMps: speed,
-      verticalExaggeration: 5,
-      pack: riderHasPack(),
       speedScale: ROAD_SPEED_SCALE,
-      tire: tireColor(),
-      tireFire: tiresRed() ? fx.frameOf('tirefire', performance.now()) : null
+      headlight: light ? light[37] || 0 : 0
     });
     return;
   }
@@ -7364,7 +7273,8 @@ async function openFloating() {
         onChoice: (kind, id) => choose(id),
         patch: patchMarkup
       });
-      handheldRoad = new RoadRenderer(handheld.road, handheld.sprites, roadAssetUrl);
+      handheldRoad = new FirstPersonRoad(handheld.road, path => roadAssetUrl('road/' + path));
+      handheldRoad.setRider(RIDER_ART);
       handheldRoadShown = null;
       handheldWasMini = null;
       handheldLast = 0;

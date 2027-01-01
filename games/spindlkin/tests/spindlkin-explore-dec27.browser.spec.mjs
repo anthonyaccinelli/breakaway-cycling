@@ -35,10 +35,10 @@ async function open(page,query=''){
 
 // "In first person, all readouts need to be centered in their bounding boxes",
 // and GEAR "17 / 24" was cut off by the wooden frame drawn over the TIME | RPM | GEAR box.
-for(const view of ['first','side'])for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1920,height:1080}]){
- test(`Readouts sit inside their wooden frames and are centred (${view} view, ${size.width}x${size.height})`,async({page})=>{
+for(const size of [{width:1440,height:900},{width:1280,height:720},{width:1920,height:1080}]){
+ test(`Readouts sit inside their wooden frames and are centred (${size.width}x${size.height})`,async({page})=>{
   await page.setViewportSize(size);
-  await open(page,'&roadView='+view);
+  await open(page);
   await drive(page,{...ROUTE,distanceMeters:8400,elapsedSeconds:36127});
   await expect(page.locator('[data-fw-tile="gear"] .v')).toHaveText('17 / 24');
   await expect(page.locator('[data-fw-tile="time"] .v')).toHaveText('10:02:07');
@@ -67,14 +67,14 @@ for(const view of ['first','side'])for(const size of [{width:1440,height:900},{w
 
 // "Camera and settings boxes need to be aligned with top edge of XP bar."
 for(const size of [{width:1440,height:900},{width:1920,height:1080},{width:1280,height:720}]){
- test(`Top row (LV and XP, biome name, CAMERA, settings) shares one top edge at ${size.width}x${size.height}`,async({page})=>{
+ test(`Top row (LV and XP, biome name, settings) shares one top edge at ${size.width}x${size.height}`,async({page})=>{
   await page.setViewportSize(size);
   await open(page);
   await drive(page,{...ROUTE,distanceMeters:2000,elapsedSeconds:600});
   await expect(page.locator('.pk-fw-lvbox')).toBeVisible();
-  const tops=await page.evaluate(()=>['.pk-fw-lvbox','.pk-fw-logo','.pk-fw-view','.pk-fw-cog'].map(s=>document.querySelector(s).getBoundingClientRect().top));
+  const tops=await page.evaluate(()=>['.pk-fw-lvbox','.pk-fw-logo','.pk-fw-cog'].map(s=>document.querySelector(s).getBoundingClientRect().top));
   for(const t of tops)expect(Math.abs(t-tops[0])).toBeLessThanOrEqual(1);
-  // CAMERA and the cog stay clear of the invisible 52 px tab bar that would catch their clicks.
+  // The cog stays clear of the invisible 52 px tab bar that would catch their clicks.
   expect(tops[2]).toBeGreaterThanOrEqual(52);
  });
 }

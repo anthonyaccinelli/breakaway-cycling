@@ -4,7 +4,7 @@
  * taming, captures, Buddy XP and saves; standalone still owns sensors,
  * physics, FTMS/ERG and the TCX recorder. This layer listens to the events the
  * game already publishes and draws:
- *  - Explore: a 1920x720 2D pixel road sitting low over grade-coloured ground,
+ *  - Explore: the pixel road seen over the handlebars,
  *    a full-route map (top right) that zooms into categorized climbs, and six
  *    readouts + message bar + menu in the bottom third. (The 5-mile profile
  *    was removed on Nov 24.)
@@ -27,16 +27,15 @@ import {loadFieldArt,loadSceneArt,encounterFraming} from './spindlkin-scenes';
 import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
-import {SpindlkinRoadRenderer,riderKit,RX} from './spindlkin-road-renderer';
+import {riderKit} from './spindlkin-rider-kit';
 import {FirstPersonRoad} from './spindlkin-road-fpv';
 import type {RoadFpv} from './spindlkin-road-fpv';
 import {RIDER_ART,TIER_BARS} from './spindlkin-rider-art';
 import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
-import {createBuddySprite} from './spindlkin-buddy-sprite';
-import {createSpindlkinDay,LAMP_REACH} from './spindlkin-day';
-import {createPixelTransitions} from './spindlkin-transitions';
-import type {TransitionStyle} from './spindlkin-transitions';
+import {createSpindlkinDay} from './spindlkin-day';
+// @ts-ignore: plain JS shared with the other games
+import {createPixelChange} from './pixel-change.js';
 import {DEFAULT_GAME_MESSAGE,isAlertPrompt,shortPrompt} from './spindlkin-prompts';
 import {READOUT_KEYS,READOUT_TITLES,assignReadout,displayedReadouts,loadReadouts,saveReadouts} from './spindlkin-readouts';
 import type {ReadoutKey} from './spindlkin-readouts';
@@ -64,16 +63,8 @@ export type FullwidthHud={
 };
 
 const U=1920;            // design width; 1 u = screen width / 1920
-// No 5-mile profile (removed Nov 24): the road sits low in the 720 window with
-// grade-coloured ground under it, and the scenery shifts down with it so more
-// mountains and sky show.
-// Lower still on Dec 20 (44 -> 18 rows) so more landscape and sky show; the
-// backdrop moves down by the same amount (70 -> 44) and stays behind the road.
-const ROAD_GROUND_ROWS=18;  // world rows (3 px each) of ground under the road's lowest point
-const ROAD_LAYER_TOP=44;    // backdrop manifest row at the top of the window (zoomed in 50% on Nov 24)
 // First-person road (Dec 20): scenery pixels per real metre its hills and bends are tuned for.
 const FPV_SPEED_SCALE=2;
-const ROAD_VIEW_KEY='spindlkin-road-view-v1';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
 const INK='#102f36',CREAM='#fcf0d6';
@@ -135,9 +126,7 @@ export function mountSpindlkinFullwidth(options:{
  root.setAttribute('aria-label','Spindlkin ride screen');
  root.innerHTML=`
  <div class="pk-fw-screen" data-pk-fw-screen>
-  <canvas class="pk-fw-road" width="640" height="240" aria-label="Pixel road following your route" role="img"></canvas>
-  <canvas class="pk-fw-sprites" width="1920" height="720" aria-hidden="true"></canvas>
-  <canvas class="pk-fw-fpv" width="480" height="180" aria-label="Pixel road seen over your handlebars" role="img" hidden></canvas>
+  <canvas class="pk-fw-fpv" width="480" height="180" aria-label="Pixel road seen over your handlebars" role="img"></canvas>
 ${min?'  <div class="pk-day-grade" aria-hidden="true"></div><canvas class="pk-day-light pk-day-road" aria-hidden="true"></canvas><canvas class="pk-day-lit" aria-hidden="true"></canvas><canvas class="pk-change" aria-hidden="true" hidden></canvas>':''}
   <div class="pk-fw-scene" aria-hidden="true">
    <img class="pk-fw-scene-bg" alt="">
@@ -146,7 +135,6 @@ ${min?'  <div class="pk-day-grade" aria-hidden="true"></div><canvas class="pk-da
    <img class="pk-fw-creature" alt="">
   </div>
   <div class="pk-fw-logo">SPINDLKIN</div>
-  <button type="button" class="pk-fw-view" data-fw-view></button>
   <div class="pk-fw-pause" hidden role="dialog" aria-label="Paused">
    <div class="pk-fw-pause-title">PAUSED</div>
    <div class="pk-fw-menu" role="group" aria-label="Menu">
@@ -216,40 +204,21 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   theme:'spindlkin',left:24,top:24,
   shown:()=>!root.hidden&&root.dataset.scene==='explore'&&q<HTMLElement>('.pk-fw-pause').hidden&&q<HTMLElement>('.pk-fw-tamed').hidden
  });
- const roadCanvas=q<HTMLCanvasElement>('.pk-fw-road');
  const miniCanvas=q<HTMLCanvasElement>('.pk-fw-mini'),mg=miniCanvas.getContext('2d')!;
  const scene=q<HTMLElement>('.pk-fw-scene'),sceneBg=q<HTMLImageElement>('.pk-fw-scene-bg');
  const creature=q<HTMLImageElement>('.pk-fw-creature'),shadow=q<HTMLElement>('.pk-fw-scene-shadow');
  const banner=q<HTMLElement>('.pk-fw-banner'),tamed=q<HTMLElement>('.pk-fw-tamed');
- const road=new SpindlkinRoadRenderer(roadCanvas,q<HTMLCanvasElement>('.pk-fw-sprites'),360);
- void road.load();
  let roadDue=0;
- // ---- road view: from the side, or through the rider's own eyes (Dec 20) ----
- // Kept on this device under its own key, never in a save slot: it only
- // changes the picture. ?roadView=first|side previews either one.
- const fpvCanvas=q<HTMLCanvasElement>('.pk-fw-fpv'),spriteCanvas=q<HTMLCanvasElement>('.pk-fw-sprites'),viewButton=q<HTMLButtonElement>('[data-fw-view]');
+ // ---- the road, over the handlebars (owner, Dec 31: the side view is gone) ----
+ const fpvCanvas=q<HTMLCanvasElement>('.pk-fw-fpv');
  const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
- let roadView:'side'|'first'='side',fpv:RoadFpv|null=null;
- function setRoadView(next:string|null,remember:boolean){
-  roadView=next==='first'?'first':'side';
-  const first=roadView==='first';
-  // Built the first time it is needed, so side-view riders pay nothing for it.
-  if(first&&!fpv){
-   fpv=new FirstPersonRoad(fpvCanvas,(path:string)=>new URL('pedalkin/biomes/side/'+path,document.baseURI).pathname,{width:480,height:270,view:180} as never) as unknown as RoadFpv;
-   fpv.setRider(RIDER_ART);
-   // The bars rest on the bottom of the picture at every grade.
-   (fpv as unknown as {barsDown:boolean}).barsDown=min;
-   if(min)(fpv as unknown as {setLit(c:HTMLCanvasElement):void}).setLit(q<HTMLCanvasElement>('.pk-day-lit'));
-  }
-  fpvCanvas.hidden=!first;roadCanvas.hidden=spriteCanvas.hidden=first;
-  if(min)q<HTMLCanvasElement>('.pk-day-lit').hidden=!first;
-  root.dataset.roadView=roadView;
-  viewButton.textContent=trail?(first?'CAMERA: 1ST':'CAMERA: 3RD'):first?'SIDE VIEW':'1ST PERSON';
-  viewButton.setAttribute('aria-label',first?'Show the ride from the side':'Show the ride in first person');
-  roadDue=0;
-  if(remember)try{window.localStorage.setItem(ROAD_VIEW_KEY,roadView);}catch{}
+ const fpv=new FirstPersonRoad(fpvCanvas,(path:string)=>new URL('pedalkin/biomes/side/'+path,document.baseURI).pathname,{width:480,height:270,view:180} as never) as unknown as RoadFpv;
+ fpv.setRider(RIDER_ART);
+ if(min){
+  // The bars rest on the bottom of the picture at every grade.
+  (fpv as unknown as {barsDown:boolean}).barsDown=true;
+  (fpv as unknown as {setLit(c:HTMLCanvasElement):void}).setLit(q<HTMLCanvasElement>('.pk-day-lit'));
  }
- viewButton.addEventListener('click',()=>{setRoadView(roadView==='first'?'side':'first',true);viewButton.blur();});
  // The original menu/Buddy hit targets keep their listeners; they now sit
  // exactly over the new menu labels and the Buddy block.
  for(const [key,el] of Object.entries(options.hitspots)){
@@ -317,7 +286,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   if(min)root.dataset.hud='min';
   const frame=document.createElement('div');frame.className='pk-fw-statframe pk-fw-wood';frame.setAttribute('aria-hidden','true');
   band.prepend(frame);
-  for(const el of [q<HTMLElement>('[data-fw-slot="0"]'),q<HTMLElement>('[data-fw-slot="1"]'),q<HTMLElement>('.pk-fw-bud'),q<HTMLElement>('.pk-fw-side .pk-fw-menu'),q<HTMLElement>('.pk-fw-msgbar'),q<HTMLElement>('.pk-fw-logo'),viewButton])if(!min)el.classList.add('pk-fw-wood');
+  for(const el of [q<HTMLElement>('[data-fw-slot="0"]'),q<HTMLElement>('[data-fw-slot="1"]'),q<HTMLElement>('.pk-fw-bud'),q<HTMLElement>('.pk-fw-side .pk-fw-menu'),q<HTMLElement>('.pk-fw-msgbar'),q<HTMLElement>('.pk-fw-logo')])if(!min)el.classList.add('pk-fw-wood');
   const menu=q<HTMLElement>('.pk-fw-side .pk-fw-menu'),save=q<HTMLElement>('[data-fw-menu="save"]');
   const more=document.createElement('button');more.type='button';more.className='pk-fw-slot pk-fw-more';more.dataset.fwMenu='menu';more.innerHTML='<span>MENU</span>';
   more.addEventListener('click',()=>setPause(pauseBy?null:'key'));
@@ -354,7 +323,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   screen.append(cog);
   if(min){
    // Menu, camera and settings: under the route, only when the mouse moves or the ride is stopped.
-   q<HTMLElement>('.pk-min-buttons').append(menu,viewButton,cog);
+   q<HTMLElement>('.pk-min-buttons').append(menu,cog);
    let awake=0;
    window.addEventListener('pointermove',()=>{if(root.hidden)return;root.dataset.awake='true';clearTimeout(awake);awake=window.setTimeout(()=>{delete root.dataset.awake;},3000);});
   }
@@ -374,20 +343,18 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  let current:'explore'|'encounter'='explore';
  let speciesShown:SpokemonSpecies|undefined;
  const TEST_RIDE=new URLSearchParams(location.search).get('testRide')==='1';
- let shownRider=0,lastT=performance.now(),raf=0,vex=5;
+ let shownRider=0,lastT=performance.now(),raf=0;
  // Frame caps keep the main thread light on small machines: road 30 fps,
  // profile 15 fps, mini-map 4 fps (the rider moves a few pixels a second).
  let miniDue=0,roadDt=0,miniDt=0;
  let typedMessage='',typed=0;
- // Buddy riding along: level colours, mirrored per creatures/follow-flip.json.
- const buddySprite=createBuddySprite();
- // Day and night, and the pixel transitions (owner, Dec 31).
- const day=min?createSpindlkinDay(root,{side:q<HTMLCanvasElement>('.pk-day-road'),field:q<HTMLCanvasElement>('.pk-day-field')}):null;
- const change=min?createPixelTransitions(q<HTMLCanvasElement>('.pk-change')):null;
+ type Draw=(g:CanvasRenderingContext2D)=>void;
+ // Day and night, and the pixel fade into an encounter and back (owner, Dec 31).
+ const day=min?createSpindlkinDay(root,{road:q<HTMLCanvasElement>('.pk-day-road'),field:q<HTMLCanvasElement>('.pk-day-field')}):null;
+ const change=min?createPixelChange(q<HTMLCanvasElement>('.pk-change'),'fade') as {run(o:{from:Draw;to:Draw;live?:boolean;done:()=>void}):void}:null;
  if(TEST_RIDE)window.addEventListener('spindlkin:test-look',event=>{
-  const d=(event as CustomEvent<{day?:string;transition?:string}>).detail||{};
+  const d=(event as CustomEvent<{day?:string}>).detail||{};
   if(typeof d.day==='string'){day?.hold(d.day);roadDue=0;}
-  if(typeof d.transition==='string')change?.hold((d.transition||null) as TransitionStyle|null);
  });
  let sceneArt:SceneArt|null=null,zoomAnim:CancelStep=()=>{},transitioning=false;
  let bannerTimer=0,hintTimer=0,wasStartled=false;
@@ -404,7 +371,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  const routeOf=(f:FullwidthFrame):RouteShape=>({samples:f.samples,totalMeters:f.totalMeters,biomeTimeline:f.biomeTimeline,biomeId:f.biomeId});
  const visible=()=>active()&&!root.hidden;
 
- setRoadView(new URLSearchParams(location.search).get('roadView')||(()=>{try{return window.localStorage.getItem(ROAD_VIEW_KEY);}catch{return null;}})(),false);
 
  // ---- explore: readouts (swappable, saved ride to ride; Nov 25) ----
  let readouts:ReadoutKey[]=(()=>{try{return loadReadouts(window.localStorage);}catch{return loadReadouts(null);}})();
@@ -562,8 +528,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   // Ease the window so the zoom reads as a camera move, not a cut.
   const k=mapWin?1-Math.exp(-dt*3):1;
   mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
-  // The road's vertical exaggeration eases up a little on a climb.
-  vex+=((focus?.onClimb?6:5)-vex)*Math.min(1,dt*1.5);
   return {L,rider,focus,base,a0:mapWin.start,a1:Math.max(mapWin.start+100,mapWin.end)};
  }
  /** Minimal screen: the hills by grade, the rider's line, and a climb's name and distance. */
@@ -706,10 +670,9 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  const lit=(g:Pen,c:HTMLCanvasElement)=>{g.filter='none';if(!day||day.isDay())return;g.globalCompositeOperation='multiply';g.drawImage(c,0,0,480,270);g.globalCompositeOperation='source-over';};
  const drawExplore=(g:Pen)=>{
   if(day&&!day.isDay())g.filter=day.grade();
-  if(roadView==='first')g.drawImage(fpvCanvas,0,0,480,270);
-  else{g.setTransform(.375,0,0,.375,-71.25,-51);g.drawImage(roadCanvas,0,0,1920,1080);g.drawImage(spriteCanvas,0,0,1920,720);g.setTransform(1,0,0,1,0,0);}
+  g.drawImage(fpvCanvas,0,0,480,270);
   lit(g,q<HTMLCanvasElement>('.pk-day-road'));
-  if(roadView==='first'&&day&&!day.isDay())g.drawImage(q<HTMLCanvasElement>('.pk-day-lit'),0,0,480,270);
+  if(day&&!day.isDay())g.drawImage(q<HTMLCanvasElement>('.pk-day-lit'),0,0,480,270);
  };
  const drawField=(a:SceneArt)=>(g:Pen)=>{
   const p=framingFor(a);if(day&&!day.isDay())g.filter=day.grade();
@@ -732,7 +695,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     void Promise.race([sceneBg.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]).then(()=>{
      if(current!=='encounter')return;
      day?.field();
-     root.dataset.transitionStyle=change.run(drawExplore,drawField(a),{done:()=>{if(current!=='encounter')return;scene.dataset.show='true';finishEnter(a);}});
+     change.run({from:drawExplore,to:drawField(a),done:()=>{if(current!=='encounter')return;scene.dataset.show='true';finishEnter(a);}});
     });
     return;
    }
@@ -771,7 +734,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   root.dataset.scene='explore';
   if(change&&a){
    transitioning=true;root.dataset.transition='out';roadDue=0;
-   change.run(drawField(a),drawExplore,{back:true,live:true,done:()=>{transitioning=false;root.dataset.transition='';}});
+   change.run({from:drawField(a),to:drawExplore,live:true,done:()=>{transitioning=false;root.dataset.transition='';}});
    scene.dataset.show='false';return;
   }
   if(!a||a.kind!=='scene'){scene.dataset.show='false';return;}
@@ -910,35 +873,16 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     // Stopped: only the clouds drift, so 10 fps is plenty.
     roadDue=now+1000/(v>.2||transitioning?30:10);
     const seed=finite(f.routeSeed)?f.routeSeed:Math.round((f.totalMeters||0)+(f.samples?.[0]||0));
-    let bd:{from:string;to:string;t:number};
-    if(roadView==='first'&&fpv){
-     fpv.setSeed(seed);
-     fpv.still=!!reducedMotion?.matches;
-     fpv.wear(riderKit());
-     // The handlebars the rider owns: gear is shared by every game.
-     fpv.fitBars((globalThis as unknown as {RideCharacter?:{gearTier?(part:string):number}}).RideCharacter?.gearTier?.('handlebars')??-1,TIER_BARS);
-     root.dataset.roadFpv=fpv.render({route:routeOf(f),riderMeters:shownRider,dt:Math.min(.25,roadDt),
-      cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE,headlight:day?.headlight()||0} as never)?'live':'loading';
-     day?.first();
-     roadDt=0;
-     bd=root.dataset.roadFpv==='live'?fpv.lastBackdrop:{from:h.biome,to:h.biome,t:0};
-    }else{
-     road.setSeed(seed);
-     road.render({route:routeOf(f),riderMeters:shownRider,dt:roadDt,cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,
-      speedMps:v,buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
-      groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP,fitTop:new URLSearchParams(location.search).get('roadFit')!=='off'});
-     roadDt=0;
-     day?.side(RX,road.roadRow(RX),road.roadRow(RX+LAMP_REACH));
-     // Measured invariants (read by the browser tests): the road and the
-     // ground objects never overlap what the profile draws.
-     root.dataset.roadBottom=String(road.lastRoadBottom);root.dataset.roadTop=String(road.lastRoadTop);
-     root.dataset.roadProfileGap=Number.isFinite(road.lastProfileGap)?road.lastProfileGap.toFixed(1):'';
-     root.dataset.propCount=String(road.lastPropCount);
-     root.dataset.buddyFlipped=String(road.lastBuddyFlipped);
-     root.dataset.riderPitch=road.lastRiderPitch.toFixed(1);root.dataset.buddyPitch=road.lastBuddyPitch.toFixed(1);
-     root.dataset.propProfileOverlap=Number.isFinite(road.lastPropOverlap)?road.lastPropOverlap.toFixed(1):'';
-     bd=road.lastBackdrop;
-    }
+    fpv.setSeed(seed);
+    fpv.still=!!reducedMotion?.matches;
+    fpv.wear(riderKit());
+    // The handlebars the rider owns: gear is shared by every game.
+    fpv.fitBars((globalThis as unknown as {RideCharacter?:{gearTier?(part:string):number}}).RideCharacter?.gearTier?.('handlebars')??-1,TIER_BARS);
+    root.dataset.roadFpv=fpv.render({route:routeOf(f),riderMeters:shownRider,dt:Math.min(.25,roadDt),
+     cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE,headlight:day?.headlight()||0} as never)?'live':'loading';
+    day?.road();
+    roadDt=0;
+    const bd=root.dataset.roadFpv==='live'?fpv.lastBackdrop:{from:h.biome,to:h.biome,t:0};
     // The frame around the road takes the same biome mix as the road's pixel
     // dissolve, so it fades in step instead of jumping at the boundary.
     setFrameTint(mixHex(BIOME_BACKGROUNDS[bd.from as BiomeId]||INK,BIOME_BACKGROUNDS[bd.to as BiomeId]||INK,bd.t));
@@ -1022,7 +966,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   updatePause(detail);
   if(min)paintMinExplore(detail);
   paintExploreReadouts(detail);
-  buddySprite.sync(detail.buddy);
   kick();
  };
  const onState=(event:Event)=>{

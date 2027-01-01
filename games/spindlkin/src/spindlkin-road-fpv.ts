@@ -1,6 +1,6 @@
 // @ts-nocheck
-/** First-person pixel road for Explore: the same route, biomes and road art as
- * the side view (spindlkin-road-renderer), seen over the handlebars.
+/** First-person pixel road for Explore: the route, its biomes and the road art,
+ * seen over the handlebars.
  * Presentation only: no ride, trainer, TCX or encounter state is read back.
  * Shared with Pedalborn (cycle-quest/road-fpv.js in breakaway-cycling); keep
  * the drawing code the same in both. Typed for the app by RoadFpv below. */
@@ -23,7 +23,7 @@ const OWN_ART = {};
 const roadGradeColor = (biome, grade) => (ROAD_GRADE_PALETTES[biome] || ROAD_GRADE_PALETTES.forest)[gradeBucket(grade)];
 
 export type FpvFrame={route:RouteShape;riderMeters:number;dt:number;cadenceRpm:number;speedMps:number;speedScale:number};
-import type {RiderKit} from './spindlkin-road-renderer';
+import type {RiderKit} from './spindlkin-rider-kit';
 export interface RoadFpv{
  still:boolean;
  setSeed(seed:number):void;

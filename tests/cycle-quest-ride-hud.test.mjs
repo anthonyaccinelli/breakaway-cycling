@@ -31,7 +31,7 @@ test('the road layout shows seven readout boxes the rider can swap, saved with t
   assert.equal(ro.DEFAULT_READOUTS.length, ro.READOUT_SLOTS);
   assert.match(hud, /data-hud-readout="\$\{i\}"/, 'each box is a button');
   assert(hud.indexOf('cq-hud-routebox') < hud.indexOf('data-hud-stats'), 'the route profile sits beside STAMINA');
-  assert.match(hud, /cq-hud-roadworld/, 'the road box draws the side-view road');
+  assert.match(hud, /cq-hud-roadfpv/, 'the road box draws the road');
   assert(!hud.includes('cq-hud-grade'), 'no grade window over the road');
   assert.doesNotMatch(hud, /data-h="coins"/, 'there are no coins');
   // Choosing a readout already shown swaps the two boxes; the choice lives on the save.

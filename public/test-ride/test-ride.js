@@ -17,7 +17,7 @@ const pressed = id => document.querySelector(`#${id} [aria-pressed=true]`).datas
 let ride = null, meters = 0, seconds = 0, paused = false, fight = null, fought = new Set(), pace = 12, seed = 4821, last = performance.now(), sent = 0;
 
 // ---- The two games -----------------------------------------------------------------------------
-// Each: url, set(up a ride), drive (say where the rider is), fight, clear, view.
+// Each: url, set(up a ride), drive (say where the rider is), fight, clear.
 const inside = () => frame.contentWindow;
 const pedalborn = {
   url: '../cq-autoplay/ride.html?quiet=1',
@@ -29,7 +29,7 @@ const pedalborn = {
     const n = CHAPTERS.indexOf(o.start) + 1;
     pedalborn.revision = 0;
     pedalborn.act({ ride: { pick: o.mode === 'epic' ? 'epic' : (o.mode === 'stay' ? 'w' : 'j') + n, miles: o.miles || 5, endless: !o.miles, terrain: o.terrain, seed: o.seed } });
-    pedalborn.act({ view: pressed('view'), hour: $('hour').value });
+    pedalborn.act({ hour: $('hour').value });
   },
   // The app answers a 'route' from the game; the ride begins with it.
   heard(m) {
@@ -66,7 +66,6 @@ const pedalborn = {
   fight: () => pedalborn.act({ fight: true }),
   win: () => pedalborn.act('win'),
   clear: () => pedalborn.act({ clear: true }),
-  view: v => pedalborn.act({ view: v }),
   hour: h => pedalborn.act({ hour: h })
 };
 pedalborn.began = new Date().toISOString();
@@ -93,7 +92,6 @@ const spindlkin = {
     d.getElementById('generatedSeed').value = String(o.seed);
     spindlkin.waiting = { ...o, start, old: spindlkin.samples };
     d.getElementById(o.miles ? 'generateRoute' : 'endlessRoute').click();
-    spindlkin.view(pressed('view'));
     spindlkin.poke(0);
   },
   // The ride screen publishes the route it is showing.
@@ -121,12 +119,8 @@ const spindlkin = {
   fight: () => inside().document.querySelector('[data-pk-control="encounter"]').click(),
   win() {},
   clear: () => inside().dispatchEvent(new (inside().Event)('spindlkin:manual-return-explore')),
-  view(v) {
-    const now = inside().document.getElementById('pk-fullwidth')?.dataset.roadView || 'side';
-    if (now !== v) inside().document.querySelector('#pk-fullwidth [data-fw-view]')?.click();
-  },
-  // Time of day, and which transition brings an encounter in.
-  look: () => inside().dispatchEvent(new (inside().CustomEvent)('spindlkin:test-look', { detail: { day: $('hour').value, transition: $('change').value } })),
+  // Time of day.
+  look: () => inside().dispatchEvent(new (inside().CustomEvent)('spindlkin:test-look', { detail: { day: $('hour').value } })),
   hour: () => spindlkin.look()
 };
 const listed = f => f.samples.map((e, i) => [(i / (f.samples.length - 1)) * f.totalMeters, e]);
@@ -335,7 +329,6 @@ function load(name) {
   $('fight').textContent = game.fightName;
   $('fights').options[0].textContent = name === 'pedalborn' ? 'One battle per biome' : 'One Spindlkin per biome';
   $('fights').options[1].textContent = name === 'pedalborn' ? 'No battles' : 'No encounters';
-  $('change').hidden = name !== 'spindlkin';
   const lair = $('start').querySelector('[value=lair]');
   lair.hidden = lair.disabled = name !== 'pedalborn';
   if (name !== 'pedalborn' && $('start').value === 'lair') $('start').value = 'coast';
@@ -363,7 +356,6 @@ const choose = (id, then) => $(id).addEventListener('click', e => {
   then(b.dataset.v);
 });
 choose('game', load);
-choose('view', v => game.view(v));
 choose('speed', () => pause(false));
 $('go').onclick = () => pause(!paused);
 $('next').onclick = () => {
@@ -374,7 +366,6 @@ $('next').onclick = () => {
 };
 $('fight').onclick = () => { pause(false); startFight(); };
 $('hour').onchange = () => game.hour($('hour').value);
-$('change').onchange = () => spindlkin.look();
 for (const id of ['mode', 'start', 'miles', 'terrain']) $(id).onchange = () => { pause(false); set(); };
 $('again').onclick = () => { seed = 1 + Math.floor(Math.random() * 999999999); pause(false); set(); };
 $('places').onclick = e => { const b = e.target.closest('button'); if (b) jump(Math.max(0, Number(b.dataset.m) - (Number(b.dataset.m) ? 0.8 * MILE : 0))); };

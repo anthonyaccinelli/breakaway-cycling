@@ -11,6 +11,7 @@ export const SHARED = {
   'ride-loot-items.js': [CQ, CD, SK], // the 1,000 loot items
   'ride-loot.js': [CQ, CD, SK], // chests, worn loot and what it does in a fight
   'ride-world.js': [CQ, SK], // the world map: where generated rides go and how high the land is
+  'pixel-change.js': [CQ, SK], // into a fight or an encounter: pixel spin, pixel fade
   'day-cycle.js': [CQ, SK], // day and night: the light over the road and battles
   'level-ring.js': [CQ, SK], // the level ring on ride screens
   'ride-device-bridge.js': [CD, SK], // the connect-once trainer, heart rate and shifters

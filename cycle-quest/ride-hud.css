@@ -604,7 +604,7 @@
   text-shadow: 0 2px 0 #06112f;
 }
 
-/* ---- 11/17 batch: FF6-style windows, buttons, enemy-first cockpit, iris wipe ---- */
+/* ---- 11/17 batch: FF6-style windows, buttons, enemy-first cockpit ---- */
 /* Windows share the setup screen's framed look: a light double frame on a blue gradient. */
 #cq-preview .cq-hud .cq-hud-window {
   background: linear-gradient(#24398f, #0f1d5a);
@@ -814,25 +814,18 @@
   color: #c9d5f5;
 }
 
-/* Transition overlay: white for the battle swirl, black for the fade back to the road
-   (ride-hud.js steps its opacity through the SNES's 16 brightness levels). */
-#cq-preview .cq-hud-iris {
+/* The pixel spin between the road and a fight (ride-hud.js). */
+#cq-preview .cq-hud-change {
   position: absolute;
   inset: 0;
   z-index: 5;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
+  image-rendering: pixelated;
 }
-#cq-preview .cq-hud-iris.cq-hud-iris-white,
-#cq-preview .cq-hud-iris.cq-hud-iris-black {
-  visibility: visible;
-}
-#cq-preview .cq-hud-iris.cq-hud-iris-white {
-  background: #fff;
-}
-#cq-preview .cq-hud-iris.cq-hud-iris-black {
-  background: #000;
+#cq-preview .cq-hud-change[hidden] {
+  display: none;
 }
 #cq-preview .cq-hud-heroes .cq-hud-tile {
   padding: 14px 26px;
@@ -1840,11 +1833,9 @@
 #cq-preview .cq-hud-road-profile .cq-hud-story {
   max-height: calc(100% - 24px);
 }
-/* Above the drawn road window: the setting's sky picture, continued upward in its top colour. */
+/* Above the drawn road window: the top colour of the setting's sky. */
 #cq-preview .cq-hud-roadart {
   background-color: var(--road-sky-top, #07132f);
-  background-image: var(--road-sky-art, none);
-  background-repeat: repeat-x;
   image-rendering: pixelated;
 }
 #cq-preview .cq-hud-top .cq-hud-xp {

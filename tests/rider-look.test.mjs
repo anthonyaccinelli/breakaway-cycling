@@ -1,4 +1,4 @@
-// Rider Settings (owner, Dec 26): six skin tones, jerseys and helmets, in the side and first-person views.
+// Rider Settings (owner, Dec 26): six skin tones, jerseys and helmets, in both games.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -43,9 +43,8 @@ test('a jersey picked before the earth tones becomes the nearest one', () => {
 test('both games use it in both views', () => {
   const quest = read('cycle-quest/game.js');
   assert.match(quest, /roadFpv\.wear\(partyOn\(\) \? riderKit\('you'\) : myKit\(\)\)/);
-  assert.equal((quest.match(/partyOn\(\) \? riderKit\('you'\) : myKit\(\)/g) || []).length, 3, 'road, first person and battlefield');
+  assert.equal((quest.match(/partyOn\(\) \? riderKit\('you'\) : myKit\(\)/g) || []).length, 3, 'road, overlay and battlefield');
   assert.match(read('games/spindlkin/src/spindlkin-fullwidth.ts'), /fpv\.wear\(riderKit\(\)\)/);
-  assert.match(read('games/spindlkin/src/spindlkin-road-renderer.ts'), /this\.drawRider\(riderKit\(\)\)/);
   // The colours swapped in first person are the ones the arms are drawn in.
   for (const f of ['cycle-quest/road-fpv.js', 'games/spindlkin/src/spindlkin-road-fpv.ts']) for (const c of ['#bf977c', '#9f7355', '#6b4e39', '#543a27', '#eac468', '#977f43']) assert.ok(read(f).includes("'" + c + "'"));
 });

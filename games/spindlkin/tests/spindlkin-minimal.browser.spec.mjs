@@ -57,7 +57,7 @@ test('The buttons appear when the mouse moves or the ride stops, and hide again'
  await page.evaluate(()=>{window.__ride={...window.__ride,stopped:true};});
  await expect(tools).toBeVisible();
  // Nothing invisible (the tab bar, the Game Controls tab) lies over any button.
- const blocked=await page.evaluate(()=>[...document.querySelectorAll('.pk-min-buttons :is(.pk-fw-slot,.pk-fw-view,.pk-fw-cog)')].filter(b=>{const r=b.getBoundingClientRect();return !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}).map(b=>b.textContent));
+ const blocked=await page.evaluate(()=>[...document.querySelectorAll('.pk-min-buttons :is(.pk-fw-slot,.pk-fw-cog)')].filter(b=>{const r=b.getBoundingClientRect();return !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}).map(b=>b.textContent));
  expect(blocked).toEqual([]);
  // MENU opens the PAUSED box with SAVE & CLOSE, as before.
  await page.locator('.pk-min-buttons .pk-fw-more').click();
@@ -66,7 +66,7 @@ test('The buttons appear when the mouse moves or the ride stops, and hide again'
 });
 
 test('First person rests the handlebars on the bottom of the screen',async({page})=>{
- await ride(page,'&roadView=first',{buddy:BUDDY});
+ await ride(page,'',{buddy:BUDDY});
  await expect(fw(page)).toHaveAttribute('data-road-fpv','live',{timeout:15000});
  await page.waitForTimeout(1500);
  // The stem is the grey column in the middle: it reaches the last row.
@@ -114,7 +114,7 @@ test('First person never goes blank on the way into the next biome, even on a sl
   const fill=CanvasRenderingContext2D.prototype.fillRect;window.__blank=0;
   CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){if(window.__near&&this.fillStyle==='#0b1a44'&&w>=480)window.__blank++;return fill.call(this,x,y,w,h);};
  });
- await page.goto('/?pedalkinPreview=explore&roadView=first');
+ await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await page.evaluate(()=>{
   const samples=Array.from({length:801},(_,i)=>100+8*Math.sin(i/30)),stops=[{startMeters:0,biome:'coast'},{startMeters:4000,biome:'forest'}];let d=3000;
@@ -127,10 +127,10 @@ test('First person never goes blank on the way into the next biome, even on a sl
  expect(await page.evaluate(()=>window.__blank)).toBe(0);
 });
 
-// Owner, Dec 31: "I don't like the explore to encounter and back transition. Pixel fade. Pixel spin. Pixel break."
-for(const style of ['fade','spin','break'])for(const view of ['side','first'])test(`Pixel ${style} carries the ride into an encounter and back (${view})`,async({page})=>{
+// Owner, Dec 31: "I don't like the explore to encounter and back transition. " Then: "Pixel fade for Spindlkin and spin for Pedalborn."
+test('Pixel fade carries the ride into an encounter and back',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
- await page.goto(`/?pedalkinPreview=explore&testInput=power&biomePreview=1&encounterTransition=${style}&roadView=${view}`);
+ await page.goto('/?pedalkinPreview=explore&testInput=power&biomePreview=1');
  const change=page.locator('.pk-change'),controls=page.locator('#spindlkin-biome-preview-controls');
  await page.waitForTimeout(2500);
  // Every few frames: is the change on, and does the canvas hold a whole picture (no clear pixels)?
@@ -143,21 +143,21 @@ for(const style of ['fade','spin','break'])for(const view of ['side','first'])te
  await expect(fw(page)).toHaveAttribute('data-scene','explore');await expect(fw(page)).toHaveAttribute('data-transition','',{timeout:8000});
  await expect(change).toBeHidden();await expect(page.locator('.pk-fw-scene')).toHaveAttribute('data-show','false');
  const seen=await page.evaluate(()=>window.__seen);
- expect(new Set(seen.map(s=>s.style))).toEqual(new Set([style]));expect(new Set(seen.map(s=>s.way))).toEqual(new Set(['in','out']));
+ expect(new Set(seen.map(s=>s.style))).toEqual(new Set(['fade']));expect(new Set(seen.map(s=>s.way))).toEqual(new Set(['in','out']));
  expect(seen.filter(s=>s.holes)).toEqual([]);expect(errors).toEqual([]);
 });
 
-test('Rider asks for less motion: a short dissolve, whatever the style',async({page})=>{
+test('Rider asks for less motion: a short dissolve',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto('/?pedalkinPreview=encounter&testInput=power&encounterTransition=spin');
+ await page.goto('/?pedalkinPreview=encounter&testInput=power');
  await expect(page.locator('.pk-min-creature')).toHaveCSS('opacity','1',{timeout:20000});
  await expect(page.locator('.pk-change')).toHaveAttribute('data-style','fade');
 });
 
 // "Bring the day/night cycle into Spindlkin."
 test('Day and night: full day is the art as drawn; night lays Pedalborn’s light over the road, the readouts stay bright',async({page})=>{
- for(const [part,view] of [['day','side'],['night','side'],['night','first']]){
-  await page.goto(`/?pedalkinPreview=explore&dayLight=${part}&roadView=${view}`);
+ for(const part of ['day','night']){
+  await page.goto(`/?pedalkinPreview=explore&dayLight=${part}`);
   await expect(fw(page)).toHaveAttribute('data-day',part==='day'?'day':'changed',{timeout:20000});
   const light=page.locator('.pk-day-road');
   if(part==='day'){await expect(light).toBeHidden();await expect(page.locator('.pk-day-grade')).toBeHidden();continue;}
@@ -165,7 +165,7 @@ test('Day and night: full day is the art as drawn; night lays Pedalborn’s ligh
   await expect.poll(()=>light.evaluate(c=>{const d=c.getContext('2d').getImageData(4,4,1,1).data;return d[2]>d[0]&&d[3]===255;})).toBe(true);
   const order=await page.evaluate(()=>['.pk-day-road','.pk-min'].map(q=>Number(getComputedStyle(document.querySelector(q)).zIndex)||0));
   expect(order[0]).toBeLessThan(order[1]);
-  if(view==='first')await expect.poll(()=>page.locator('.pk-day-lit').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n;})).toBeGreaterThan(500);
+  await expect.poll(()=>page.locator('.pk-day-lit').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n;})).toBeGreaterThan(500);
  }
 });
 

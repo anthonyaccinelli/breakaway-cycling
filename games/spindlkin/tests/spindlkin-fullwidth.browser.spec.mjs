@@ -22,30 +22,6 @@ const setDistance=(page,m)=>page.evaluate(d=>{window.__fwDistance=d;},m);
 const fw=page=>page.locator('#pk-fullwidth');
 const data=(page,key)=>page.evaluate(k=>document.getElementById('pk-fullwidth')?.dataset[k]??'',key);
 
-test('No 5-mile profile: the road sits low with ground under it, staying inside the 720 window',async({page})=>{
- test.setTimeout(60000);
- await page.goto('/?pedalkinPreview=explore');
- await expect(fw(page)).toBeVisible({timeout:20000});
- await expect(page.locator('.pk-fw-profile')).toHaveCount(0);
- await driveSyntheticRoute(page);
- await expect.poll(()=>data(page,'roadBottom'),{timeout:15000}).not.toBe('');
- let sawProps=false;
- // Flat, approaching the climb, on the climb, cresting, and on the descent.
- for(const meters of [500,6600,8400,9550,10400,10900]){
-  await setDistance(page,meters);
-  // The road eases toward its resting height after a jump along the route.
-  await expect.poll(async()=>Number(await data(page,'roadBottom')),{timeout:8000,message:'road settles low at '+meters+' m'}).toBeGreaterThan(400);
-  for(let i=0;i<5;i++){
-   const bottom=Number(await data(page,'roadBottom'));
-   // 18 world rows (54 screen px at 3x) of ground always stay under the road (owner, Dec 20).
-   expect(bottom,'road bottom at '+meters+' m').toBeLessThanOrEqual(720-54+3);
-   if(Number(await data(page,'propCount'))>0)sawProps=true;
-   await page.waitForTimeout(90);
-  }
- }
- expect(sawProps,'ground objects are drawn on the grade ground').toBe(true);
-});
-
 test('Full-route map zooms into a categorized climb ahead and while riding it, then zooms back out',async({page})=>{
  await page.goto('/?pedalkinPreview=explore&exploreBand=trail');
  await expect(fw(page)).toBeVisible({timeout:20000});
@@ -65,31 +41,6 @@ test('Full-route map zooms into a categorized climb ahead and while riding it, t
  await setDistance(page,15000);  // well past the climb
  await expect(map).toHaveAttribute('data-zoom','route',{timeout:8000});
  await expect.poll(width,{timeout:8000}).toBeGreaterThan(19000);
-});
-
-test('Following Buddy is mirrored only when listed (or ?flipBuddy=all), never the original art',async({page})=>{
- const buddyHud=route=>{
-  window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true);
-  setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
-   scene:'explore',biome:'coast',message:'',status:'',statusState:'idle',metric:'power',friendship:'',xpRatio:0,
-   buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:1,golden:true},
-   encounterInSeconds:null,virtualShifting:false,gear:null,
-   frame:{...route,distanceMeters:2000,elapsedSeconds:60,gradePercent:0,biomeId:'coast',speedMph:0,running:false}}})),80);
- };
- await page.addInitScript(buddyHud,ROUTE);
- await page.goto('/?pedalkinPreview=explore');
- await expect(fw(page)).toBeVisible({timeout:20000});
- await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('false');
- // The artist's list names seaswole: now it faces the direction of travel.
- await page.route('**/pedalkin/creatures/follow-flip.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({flipWhenFollowing:['seaswole']})}));
- await page.reload();
- await expect(fw(page)).toBeVisible({timeout:20000});
- await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('true');
- await page.unroute('**/pedalkin/creatures/follow-flip.json');
- await page.goto('/?pedalkinPreview=explore&flipBuddy=none');
- await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('false');
- await page.goto('/?pedalkinPreview=explore&flipBuddy=all');
- await expect.poll(()=>data(page,'buddyFlipped'),{timeout:15000}).toBe('true');
 });
 
 test('Encounter zooms into the biome scene and fills the same 1920x720 window as the road',async({page})=>{
@@ -245,29 +196,6 @@ test('SPINDLKIN logo text is centred in its pill, horizontally and vertically',a
  },png);
  expect(Math.abs(gaps.left-gaps.right),'horizontal: '+JSON.stringify(gaps)).toBeLessThanOrEqual(4);
  expect(Math.abs(gaps.top-gaps.bottom),'vertical: '+JSON.stringify(gaps)).toBeLessThanOrEqual(Math.max(4,gaps.height*.05));
-});
-
-test('Zoomed road (3x pixels) and no foreground trees in front of the rider',async({page})=>{
- await page.goto('/?pedalkinPreview=explore');
- await expect(fw(page)).toBeVisible({timeout:20000});
- const size=await page.locator('.pk-fw-road').evaluate(c=>({w:c.width,h:c.height}));
- expect(size).toEqual({w:640,h:360});
- expect(await fw(page).evaluate(el=>'foregroundCount' in el.dataset||'riderHidden' in el.dataset)).toBe(false);
-});
-
-test('Rider and Buddy pitch with the road: level on the flat, nose up on the climb, down on the descent',async({page})=>{
- await page.goto('/?pedalkinPreview=explore');
- await expect(fw(page)).toBeVisible({timeout:20000});
- await driveSyntheticRoute(page);
- const pitch=async()=>Number(await data(page,'riderPitch'));
- await setDistance(page,3000);
- await expect.poll(pitch,{timeout:10000}).toBeLessThan(1);
- expect(Math.abs(await pitch())).toBeLessThan(1);
- await setDistance(page,8800);   // the 6% climb
- await expect.poll(pitch,{timeout:10000}).toBeGreaterThan(4);
- await setDistance(page,10500);  // the 5% descent
- await expect.poll(pitch,{timeout:10000}).toBeLessThan(-4);
- expect(Math.abs(await pitch())).toBeLessThanOrEqual(29);
 });
 
 test('Readouts are swappable from the tile and the choice is saved for the next ride',async({page})=>{
@@ -550,36 +478,8 @@ for(const [option,query] of [['profile-prompts','&exploreBand=profile-prompts'],
  });
 }
 
-test('Dec 20: the road switches to first person and back, and the choice survives a reload',async({page})=>{
- test.setTimeout(60000);
- await page.goto('/?pedalkinPreview=explore');
- await expect(fw(page)).toBeVisible({timeout:20000});
- await driveSyntheticRoute(page);
- await setDistance(page,8400);
- const button=page.locator('[data-fw-view]'),fpv=page.locator('.pk-fw-fpv'),side=page.locator('.pk-fw-road');
- // The side view stays the default.
- await expect(side).toBeVisible();await expect(fpv).toBeHidden();
- const saves=()=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k!=='spindlkin-road-view-v1').sort()));
- const before=await saves();
- // A real click: nothing invisible may sit over the button. Moving the mouse brings it up (Dec 31).
- await page.mouse.move(300,300);
- await button.click();
- await expect(fpv).toBeVisible();await expect(side).toBeHidden();await expect(page.locator('.pk-fw-sprites')).toBeHidden();
- await expect.poll(()=>data(page,'roadFpv'),{timeout:15000}).toBe('live');
- // Every road pixel is painted: no holes showing the page behind it.
- await expect.poll(()=>fpv.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let holes=0;for(let i=3;i<d.length;i+=4)if(d[i]<255)holes++;return holes;})).toBe(0);
- expect(await fpv.evaluate(c=>[c.width,c.height])).toEqual([480,270]);
- expect(await saves(),'player saves are untouched').toBe(before);
- await page.reload();
- await expect(fw(page)).toBeVisible({timeout:20000});
- await expect(page.locator('.pk-fw-fpv')).toBeVisible();
- await page.mouse.move(320,320);
- await page.locator('[data-fw-view]').click();
- await expect(page.locator('.pk-fw-road')).toBeVisible();await expect(page.locator('.pk-fw-fpv')).toBeHidden();
-});
-
 for(const [band,query] of [['route','&exploreBand=route'],['trail','&exploreBand=trail']])
-test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the lower row, and the side view shows the gradient on it',async({page})=>{
+test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the lower row, and the gradient is on it',async({page})=>{
  await blockGameHud(page);
  await page.goto('/?pedalkinPreview=explore'+query);
  await expect(fw(page)).toBeVisible({timeout:20000});
@@ -596,38 +496,6 @@ test('Dec 20 '+band+' band: no prompt or grade box, the route profile fills the 
  expect(box.left).toBeLessThan(edge);expect(box.right).toBeLessThan(edge);if(band!=='trail')expect(box.tile).toBeLessThan(10);
  expect(box.stretch,'map canvas is drawn at the box shape, not stretched').toBeLessThan(.1);
  await expect(map).toHaveAttribute('data-grade',/^[+-]\d+\.\d%$/);
- // First person shows it here too: there is no bike computer (owner, Dec 26).
- await page.locator('[data-fw-view]').click();
- await expect(page.locator('.pk-fw-fpv')).toBeVisible();
- await expect(map).toHaveAttribute('data-grade',/^[+-]\d+\.\d%$/);
- await page.locator('[data-fw-view]').click();
- await expect(map).toHaveAttribute('data-grade',/%$/);
-});
-
-test('Dec 20: however steep, the side-view road never passes the top of the screen, and steeper still looks steeper',async({page})=>{
- test.setTimeout(90000);
- await blockGameHud(page);
- await page.goto('/?pedalkinPreview=explore&roadView=side');
- await expect(fw(page)).toBeVisible({timeout:20000});
- await page.evaluate(()=>{
-  window.__grade=0;
-  setInterval(()=>{const samples=Array.from({length:401},(_,i)=>3000+i*50*window.__grade/100);
-   window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,scene:'explore',biome:'forest',message:'',status:'',statusState:'real',
-    metric:'power',buddy:null,friendship:'',xpRatio:0,encounterInSeconds:200,virtualShifting:false,gear:null,
-    frame:{samples,totalMeters:20000,distanceMeters:5000,elapsedSeconds:60,gradePercent:window.__grade,biomeId:'forest',speedMph:10,running:true}}}));},60);
-  window.__top=Infinity;
-  setInterval(()=>{const v=document.getElementById('pk-fullwidth').dataset.roadTop;if(v!==undefined&&v!=='')window.__top=Math.min(window.__top,Number(v));},20);
- });
- const tops=[];
- for(const grade of [2,5,9,14,25]){
-  await page.evaluate(g=>{window.__grade=g;},grade);
-  await page.waitForTimeout(4000);
-  tops.push(Number(await data(page,'roadTop')));
- }
- for(let i=1;i<tops.length;i++)expect(tops[i],'steeper climb reaches higher: '+tops).toBeLessThan(tops[i-1]);
- await page.evaluate(()=>{window.__grade=-25;});
- await page.waitForTimeout(3000);
- expect(await page.evaluate(()=>window.__top),'highest road row at any moment').toBeGreaterThanOrEqual(0);
 });
 
 test('Dec 20: the route and devices page has a way back to the Spokebound home screen',async({page})=>{
@@ -669,7 +537,6 @@ test('Dec 24 trail band (owner approved C3): wooden boxes, TIME | RPM | GEAR, PO
  await expect(fw(page)).toHaveAttribute('data-explore-band','trail');
  await driveMidRide(page);
  await expect(page.locator('.pk-fw-logo')).toHaveText('PINE FOREST');
- await expect(page.locator('[data-fw-view]')).toHaveText('CAMERA: 3RD');
  await expect(page.locator('.pk-fw-lvbox')).toBeVisible();
  await expect(page.locator('.pk-fw-coins .rb-coin')).toBeVisible();
  await expect(page.locator('.rb-level-ring')).toBeHidden();
@@ -677,9 +544,9 @@ test('Dec 24 trail band (owner approved C3): wooden boxes, TIME | RPM | GEAR, PO
   const t=k=>r('[data-fw-slot="'+k+'"]');
   return {power:t(0),heart:t(1),rpm:t(2),gear:t(3),time:t(4),dist:document.querySelector('[data-fw-slot="5"]').offsetParent,frame:r('.pk-fw-statframe'),
    bud:r('.pk-fw-side>.pk-fw-bud'),menu:r('.pk-fw-side .pk-fw-menu'),slots:[...document.querySelectorAll('.pk-fw-side .pk-fw-slot')].map(r),
-   map:r('.pk-fw-msgbar'),screen:r('.pk-fw-screen'),view:r('[data-fw-view]'),cog:r('.pk-fw-cog'),
+   map:r('.pk-fw-msgbar'),screen:r('.pk-fw-screen'),cog:r('.pk-fw-cog'),
    units:[...document.querySelectorAll('.pk-fw-tile .v em')].map(e=>getComputedStyle(e).display),
-   wood:['[data-fw-slot="0"]','.pk-fw-bud','.pk-fw-side .pk-fw-menu','.pk-fw-msgbar','.pk-fw-logo','[data-fw-view]'].every(s=>document.querySelector(s).classList.contains('pk-fw-wood'))};});
+   wood:['[data-fw-slot="0"]','.pk-fw-bud','.pk-fw-side .pk-fw-menu','.pk-fw-msgbar','.pk-fw-logo'].every(s=>document.querySelector(s).classList.contains('pk-fw-wood'))};});
  // POWER and HEART RATE are centred on the screen as a pair.
  expect(Math.abs((m.power.l+m.heart.r)/2-m.screen.c)).toBeLessThan(4);
  // TIME, RPM and GEAR share the one framed box at the left; DISTANCE is on the trail map instead.
@@ -694,12 +561,22 @@ test('Dec 24 trail band (owner approved C3): wooden boxes, TIME | RPM | GEAR, PO
  for(const b of m.slots){expect(b.l).toBeGreaterThanOrEqual(m.menu.l-1);expect(b.r).toBeLessThanOrEqual(m.menu.r+1);}
  expect(m.map.t).toBeGreaterThan(m.power.b-1);expect(Math.abs(m.map.l-m.frame.l)).toBeLessThan(2);expect(Math.abs(m.map.r-m.menu.r)).toBeLessThan(2);
  for(const b of [m.power,m.heart,m.bud,m.menu,m.map])expect(b.b).toBeLessThanOrEqual(m.screen.b+1);
- // Camera switch and settings cog at the top right.
- expect(m.cog.l).toBeGreaterThan(m.view.r-1);expect(m.cog.r).toBeGreaterThan(m.screen.r-60);
- await page.locator('[data-fw-view]').click();
- await expect(page.locator('[data-fw-view]')).toHaveText('CAMERA: 1ST');
+ // The settings cog at the top right.
+ expect(m.cog.r).toBeGreaterThan(m.screen.r-60);
  // MENU opens the PAUSED box, which holds SAVE & CLOSE.
  await page.locator('.pk-fw-more').click();
  await expect(page.locator('.pk-fw-pause')).toBeVisible();
  await expect(page.locator('.pk-fw-pause [data-fw-menu="save"]')).toBeVisible();
+});
+
+// Owner, Dec 31: "Let's remove the side view from Pedalborn and Spindlkin entirely."
+test('The road is always over the handlebars, whatever an older visit had chosen, and no button changes it',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('spindlkin-road-view-v1','side'));
+ await page.goto('/?pedalkinPreview=explore&roadView=side');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ const road=page.locator('.pk-fw-fpv');
+ await expect(road).toBeVisible();await expect.poll(()=>data(page,'roadFpv'),{timeout:15000}).toBe('live');
+ expect(await road.evaluate(c=>[c.width,c.height])).toEqual([480,270]);
+ await expect.poll(()=>road.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let holes=0;for(let i=3;i<d.length;i+=4)if(d[i]<255)holes++;return holes;})).toBe(0);
+ await expect(page.locator('[data-fw-view],.pk-fw-road,.pk-fw-sprites')).toHaveCount(0);
 });

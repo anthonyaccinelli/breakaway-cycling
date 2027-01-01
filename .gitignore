@@ -30,6 +30,7 @@ cycle-quest/ride-loot-items.js
 cycle-quest/level-ring.js
 cycle-quest/ride-world.js
 cycle-quest/day-cycle.js
+cycle-quest/pixel-change.js
 games/chainring-dungeons/ride-*.js
 games/chainring-dungeons/zwift-controllers.js
 games/spindlkin/src/zwift-controllers.js
@@ -42,6 +43,7 @@ games/spindlkin/src/ride-loot-items.js
 games/spindlkin/src/level-ring.js
 games/spindlkin/src/ride-world.js
 games/spindlkin/src/day-cycle.js
+games/spindlkin/src/pixel-change.js
 games/spindlkin/test-results/
 # Copies of the catalogue modules (scripts/copy-shared.mjs); edit the originals in src/
 games/spindlkin/src/route-catalogue.ts

@@ -90,14 +90,9 @@ test('30 s in the red zone during one fight earn a chest, once, and a timer coun
   assert.match(css, /#cq-preview \.cq-fld-red \{/);
 });
 
-test('the headlight: first person lights the trail in front of the bars, never the rider; the side beam stops at the road', () => {
+test('the headlight: first person lights the trail in front of the bars, never the rider', () => {
   assert.match(fpv, /this\.litTrail\(f\.headlight \|\| 0\);/);
   assert.match(fpv, /if \(drawn\[j \* bw \+ i\] !== world\) continue;/);
-  const day = read('cycle-quest/day-cycle.js');
-  assert.match(day, /if \(first\) return 0;/);
-  assert.match(day, /if \(py > ground\) return 0;/);
-  assert.match(day, /mid = ly0 - ax \* 0\.04, \/\/ aimed a little up/);
-  assert.match(game, /road: lit,/);
 });
 
 test('level-up rewards are about twice the size in the ride display', () => {
@@ -121,10 +116,8 @@ test('the level ring stays off the level-up screen; the thin XP strip is gone', 
 });
 
 test('the scene runs on behind see-through readouts to the bottom of the screen', () => {
-  assert.match(side, /export const ROAD_DEPTH = 80;/);
-  assert.match(side, /const BASE_ROW = Math\.round\(H0 \*/);
   assert.match(game, /roadHost\.style\.setProperty\('--road-below', below \+ 'px'\)/);
-  assert.match(game, /roadFpv\.resize\(\{ width: 480, height: roadFpvRows, view: 180 \}\)/);
+  assert.match(game, /roadFpv\.resize\(\{ width: 480, height: FPV_ROWS, view: 180 \}\)/);
   assert.match(css, /\.cq-hud-roadart \{\n\s+bottom: calc\(-1 \* var\(--road-below, 0px\)\);/);
   assert.match(css, /background: rgba\(7, 19, 47, 0\.42\);/);
   assert.match(hudJs, /cq-hud-roadart/);
@@ -134,9 +127,9 @@ test('night is a blue wash with a headlight; dusk has half the vignette and the 
   const night = dayLight({ rideSeconds: 0, chapter: 1, hold: 'night' }),
     dusk = dayLight({ rideSeconds: 0, chapter: 1, hold: 'dusk' }),
     day = dayLight({ rideSeconds: 0, chapter: 1, hold: 'day' });
-  assert.equal(night[38], 1);
-  assert.equal(dusk[38], 1);
-  assert.equal(day[38], 0);
+  assert.equal(night[37], 1);
+  assert.equal(dusk[37], 1);
+  assert.equal(day[37], 0);
 });
 
 test('first person: wider sea-side ground, denser coast trees, brown cliffs, sea at the route low, no ruts or centre line', () => {

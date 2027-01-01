@@ -14,7 +14,7 @@ export function mountRiderLook(root:HTMLElement):{paint():void}{
  root.innerHTML='<b class="rl2-title">Your rider</b><span class="rl2-views"><canvas class="rl2-side" width="34" height="32" role="img" aria-label="Your rider from the side"></canvas><canvas class="rl2-first" width="300" height="150" role="img" aria-label="Your arms in first person"></canvas></span>'+
   ROWS.map(([kind,label])=>'<div class="rl2-row" role="radiogroup" aria-label="'+label+'"><span>'+label+' <i data-name="'+kind+'"></i></span><span class="rl2-swatches">'+R.LOOKS[kind].map(o=>
    '<button type="button" role="radio" data-look="'+kind+'" data-id="'+o.id+'" aria-label="'+o.name+'" title="'+o.name+'"><i style="background:linear-gradient(135deg,'+o.c[0]+' 0 50%,'+(o.c[1]||o.c[0])+' 50%)"></i></button>').join('')+'</span></div>').join('')+
-  '<p>Shows in Pedalborn and Spindlkin. The helmet is only in view from the side.</p>';
+  '<p>Shows in Pedalborn and Spindlkin. The helmet shows in Pedalborn\u2019s battles.</p>';
  const side=root.querySelector<HTMLCanvasElement>('.rl2-side')!,first=root.querySelector<HTMLCanvasElement>('.rl2-first')!;
  let draw:((c:HTMLCanvasElement,crank:number,wheel:number,kit:Kit)=>void)|null=null,arms:ImageData|null=null,bars:HTMLImageElement|null=null,asked=false;
  async function load(){
