@@ -116,3 +116,41 @@ test('every biome in the story has something to wear in first person', async () 
   }
   assert.equal(road.dress('redrock'), road.dress('desert'));
 });
+
+// Owner, Dec 31: "before each transition the screen flickers dark blue." The next biome's art
+// was only asked for as it came into view, and both roads painted a blank screen until it came.
+test('a biome still loading never blanks a road that has been drawn', async () => {
+  const route = {
+    samples: Array(50).fill(10),
+    totalMeters: 20000,
+    biomeStops: [
+      { from: 0, biome: 'coast' },
+      { from: 9000, biome: 'forest' }
+    ]
+  };
+  const Fpv = await roadClass(),
+    { RoadRenderer } = await import('../cycle-quest/road-view.js');
+  for (const View of [Fpv, RoadRenderer]) {
+    const asked = new Set();
+    let blanks = 0;
+    const road = Object.assign(Object.create(View.prototype), {
+      W: 480,
+      H: 180,
+      art: {},
+      loading: {},
+      time: 0,
+      crank: 0,
+      wheel: 0,
+      ctx: { fillRect: () => blanks++ },
+      load: b => (asked.add(b), Promise.resolve())
+    });
+    const at = riderMeters => road.render({ route, riderMeters, dt: 0.1, cadenceRpm: 80, speedMps: 8 });
+    at(5500);
+    assert.equal(blanks, 1, View.name + ': the very first picture may wait on a plain screen');
+    assert.ok(asked.has('forest'), View.name + ': the next biome loads miles before it is reached');
+    road.drawn = true;
+    at(8990);
+    at(9010);
+    assert.equal(blanks, 1, View.name + ': later the last picture stays up');
+  }
+});

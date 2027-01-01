@@ -101,3 +101,24 @@ test('Every biome meets its Spindlkin on the matching Pedalborn battlefield',asy
   await expect(page.locator('.pk-fw-scene-bg')).toHaveAttribute('src',new RegExp(biome+'-field\\.png$'));
  }
 });
+
+// Owner, Dec 31: "before each transition the screen flickers dark blue."
+test('First person never goes blank on the way into the next biome, even on a slow connection',async({page})=>{
+ await page.route(/biomes\/side\/forest\/.*\.png/,async r=>{await new Promise(k=>setTimeout(k,300));await r.continue();});
+ await page.addInitScript(()=>{
+  window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true);
+  const fill=CanvasRenderingContext2D.prototype.fillRect;window.__blank=0;
+  CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){if(window.__near&&this.fillStyle==='#0b1a44'&&w>=480)window.__blank++;return fill.call(this,x,y,w,h);};
+ });
+ await page.goto('/?pedalkinPreview=explore&roadView=first');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await page.evaluate(()=>{
+  const samples=Array.from({length:801},(_,i)=>100+8*Math.sin(i/30)),stops=[{startMeters:0,biome:'coast'},{startMeters:4000,biome:'forest'}];let d=3000;
+  setInterval(()=>{if(window.__go)d+=10;window.__near=d>3400;const biome=d<4000?'coast':'forest';window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,scene:'explore',biome,message:'',status:'',statusState:'real',metric:'power',buddy:null,friendship:'',xpRatio:.6,encounterInSeconds:200,virtualShifting:true,gear:14,
+   frame:{samples,totalMeters:16000,distanceMeters:d,elapsedSeconds:900,gradePercent:1,biomeId:biome,biomeTimeline:{version:1,mode:'journey',startBiome:'coast',stops},speedMph:17,running:true,powerWatts:165,heartRateBpm:148,cadenceRpm:88}}}));window.__d=d;},80);
+ });
+ await expect(fw(page)).toHaveAttribute('data-road-fpv','live',{timeout:20000});
+ await page.evaluate(()=>{window.__go=true;});
+ await page.waitForFunction(()=>window.__d>4200,null,{timeout:30000});
+ expect(await page.evaluate(()=>window.__blank)).toBe(0);
+});

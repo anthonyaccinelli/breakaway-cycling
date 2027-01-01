@@ -624,6 +624,7 @@ export class RoadRenderer {
       } catch (error) {
         this.failed = error instanceof Error ? error.message : String(error);
         console.warn('Road art could not load:', error);
+        setTimeout(() => delete this.loading[biome], 3000); // try again shortly
         throw error;
       }
     })());
@@ -740,13 +741,16 @@ export class RoadRenderer {
     this.crank += (Math.max(0, f.cadenceRpm) / 60) * Math.PI * 2 * f.dt;
     const scale = Math.max(1, Number(f.speedScale) || 1);
     this.wheel += ((Math.max(0, f.speedMps) * scale) / 0.34) * f.dt;
-    const needed = routeBiomes(f.route);
-    if (needed.some(b => !this.art[artSet(b)])) {
-      for (const b of needed) this.load(b).catch(() => {});
+    for (const b of routeBiomes(f.route)) this.load(b).catch(() => {});
+    // What is on screen now must be loaded; until it is, hold the last picture rather than a blank one.
+    const around = [-400, 0, 400].map(d => biomeAt(f.route, Math.max(0, f.riderMeters + d)));
+    if (around.some(b => !this.art[artSet(b)])) {
+      if (this.drawn) return;
       ctx.fillStyle = '#0b1a44';
       ctx.fillRect(0, 0, W, H);
       return;
     }
+    this.drawn = true;
     const route = f.route,
       total = Math.max(1, route.totalMeters),
       riderM = Math.max(0, Math.min(total, f.riderMeters));

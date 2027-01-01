@@ -45,6 +45,7 @@ const CAMERA_HEIGHT = 1.75; // metres, a rider's eyes
 const ROAD_HALF = 2.7; // metres
 const STEP = 4; // metres per slice
 const SLICES = 95;
+const PRELOAD = [1500, 4000, 8000]; // metres ahead to look for the next biome's art
 // How steep a grade LOOKS (a screen slope, not the real one): hugely exaggerated, levelling off
 // so the steepest ramps still fit on screen. At CLIMB_AT % the road climbs about five sixths
 // of the way from eye level to the top of the screen; at 8% it reaches it.
@@ -690,7 +691,10 @@ export class FirstPersonRoad {
       }
       const cycle = (M.biomes[set].cycle?.far || []).map(hex);
       this.art[set] = { sky, far, mid, near, clouds, cycle };
-    })());
+    })().catch(error => {
+      setTimeout(() => delete this.loading[set], 3000); // try again shortly
+      throw error;
+    }));
   }
   dress(b) {
     const d = dressOf(b);
@@ -868,12 +872,16 @@ export class FirstPersonRoad {
     const reach = (SLICES * STEP) / scale,
       here = biomeAt(route, m),
       ahead = biomeAt(route, Math.min(total, m + reach));
-    for (const b of [here, ahead]) this.load(b).catch(() => {});
+    // The next biome's art loads miles before it comes into view.
+    for (const far of [0, reach, ...PRELOAD]) this.load(biomeAt(route, Math.min(total, m + far))).catch(() => {});
     if (!this.art[artSet(here)] || !this.art[artSet(ahead)]) {
+      // Still loading: hold the last picture. Only the very first one starts from a plain screen.
+      if (this.drawn) return true;
       this.ctx.fillStyle = '#0b1a44';
       this.ctx.fillRect(0, 0, W, H);
       return false;
     }
+    this.drawn = true;
     const gradeNow = gradeAt(route, m),
       coast = b => !!this.dress(b).cliff;
     // The look of the slope at a scenery position; a beach is drawn level.
