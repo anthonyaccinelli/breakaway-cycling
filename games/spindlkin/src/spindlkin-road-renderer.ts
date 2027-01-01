@@ -15,7 +15,7 @@ const S=3,W=ROAD_SCREEN.width/S,H=ROAD_SCREEN.height/S;
 const K=S/2;
 const MPP=.6;            // metres per world pixel along the road
 const LAYER_TOP=80;      // manifest row shown at the top of the window
-const RX=Math.min(170,Math.round(W*.3)); // rider column
+export const RX=Math.min(170,Math.round(W*.3)); // rider column
 const BASE_ROW=Math.round(H*(.649-.21*.357)); // road row at rest (before resting on the profile)
 const MILE=1609.344;
 const ROOT='pedalkin/biomes/side/';
@@ -206,6 +206,8 @@ export class SpindlkinRoadRenderer{
    console.warn('Spindlkin road art could not load:',error);
   }
  }
+ /** The road's top row in a column of the road canvas, as last drawn. */
+ roadRow(x:number){return this.ry[Math.max(0,Math.min(W-1,Math.round(x)))]||0;}
  setSeed(seed:number){this.seed=Number.isFinite(seed)?seed|0:1;}
  private biomeArt(b:BiomeId):BiomeArt{return this.art[b]||this.art.forest!;}
  private blit(buf:Uint32Array,s:Pix,x:number,y:number){

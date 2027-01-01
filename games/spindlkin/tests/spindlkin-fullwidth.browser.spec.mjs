@@ -72,7 +72,7 @@ test('Following Buddy is mirrored only when listed (or ?flipBuddy=all), never th
   window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true);
   setInterval(()=>window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,
    scene:'explore',biome:'coast',message:'',status:'',statusState:'idle',metric:'power',friendship:'',xpRatio:0,
-   buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:1,egg:false,golden:true},
+   buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:1,golden:true},
    encounterInSeconds:null,virtualShifting:false,gear:null,
    frame:{...route,distanceMeters:2000,elapsedSeconds:60,gradePercent:0,biomeId:'coast',speedMph:0,running:false}}})),80);
  };

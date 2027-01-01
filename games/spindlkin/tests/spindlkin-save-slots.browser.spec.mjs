@@ -17,7 +17,7 @@ test('Old collection becomes Slot 1 and New Game / Load Game switch 3 isolated b
  await page.goto('/?welcomePreview=1');
  await expect.poll(()=>page.evaluate(()=>window.spindlkinSaveSlots?.list().length)).toBe(3);
  const first=await page.evaluate(()=>window.spindlkinSaveSlots.list());
- expect(first[0]).toMatchObject({id:1,occupied:true,active:true,discoveredSpecies:1,ownedEggs:1,buddyId:'dear'});
+ expect(first[0]).toMatchObject({id:1,occupied:true,active:true,discoveredSpecies:1,buddyId:'dear'});
  expect(first[1].occupied).toBe(false);
  expect(first[2].occupied).toBe(false);
  await Promise.all([

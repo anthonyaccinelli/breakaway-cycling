@@ -71,7 +71,7 @@ const pedalborn = {
 };
 pedalborn.began = new Date().toISOString();
 const spindlkin = {
-  url: '../spindlkin/index.html?pedalkinPreview=explore&testRide=1',
+  url: '../spindlkin/index.html?pedalkinPreview=explore&testRide=1&testInput=power',
   fightName: 'Meet a Spindlkin',
   put(id, v, type = 'change') {
     const e = inside().document.querySelector(id);
@@ -103,6 +103,7 @@ const spindlkin = {
     spindlkin.samples = f.samples;
     if (w && f.routeSeed === w.seed && f.samples !== w.old) {
       spindlkin.waiting = null;
+      spindlkin.look();
       const reach = () => {};
       begin({ ...w, story: false, total: w.miles ? f.totalMeters : Infinity, samples: f.samples, points: listed(f), reach });
     } else if (ride && f.samples !== ride.samples && f.routeSeed === ride.seed) {
@@ -124,7 +125,9 @@ const spindlkin = {
     const now = inside().document.getElementById('pk-fullwidth')?.dataset.roadView || 'side';
     if (now !== v) inside().document.querySelector('#pk-fullwidth [data-fw-view]')?.click();
   },
-  hour() {}
+  // Time of day, and which transition brings an encounter in.
+  look: () => inside().dispatchEvent(new (inside().CustomEvent)('spindlkin:test-look', { detail: { day: $('hour').value, transition: $('change').value } })),
+  hour: () => spindlkin.look()
 };
 const listed = f => f.samples.map((e, i) => [(i / (f.samples.length - 1)) * f.totalMeters, e]);
 const games = { pedalborn, spindlkin };
@@ -332,7 +335,7 @@ function load(name) {
   $('fight').textContent = game.fightName;
   $('fights').options[0].textContent = name === 'pedalborn' ? 'One battle per biome' : 'One Spindlkin per biome';
   $('fights').options[1].textContent = name === 'pedalborn' ? 'No battles' : 'No encounters';
-  $('hour').hidden = name !== 'pedalborn'; // Spindlkin is always by day
+  $('change').hidden = name !== 'spindlkin';
   const lair = $('start').querySelector('[value=lair]');
   lair.hidden = lair.disabled = name !== 'pedalborn';
   if (name !== 'pedalborn' && $('start').value === 'lair') $('start').value = 'coast';
@@ -371,6 +374,7 @@ $('next').onclick = () => {
 };
 $('fight').onclick = () => { pause(false); startFight(); };
 $('hour').onchange = () => game.hour($('hour').value);
+$('change').onchange = () => spindlkin.look();
 for (const id of ['mode', 'start', 'miles', 'terrain']) $(id).onchange = () => { pause(false); set(); };
 $('again').onclick = () => { seed = 1 + Math.floor(Math.random() * 999999999); pause(false); set(); };
 $('places').onclick = e => { const b = e.target.closest('button'); if (b) jump(Math.max(0, Number(b.dataset.m) - (Number(b.dataset.m) ? 0.8 * MILE : 0))); };

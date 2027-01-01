@@ -1,7 +1,7 @@
 /** Full-width Explore + zoom-into-the-landscape Encounter (approved 2026-11-23).
  *
  * Presentation only. The game (spokemon-playable) still owns encounters,
- * taming, captures, Buddy XP, eggs and saves; standalone still owns sensors,
+ * taming, captures, Buddy XP and saves; standalone still owns sensors,
  * physics, FTMS/ERG and the TCX recorder. This layer listens to the events the
  * game already publishes and draws:
  *  - Explore: a 1920x720 2D pixel road sitting low over grade-coloured ground,
@@ -20,21 +20,23 @@ import './ride-lights.js';
 import './level-ring.js';
 import {nextStep} from './spindlkin-frame';
 import type {CancelStep} from './spindlkin-frame';
-import {BIOME_BACKGROUNDS,ROAD_GRADE_PALETTES} from './spindlkin-biome-visuals';
+import {BIOME_BACKGROUNDS,ROAD_GRADE_PALETTES,ROUTE_GRADE_PALETTES} from './spindlkin-biome-visuals';
 import {BIOME_LABEL,isBiomeId} from './spindlkin-biome-journey';
 import type {BiomeId,BiomeTimeline} from './spindlkin-biome-journey';
 import {loadFieldArt,loadSceneArt,encounterFraming} from './spindlkin-scenes';
 import type {SceneArt} from './spindlkin-scenes';
 import type {OverlayEncounterState} from './spindlkin-encounter-overlay';
 import {getCurrentEncounterOverlayState} from './spindlkin-encounter-overlay';
-import {SpindlkinRoadRenderer,riderKit} from './spindlkin-road-renderer';
+import {SpindlkinRoadRenderer,riderKit,RX} from './spindlkin-road-renderer';
 import {FirstPersonRoad} from './spindlkin-road-fpv';
 import type {RoadFpv} from './spindlkin-road-fpv';
 import {RIDER_ART,TIER_BARS} from './spindlkin-rider-art';
 import {ascentTo,biomeAt,categorizedClimbInFocus,climbCategoryLabel,climbMapWindow,elevationAt,findClimbs,gradeBucket,METERS_PER_MILE} from './spindlkin-route-view';
 import type {Climb,RouteShape} from './spindlkin-route-view';
 import {createBuddySprite} from './spindlkin-buddy-sprite';
-import {rarityOutlineDataUri} from './spindlkin-rarity-outline';
+import {createSpindlkinDay,LAMP_REACH} from './spindlkin-day';
+import {createPixelTransitions} from './spindlkin-transitions';
+import type {TransitionStyle} from './spindlkin-transitions';
 import {DEFAULT_GAME_MESSAGE,isAlertPrompt,shortPrompt} from './spindlkin-prompts';
 import {READOUT_KEYS,READOUT_TITLES,assignReadout,displayedReadouts,loadReadouts,saveReadouts} from './spindlkin-readouts';
 import type {ReadoutKey} from './spindlkin-readouts';
@@ -54,7 +56,7 @@ export type FullwidthHud={
  message:string;
  status:string;statusState:'real'|'test'|'idle';
  metric:'power'|'cadence'|'speed'|'heart-rate'|'none';
- buddy:{name:string;speciesId:string|null;rarity:'common'|'uncommon'|'rare'|'mystic'|null;artSrc:string|null;level:number;egg:boolean;golden:boolean}|null;
+ buddy:{name:string;speciesId:string|null;rarity:'common'|'uncommon'|'rare'|'mystic'|null;artSrc:string|null;level:number;golden:boolean}|null;
  friendship:string;xpRatio:number;
  /** Explore riding time left before the next natural encounter (Nov 25). */
  encounterInSeconds:number|null;
@@ -75,8 +77,8 @@ const ROAD_VIEW_KEY='spindlkin-road-view-v1';
 const RARITY_COLOR={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'} as const;
 const BIOME_STRIP:Record<BiomeId,string>={forest:'#6eac77',coast:'#6ba5d1',desert:'#d6a35e',mountain:'#7e92ba'};
 const INK='#102f36',CREAM='#fcf0d6';
-// Minimal encounter screen: how far the creature stands below the old spot, and the space over it.
-const MIN_DROP=80,MIN_BAR_GAP=46;
+// Minimal encounter screen: how far the creature stands below the old spot, and the space between it and its name.
+const MIN_DROP=44,MIN_BAR_GAP=26;
 const FONT=(px:number)=>'bold '+px+'px "Pedalkin Minecraft", monospace';
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
 /** The rider's FTP from the shared Spokebound character, if one is set. */
@@ -104,17 +106,17 @@ export function fullwidthLayoutEnabled(params=new URLSearchParams(location.searc
 const icon=(cls:string,vb:string,edge:string,fill:string)=>`<svg class="${cls}" viewBox="${vb}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0c1424" d="${edge}"/><path fill="#fff" d="${fill}"/></svg>`;
 const HEART=icon('pk-min-heart','-1 -1 11 10','M0 -1h4v1h1v-1h4v1h1v5h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-5h1z','M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z');
 const PEAK=icon('pk-min-peak','-1 -1 13 9','M4 -1h3v1h1v1h1v1h1v1h1v1h1v4H-1V4h1V3h1V2h1V1h1V0h1z','M5 0h1v1h1v1h1v1h1v1h1v1h1v2H0V5h1V4h1V3h1V2h1V1h1z');
-/* Minimal ride screen (owner, Dec 31). Riding: heart rate and the buddy's friendship bottom left;
-   time, distance and ascent bottom right; the route top right. Encounters: the name, Taming
-   and Patience over the creature, heart rate bottom left, and the effort gauge at the bottom. */
+/* Minimal ride screen (owner, Dec 31). Riding: the buddy's friendship bottom left; time and distance
+   over heart rate and ascent bottom right; the route top right. Encounters: the name and rarity over
+   the creature; at the bottom the effort gauge, then Taming, then Patience; heart rate stays put. */
 const MIN_MARKUP=`  <div class="pk-min" data-pk-min>
    <canvas class="pk-min-route" width="640" height="124" aria-label="Your route" role="img"></canvas>
    <div class="pk-min-tools"><div class="pk-min-buttons"></div><span class="pk-min-more"></span></div>
-   <div class="pk-min-left"><span class="pk-min-hr">${HEART}<b>—</b></span>
-    <div class="pk-min-buddy"><div><b></b><span></span></div><div class="pk-min-bar" role="img"><i></i></div></div></div>
-   <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div>${PEAK}<span class="pk-min-ascent"></span></div></div>
-   <div class="pk-min-creature"><b></b><div class="pk-min-bar pk-min-taming" role="img"><i></i></div><div class="pk-min-bar pk-min-patience" role="img"><i></i></div></div>
-   <div class="pk-min-gauge" role="img"><b><span></span><em></em></b><div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div></div>
+   <div class="pk-min-left"><div class="pk-min-buddy"><div><b></b><span></span></div><div class="pk-min-bar" role="img"><i></i></div></div></div>
+   <div class="pk-min-right"><div><span class="pk-min-time"></span><span class="pk-min-distance"></span></div><div><span class="pk-min-hr">${HEART}<b>—</b></span><span class="pk-min-climb">${PEAK}<span class="pk-min-ascent"></span></span></div></div>
+   <div class="pk-min-creature"><b></b><span></span></div>
+   <div class="pk-min-gauge" role="img"><b><span></span><em></em></b><div class="pk-min-track"><i></i><u></u></div><div class="pk-min-target"><span></span><span></span></div>
+    <div class="pk-min-meter"><span>Taming</span><div class="pk-min-bar pk-min-taming" role="img"><i></i></div></div><div class="pk-min-meter"><span>Patience</span><div class="pk-min-bar pk-min-patience" role="img"><i></i></div></div></div>
   </div>`;
 
 export function mountSpindlkinFullwidth(options:{
@@ -136,8 +138,10 @@ export function mountSpindlkinFullwidth(options:{
   <canvas class="pk-fw-road" width="640" height="240" aria-label="Pixel road following your route" role="img"></canvas>
   <canvas class="pk-fw-sprites" width="1920" height="720" aria-hidden="true"></canvas>
   <canvas class="pk-fw-fpv" width="480" height="180" aria-label="Pixel road seen over your handlebars" role="img" hidden></canvas>
+${min?'  <div class="pk-day-grade" aria-hidden="true"></div><canvas class="pk-day-light pk-day-road" aria-hidden="true"></canvas><canvas class="pk-day-lit" aria-hidden="true"></canvas><canvas class="pk-change" aria-hidden="true" hidden></canvas>':''}
   <div class="pk-fw-scene" aria-hidden="true">
    <img class="pk-fw-scene-bg" alt="">
+   ${min?'<canvas class="pk-day-light pk-day-field"></canvas>':''}
    <div class="pk-fw-scene-shadow"></div>
    <img class="pk-fw-creature" alt="">
   </div>
@@ -169,7 +173,6 @@ ${min?MIN_MARKUP:''}
     <div class="pk-fw-tamed-hint"></div>
    </div>
   </div>
-  <div class="pk-fw-overlays" data-pk-fw-overlays></div>
   <div class="pk-fw-seam"></div>
   <div class="pk-fw-band pk-fw-explore-band" data-pk-fw-band="explore">
    <div class="pk-fw-tiles" data-fw-readouts>
@@ -218,7 +221,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  const scene=q<HTMLElement>('.pk-fw-scene'),sceneBg=q<HTMLImageElement>('.pk-fw-scene-bg');
  const creature=q<HTMLImageElement>('.pk-fw-creature'),shadow=q<HTMLElement>('.pk-fw-scene-shadow');
  const banner=q<HTMLElement>('.pk-fw-banner'),tamed=q<HTMLElement>('.pk-fw-tamed');
- const overlays=q<HTMLElement>('[data-pk-fw-overlays]');
  const road=new SpindlkinRoadRenderer(roadCanvas,q<HTMLCanvasElement>('.pk-fw-sprites'),360);
  void road.load();
  let roadDue=0;
@@ -237,8 +239,10 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    fpv.setRider(RIDER_ART);
    // The bars rest on the bottom of the picture at every grade.
    (fpv as unknown as {barsDown:boolean}).barsDown=min;
+   if(min)(fpv as unknown as {setLit(c:HTMLCanvasElement):void}).setLit(q<HTMLCanvasElement>('.pk-day-lit'));
   }
   fpvCanvas.hidden=!first;roadCanvas.hidden=spriteCanvas.hidden=first;
+  if(min)q<HTMLCanvasElement>('.pk-day-lit').hidden=!first;
   root.dataset.roadView=roadView;
   viewButton.textContent=trail?(first?'CAMERA: 1ST':'CAMERA: 3RD'):first?'SIDE VIEW':'1ST PERSON';
   viewButton.setAttribute('aria-label',first?'Show the ride from the side':'Show the ride in first person');
@@ -377,8 +381,16 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  let typedMessage='',typed=0;
  // Buddy riding along: level colours, mirrored per creatures/follow-flip.json.
  const buddySprite=createBuddySprite();
+ // Day and night, and the pixel transitions (owner, Dec 31).
+ const day=min?createSpindlkinDay(root,{side:q<HTMLCanvasElement>('.pk-day-road'),field:q<HTMLCanvasElement>('.pk-day-field')}):null;
+ const change=min?createPixelTransitions(q<HTMLCanvasElement>('.pk-change')):null;
+ if(TEST_RIDE)window.addEventListener('spindlkin:test-look',event=>{
+  const d=(event as CustomEvent<{day?:string;transition?:string}>).detail||{};
+  if(typeof d.day==='string'){day?.hold(d.day);roadDue=0;}
+  if(typeof d.transition==='string')change?.hold((d.transition||null) as TransitionStyle|null);
+ });
  let sceneArt:SceneArt|null=null,zoomAnim:CancelStep=()=>{},transitioning=false;
- let bannerTimer=0;
+ let bannerTimer=0,hintTimer=0,wasStartled=false;
 
  let frameTintSet=false,frameTint='';
  function setFrameTint(color:string){
@@ -468,9 +480,9 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const bud=q<HTMLElement>('.pk-fw-bud');
   const b=h.buddy;
   q<HTMLElement>('.pk-fw-bud-name').textContent=b?b.name.toUpperCase():'NO BUDDY YET';
-  const rarity=b?.egg?'EGG':b?.rarity?b.rarity.toUpperCase():'';
+  const rarity=b?.rarity?b.rarity.toUpperCase():'';
   q<HTMLElement>('.pk-fw-bud-rarity').textContent=rarity;
-  bud.dataset.rarity=b?.egg?'egg':b?.rarity||'none';
+  bud.dataset.rarity=b?.rarity||'none';
   q<HTMLElement>('.pk-fw-bud-xp-text').textContent=b?h.friendship:'TAME A SPINDLKIN TO RIDE TOGETHER';
   q<HTMLElement>('.pk-fw-xp>span').style.width=(b?clamp(h.xpRatio,0,1)*100:0)+'%';
   // Message: the game's line, shortened to one or two big words that read
@@ -490,11 +502,11 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   setUnit('.pk-min-ascent',readoutValue('ascent',h).value,'ft');
   const g=finite(f.gradePercent)?(f.gradePercent>=0?'+':'')+(Math.abs(f.gradePercent)<.05?0:f.gradePercent).toFixed(1)+'%':'—';
   setText('.pk-min-more',[BIOME_LABEL[h.biome],g,readoutValue('cadence',h).value+' rpm',h.virtualShifting?'gear '+readoutValue('gear',h).value:''].filter(Boolean).join(' · '));
-  // The buddy: name, level (or its rarity while still an egg) and friendship, in its rarity colour.
+  // The buddy: name, level and friendship, in its rarity colour.
   const bud=q<HTMLElement>('.pk-min-buddy');
-  bud.dataset.rarity=b?.egg?'egg':b?.rarity||'none';
+  bud.dataset.rarity=b?.rarity||'none';
   setText('.pk-min-buddy b',b?b.name:'No buddy yet');
-  setText('.pk-min-buddy span',!b?'':b.egg?'Egg':'Lv '+b.level);
+  setText('.pk-min-buddy span',!b?'':'Lv '+b.level);
   const pct=b?clamp(h.xpRatio,0,1)*100:0,bar=q<HTMLElement>('.pk-min-buddy .pk-min-bar');
   bar.hidden=!b;bar.setAttribute('aria-label','Friendship '+Math.round(pct)+' percent');
   bar.querySelector<HTMLElement>('i')!.style.width=pct+'%';
@@ -567,7 +579,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   let last=Y(pts[0]);
   for(let i=0;i<iw;i++){
    const m=M(i),y=Y(pts[i]),grade=(elevationAt(route,m+15)-elevationAt(route,m-15))/30*100;
-   g.fillStyle=ROAD_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)];g.fillRect(x0+i,y,1,floor-y);
+   g.fillStyle=ROUTE_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)];g.fillRect(x0+i,y,1,floor-y);
    g.fillStyle=CREAM;g.fillRect(x0+i,Math.min(y,last)-1,1,Math.abs(y-last)+3);last=y;
   }
   const x=x0+Math.round(clamp((rider-a0)/(a1-a0),0,1)*(iw-1));
@@ -689,6 +701,20 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   banner.textContent=text;banner.dataset.show='true';
   clearTimeout(bannerTimer);bannerTimer=window.setTimeout(()=>{banner.dataset.show='false';},ms);
  }
+ // What the rider sees, drawn small for a transition: the road, or the battlefield, in its light.
+ type Pen=CanvasRenderingContext2D;
+ const lit=(g:Pen,c:HTMLCanvasElement)=>{g.filter='none';if(!day||day.isDay())return;g.globalCompositeOperation='multiply';g.drawImage(c,0,0,480,270);g.globalCompositeOperation='source-over';};
+ const drawExplore=(g:Pen)=>{
+  if(day&&!day.isDay())g.filter=day.grade();
+  if(roadView==='first')g.drawImage(fpvCanvas,0,0,480,270);
+  else{g.setTransform(.375,0,0,.375,-71.25,-51);g.drawImage(roadCanvas,0,0,1920,1080);g.drawImage(spriteCanvas,0,0,1920,720);g.setTransform(1,0,0,1,0,0);}
+  lit(g,q<HTMLCanvasElement>('.pk-day-road'));
+  if(roadView==='first'&&day&&!day.isDay())g.drawImage(q<HTMLCanvasElement>('.pk-day-lit'),0,0,480,270);
+ };
+ const drawField=(a:SceneArt)=>(g:Pen)=>{
+  const p=framingFor(a);if(day&&!day.isDay())g.filter=day.grade();
+  g.drawImage(sceneBg,p.l/4,p.t/4+2,p.w/4,p.h/4);lit(g,q<HTMLCanvasElement>('.pk-day-field'));
+ };
  function enterEncounter(){
   const biome=sceneBiome();
   if(root.dataset.scene!=='encounter')roomLights()?.moment('spindlkin','encounter');
@@ -701,6 +727,15 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    sceneArt=found;
    if(!sceneArt){finishEnter(null);return;}
    sceneBg.src=sceneArt.url;
+   if(change){
+    const a=sceneArt;placeBg(framingFor(a));
+    void Promise.race([sceneBg.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]).then(()=>{
+     if(current!=='encounter')return;
+     day?.field();
+     root.dataset.transitionStyle=change.run(drawExplore,drawField(a),{done:()=>{if(current!=='encounter')return;scene.dataset.show='true';finishEnter(a);}});
+    });
+    return;
+   }
    const start=sceneArt.kind==='scene'?exploreFraming(sceneArt):framingFor(sceneArt);
    placeBg(start);
    scene.dataset.show='true';
@@ -721,6 +756,9 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   }
   void creature.offsetWidth;creature.style.opacity='';creature.classList.add('pk-fw-pop');
   const name=(snapshot?.name||speciesShown?.name||'Spindlkin').toUpperCase();
+  // Then how to win it over.
+  clearTimeout(hintTimer);
+  if(min&&snapshot?.hint&&!snapshot.outcome)hintTimer=window.setTimeout(()=>{if(current==='encounter'&&snapshot?.hint&&!snapshot.outcome)showBanner(snapshot.hint,5000);},2800);
   showBanner(min?'A wild '+(snapshot?.name||speciesShown?.name||'Spindlkin')+' appears!':'A WILD '+name+' APPEARS!',2600);
   paintEncounter();
  }
@@ -731,6 +769,11 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   banner.dataset.show='false';
   const a=sceneArt;
   root.dataset.scene='explore';
+  if(change&&a){
+   transitioning=true;root.dataset.transition='out';roadDue=0;
+   change.run(drawField(a),drawExplore,{back:true,live:true,done:()=>{transitioning=false;root.dataset.transition='';}});
+   scene.dataset.show='false';return;
+  }
   if(!a||a.kind!=='scene'){scene.dataset.show='false';return;}
   transitioning=true;root.dataset.transition='out';
   window.setTimeout(()=>{
@@ -740,7 +783,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    });
   },250);
  }
- // Name, Taming and Patience sit just above the creature's highest drawn row, whatever its height.
+ // The name and rarity sit just above the creature's highest drawn row, whatever its height.
  let creatureBox:{top:number;size:number}|null=null;
  function placeMinBars(){
   if(!min||!creatureBox)return;
@@ -762,12 +805,10 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   const art=s?.artSrc||speciesShown?.artSrc||'';
   const src=art?imagePath(art):'';
   const rarity=s?.rarity||null;
-  // The wild Spindlkin wears a 1-pixel outline in its rarity colour (Dec 27).
-  const want=src?src+'|'+(rarity||''):'';
+  // The art as drawn: its rarity shows in the word under its name and in the taming bar (owner, Dec 31).
+  const want=src;
   if(src&&creature.dataset.src!==want){
-   creature.dataset.src=want;creature.alt=who+' original Spindlkin art';creature.dataset.rarityOutline=rarity||'';
-   creature.src=src;
-   void rarityOutlineDataUri(src,rarity).then(u=>{if(creature.dataset.src===want)creature.src=u;});
+   creature.dataset.src=want;creature.alt=who+' original Spindlkin art';   creature.src=src;
   }
   q<HTMLElement>('.pk-fw-name').textContent=who.toUpperCase();
   const rChip=q<HTMLElement>('.pk-fw-chip-rarity');rChip.textContent=rarity?rarity.toUpperCase():'';rChip.dataset.rarity=rarity||'';rChip.hidden=!rarity;
@@ -814,7 +855,10 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   q<HTMLElement>('.pk-fw-meter-patience').style.width=(pat/pMax*100)+'%';
   if(min){
    minHeart(f?.heartRateBpm??hud?.frame.heartRateBpm);
-   setText('.pk-min-creature>b',who);
+   setText('.pk-min-creature>b',who);root.dataset.rarity=rarity||'common';
+   setText('.pk-min-creature>span',[titleCase(rarity||''),unit==='BPM'?'':temperament.toLowerCase()].filter(Boolean).join(', '));
+   if(s?.startled&&!wasStartled&&!s.outcome){clearTimeout(hintTimer);showBanner('It got startled. Ride smoothly.',2200);}
+   wasStartled=!!s?.startled;
    const tb=q<HTMLElement>('.pk-min-taming'),pb=q<HTMLElement>('.pk-min-patience');
    tb.querySelector<HTMLElement>('i')!.style.width=trust+'%';tb.setAttribute('aria-label','Taming '+Math.floor(trust)+' percent');
    pb.querySelector<HTMLElement>('i')!.style.width=(pat/pMax*100)+'%';pb.setAttribute('aria-label','Patience '+Math.ceil(pat)+' seconds');
@@ -856,6 +900,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
    const f=h.frame;
    // Smooth the rider between 4 Hz frames; snap on big jumps (seek, reset).
    const target=finite(f.distanceMeters)?f.distanceMeters:0;
+   day?.step(now,finite(f.elapsedSeconds)?f.elapsedSeconds:0);if(current==='encounter')day?.field();
    const v=finite(f.speedMph)&&f.running!==false?f.speedMph/2.236936:0;
    // The test ride gives the exact place many times a second, at any speed.
    if(Math.abs(target-shownRider)>250||TEST_RIDE)shownRider=target;
@@ -873,7 +918,8 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
      // The handlebars the rider owns: gear is shared by every game.
      fpv.fitBars((globalThis as unknown as {RideCharacter?:{gearTier?(part:string):number}}).RideCharacter?.gearTier?.('handlebars')??-1,TIER_BARS);
      root.dataset.roadFpv=fpv.render({route:routeOf(f),riderMeters:shownRider,dt:Math.min(.25,roadDt),
-      cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE})?'live':'loading';
+      cadenceRpm:finite(f.cadenceRpm)&&f.running!==false?f.cadenceRpm:0,speedMps:v,speedScale:FPV_SPEED_SCALE,headlight:day?.headlight()||0} as never)?'live':'loading';
+     day?.first();
      roadDt=0;
      bd=root.dataset.roadFpv==='live'?fpv.lastBackdrop:{from:h.biome,to:h.biome,t:0};
     }else{
@@ -882,6 +928,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
       speedMps:v,buddy:buddySprite.image,buddyFlip:buddySprite.flip,verticalExaggeration:vex,profileTop:null,profileTopOffset:0,
       groundRows:ROAD_GROUND_ROWS,layerTop:ROAD_LAYER_TOP,fitTop:new URLSearchParams(location.search).get('roadFit')!=='off'});
      roadDt=0;
+     day?.side(RX,road.roadRow(RX),road.roadRow(RX+LAMP_REACH));
      // Measured invariants (read by the browser tests): the road and the
      // ground objects never overlap what the profile draws.
      root.dataset.roadBottom=String(road.lastRoadBottom);root.dataset.roadTop=String(road.lastRoadTop);
@@ -1014,7 +1061,6 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
  }
  return {
   element:root,
-  overlayParent:overlays,
   setScene,setActive,
   isTransitioning:()=>transitioning,
  };

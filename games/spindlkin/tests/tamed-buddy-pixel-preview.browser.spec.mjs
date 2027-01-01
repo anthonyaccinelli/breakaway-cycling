@@ -46,7 +46,7 @@ test('new capture announces TAMED with a Keep / Stow choice; duplicate for 1s',a
  expect(errors).toEqual([]);
 });
 
-test('full-screen Encounter has a live Patience meter and a 60 W target band',async({page})=>{
+test('full-screen Encounter has a live Patience meter and a 30 W target band',async({page})=>{
  await page.goto(url);
  await expect(page.locator('#pk-cinematic-live')).toBeVisible({timeout:17000});
  const meter=page.locator('#pk-cine-patience');
@@ -63,10 +63,10 @@ test('full-screen Encounter has a live Patience meter and a 60 W target band',as
  expect(result.label).toContain('PATIENCE');
  expect(Number.parseFloat(result.width)).toBeGreaterThan(95);
  expect(Number.parseFloat(result.width)).toBeLessThanOrEqual(100);
- // Preview locks its baseline at 165W and expands target to +/-30W.
+ // Preview locks its baseline at 165W and sets the target 15 W either side.
  const targets=(result.target.match(/(\d+)[–-](\d+)/)||[]).slice(1).map(Number);
  expect(targets).toHaveLength(2);
- expect(targets[1]-targets[0]).toBe(60);
+ expect(targets[1]-targets[0]).toBe(30);
  const instant=await page.evaluate(()=>{
   // Inspect the injected snapshot synchronously: the real game publishes a
   // fresh Patience value every 250ms and should not be overridden by QA.

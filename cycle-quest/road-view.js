@@ -169,7 +169,7 @@ const ART_GRADE_PALETTES = {
   forest: ['#53a967', '#61b663', ...RACE_CLIMB],
   coast: ['#cf9a58', '#f5d0a0', ...RACE_CLIMB],
   mountain: ['#dbe6ee', '#f0f0f0', ...RACE_CLIMB],
-  desert: ['#d1703f', '#e68b3c', ...RACE_CLIMB],
+  desert: ['#e5b073', '#e68b3c', ...RACE_CLIMB],
   lair: ['#715c74', '#8d7686', ...RACE_CLIMB]
 };
 // Colours that glow: day and night never darkens them (game.js glowRoad). Per art set.

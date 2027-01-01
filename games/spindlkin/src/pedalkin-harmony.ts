@@ -54,7 +54,7 @@ export type Rarity='common'|'uncommon'|'rare'|'mystic';
 export const FULL_HARMONY_CHANCES:Record<Rarity,number>={
  common:.49,uncommon:.35,rare:.15,mystic:.01
 };
-/** Select a wild species only, preserving all IDs and egg-exclusive restrictions.
+/** Select a wild species only, preserving all IDs.
  * In full Harmony, roll rarity first, then uniformly among its wild species.
  * On normal rides, caller must retain the original weighted selector.
  */

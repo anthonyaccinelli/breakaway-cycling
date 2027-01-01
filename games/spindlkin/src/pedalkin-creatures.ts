@@ -36,7 +36,7 @@ export const PINE_FOREST_SPOKEMON:readonly SpokemonSpecies[]=[
  {id:'lanternmoth',name:'Lanternmoth',rarity:'mystic',weight:RARITY_WEIGHTS.mystic,kind:'moth',accent:'#e9c25a',dark:'#6e5634',personality:'curious',artSrc:'pedalkin/creatures/lanternmoth.png'},
  {id:'pebblepup',name:'Pebblepup',rarity:'common',weight:RARITY_WEIGHTS.common,kind:'rock',accent:'#a9a9a9',dark:'#5c5c5c',personality:'playful',artSrc:'pedalkin/creatures/pebblepup.png'},
 ];
-/** Illustrated creatures only; egg hatches are deferred until their species art exists. */
+/** Illustrated creatures only. */
 export const PINE_FOREST_WILD=PINE_FOREST_SPOKEMON.filter(creature=>creature.weight>0);
 
 /** Biome catalogues (Nov 18). Each biome spawns only its own illustrated
@@ -114,7 +114,6 @@ export function nextPreviewSpokemon(index:number,biome?:unknown):SpokemonSpecies
   return pool[((index%pool.length)+pool.length)%pool.length];
  }
  // Familiar creatures first, then include all newly added wild species.
- // Egg-exclusive species are intentionally absent from the wild preview cycle.
  const favorites=['dear','mossgob','hedgie','peary','fernie','pipcone','barkbud','sapsqueak','shroomble','starfern','mooncap'];
  const order=[...favorites,...PINE_FOREST_WILD.filter(creature=>!favorites.includes(creature.id)).map(creature=>creature.id)];
  const id=order[((index%order.length)+order.length)%order.length];

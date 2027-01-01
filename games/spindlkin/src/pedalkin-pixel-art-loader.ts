@@ -2,7 +2,7 @@ import {getSpindlkinPalette,colorMilestone,recolorSpindlkinPixels} from './spind
 /** Embeds verified pixel-art PNG bytes into rendered SVGs.
  * External URLs referenced from a nested Illustrator SVG document can be
  * blocked, while data URLs are self-contained within the document.
- * Cache each fetch across creature/egg rerenders and only update connected
+ * Cache each fetch across creature rerenders and only update connected
  * nodes, so art survives telemetry updates and scene transitions.
  */
 const pixelArtCache=new Map<string,Promise<string>>();

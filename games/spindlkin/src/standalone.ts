@@ -159,7 +159,7 @@ const localGameSlots=new LocalSaveSlots(progressStorage(),()=>
 let saveSlotsReady=false;
 try{localGameSlots.initialize();saveSlotsReady=true;}
 catch(error){console.error('Local game slots unavailable; existing progress was not reset',error);}
-// The original creature/egg modules continue using their established keys.
+// The original creature modules continue using their established keys.
 // Only the current slot is mirrored periodically; no game or recorder hooks
 // are replaced. Pagehide captures the last in-memory localStorage mutations.
 const mirrorCurrentSlot=()=>{
@@ -875,7 +875,7 @@ if(controls){
   try{
    download('pedalkin-save-'+new Date().toISOString().slice(0,10)+'.json',
     exportPortableSave(readSave()),'application/json');
-   status('Progress backup includes collection, buddy, eggs and preferences. Ride history is exported separately.');
+   status('Progress backup includes collection, buddy and preferences. Ride history is exported separately.');
   }catch(e){status('Save export failed: '+String(e));}
  };
  const importInput=document.createElement('input');importInput.type='file';
@@ -889,7 +889,7 @@ if(controls){
   try{
    if(file.size>1024*1024)throw Error('Save exceeds 1 MB');
    const data=parsePortableSave(await file.text());
-   if(!window.confirm('Import saved progress? This replaces your collection and buddy, plus eggs and preferences when present. A rollback backup will be created. Ride history is separate.'))return;
+   if(!window.confirm('Import saved progress? This replaces your collection and buddy, plus preferences when present. A rollback backup will be created. Ride history is separate.'))return;
    const previous=readSave();
    const backup=exportPortableSave(previous);
    progressStorage().setItem('pedalkin-preimport-backup-v1',backup);
@@ -931,7 +931,7 @@ if(controls){
 }
 renderProfile();
 const layoutPreview=new URLSearchParams(location.search).get('pedalkinPreview');
-nav(['encounter','explore','harmony','egg-discovery','egg-hatch'].includes(layoutPreview||'')?'ride':'route');
+nav(['encounter','explore','harmony'].includes(layoutPreview||'')?'ride':'route');
 if(layoutPreview==='endless'){
  get('endlessRoute').click();
  nav('ride');

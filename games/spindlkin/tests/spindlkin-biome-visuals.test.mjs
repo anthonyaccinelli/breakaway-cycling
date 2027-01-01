@@ -60,8 +60,20 @@ test('Nov 24 road palette: shared race colours for climbs, biome colours for dow
  assert.deepEqual(P.forest.slice(0,2),['#53a967','#61b663']);   // greens: each flat colour is the biome's battlefield ground
  assert.deepEqual(P.coast.slice(0,2),['#cf9a58','#f5d0a0']);    // tans
  assert.deepEqual(P.mountain.slice(0,2),['#dbe6ee','#f0f0f0']); // whites
- assert.deepEqual(P.desert.slice(0,2),['#d1703f','#e68b3c']);   // oranges
+ assert.deepEqual(P.desert.slice(0,2),['#e5b073','#e68b3c']);   // sand and orange
  // No biome's downhill or flat colour is used by another biome.
  const own=Object.values(P).flatMap(p=>p.slice(0,2));
  assert.equal(new Set(own).size,own.length);
+});
+
+// Owner, Dec 31: "Downhill should never be red. We need to use the standard gradient colors."
+test('route map: climbs run yellow, orange, red, dark red in every biome; flat and downhill are never a climb colour',()=>{
+ const {ROUTE_GRADE_PALETTES:R,ROAD_GRADE_PALETTES:P}=mod,rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ const far=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
+ const red=h=>{const [r,g,b]=rgb(h);return r>150&&r>g*1.7&&r>b*1.7;};
+ for(const biome of Object.keys(R)){
+  assert.deepEqual(R[biome].slice(2),['#f7d23e','#f28c28','#dc3b2e','#8e1b2e']);
+  for(const easy of R[biome].slice(0,2))for(const climb of R[biome].slice(2))assert.ok(far(easy,climb)>60,biome+' '+easy+' against '+climb);
+  assert.ok(!red(R[biome][0])&&!red(P[biome][0]),biome+' downhill is not red, on the map or the road');
+ }
 });

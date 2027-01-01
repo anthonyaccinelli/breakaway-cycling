@@ -1,5 +1,5 @@
-/** Optional alternate-color collectible (gold). 1% of wild encounters and egg
- * hatches (owner set Nov 25, 2026; was 5%).
+/** Optional alternate-color collectible (gold). 1% of wild encounters
+ * (owner set Nov 25, 2026; was 5%).
  * A seeded RNG can be provided for deterministic tests. Never grant variants
  * while simulating; the caller owns persistence and real-vs-demo checks.
  */

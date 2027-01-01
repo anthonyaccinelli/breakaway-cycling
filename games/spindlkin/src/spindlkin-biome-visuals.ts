@@ -27,7 +27,17 @@ export const ROAD_GRADE_PALETTES:Record<BiomeId,GradePalette>={
  forest:['#53a967', '#61b663',...RACE_CLIMB],
  coast:['#cf9a58', '#f5d0a0',...RACE_CLIMB],
  mountain:['#dbe6ee', '#f0f0f0',...RACE_CLIMB],
- desert:['#d1703f', '#e68b3c',...RACE_CLIMB]
+ desert:['#e5b073', '#e68b3c',...RACE_CLIMB] // downhill is sand: never a red (owner, Dec 31)
+};
+/** The route map at the top of the screen (owner, Dec 31: "Downhill should never be red. We need to use
+ * the standard gradient colors"): climbs go yellow, orange, red, dark red, as on race profiles, and flat
+ * road and descents take the biome's own colours, well clear of those four. Same order as above. */
+const PROFILE_CLIMB=['#f7d23e','#f28c28','#dc3b2e','#8e1b2e'] as const;
+export const ROUTE_GRADE_PALETTES:Record<BiomeId,GradePalette>={
+ forest:['#3f8f55','#61b663',...PROFILE_CLIMB],
+ coast:['#4f9fd0','#8cc9e0',...PROFILE_CLIMB],
+ mountain:['#a9c3d6','#e6eef3',...PROFILE_CLIMB],
+ desert:['#b98f66','#e0bd8e',...PROFILE_CLIMB]
 };
 export const BIOME_LANDSCAPE_URLS:Record<Exclude<BiomeId,'forest'>,string>={
  coast:'pedalkin/biomes/coast-landscape.svg',

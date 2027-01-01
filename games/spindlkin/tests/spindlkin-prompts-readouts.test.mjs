@@ -17,7 +17,6 @@ test('Explore prompts are short words that count down to the next encounter in r
  assert.equal(p.shortPrompt('Hushowl wandered away. Another chance awaits on the trail.',null),'GOT AWAY');
  assert.equal(p.shortPrompt('ENCOUNTER PAUSED — STEEP DOWNHILL. IT WILL RESUME WHEN THE GRADE IS ABOVE −3.0%.',null),'PAUSED: DOWNHILL');
  assert.equal(p.shortPrompt('Trainer connected. Explore before your first real encounter.',null),'CONNECTED');
- assert.equal(p.shortPrompt('EGG DISCOVERED! Choose to incubate now or save to your egg collection.',null),'EGG FOUND!');
  // Anything new is cut to a few words, never a sentence.
  assert.ok(p.shortPrompt('Something brand new happened on the trail today',null).length<=14);
  assert.equal(p.isAlertPrompt('RUSTLING...'),true);

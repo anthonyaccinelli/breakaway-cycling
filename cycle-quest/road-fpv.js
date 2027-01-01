@@ -141,6 +141,8 @@ const DRESS = {
     grass: ['#e68b3c', '#de8237', '#e5b073', '#c26a2c'],
     road: ['#e5b073', '#d69a58', '#f1d2a8', '#995c28'],
     haze: '#d9b591',
+    // The red ground wears into the road's dark shoulder, with no pale kerb between them (owner, Dec 31).
+    fade: true,
     hor: { far: 176, mid: 214, near: 214 },
     density: 0.6,
     props: [
@@ -260,6 +262,8 @@ export const FPV_ART = { ...OWN_ART };
 // each side) and so replaces the game's grade-coloured edges; otherwise it spans the road
 // alone (ROAD_HALF * 2) and the edges stay the game's. A set without one keeps the drawn road.
 const ROAD_EDGE = 0.42; // metres
+const FADE_IN = 0.35,
+  FADE_OUT = 1.1; // metres either side of the road's edge where a fading ground takes over
 export const FPV_ROAD = {
   ...OWN_ROAD,
   forest: { file: 'forest/fpv/road.png', edges: true },
@@ -1242,8 +1246,8 @@ export class FirstPersonRoad {
     if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea && !a.trail) return; // faces away: hidden behind the crest
     const turned = q0.from === q0.to ? 0 : MIX.ground(q0.w) * 256,
       biome = turned > 128 ? q0.to : q0.from,
-      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze)],
-      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze)],
+      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze), dressOf(q0.from).fade],
+      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze), dressOf(q0.to).fade],
       shoreR = this.dress(shoreline).ramp,
       sea = a.sea,
       iz0 = 1 / a.z,
@@ -1338,6 +1342,7 @@ export class FirstPersonRoad {
           C = shoreR[lv],
           surf = side[1],
           fog = side[2],
+          fades = side[3],
           soft = r.soft;
         // Each column of stones is shifted along the road by its own amount, so they never line up.
         const bigU = Math.floor(u * r.icu * 0.5),
@@ -1392,6 +1397,14 @@ export class FirstPersonRoad {
             else if (n > 255 - 50 * soft) c = U[2];
             if (au < r.half + bank + 0.3 && n < 150) c = U[3];
           }
+        } else if (fades && surf && au > ROAD_HALF - FADE_IN && au < ROAD_HALF + FADE_OUT) {
+          // Stone by stone from the road's own dark shoulder to the ground: the chance of ground grows
+          // outward, in clumps, so it reads as red dust blown over the edge rather than a line.
+          const out = (au - ROAD_HALF + FADE_IN) / (FADE_IN + FADE_OUT),
+            clump = soft2(u * 1.1 + 40, r.v * 0.35) * 0.45 + n * 0.55;
+          if (clump < out * out * (3 - 2 * out) * 256)
+            c = R.grass[out < 0.72 ? 3 : n < 90 ? 3 : n > 225 ? 2 : n & 1];
+          else c = roadTexel(surf, Math.sign(u) * Math.min(au, ROAD_HALF - 0.12 - (n / 255) * 0.3), r, lv, fog);
         } else if (surf?.edges && au < surf.half) {
           // The art's own edge, straight: the game's grass never cuts into it.
           c = roadTexel(surf, u, r, lv, fog);

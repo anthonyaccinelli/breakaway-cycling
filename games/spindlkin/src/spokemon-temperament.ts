@@ -13,6 +13,8 @@ export type TemperamentAttempt={
  lastWatts:number|null;transitionSeconds?:number;
  /** Seconds into the gliding target's rest/slide cycle (advances only while pedaling). */
  glideSeconds?:number;
+ /** Seconds until a startled Shy creature calms down. */
+ startledSeconds?:number;
 };
 export type TemperamentFeedback={
  next:TemperamentAttempt;trustGain:number;
@@ -23,6 +25,8 @@ export type TemperamentFeedback={
  envelopeMin?:number;envelopeMax?:number;
  /** 'rising'/'falling' while a gliding target is sliding, otherwise 'resting'. */
  motion?:'resting'|'rising'|'falling';
+ /** A Shy creature was startled by a surge and is not earning trust for a moment. */
+ startled?:boolean;
 };
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const settings:Record<SpokemonTemperament,{
@@ -180,39 +184,60 @@ export function evaluateTemperament(
   cue:next.phase===phase?cue:next.phase.toUpperCase(),feedback,matched:true,motion:'resting'};
 }
 
-/** Adaptive Power Mode: all temperaments use the same locked adaptive power window.
- * Personality changes how Trust is earned, never requires sprinting or
- * chasing a moving FTP-dependent watt target.
- */
+/** One line on how to win each personality over, shown as the encounter starts. */
+export const PERSONALITY_HINT:Record<SpokemonTemperament,string>={
+ gentle:'Gentle: it likes an easier pace',
+ shy:'Shy: ride smoothly, no surges',
+ stubborn:'Stubborn: hold on, it takes a while to trust',
+ curious:'Curious: follow it up and down',
+ playful:'Playful: it moves often, keep up'
+};
+/** Power personalities (owner, Dec 31). Each has the same 30 W window, set around the watts the
+ * rider was already holding. shift: where it sits against that pace, in watts. A pair moves
+ * between the two, resting at each end. Small enough to stay in Zone 2. */
+const POWER_PERSONALITY:Record<SpokemonTemperament,{shift:number|[number,number];rest?:number}>={
+ gentle:{shift:-10},shy:{shift:0},stubborn:{shift:8},curious:{shift:[-8,12],rest:10},playful:{shift:[-12,15],rest:4}
+};
+const SHY_SURGE_W=15,SHY_SECONDS=3,STUBBORN_SECONDS=8;
+/** Adaptive Power Mode: the window is locked to the rider's recent pace and the personality
+ * changes where it sits, whether it moves and how trust builds. It never asks for a sprint. */
 export function evaluateAdaptivePowerTemperament(
  personality:SpokemonTemperament,targetMin:number,targetMax:number,
  watts:number,moving:boolean,seconds:number,previous:TemperamentAttempt
 ):TemperamentFeedback{
  const dt=clamp(Number.isFinite(seconds)?seconds:0,0,1.5);
- const low=Math.max(0,targetMin),high=Math.max(low,targetMax);
+ const rule=POWER_PERSONALITY[personality],moves=Array.isArray(rule.shift)?rule.shift:null;
+ // Like the other gliding targets, it moves only while the rider pedals.
+ const glideSeconds=(previous.glideSeconds||0)+(moving?dt:0);
+ const at=moves?glidePosition(glideSeconds,rule.rest!):null;
+ const shift=moves?moves[0]+(moves[1]-moves[0])*at!.fraction:rule.shift as number;
+ const place=(by:number):[number,number]=>{const low=Math.max(0,Math.round(targetMin+by));return [low,low+Math.max(0,targetMax-targetMin)];};
+ const [low,high]=place(shift);
  const power=Number.isFinite(watts)?Math.max(0,watts):0;
- const tolerance=5; // Boundary tolerance during virtual shifting.
- const within=power>=low-tolerance&&power<=high+tolerance;
- const smooth=previous.lastWatts===null||Math.abs(power-previous.lastWatts)<=22;
- const matched=moving&&within&&(personality!=='shy'||smooth);
- const next={...previous,phase:'easy' as TemperamentPhase,transitionSeconds:0,
-  lastWatts:moving?power:previous.lastWatts};
- const cue=personality==='stubborn'?'HOLD STRONG':personality==='shy'?'STAY SMOOTH':
-  personality==='playful'?'KEEP THE RHYTHM':'STAY STEADY';
+ const within=power>=low-2&&power<=high+2;
+ // Shy: a surge against the last few seconds' watts startles it, and trust waits a moment.
+ const calm=previous.lastWatts===null?power:previous.lastWatts+(power-previous.lastWatts)*Math.min(1,dt/3);
+ const surge=personality==='shy'&&moving&&previous.lastWatts!==null&&Math.abs(power-previous.lastWatts)>SHY_SURGE_W;
+ const startled=personality==='shy'?surge?SHY_SECONDS:Math.max(0,(previous.startledSeconds||0)-dt):0;
+ const matched=moving&&within&&startled<=0;
+ const next:TemperamentAttempt={...previous,phase:at?.heading||'easy',transitionSeconds:0,glideSeconds,startledSeconds:startled,
+  lastWatts:moving?calm:previous.lastWatts};
+ const cue=at?at.motion==='rising'?'SPEEDING UP':at.motion==='falling'?'EASING DOWN':at.heading==='brisk'?'BRISK':'EASY':
+  personality==='stubborn'?'HOLD STRONG':personality==='shy'?'STAY SMOOTH':'RIDE GENTLY';
+ const base={targetMin:low,targetMax:high,cue,startled:startled>0,
+  ...(moves?{envelopeMin:place(moves[0])[0],envelopeMax:place(moves[1])[1],motion:at!.motion}:{})};
  if(!matched){
   next.offTargetSeconds+=dt;
   if(next.offTargetSeconds>2.5){next.heldSeconds=0;if(!moving)next.lastWatts=null;}
-  return {next,trustGain:0,targetMin:low,targetMax:high,cue,
-   feedback:!moving?'KEEP PEDALING TO EARN TRUST':
-    power<low-tolerance?'A LITTLE MORE POWER':
-    power>high+tolerance?'EASE OFF A LITTLE':'SMOOTH OUT YOUR PEDALING',matched:false};
+  return {...base,next,trustGain:0,matched:false,
+   feedback:!moving?'KEEP PEDALING TO EARN TRUST':startled>0?'TOO SUDDEN. RIDE SMOOTHLY':
+    power<low?'A LITTLE MORE POWER':'EASE OFF A LITTLE'};
  }
  next.offTargetSeconds=0;
  next.heldSeconds+=dt;
- // Every temperament is tamable in a normal 35–45 second steady effort.
- const hold=personality==='stubborn'?4:personality==='curious'?3:0;
- const trustGain=dt*(personality==='stubborn'&&next.heldSeconds<hold?2.8:4.7);
- return {next,trustGain,targetMin:low,targetMax:high,cue,
-  feedback:hold&&next.heldSeconds<hold?'HOLD STEADY FOR '+Math.ceil(hold-next.heldSeconds)+'S':
-   'GREAT RHYTHM! TRUST RISING',matched:true};
+ // Every personality is tamable in about 45 seconds of steady riding; patience lasts 90.
+ const slow=personality==='stubborn'&&next.heldSeconds<STUBBORN_SECONDS;
+ return {...base,next,matched:true,
+  trustGain:dt*(personality==='stubborn'?(slow?2.1:6):at&&at.motion!=='resting'?6.2:4.7),
+  feedback:slow?'HOLD STEADY FOR '+Math.ceil(STUBBORN_SECONDS-next.heldSeconds)+'S':'GREAT RHYTHM! TRUST RISING'};
 }

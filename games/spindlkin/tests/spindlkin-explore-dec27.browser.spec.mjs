@@ -178,61 +178,19 @@ test('Settings cog: Game Controls lists the devices; each one presses the same p
  await expect(devices.nth(0)).toContainText('DROPPED');
 });
 
-// "Put a 1px border around the Spindlkin to indicate their rarity."
-test('Rarity outline: one art pixel in the rarity colour around the creature, same size, original untouched',async({page})=>{
- await open(page);
- const r=await page.evaluate(async()=>{
-  const m=await import('/src/spindlkin-rarity-outline.ts');
-  const c=document.createElement('canvas');c.width=8;c.height=8;const g=c.getContext('2d');g.fillStyle='#204020';g.fillRect(2,2,4,4);
-  const src=c.toDataURL();
-  const read=async uri=>{const img=new Image();img.src=uri;await img.decode();const k=document.createElement('canvas');k.width=img.width;k.height=img.height;
-   const kg=k.getContext('2d');kg.drawImage(img,0,0);const d=kg.getImageData(0,0,k.width,k.height).data;
-   return {w:k.width,h:k.height,px:(x,y)=>Array.from(d.slice((y*k.width+x)*4,(y*k.width+x)*4+4))};};
-  const out=await read(await m.rarityOutlineDataUri(src,'mystic'));
-  const none=await m.rarityOutlineDataUri(src,null);
-  return {size:[out.w,out.h],edge:out.px(1,3),top:out.px(3,1),corner:out.px(1,1),far:out.px(0,3),inside:out.px(3,3),same:none===src,colors:m.RARITY_OUTLINE};
- });
- expect(r.size).toEqual([8,8]);
- expect(r.edge).toEqual([0x91,0x52,0xd6,255]);
- expect(r.top).toEqual([0x91,0x52,0xd6,255]);
- expect(r.corner[3]).toBe(0);   // edge-on neighbours only: a clean pixel line
- expect(r.far[3]).toBe(0);      // one pixel wide
- expect(r.inside).toEqual([0x20,0x40,0x20,255]);
- expect(r.same).toBe(true);     // no rarity, no change
- expect(r.colors).toEqual({common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'});
+// Owner, Dec 31: "remove rarity border around creatures and make the taming gauge color the rarity color."
+test('No rarity border: the wild Spindlkin is the art as drawn, and the taming bar and rarity word carry the colour',async({page})=>{
+ for(const [id,rarity,rgb] of [['dear','common','rgb(180, 186, 195)'],['shrewbat','uncommon','rgb(90, 169, 255)'],['fernbro','rare','rgb(255, 211, 92)'],['starfern','mystic','rgb(192, 139, 255)']]){
+  await page.goto('/?pedalkinPreview=encounter&testInput=power&spokemonSpecies='+id);
+  await expect(page.locator('.pk-min-creature')).toHaveCSS('opacity','1',{timeout:20000});
+  await expect(page.locator('.pk-fw-creature')).toHaveAttribute('src',new RegExp('creatures/'+id+'\\.png$'));
+  await expect(page.locator('.pk-min-creature>span')).toHaveText(new RegExp('^'+rarity+', ','i'));
+  await expect(page.locator('.pk-min-creature>span')).toHaveCSS('color',rgb);
+  await expect(page.locator('.pk-min-taming i')).toHaveCSS('background-color',rgb);
+ }
 });
 
-/** Pixels of the exact rarity colour in an image source. */
-const colourCount=(page,src,hex)=>page.evaluate(async([src,hex])=>{
- const img=new Image();img.src=src;await img.decode();const k=document.createElement('canvas');k.width=img.width;k.height=img.height;
- const g=k.getContext('2d');g.drawImage(img,0,0);const d=g.getImageData(0,0,k.width,k.height).data,c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));let n=0;
- for(let i=0;i<d.length;i+=4)if(d[i]===c[0]&&d[i+1]===c[1]&&d[i+2]===c[2]&&d[i+3]===255)n++;return n;
-},[src,hex]);
-const HEX={common:'#8e9298',uncommon:'#3c7fd6',rare:'#e5b52a',mystic:'#9152d6'};
-
-// Owner, later on Dec 27: the outline shows only while taming and in the Spindldex.
-test('Rarity outline: not on the Buddy that follows the rider',async({page})=>{
- await open(page);
- const src=await page.evaluate(async()=>{
-  const m=await import('/src/spindlkin-buddy-sprite.ts');const s=m.createBuddySprite();
-  s.sync({name:'Mossgob',speciesId:'mossgob',artSrc:'pedalkin/creatures/mossgob.png',level:1,egg:false,golden:true,rarity:'rare'});
-  for(let i=0;i<50&&!s.image;i++)await new Promise(r=>setTimeout(r,100));
-  return s.image.src;
- });
- expect(src).toMatch(/creatures\/mossgob\.png$/);
- expect(await colourCount(page,src,HEX.rare)).toBe(0);
-});
-
-test('Rarity outline: on the wild Spindlkin while taming',async({page})=>{
- await page.goto('/?pedalkinPreview=encounter');
- const creature=page.locator('.pk-fw-creature');
- await expect(creature).toHaveAttribute('src',/^data:image\/png/,{timeout:20000});
- const rarity=await creature.getAttribute('data-rarity-outline');
- expect(Object.keys(HEX)).toContain(rarity);
- expect(await colourCount(page,await creature.getAttribute('src'),HEX[rarity])).toBeGreaterThan(40);
-});
-
-test('Rarity outline: on collected Spindlkin in the Spindldex',async({page})=>{
+test('Spindldex: collected Spindlkin are shown as drawn, with no border',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('spokemon-caught-v1',JSON.stringify([
   {id:'pipcone',name:'Pipcone',count:1,xp:100},{id:'dear',name:'Dear',count:1,xp:80}])));
  await open(page);
@@ -247,8 +205,7 @@ test('Rarity outline: on collected Spindlkin in the Spindldex',async({page})=>{
  for(const id of ['pipcone','dear']){
   const art=page.locator('.pk-pedaldex-artboard image[data-pk-art-source="pedalkin/creatures/'+id+'.png"]');
   await expect(art).toHaveAttribute('href',/^data:image\/png/,{timeout:15000});
-  const rarity=await art.getAttribute('data-rarity-outline');
-  expect(await colourCount(page,await art.getAttribute('href'),HEX[rarity]),id).toBeGreaterThan(20);
+  expect(await art.getAttribute('data-rarity-outline')).toBeNull();
  }
 });
 

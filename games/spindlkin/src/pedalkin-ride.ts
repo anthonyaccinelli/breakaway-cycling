@@ -6,7 +6,6 @@ import {mountSpindlkinCinematicEncounter} from './spindlkin-cinematic-live';
 import {mountSpindlkinFullwidth,fullwidthLayoutEnabled} from './spindlkin-fullwidth';
 import {mountSpindlkinFullscreenBuddyMenu} from './spindlkin-buddy-menu';
 import type {FullscreenBuddyEntry} from './spindlkin-buddy-menu';
-import {eggArtworkSource} from './pedalkin-eggs';
 import {friendshipLevel} from './pedalkin-friendship';
 import {paintHarmonyBehindTitle,previewHarmonyPercent} from './pedalkin-harmony-title';
 import type {SpokemonRideTelemetry} from './spokemon-playable';
@@ -797,13 +796,11 @@ export function mountPedalkinRide():void {
     if(!exactArtwork||!playable){popupOpen('YOUR BUDDY','Befriend your first Pedalkin to choose a companion.');break;}
     const captured=playable.getCollection();
     const selected=playable.getBuddy();
-    const eggs=playable.getEggs();
-    const activeEgg=playable.getActiveEgg();
     popupOpen('ACTIVE COMPANION',
      (playable.isSimulating()?'TEST RIDE: Buddy changes are temporary and not saved.\\n':'')+
-     'ACTIVE: '+(activeEgg?.name||selected?.name||'None')+
-     '\\n'+(captured.length||eggs.length
-      ?'Choose a caught Pedalkin below or select an egg. Only the selected companion earns XP.'
+     'ACTIVE: '+(selected?.name||'None')+
+     '\\n'+(captured.length
+      ?'Choose a caught Spindlkin below. Only the selected companion earns XP.'
       :'No Spindlkin befriended yet. Tame one to choose your Buddy.'));
     const container=popup.querySelector<HTMLElement>('.pk-popup-body')!;
     const choices=document.createElement('div');choices.className='pk-buddy-choices';
@@ -825,14 +822,6 @@ export function mountPedalkinRide():void {
       gold.addEventListener('click',()=>{playable?.setBuddy(caught.id,'golden');popup.hidden=true;});
       choices.append(gold);
      }
-    }
-    for(const egg of eggs){
-     const option=document.createElement('button');
-     option.type='button';option.className='pk-buddy-choice';
-     option.textContent=(egg.id===activeEgg?.id?'★ ':'')+'🥚 '+egg.name+' · '+Math.floor(egg.xp)+' / '+egg.requiredXp+' XP';
-     option.setAttribute('aria-pressed',String(egg.id===activeEgg?.id));
-     option.addEventListener('click',()=>{playable?.selectEgg(egg.id);popup.hidden=true;});
-     choices.append(option);
     }
     container.append(choices);
     break;
@@ -971,7 +960,6 @@ export function mountPedalkinRide():void {
   canPaintDuringTransition:()=>fullwidth?.isTransitioning()?true:
    Boolean(zoom?.isRunning()?zoom.hasSwapped():(transitionLab||classicWipe)?.hasSwapped()),
   onFinishRide:finishThroughNative,
-  overlayParent:()=>fullwidth?.overlayParent||null,
   onCollection:()=>openPedaldex(()=>playable?.getCollection()||[])
  });
  if(exactArtwork){
@@ -979,7 +967,6 @@ export function mountPedalkinRide():void {
    entries:()=>{
     if(!playable)return [];
     const activeBuddy=playable.getBuddy();
-    const activeEgg=playable.getActiveEgg();
     const currentVariant=playable.getBuddyVariant();
     const choices:FullscreenBuddyEntry[]=[];
     for(const caught of playable.getCollection()){
@@ -988,22 +975,16 @@ export function mountPedalkinRide():void {
      choices.push({id:caught.id,name:caught.name,artSrc:species.artSrc,
       subtitle:'LV '+friendshipLevel(caught.xp||0)+' · FRIENDSHIP · x'+caught.count,
       variant:'standard',
-      selected:activeBuddy?.id===caught.id&&currentVariant==='standard'&&!activeEgg});
+      selected:activeBuddy?.id===caught.id&&currentVariant==='standard'});
      if((caught.variantCount||0)>0)choices.push({
       id:caught.id,name:'GOLDEN '+caught.name,artSrc:species.artSrc,
       subtitle:'SPECIAL COLOR VARIANT',variant:'golden',
-      selected:activeBuddy?.id===caught.id&&currentVariant==='golden'&&!activeEgg
+      selected:activeBuddy?.id===caught.id&&currentVariant==='golden'
      });
     }
-    for(const egg of playable.getEggs())choices.push({
-     id:egg.id,name:egg.name,artSrc:eggArtworkSource(egg),egg:true,
-     subtitle:'INCUBATE · '+Math.floor(egg.xp)+' / '+egg.requiredXp+' XP',
-     selected:activeEgg?.id===egg.id
-    });
     return choices;
    },
-   onSelect:entry=>entry.egg?Boolean(playable?.selectEgg(entry.id)):
-    Boolean(playable?.setBuddy(entry.id,entry.variant||'standard'))
+   onSelect:entry=>Boolean(playable?.setBuddy(entry.id,entry.variant||'standard'))
   });
   window.addEventListener('spindlkin:buddy-click',(event:Event)=>{
    if(!active()||!playable||!buddyMenu)return;

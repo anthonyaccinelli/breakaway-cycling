@@ -13,6 +13,8 @@ export type OverlayEncounterState={
  targetMin?:number;targetMax?:number;unit?:string;
  /** Travel range of a gliding target; equals the target when it never moves. */
  envelopeMin?:number;envelopeMax?:number;targetMotion?:'resting'|'rising'|'falling';
+ /** How to win this personality over, and whether a surge just startled it. */
+ hint?:string;startled?:boolean;
  effort?:number;axisMin?:number;axisMax?:number;
  trust?:number;patience?:number;patienceMax?:number;
  artSrc?:string;outcome?:string|null;newDiscovery?:boolean;captureHoldMs?:number;

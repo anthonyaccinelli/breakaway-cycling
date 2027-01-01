@@ -38,7 +38,6 @@ test('Migrates existing legacy progress once into slot 1 without replacing live 
  assert.equal(game.currentSlot(),1);
  assert.equal(storage.getItem('spokemon-caught-v1'),raw);
  assert.equal(game.listSlots()[0].discoveredSpecies,1);
- assert.equal(game.listSlots()[0].ownedEggs,1);
  assert.equal(game.listSlots()[0].buddyId,'dear');
  assert.equal(game.listSlots()[1].occupied,false);
  assert.equal(game.listSlots()[2].occupied,false);

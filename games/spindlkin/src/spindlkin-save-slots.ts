@@ -38,7 +38,6 @@ export interface SlotSummary {
  createdAt:string|null;
  savedAt:string|null;
  discoveredSpecies:number;
- ownedEggs:number;
  buddyId:string|null;
 }
 export interface SaveSlotState {
@@ -200,7 +199,6 @@ export class LocalSaveSlots{
     lastPlayed:id===state.lastPlayedSlot,
     createdAt:slot?.createdAt||null,savedAt:slot?.savedAt||null,
     discoveredSpecies:countRecords(slot?.values['spokemon-caught-v1']||null),
-    ownedEggs:countRecords(slot?.values['pedalkin-eggs-v1']||null),
     buddyId:slot?.values['spokemon-buddy-v1']||null};
   });
  }

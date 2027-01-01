@@ -9,7 +9,7 @@
  * previews every Buddy either way. */
 import {levelColorArtDataUri} from './pedalkin-pixel-art-loader';
 
-export type SpriteBuddy={name:string;speciesId:string|null;artSrc:string|null;level:number;egg:boolean;golden:boolean}|null|undefined;
+export type SpriteBuddy={name:string;speciesId:string|null;artSrc:string|null;level:number;golden:boolean}|null|undefined;
 const imagePath=(s:string)=>new URL(s.startsWith('/')?s.slice(1):s,document.baseURI).pathname;
 
 let flipList:Promise<Set<string>>|null=null;
@@ -32,7 +32,7 @@ export function createBuddySprite(){
   get flip(){return flip;},
   sync(b:SpriteBuddy){
    flip=flipParam==='all'?true:flipParam==='none'?false:!!b?.speciesId&&followFlip.has(b.speciesId);
-   const want=b&&!b.egg&&b.artSrc?b.artSrc+'|'+(b.golden?'golden':'level-'+b.level):'';
+   const want=b&&b.artSrc?b.artSrc+'|'+(b.golden?'golden':'level-'+b.level):'';
    if(want===key)return;
    key=want;image=null;
    if(!want||!b?.artSrc)return;

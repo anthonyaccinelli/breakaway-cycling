@@ -1,7 +1,7 @@
 import './spindlkin-buddy-menu.css';
 export type FullscreenBuddyEntry={
  id:string;name:string;subtitle:string;artSrc?:string;
- variant?:'standard'|'golden';egg?:boolean;selected?:boolean;
+ variant?:'standard'|'golden';selected?:boolean;
 };
 export function mountSpindlkinFullscreenBuddyMenu(options:{
  entries:()=>FullscreenBuddyEntry[];
@@ -62,7 +62,7 @@ export function mountSpindlkinFullscreenBuddyMenu(options:{
    if(entry.artSrc){
     const img=document.createElement('img');img.src=entry.artSrc;
     img.alt=entry.name+' pixel art';art.append(img);
-   }else art.textContent=entry.egg?'🥚':'✦';
+   }else art.textContent='✦';
    const words=document.createElement('div');
    const heading=document.createElement('strong');heading.textContent=entry.name;
    const subtitle=document.createElement('span');subtitle.textContent=entry.subtitle;

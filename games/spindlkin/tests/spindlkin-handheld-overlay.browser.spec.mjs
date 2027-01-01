@@ -26,7 +26,7 @@ const blockGameHud=page=>page.addInitScript(()=>window.addEventListener('spindlk
 async function driveHud(page,detail){
  await page.evaluate(([route,detail])=>{
   window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{__test:true,scene:'explore',biome:'coast',metric:'power',
-   buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:5,egg:false,golden:false},
+   buddy:{name:'Seaswole',speciesId:'seaswole',rarity:'common',artSrc:'pedalkin/creatures/seaswole.png',level:5,golden:false},
    gear:14,virtualShifting:true,...detail,
    frame:{...route,distanceMeters:3000,elapsedSeconds:5862,gradePercent:4.25,powerWatts:234,powerAvailable:true,biomeId:'coast',...(detail.frame||{})}}}));
  },[ROUTE,detail]);

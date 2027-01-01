@@ -42,7 +42,7 @@ export function saveOverlayLayout(source:Window,layout:OverlayLayout):void{
 }
 
 type Rarity='common'|'uncommon'|'rare'|'mystic';
-type HudBuddy={name:string;speciesId:string|null;rarity:Rarity|null;artSrc:string|null;level:number;egg:boolean;golden:boolean}|null;
+type HudBuddy={name:string;speciesId:string|null;rarity:Rarity|null;artSrc:string|null;level:number;golden:boolean}|null;
 type HudFrame=RouteShape&{distanceMeters?:number;elapsedSeconds?:number;gradePercent?:number;powerWatts?:number;
  cadenceRpm?:number;heartRateBpm?:number|null;speedMph?:number;gear?:number|null;biomeId?:BiomeId;powerAvailable?:boolean;
  biomeTimeline?:BiomeTimeline;routeSeed?:number;running?:boolean;endless?:boolean};
@@ -316,12 +316,12 @@ export async function openSpindlkinHandheldOverlay(pane:Window,source:Window):Pr
   const live=root.dataset.road==='live';
   // The road draws the Buddy following the rider; the still picture is only
   // a fallback until the road art has loaded.
-  setScreen(biome,!live&&b&&!b.egg?(b.artSrc||sp?.artSrc||null):null,b?b.name+', your Buddy':'',b&&!b.egg?b.rarity:null);
+  setScreen(biome,!live&&b?(b.artSrc||sp?.artSrc||null):null,b?b.name+', your Buddy':'',b?b.rarity:null);
   roadCanvas.hidden=!live;spriteCanvas.hidden=!live;
   kickRoad();
   banner.hidden=true;
   chip.hidden=false;
-  chip.textContent=b?b.egg?b.name.toUpperCase()+' (EGG)':b.name.toUpperCase()+' LV '+b.level:BIOME_LABEL[biome].toUpperCase();
+  chip.textContent=b?b.name.toUpperCase()+' LV '+b.level:BIOME_LABEL[biome].toUpperCase();
   part('profile').hidden=false;part('gauge').hidden=true;part('ask').hidden=true;
   part('explore-tiles').hidden=false;part('encounter-tiles').hidden=true;part('choice').hidden=true;
   const power=finite(f?.powerWatts)?f!.powerWatts:ride.powerWatts;

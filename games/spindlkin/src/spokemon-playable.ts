@@ -10,7 +10,7 @@ import {paintSubmittedEncounterProfile} from './spindlkin-submitted-encounter-el
 import {applyBiomeVisuals,activeBiomeForPreview,transitioningGradePalette,isBiomeTransitioning} from './spindlkin-biome-visuals';
 import {RecentPowerBaseline,lockAdaptivePowerTarget} from './pedalkin-adaptive-power';
 import type {AdaptivePowerTarget} from './pedalkin-adaptive-power';
-import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt} from './spokemon-temperament';
+import {evaluateTemperament,evaluateCadenceTemperament,evaluateSpeedTemperament,evaluateAdaptivePowerTemperament,initialTemperamentAttempt,PERSONALITY_HINT} from './spokemon-temperament';
 import {estimatedCaloriesDelta} from './estimated-calories';
 import {paintEncounterTerrainAndPrompt} from './pedalkin-encounter-layout';
 import {terrainViewport} from './pedalkin-terrain-viewport';
@@ -21,13 +21,9 @@ import {ENCOUNTER_PATIENCE_SECONDS,FIRST_ENCOUNTER_SECONDS,nextTimedEncounterSec
 import {isQualifyingActivity,qualifyingActivitySeconds} from './pedalkin-active-time';
 import {applyFriendshipCapture,friendshipLevel,friendshipThreshold} from './pedalkin-friendship';
 import {paintAuthoredBuddyXp,paintBuddyTitle} from './spindlkin-buddy-hud';
-import {ACTIVE_EGG_STORAGE,EGG_STORAGE,SAMPLE_WOODLAND_EGG,loadEggs,incubate,discoverEgg,nextEggDiscoveryDistance,EGG_DROP_FIRST_METERS,previewHatchSpeciesId,eggArtworkSource} from './pedalkin-eggs';
 import {attachPixelArt} from './pedalkin-pixel-art-loader';
 import {colorMilestone} from './spindlkin-level-palettes';
 import {rollSpecialColor,awardSpecialColor} from './pedalkin-variants';
-import {renderEggAnnouncement} from './pedalkin-egg-announcement';
-import type {EggAnnouncement} from './pedalkin-egg-announcement';
-import type {OwnedEgg} from './pedalkin-eggs';
 import type {CaptureResult} from './pedalkin-friendship';
 import {getSpokemonInputChoice,resolveSpokemonInput} from './spokemon-input-mode';
 import type {SpokemonInputMode} from './spokemon-input-mode';
@@ -70,8 +66,6 @@ export function mountSpokemonPlayable(options:{
  canPaintDuringTransition?:()=>boolean;
  onFinishRide:()=>void;
  onCollection?:(items:SavedCreature[])=>void;
- /** Where egg announcements are drawn (the full-width layer when active). */
- overlayParent?:()=>HTMLElement|null;
 }){
  const {host,slot,active,getScene,switchScene,onFinishRide}=options;
  let collection=loadCollection();
@@ -90,41 +84,11 @@ export function mountSpokemonPlayable(options:{
   ?new RealRideCorruption(collection,corruptionTest?()=>0:Math.random)
   :new DormantCorruption();
  const rideCaptures=new Map<string,{id:string;name:string;count:number;newDiscovery:boolean}>();
- let eggs=loadEggs();
- // Preview launch: one sample egg, not the future egg-drop economy.
- if(new URLSearchParams(location.search).get('pedalkinPreview')==='egg'&&!eggs.length&&!collection.some(c=>c.id===SAMPLE_WOODLAND_EGG.speciesId)){
-  eggs=[{...SAMPLE_WOODLAND_EGG}];
-  try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
- }
- let selectedEggId='';
- try{selectedEggId=localStorage.getItem(ACTIVE_EGG_STORAGE)||'';}catch{}
- if(!eggs.some(e=>e.id===selectedEggId))selectedEggId='';
- let demoEggXp=0,demoHatched=false;
- let pendingEgg:OwnedEgg|null=null;
  /** A newly tamed species waits for the rider: Keep (+) makes it the Buddy,
   * Stow (−) files it in the Journal. Silence = Stow, so the companion the
   * rider chose keeps leveling unless they deliberately switch. */
  let pendingTame:{id:string;name:string;until:number}|null=null;
  const TAME_CHOICE_MS=10000;
- let eggPedalSeconds=0,eggStillSeconds=0;
- let eggAnnouncement:EggAnnouncement|null=null,eggAnnouncementUntil=0;
- // Art-only previews show each announcement without modifying ride/egg saves.
- const eggArtPreview=new URLSearchParams(location.search).get('pedalkinPreview');
- if(eggArtPreview==='egg-discovery'||eggArtPreview==='egg-hatch'){
-  eggAnnouncement={
-   phase:eggArtPreview==='egg-hatch'?'hatched':'discovered',
-   egg:{...SAMPLE_WOODLAND_EGG},
-   species:eggArtPreview==='egg-hatch'?findSpindlkin(previewHatchSpeciesId(SAMPLE_WOODLAND_EGG.speciesId)):undefined
-  };
-  eggAnnouncementUntil=Infinity;
- }
- const activeEgg=()=>isPreviewSession()&&previewBuddyId?undefined:eggs.find(e=>e.id===selectedEggId);
- const selectEgg=(id:string)=>{
-  if(!eggs.some(e=>e.id===id))return false;
-  selectedEggId=id;demoEggXp=0;demoHatched=false;
-  try{localStorage.setItem(ACTIVE_EGG_STORAGE,id);}catch{}
-  paint();return true;
- };
  let selectedBuddyId='';
  let selectedBuddyVariant:'standard'|'golden'='standard';
  try{if(localStorage.getItem('pedalkin-buddy-variant-v1')==='golden')selectedBuddyVariant='golden';}catch{}
@@ -134,7 +98,6 @@ export function mountSpokemonPlayable(options:{
  const activeCollection=()=>isPreviewSession()?previewCollection:collection;
  const getBuddyVariantForSession=()=>isPreviewSession()?previewBuddyVariant:selectedBuddyVariant;
  const buddy=()=>{
-  if(activeEgg()&&!demoHatched&&!isPreviewSession())return undefined;
   const id=isPreviewSession()?(previewBuddyId||selectedBuddyId):selectedBuddyId;
   return activeCollection().find(c=>c.id===id);
  };
@@ -148,24 +111,13 @@ export function mountSpokemonPlayable(options:{
   }
   selectedBuddyVariant=variant;
   selectedBuddyId=id;
-  selectedEggId='';demoEggXp=0;demoHatched=false;
-  try{localStorage.setItem(BUDDY_STORAGE,id);localStorage.setItem('pedalkin-buddy-variant-v1',variant);localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
-  paint();return true;
- };
- const decideDiscoveredEgg=(incubateNow:boolean):boolean=>{
-  if(!pendingEgg)return false;
-  const discovered=pendingEgg;
-  pendingEgg=null;eggPedalSeconds=0;eggStillSeconds=0;
-  if(incubateNow)selectEgg(discovered.id);
-  eggAnnouncement={phase:incubateNow?'incubating':'stored',egg:discovered};
-  eggAnnouncementUntil=performance.now()+3300;
-  message=incubateNow?discovered.name+' selected for incubation.':discovered.name+' saved to your egg collection.';
+  try{localStorage.setItem(BUDDY_STORAGE,id);localStorage.setItem('pedalkin-buddy-variant-v1',variant);}catch{}
   paint();return true;
  };
  const decideTame=(keep:boolean):boolean=>{
   if(!pendingTame)return false;
   const tamed=pendingTame;pendingTame=null;
-  const kept=buddy()?.name||activeEgg()?.name||'Your Buddy';
+  const kept=buddy()?.name||'Your Buddy';
   if(keep&&setBuddy(tamed.id))message=tamed.name+' is now your Buddy!';
   else message=tamed.name+' stowed in your Journal. '+kept+' keeps leveling.';
   // Close the TAMED card shortly after a deliberate choice.
@@ -186,14 +138,6 @@ export function mountSpokemonPlayable(options:{
  };
  window.addEventListener('pedalkin:click-choice',onClickTameChoice);
  window.addEventListener('spindlkin:tame-choice',onTameChoice);
- const onClickEggChoice=(event:Event)=>{
-  if(!active()||!pendingEgg)return;
-  const selection=(event as CustomEvent<{choice:'incubate'|'store'}>).detail?.choice;
-  if(selection!=='incubate'&&selection!=='store')return;
-  event.preventDefault();
-  decideDiscoveredEgg(selection==='incubate');
- };
- window.addEventListener('pedalkin:click-choice',onClickEggChoice);
  const previewSpeciesId=new URLSearchParams(location.search).has('pedalkinPreview')
   ?new URLSearchParams(location.search).get('spokemonSpecies'):null;
  // Direct no-device Encounter starts before normal random discovery. Use the
@@ -246,7 +190,6 @@ export function mountSpokemonPlayable(options:{
  // Presentation-only: where the current encounter countdown started, so the
  // empty Creature card can show how close the next Spindlkin is.
  let rustleSeenCooldown=-1,rustleBase=0;
- let eggDiscoveryAt=EGG_DROP_FIRST_METERS;
  let levelFlashUntil=0;
  let encounterCount=0;
  let savedAt=0;
@@ -254,12 +197,6 @@ export function mountSpokemonPlayable(options:{
  view.setAttribute('viewBox','0 0 1920 1080');
  view.setAttribute('preserveAspectRatio','none');
  view.classList.add('pk-game-dynamic-art');
- const eggOverlayView=document.createElementNS(NS,'svg');
- eggOverlayView.setAttribute('viewBox','0 0 1920 1080');
- eggOverlayView.setAttribute('preserveAspectRatio','none');
- eggOverlayView.classList.add('pk-game-dynamic-art');
- eggOverlayView.style.pointerEvents='none';
- eggOverlayView.setAttribute('aria-label','Egg discovery and hatching announcements');
  view.setAttribute('role','img');
  view.setAttribute('aria-label','Live Pedalkin ride information');
  const tool=document.createElement('div');
@@ -414,8 +351,8 @@ export function mountSpokemonPlayable(options:{
   }
  }
  /** Empty Creature card: a five-pip "something's rustling" proximity meter
-  * toward the next natural encounter. Drawn only when there is no buddy or
-  * egg to show, and never alters encounter timing. */
+  * toward the next natural encounter. Drawn only when there is no buddy
+  * to show, and never alters encounter timing. */
  function paintRustleMeter(svg:SVGSVGElement,show:boolean):void{
   let group=svg.querySelector<SVGGElement>('#pk-rustle');
   if(!show){group?.remove();return;}
@@ -585,7 +522,8 @@ export function mountSpokemonPlayable(options:{
    // Full travel range of a gliding (Curious/Playful) target, so gauges hold
    // a fixed scale and the green zone visibly slides along it.
    envelopeMin:challenge.envelopeMin,envelopeMax:challenge.envelopeMax,
-   targetMotion:challenge.motion,
+   targetMotion:challenge.motion,startled:challenge.startled,
+   hint:metric==='heart-rate'?'':PERSONALITY_HINT[species.personality],
    effort:filteredEffort,
    axisMin:metric==='heart-rate'?Math.max(30,loadHeartRateZone().min-25):
     metric==='power'&&encounterPowerTarget?Math.max(0,base-75):Math.max(0,base*.35),
@@ -596,7 +534,7 @@ export function mountSpokemonPlayable(options:{
    newDiscovery:outcome==='captured'&&Boolean(captureResult&&!captureResult.duplicate),
    captureHoldMs:outcome==='captured'?(pendingTame?TAME_CHOICE_MS:captureResult?.duplicate?1000:5000):undefined,
    rarity:normalizedRarity(species.rarity),
-   tameChoice:pendingTame?{name:pendingTame.name,keeps:buddy()?.name||activeEgg()?.name||'',
+   tameChoice:pendingTame?{name:pendingTame.name,keeps:buddy()?.name||'',
     secondsLeft:Math.max(0,Math.ceil((pendingTame.until-performance.now())/1000))}:undefined
   });
  }
@@ -646,7 +584,6 @@ export function mountSpokemonPlayable(options:{
   applyBiomeVisuals(svg,biome);
   const gradePalette=transitioningGradePalette(svg);
   const themedFrame={...f,biomeId:biome};
-  const egg=activeEgg();
   const currentBuddy=buddy();
   // Only standard illustrated buddies unlock their approved level palettes.
   // Golden is independent, and future Purified art remains a separate slot.
@@ -655,25 +592,13 @@ export function mountSpokemonPlayable(options:{
   // Draw buddy art on BOTH authored Explore and Encounter artboards before
   // the modern painter's early return; legacy-only rendering hid the buddy.
   const existingBuddy=svg.querySelector('#pk-active-buddy');
-  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(egg&&!demoHatched?'egg:'+egg.id:(demoHatched?'pipcone':(currentBuddy?.id||'')+':'+getBuddyVariantForSession()+':level-'+buddyColorTier))){
+  if((existingBuddy?.getAttribute('data-creature-id')||'')!==(currentBuddy?.id||'')+':'+getBuddyVariantForSession()+':level-'+buddyColorTier){
    existingBuddy?.remove();
-   if(egg&&!demoHatched){
-    const group=svg.ownerDocument.createElementNS(NS,'g');
-    group.id='pk-active-buddy';group.setAttribute('data-creature-id','egg:'+egg.id);
-    const backdrop=svg.ownerDocument.createElementNS(NS,'rect');
-    for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
-    group.append(backdrop);
-    const image=svg.ownerDocument.createElementNS(NS,'image');
-    for(const [k,v] of Object.entries({x:'1680',y:'611',width:'90',height:'100',
-      preserveAspectRatio:'xMidYMid meet','image-rendering':'pixelated',
-      'data-pk-buddy-egg':egg.id}))image.setAttribute(k,v);
-    group.append(image);svg.append(group);
-    attachPixelArt(image,eggArtworkSource(egg));
-   }else if(currentBuddy||demoHatched){
-    const creature=findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
+   if(currentBuddy){
+    const creature=findSpindlkin(currentBuddy.id);
     if(creature){
      const group=svg.ownerDocument.createElementNS(NS,'g');
-     group.id='pk-active-buddy';group.setAttribute('data-creature-id',demoHatched?creature.id:creature.id+':'+getBuddyVariantForSession()+':level-'+buddyColorTier);
+     group.id='pk-active-buddy';group.setAttribute('data-creature-id',creature.id+':'+getBuddyVariantForSession()+':level-'+buddyColorTier);
      const backdrop=svg.ownerDocument.createElementNS(NS,'rect');
      for(const [k,v] of Object.entries({x:'1660',y:'607',width:'131',height:'113',fill:'#fcf0d6'}))backdrop.setAttribute(k,v);
      group.append(backdrop);
@@ -713,11 +638,7 @@ export function mountSpokemonPlayable(options:{
    const currentXp=Math.max(0,buddy()?.xp||0);
    const currentLevel=levelAt(currentXp);
    const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
-   const egg=activeEgg();
-   const friendship=egg&&!demoHatched?
-    (egg.xp>=egg.requiredXp?'EGG READY - ART PENDING':
-     'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP'):
-    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower);
+   const friendship=    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower);
    const units=metric==='heart-rate'?'BPM':metric==='cadence'?'RPM':metric==='speed'?'MPH':'W';
    const announcement=corruptionActive?'A CORRUPTED '+species.name.toUpperCase()+' BLOCKS THE TRAIL!':
     outcome==='captured'?species.name+' joined your collection!':
@@ -742,24 +663,21 @@ export function mountSpokemonPlayable(options:{
     // native gear when virtual mode is active, never revert to calorie text.
     gear:Number.isFinite(f.gear)&&f.gear!>=1?f.gear:Number(document.getElementById('gear')?.textContent)||null
    });
-   const xpRatio=egg&&!demoHatched
-    ?clamp((egg.xp+demoEggXp)/Math.max(1,egg.requiredXp),0,1)
-    :clamp((currentXp-xpLower)/Math.max(1,xpUpper-xpLower),0,1);
+   const xpRatio=clamp((currentXp-xpLower)/Math.max(1,xpUpper-xpLower),0,1);
    paintAuthoredBuddyXp(svg,xpRatio);
-   {const shown=egg&&!demoHatched?null:findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
-    paintBuddyTitle(svg,egg&&!demoHatched?egg.name:shown?.name||null,shown?normalizedRarity(shown.rarity):null);}
-   paintRustleMeter(svg,scene==='explore'&&!egg&&!demoHatched&&!currentBuddy);
+   {const shown=findSpindlkin(currentBuddy?.id);
+    paintBuddyTitle(svg,shown?.name||null,shown?normalizedRarity(shown.rarity):null);}
+   paintRustleMeter(svg,scene==='explore'&&!currentBuddy);
    {// Same state, published for the full-width screen (presentation only).
-    const shown=egg&&!demoHatched?null:findSpindlkin(demoHatched?'pipcone':currentBuddy?.id);
+    const shown=findSpindlkin(currentBuddy?.id);
     const live=ready()||simulator;
     window.dispatchEvent(new CustomEvent('spindlkin:fullwidth-hud',{detail:{
      scene,frame:themedFrame,biome,message,
      status:ready()?'REAL RIDE · '+labelSource():simulator?'TEST RIDE · '+inputMode().toUpperCase():'CONNECT A SENSOR OR START A TEST RIDE',
      statusState:ready()?'real':live?'test':'idle',
      metric,
-     buddy:egg&&!demoHatched?{name:egg.name,speciesId:null,rarity:null,artSrc:null,level:1,egg:true,golden:false}:
-      shown?{name:shown.name,speciesId:shown.id,rarity:normalizedRarity(shown.rarity),artSrc:shown.artSrc||null,
-       level:buddyLevel,egg:false,golden:getBuddyVariantForSession()==='golden'}:null,
+     buddy:shown?{name:shown.name,speciesId:shown.id,rarity:normalizedRarity(shown.rarity),artSrc:shown.artSrc||null,
+       level:buddyLevel,golden:getBuddyVariantForSession()==='golden'}:null,
      friendship,xpRatio,
      encounterInSeconds:scene==='explore'&&Number.isFinite(encounterCooldown-exploreSeconds)?Math.max(0,encounterCooldown-exploreSeconds):null,
      virtualShifting:(document.getElementById('drivetrainMode') as HTMLSelectElement|null)?.value==='virtual',
@@ -820,17 +738,8 @@ export function mountSpokemonPlayable(options:{
      chip.setAttribute('width',String(Math.round(instructionNode.getComputedTextLength()+36)));
      dialogue.dataset.state=ready()?'real':live?'test':'idle';
     }
-    {const parent=options.overlayParent?.()||slot;if(eggOverlayView.parentNode!==parent)parent.append(eggOverlayView);}
-    if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
-       performance.now()<eggAnnouncementUntil)){
-     renderEggAnnouncement(eggOverlayView,eggAnnouncement);
-    }else{
-     eggAnnouncement=null;
-     eggOverlayView.replaceChildren();
-    }
    }else{
     view.remove();
-    eggOverlayView.remove();
     // The submitted Encounter SVG only supplies the 1920x1080 screen art.
     // Its center creature slot (x=730..1190, y=355..725) must still render
     // the ACTUAL selected encounter species. Previously this preview path
@@ -895,13 +804,10 @@ export function mountSpokemonPlayable(options:{
   const currentXp=Math.max(0,currentBuddy?.xp||0);
   const currentLevel=levelAt(currentXp);
   const xpLower=threshold(currentLevel-1),xpUpper=threshold(currentLevel);
-  const xpRatio=egg&&!demoHatched?clamp((egg.xp+demoEggXp)/egg.requiredXp,0,1):clamp((currentXp-xpLower)/(xpUpper-xpLower),0,1);
+  const xpRatio=clamp((currentXp-xpLower)/(xpUpper-xpLower),0,1);
   // Shared companion card, using exactly the artist's XP bar bounds.
   rect(hud,1581,716,306,88,'#fcf0d6',0);
   text(hud,1586.3,745.3,
-   demoHatched?'PIPCONE HATCHED! (TEST ONLY)':
-   egg?(egg.xp>=egg.requiredXp?'EGG READY - ART PENDING':
-    'INCUBATION '+Math.floor(Math.min(egg.requiredXp,egg.xp+demoEggXp))+' / '+egg.requiredXp+' XP'):
    'FRIENDSHIP LV. '+currentLevel+' - XP '+Math.floor(currentXp-xpLower)+' / '+(xpUpper-xpLower),
    17,'#102f36');
   rect(hud,1592.9,758.2,274.9,40.5,'#fcf0d6',6.8);
@@ -1077,19 +983,8 @@ export function mountSpokemonPlayable(options:{
    if(view.parentNode!==slot)slot.append(view);
    view.replaceChildren();
    drawProfile(view,f,transitioningGradePalette(svg));
-   // Independent topmost scene overlay ensures the elevation profile is
-   // always BEHIND the egg or hatched sprite, never through its artwork.
-   {const parent=options.overlayParent?.()||slot;if(eggOverlayView.parentNode!==parent)parent.append(eggOverlayView);}
-   if(eggAnnouncement&&(eggAnnouncement.phase==='discovered'&&pendingEgg||
-     performance.now()<eggAnnouncementUntil)){
-    renderEggAnnouncement(eggOverlayView,eggAnnouncement);
-   }else{
-    eggAnnouncement=null;
-    eggOverlayView.replaceChildren();
-   }
   }else{
    view.remove();
-   eggOverlayView.remove();
   }
   status.textContent=labelSource();
   note.textContent=ready()?'Live cycling sensor detected. Real measurements are driving the game.':'No cycling sensor detected. Start a simulated test ride to explore.';
@@ -1214,9 +1109,9 @@ export function mountSpokemonPlayable(options:{
    levelFlashUntil=performance.now()+3500;
   try{localStorage.setItem(STORAGE,JSON.stringify(collection));}catch{}
   // Only the very first friend is equipped automatically. Otherwise the
-  // chosen Buddy (or incubating egg) keeps leveling unless the rider picks
+  // chosen Buddy keeps leveling unless the rider picks
   // Keep (+) on the TAMED card; doing nothing stows the newcomer.
-  const hasCompanion=Boolean(activeEgg())||collection.some(c=>c.id===selectedBuddyId&&c.id!==species.id);
+  const hasCompanion=collection.some(c=>c.id===selectedBuddyId&&c.id!==species.id);
   if(!hasCompanion&&!selectedBuddyId)setBuddy(species.id);
   else if(!result.duplicate&&selectedBuddyId!==species.id)
    pendingTame={id:species.id,name:species.name,until:performance.now()+TAME_CHOICE_MS};
@@ -1568,62 +1463,10 @@ export function mountSpokemonPlayable(options:{
   refreshInputControls();
   const measuredDistance=Math.max(0,f.distanceMeters);
   if(ready()||simulator){progressDistance=measuredDistance;}
-  if(ready()&&moving&&getScene()==='explore'&&!pendingEgg&&progressDistance>=eggDiscoveryAt){
-   const found=discoverEgg();
-   eggDiscoveryAt=nextEggDiscoveryDistance(progressDistance);
-   if(found){eggs.push(found);try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
-    pendingEgg=found;eggPedalSeconds=0;eggStillSeconds=0;
-    eggAnnouncement={phase:'discovered',egg:found};
-    message='EGG DISCOVERED! Choose to incubate now or save to your egg collection.';}
-  }
-  // While the discovery announcement is open, gestures decide whether to
-  // equip the new egg. Coasting does not count as five seconds of pedaling.
-  if(pendingEgg&&ready()&&f.running&&document.body.dataset.pedalkinClickConnected!=='true'){
-   if(moving){
-    eggPedalSeconds+=dt;eggStillSeconds=0;
-    if(eggPedalSeconds>=5)decideDiscoveredEgg(true);
-   }else{
-    eggStillSeconds+=dt;eggPedalSeconds=0;
-    if(eggStillSeconds>=1)decideDiscoveredEgg(false);
-   }
-  }
    // Companion XP is ACTIVE PEDALING TIME only, never elapsed ride time.
    // Simulated/test rides must not mutate real collection XP.
    const activeSeconds=qualifyingActivitySeconds(dt,ready(),activity);
-   if(ready()&&moving&&activeEgg()){
-    const selected=activeEgg()!;
-    const previousEggXp=selected.xp;
-    const progress=incubate(selected,activeSeconds);
-    selected.xp=progress.egg.xp;
-    if(progress.hatched){
-     // A real egg must hatch into its OWN species. Never substitute an
-     // illustrated wild creature for an unillustrated exclusive hatchling.
-     // Keep the original ID and completed XP across reloads until its art
-     // and species are explicitly added to the playable catalogue.
-     const hatchedSpecies=findSpindlkin(selected.speciesId);
-     if(hatchedSpecies){
-      const hatch=applyFriendshipCapture(collection,hatchedSpecies);
-      const specialHatch=rollSpecialColor();
-      awardSpecialColor(hatch.creature,specialHatch);
-      selectedBuddyVariant=specialHatch?'golden':'standard';
-      selectedBuddyId=hatchedSpecies.id;
-      selectedEggId='';
-      eggs=eggs.filter(e=>e.id!==selected.id);
-      try{localStorage.setItem(STORAGE,JSON.stringify(collection));localStorage.setItem(BUDDY_STORAGE,selectedBuddyId);localStorage.setItem('pedalkin-buddy-variant-v1',selectedBuddyVariant);
-       localStorage.removeItem(ACTIVE_EGG_STORAGE);}catch{}
-      message=hatchedSpecies.name+' hatched! It is now your active buddy.';
-      eggAnnouncement={phase:'hatched',egg:{...selected},species:hatchedSpecies};
-      eggAnnouncementUntil=performance.now()+7000;
-     }else if(previousEggXp<selected.requiredXp){
-      message='EGG READY! Your original '+selected.name+' is safely incubated. Its species will hatch when its artwork is released.';
-     }
-    }
-    // A completed egg with unreleased art can remain the buddy for weeks.
-    // Do not rewrite unchanged localStorage four times per second at full XP.
-    if(selected.xp!==previousEggXp||!eggs.includes(selected)){
-     try{localStorage.setItem(EGG_STORAGE,JSON.stringify(eggs));}catch{}
-    }
-   }else if(ready()&&moving&&buddy()){
+   if(ready()&&moving&&buddy()){
     const current=buddy()!;
     const previous=levelAt(current.xp||0);
     current.xp=(current.xp||0)+Math.max(0,activeSeconds);
@@ -1636,9 +1479,6 @@ export function mountSpokemonPlayable(options:{
     const previous=levelAt(current.xp||0);
     current.xp=(current.xp||0)+Math.max(0,dt)*5;
     if(levelAt(current.xp)>previous)levelFlashUntil=performance.now()+3500;
-   }else if(simulator&&simulationRunning&&moving&&activeEgg()&&!demoHatched){
-    demoEggXp+=dt*5; // Test ride is accelerated and NEVER saves hatch progress.
-    if(activeEgg()!.xp+demoEggXp>=activeEgg()!.requiredXp){demoHatched=true;message='Pipcone hatched in TEST RIDE (not saved).';}
    }
   // Corrupted Rides are tied strictly to the native, actual recorded ride.
   // Synthetic playtests can show ordinary creatures but NEVER roll, award
@@ -1746,13 +1586,10 @@ export function mountSpokemonPlayable(options:{
   progressDistance=0;
   trust=0;patience=ENCOUNTER_PATIENCE_SECONDS;outcome=null;resolveAt=0;
   descentPausedEncounter=false;descentPausedAt=0;visualPreviewEncounter=false;
-  demoEggXp=0;demoHatched=false;
-  pendingEgg=null;eggAnnouncement=null;eggPedalSeconds=0;eggStillSeconds=0;
   temperamentAttempt=initialTemperamentAttempt();temperamentFeedback=null;
   effortWindow.reset();filteredEffort=0;
   exploreSeconds=0;lastRideClock=0;
   encounterCooldown=FIRST_ENCOUNTER_SECONDS;
-  eggDiscoveryAt=EGG_DROP_FIRST_METERS;
   message='Cruising through Pinepath Trail. Stay steady to attract nearby Pedalkin.';
   if(active())paint();
  }
@@ -1760,5 +1597,5 @@ export function mountSpokemonPlayable(options:{
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ride-experience','data-breakaway-screen']});
  sync();
  return {setFrame,paint,stopTestRide,hasRealSensor:()=>physicalSensorPaired||ready(),
- setBuddy,selectEgg,getEggs:()=>eggs.slice(),getActiveEgg:()=>activeEgg(),getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('pedalkin:device-connection',onHardwareConnectionEvent);window.removeEventListener('spindlkin:manual-return-explore',onManualReturnExplore);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickEggChoice);window.removeEventListener('pedalkin:click-choice',onClickTameChoice);window.removeEventListener('spindlkin:tame-choice',onTameChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();eggOverlayView.remove();tool.remove();corruptionPanel.remove();}};
+ setBuddy,getBuddy:()=>buddy(),getBuddyVariant:()=>getBuddyVariantForSession(),getCollection:()=>activeCollection().map(c=>({...c})),getRideCaptures:()=>Array.from(rideCaptures.values()).map(x=>({...x})),getCurrentSpecies:()=>species,isSimulating:()=>simulator,destroy:()=>{window.clearInterval(timer);window.removeEventListener('spindlkin:overlay-state-request',onOverlayStateRequest);window.removeEventListener('spindlkin:qa-scene-request',onQaSceneRequest);window.removeEventListener('pedalkin:device-connection',onHardwareConnectionEvent);window.removeEventListener('spindlkin:manual-return-explore',onManualReturnExplore);window.removeEventListener('spindlkin:qa-preview-tame',onQaPreviewTame);window.removeEventListener('spokemon:demo-start',demoStart);window.removeEventListener('spokemon:input-choice',choiceChanged);window.removeEventListener('pedalkin:click-choice',onClickTameChoice);window.removeEventListener('spindlkin:tame-choice',onTameChoice);window.removeEventListener('pedalkin:ride-start',resetRideCaptures);window.removeEventListener('pedalkin:ride-finished',checkpointCorruption);document.removeEventListener('visibilitychange',checkpointOnHide);view.remove();tool.remove();corruptionPanel.remove();}};
 }

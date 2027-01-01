@@ -23,16 +23,16 @@ const approved={
   "public/pedalkin/creatures/shroomble.png": "3caedbbb6b155da0e74ae59b857487e776acc585",
   "public/pedalkin/creatures/slowroll.png": "3ae89cbe3883139ee70964bfbfbc380dfcb7c8d6",
   "public/pedalkin/creatures/starfern.png": "a72e87ae7eeddbd7817f9cfb812ec8cf2ae5d03d",
-  "public/pedalkin/eggs/common-2.png": "c836901a7600ebe0440c14bbc0d3c7f715ebf248",
-  "public/pedalkin/eggs/common-3.png": "c81cbae51da54dc89d042dfa9c418875aed01b47",
-  "public/pedalkin/eggs/common-4.png": "9a50ac2f5df6540068b6ff48f59db01bf9327322",
-  "public/pedalkin/eggs/common.png": "7e80b14d82a4e0ed9b34e060ae1b212d4f423905",
-  "public/pedalkin/eggs/mystic.png": "b7175f18bd92a33cd1d4c7b15705f28d4fd3b32d",
-  "public/pedalkin/eggs/rare-2.png": "243f22f4435b5ec3108b3b2e5afbb8e3a64a4da5",
-  "public/pedalkin/eggs/rare.png": "61443bf5262e4d06d73c1c65b348d6037078c2e2",
-  "public/pedalkin/eggs/uncommon-2.png": "45d32cdcd769db305e126ab8ef88085eade9f3e1",
-  "public/pedalkin/eggs/uncommon-3.png": "0ddc3471e97120ceea6d0edd05488489bae3c4cc",
-  "public/pedalkin/eggs/uncommon.png": "5e47ca446e5469adff0374a0e586cd35dc727040"
+  "docs/art/eggs/common-2.png": "c836901a7600ebe0440c14bbc0d3c7f715ebf248",
+  "docs/art/eggs/common-3.png": "c81cbae51da54dc89d042dfa9c418875aed01b47",
+  "docs/art/eggs/common-4.png": "9a50ac2f5df6540068b6ff48f59db01bf9327322",
+  "docs/art/eggs/common.png": "7e80b14d82a4e0ed9b34e060ae1b212d4f423905",
+  "docs/art/eggs/mystic.png": "b7175f18bd92a33cd1d4c7b15705f28d4fd3b32d",
+  "docs/art/eggs/rare-2.png": "243f22f4435b5ec3108b3b2e5afbb8e3a64a4da5",
+  "docs/art/eggs/rare.png": "61443bf5262e4d06d73c1c65b348d6037078c2e2",
+  "docs/art/eggs/uncommon-2.png": "45d32cdcd769db305e126ab8ef88085eade9f3e1",
+  "docs/art/eggs/uncommon-3.png": "0ddc3471e97120ceea6d0edd05488489bae3c4cc",
+  "docs/art/eggs/uncommon.png": "5e47ca446e5469adff0374a0e586cd35dc727040"
 };
 
 test('original uploaded Pine Forest creature and egg art is byte-for-byte unchanged',async()=>{

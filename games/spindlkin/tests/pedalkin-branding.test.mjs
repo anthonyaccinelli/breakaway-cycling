@@ -27,7 +27,7 @@ test('visible Buddy, collection, portable save and font branding use Pedalkin',a
  assert.match(dex,/SPINDLKIN COLLECTED/);
  assert.match(dex,/TOTAL_PINE_FOREST=40/);
  assert.match(dex,/getCollection/);
- assert.match(ride,/Choose a caught Pedalkin below/);
+ assert.match(ride,/Choose a caught Spindlkin below/);
  const font=await read('src/pedalkin-universal-font.css');
  assert.match(font,/font-family:"Pedalkin Minecraft"/);
  assert.doesNotMatch(font,/Spokemon Minecraft/);
