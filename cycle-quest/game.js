@@ -155,7 +155,7 @@ import {
   STORY_TIMING
 } from '/api/cycle-quest?asset=story.js';
 import { RED_ZONE, redZoneTimer, redZoneFrame, redZoneChestLeft } from '/api/cycle-quest?asset=red-zone.js';
-import { journeyChapterAt, journeyStretches } from '/api/cycle-quest?asset=chapter-journey.js';
+import { journeyChapterAt, journeyStart, journeyStretches } from '/api/cycle-quest?asset=chapter-journey.js';
 import {
   createPartyHub,
   broadcastChannelOpener,
@@ -1860,7 +1860,8 @@ function journeyPlan() {
   return {
     totalMeters: (r?.distance || 0) + (r?.windowStart || 0),
     seed: Number.isFinite(r?.seed) ? r.seed : Math.round(r?.distance || 1),
-    endless: !!r?.endless
+    endless: !!r?.endless,
+    start: journeyStart(s.freeroamJourneyStart)
   };
 }
 function journeyChapter() {
@@ -6940,6 +6941,7 @@ function renderHud(session, L, remaining) {
   highlightMoments(encounter);
 }
 // Freeroam chapter picker: every chapter the rider has reached.
+const ROAD_PLACES = ['the Coast', 'the Pine Forest', 'the Red Rocks', 'the Snowy Mountains', 'The Lair']; // chapters 1 to 5
 const freeroamSelect = $('#freeroam-chapter');
 function syncFreeroamPicker() {
   if (!freeroamSelect) return;
@@ -6951,9 +6953,10 @@ function syncFreeroamPicker() {
     freeroamSelect.dataset.key = reached + '/' + tiers;
     freeroamSelect.innerHTML =
       '<option value="0">Scaled to me</option>' +
-      '<option value="j">Chapter journey \u00b7 1 \u2192 ' +
-      CHAPTER_COUNT +
-      '</option>' +
+      // One journey per place to start from.
+      ROAD_PLACES.map(
+        (place, i) => '<option value="j' + (i + 1) + '">Biome journey \u00b7 start: ' + place + '</option>'
+      ).join('') +
       Array.from(
         { length: reached },
         (_, i) =>
@@ -6974,7 +6977,7 @@ function syncFreeroamPicker() {
     activeTier(s) > 1
       ? 't' + activeTier(s)
       : journeyOn()
-        ? 'j'
+        ? 'j' + journeyStart(s.freeroamJourneyStart)
         : Number(s.freeroamChapter) >= 1
         ? String(Math.min(reached, Math.floor(s.freeroamChapter)))
         : '0';
@@ -6987,7 +6990,8 @@ if (freeroamSelect)
     if (externalSaveChanged || s.battle || s.reward) return;
     const v = freeroamSelect.value;
     s.freeroamTier = v.startsWith('t') ? Number(v.slice(1)) : 0;
-    s.freeroamJourney = v === 'j';
+    s.freeroamJourney = v.startsWith('j');
+    if (s.freeroamJourney) s.freeroamJourneyStart = journeyStart(Number(v.slice(1)));
     s.freeroamChapter = s.freeroamTier || s.freeroamJourney ? 0 : Number(v);
     const r = tierRewards(s.freeroamTier || 1);
     message = s.freeroamTier
@@ -7003,7 +7007,9 @@ if (freeroamSelect)
           ? ' Its guardian finds you after ' + TIER.gateMiles + ' miles.'
           : '')
       : s.freeroamJourney
-        ? 'Chapter journey: the ride passes through every chapter in order, its scenery and monsters, with enemies at your level.'
+        ? 'Biome journey: the ride starts in ' +
+          ROAD_PLACES[journeyStart(s.freeroamJourneyStart) - 1] +
+          ' and passes through the other places in order, with their monsters at your level.'
         : s.freeroamChapter
           ? 'Freeroam: Chapter ' + s.freeroamChapter + "'s road and monsters, at its fixed levels."
           : 'Freeroam enemies now scale to your level.';

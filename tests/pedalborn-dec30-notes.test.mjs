@@ -49,8 +49,8 @@ test('an endless journey moves on a chapter every few miles and starts over afte
 
 test('Freeroam offers the chapter journey beside each chapter, and the setup screen calls it CHAPTER', () => {
   assert.match(assets, /'chapter-journey',/);
-  assert.match(game, /'<option value="j">Chapter journey \\u00b7 1 \\u2192 '/);
-  assert.match(game, /s\.freeroamJourney = v === 'j';/);
+  assert.match(game, /'<option value="j' \+ \(i \+ 1\) \+ '">Biome journey/);
+  assert.match(game, /s\.freeroamJourney = v\.startsWith\('j'\);/);
   assert.match(game, /function roadChapter\(\) \{\n\s+if \(journeyOn\(\)\) return journeyChapter\(\);/);
   assert.match(game, /function battleChapter\(\) \{\n\s+if \(journeyOn\(\)\) return journeyChapter\(\);/);
   assert.match(game, /\? journeyOn\(\)\n\s+\? journeyChapter\(\)\n\s+: tierChapter\(\)/);
@@ -180,4 +180,21 @@ test('one palette per biome: ground, grade colours and first person all use the 
     for (const code of [fpv, spin]) assert.match(code, new RegExp(`${set}: \\{\\s+grass: \\['${ground}'`), set + ' first person');
     assert.match(visuals, new RegExp(`${set}:\\['${ROAD_GRADE_PALETTES[set][0]}', ?'${ground}'`), set + ' in Spindlkin');
   }
+});
+
+// Owner, Dec 31: "an option of which biome to start in so I'm not always starting on the coast."
+test('a journey starts where the rider picks and goes round from there', async () => {
+  const j = await import('../cycle-quest/chapter-journey.js'),
+    total = 40 * 1609.344;
+  for (const endless of [false, true])
+    for (let start = 1; start <= 5; start++) {
+      const plan = { totalMeters: total, seed: 9, endless, start };
+      assert.equal(j.journeyChapterAt(0, plan), start);
+      const seen = j.journeyStretches(0, endless ? total * 0.7 : total, plan).map(p => p.chapter);
+      assert.deepEqual(seen, [0, 1, 2, 3, 4].map(i => ((start - 1 + i) % 5) + 1));
+      for (const part of j.journeyStretches(0, total, plan))
+        assert.equal(j.journeyChapterAt((part.from + part.to) / 2, plan), part.chapter);
+    }
+  assert.equal(j.journeyChapterAt(0, { totalMeters: total, start: 0 }), 1);
+  assert.equal(j.journeyChapterAt(0, { totalMeters: total }), 1);
 });
