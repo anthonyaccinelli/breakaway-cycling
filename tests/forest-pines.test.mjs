@@ -23,3 +23,13 @@ test('the tree files are served and are the same picture in both games', () => {
     assert.deepEqual(bytes('cycle-quest/' + f), bytes('games/spindlkin/public/pedalkin/biomes/side/forest/fpv/' + n));
   }
 });
+
+// Owner, Jan 1: his grass pack beside the forest road, mix B.
+test('the forest ground is the grass pack, the same in both games', () => {
+  const t = 'road/forest/fpv/turf.png';
+  assert.ok(read('cycle-quest/assets.js').includes(`'${t}'`));
+  assert.deepEqual(bytes('cycle-quest/' + t), bytes('games/spindlkin/public/pedalkin/biomes/side/forest/fpv/turf.png'));
+  const turf = f => read(f).match(/const TURF = [^]*?\/\/ A pixel of the road's art/)[0];
+  assert.equal(turf('games/spindlkin/src/spindlkin-road-fpv.ts'), turf('cycle-quest/road-fpv.js'));
+  for (const g of ['grass-1', 'grass-2', 'grass-yellowish-1']) assert.ok(bytes(`art-originals/grass/${g}.png`).length);
+});

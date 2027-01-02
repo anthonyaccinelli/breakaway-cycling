@@ -19,6 +19,7 @@ const artSet = biome => biome;
 // Places and art only one game has. Spindlkin has none beyond its own four biomes.
 const OWN_DRESS = {};
 const OWN_ROAD = {};
+const OWN_TURF = {};
 const OWN_ART = {};
 const roadGradeColor = (biome, grade) => (ROAD_GRADE_PALETTES[biome] || ROAD_GRADE_PALETTES.forest)[gradeBucket(grade)];
 
@@ -257,6 +258,60 @@ export const FPV_ROAD = {
   desert: { file: 'desert/fpv/road.png', edges: true },
   mountain: { file: 'mountain/fpv/road.png', edges: true }
 };
+// The ground beside the road, from the owner's grass pack (Jan 1; scripts/ground-tiles.py): three
+// tiles side by side, with the same blades in three colours. A set without one keeps its plain ground.
+const TURF = { forest: 'forest/fpv/turf.png', ...OWN_TURF };
+const TURF_PPM = 16; // the tiles' pixels to a metre
+const TURF_TOP = 5; // the smallest copy: one pixel
+function turfTiles(p) {
+  return [0, 1, 2].map(i => {
+    const w = p.h,
+      d = new Uint32Array(w * w);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) d[y * w + x] = p.d[y * p.w + i * w + x];
+    return roadLevels({ w, h: w, d }, false).levels;
+  });
+}
+// The tiles faded toward the haze for each distance, worked out once: [haze step][tile][copy].
+function hazeTurf(tiles, fog) {
+  return HAZE_STEPS.map((t, lv) =>
+    lv ? tiles.map(levels => levels.map(L => ({ ...L, d: L.d.map(c => mix(c, fog, t)) }))) : tiles
+  );
+}
+// Where the patches lie, over 64 × 160 m that repeat without a join: how much each spot leans to the
+// second tile (even places) and the third (odd).
+let patches = null;
+function turfPatches() {
+  const out = new Uint8Array(256 * 256 * 2);
+  const wave = (x, y, cells, s) => {
+    const at = cells / 256,
+      i = Math.floor(x * at),
+      j = Math.floor(y * at),
+      a = smooth(x * at - i),
+      b = smooth(y * at - j),
+      n = (p, q) => noise((p % cells) + s, (q % cells) + s * 3);
+    return (n(i, j) * (1 - a) + n(i + 1, j) * a) * (1 - b) + (n(i, j + 1) * (1 - a) + n(i + 1, j + 1) * a) * b;
+  };
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const o = (y * 256 + x) * 2;
+      out[o] = wave(x, y, 16, 11) * 0.7 + wave(x, y, 64, 50) * 0.3;
+      out[o + 1] = wave(x, y, 20, 90) * 0.65 + wave(x, y, 70, 7) * 0.35;
+    }
+  return out;
+}
+// Mostly the first tile, broad patches of the second, a few of the third, their edges broken up
+// blade by blade (owner's mix B).
+function turfTexel(turf, u, r, lv) {
+  const fit = r.mpp * TURF_PPM,
+    k = fit > 1 ? Math.min(TURF_TOP, Math.floor(Math.log2(fit))) : 0,
+    per = TURF_PPM / 2 ** k,
+    x = Math.floor(u * per),
+    y = Math.floor(r.v * per),
+    d = (noise(x + 5, y + 9) - 128) * 0.22,
+    o = (((Math.floor(r.v * 1.6) & 255) << 8) | (Math.floor(u * 4) & 255)) * 2,
+    L = turf[lv][patches[o + 1] + d > 165 ? 2 : patches[o] + d > 128 ? 1 : 0][k];
+  return L.d[(y & (L.h - 1)) * L.w + (x & (L.w - 1))]; // the copies are powers of two
+}
 // A pixel of the road's art at u metres across, on row r: the smaller copy that best fits a
 // screen pixel there, then the haze. Across, u lands in its strip first (left edge, road, right
 // edge), so far off the grass stays exactly the edge's width and never spreads onto the road.
@@ -585,6 +640,7 @@ export class FirstPersonRoad {
     this.still = false; // true: no bob or sway (reduced motion)
     this.sprites = {};
     this.surface = {};
+    this.turf = {};
     this.hazed = new Map();
     this.resize(size);
   }
@@ -639,6 +695,11 @@ export class FirstPersonRoad {
         if (!this.sprites[name] && a.files[0].startsWith(set + '/')) {
           this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map((s, i) => [s, a.metres[i] ?? a.metres]);
         }
+      if (TURF[set] && !this.turf[set]) {
+        const p = await this.pix(TURF[set]).catch(() => null);
+        if (p) this.turf[set] = { tiles: turfTiles(p) };
+        patches ||= turfPatches();
+      }
       if (FPV_ROAD[set] && !this.surface[set]) {
         const p = await this.pix(FPV_ROAD[set].file).catch(() => null);
         if (p) this.surface[set] = roadLevels(p, FPV_ROAD[set].edges);
@@ -697,6 +758,14 @@ export class FirstPersonRoad {
       s = Math.sin(Math.PI * (v / TRAIL_TURN - i));
     const way = (i & 1 ? 1 : -1) * (hash(i >> 3, 23, this.seed) < 0.5 ? -1 : 1);
     return ((way * 2.3 * (0.7 + hash(i, 21, this.seed) * 0.6)) / TRAIL_TURN) * s * s;
+  }
+  // The biome's ground tiles, in its haze of the moment.
+  turfAt(biome) {
+    const T = this.turf[artSet(biome)],
+      haze = this.dress(biome).haze;
+    if (!T) return null;
+    if (T.haze !== haze) Object.assign(T, { haze, hazed: hazeTurf(T.tiles, rgb(haze)) });
+    return T.hazed;
   }
   // Sideways bend of the road at a scenery position: gentle sweepers with straights between,
   // and tighter switchbacks where the road is steep.
@@ -1158,8 +1227,8 @@ export class FirstPersonRoad {
     if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea && !a.trail) return; // faces away: hidden behind the crest
     const turned = q0.from === q0.to ? 0 : MIX.ground(q0.w) * 256,
       biome = turned > 128 ? q0.to : q0.from,
-      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze), dressOf(q0.from).fade],
-      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze), dressOf(q0.to).fade],
+      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze), dressOf(q0.from).fade, this.turfAt(q0.from)],
+      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze), dressOf(q0.to).fade, this.turfAt(q0.to)],
       shoreR = this.dress(shoreline).ramp,
       sea = a.sea,
       iz0 = 1 / a.z,
@@ -1263,6 +1332,7 @@ export class FirstPersonRoad {
           surf = side[1],
           fog = side[2],
           fades = side[3],
+          turf = side[4],
           soft = r.soft;
         // Each column of stones is shifted along the road by its own amount, so they never line up.
         const bigU = Math.floor(u * r.icu * 0.5),
@@ -1302,7 +1372,7 @@ export class FirstPersonRoad {
           const out = (aw - ROAD_HALF + FADE_IN) / (FADE_IN + FADE_OUT),
             clump = soft2(u * 1.1 + 40, r.v * 0.35) * 0.45 + n * 0.55;
           if (clump < out * out * (3 - 2 * out) * 256)
-            c = R.grass[out < 0.72 ? 3 : n < 90 ? 3 : n > 225 ? 2 : n & 1];
+            c = turf ? turfTexel(turf, u, r, lv) : R.grass[out < 0.72 ? 3 : n < 90 ? 3 : n > 225 ? 2 : n & 1];
           else c = roadTexel(surf, Math.sign(w) * Math.min(aw, ROAD_HALF - 0.12 - (n / 255) * 0.3), r, lv, fog);
         } else if (surf?.edges && aw < surf.half) {
           // The art's own edge, straight: the game's grass never cuts into it.
@@ -1319,6 +1389,7 @@ export class FirstPersonRoad {
           }
         } else if (!surf?.edges && aw < ROAD_HALF + 0.42 + r.wob * 0.6 + rag)
           c = strips[lv][n > 190 ? 1 : n < 40 ? 2 : 0]; // the art's own edges replace these
+        else if (turf) c = turfTexel(turf, u, r, lv);
         else {
           const patch = noise(
             Math.floor(u * 0.4),
