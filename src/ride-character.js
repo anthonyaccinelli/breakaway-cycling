@@ -50,7 +50,7 @@
     'racer-w': { name: 'Racer', wkg: 2.9 }
   };
 
-  /* How the rider looks, picked in Rider Settings (owner, Dec 26): the same in every game and in both
+  /* How the rider looks, picked in the LOOK tab of the character screen (owner, Dec 26, Jan 1): the same in every game and in both
      the side and first-person views. Skin and jersey are a light and a shade; the helmet is one colour.
      LOOK_START is what every rider wears until they choose. */
   var LOOK_START = { skin: 'golden', jersey: 'brown', helmet: 'gold' };

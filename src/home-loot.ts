@@ -73,7 +73,7 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
       the other can be tapped instead. */
   function choicesHtml(hand:Opened,top:Item):string{
     const fit=L!.fitted();
-    return '<div class="rb-choices"><span class="rb-choicehead"><b>'+(hand.items.length>1?'Choose a boost':'Your boost')+'</b>'+(hand.better?'<small>Your boosts made one of these a rarity better</small>':'')+button('sell','Take '+coins(top)+' instead')+'</span><span class="rb-choicerow">'+
+    return '<div class="rb-choices"><span class="rb-choicehead"><b>'+(hand.items.length>1?'Choose a boost':'Your boost')+'</b>'+(hand.better?'<small>Your boosts made one of these a rarity better</small>':'')+'</span><span class="rb-choicerow">'+
       hand.items.map((it,i)=>{
         const c=L!.compare(i,swap[i])!,have=fit[it.slot],full=have.length>=L!.SPACES;
         const spaces=Array.from({length:L!.SPACES},(_,k)=>{const x=have[k],on=k===c.space,say=(x?brief(x):'Free space')+(on?'<em>'+(x?'Sell for '+coins(x):'Goes here')+'</em>':'');
@@ -82,7 +82,7 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
           '<span class="rb-choicefor"><b>'+esc(it.slotName)+'</b><small>'+esc(gearName(it.slot))+' · Strength '+Math.round(it.p)+'%</small></span>'+lines(it)+
           '<span class="rb-changes"><b>What changes</b>'+c.rows.map(rowHtml).join('')+'</span>'+
           '<span class="rb-spots"><b>Your '+esc(it.slotName.toLowerCase())+' now</b>'+spaces+'</span>'+
-          button('pick',c.out?'REPLACE':'TAKE IT',true,String(i)).replace('rb-lootgo','rb-lootgo'+(c.verdict==='same'||c.verdict==='down'?' quiet':''))+'</article>';}).join('')+'</span></div>';
+          button('pick',c.out?'REPLACE':'TAKE IT',true,String(i)).replace('rb-lootgo','rb-lootgo'+(c.verdict==='same'||c.verdict==='down'?' quiet':''))+'</article>';}).join('')+'</span>'+button('sell','Take '+coins(top)+' instead')+'</div>';
   }
   function box():string{
     if(!L)return '';

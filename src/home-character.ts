@@ -1,7 +1,7 @@
 // Spokebound home (Home C) and character screen (Character 2), approved designs.
 // The sidebar shows the shared character: level, XP, FTP, coins, best dungeon, rides and the
 // rider's Pedalborn bike gear. "Open character & shop" opens stats on the left and, on the right,
-// the Saddlebag (gear and its boosts), Shop, Buddy and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
+// the Saddlebag (gear and its boosts), Shop, Buddy, Look and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
 // character, so coins and gear stay in one place, and the shared character is synced after.
 // Every game pays coins now: coins earned outside Pedalborn wait on the shared character
 // (coinsBank) and go into Pedalborn's wallet at the next purchase or the next time Pedalborn
@@ -21,6 +21,7 @@ type Market={TIERS:{name:string}[];PARTS:Record<string,{name:string;values:numbe
 // collection and never writes it).
 import './ride-pets.js';
 import {mountLoot,type LootPanel} from './home-loot';
+import {mountRiderLook} from './rider-look-ui';
 type Pet={id:string;name:string;rarity:string;temperament:string;temperamentName:string;ride:string;role:string;accent:string;art:string;
   level:number;boon:number;boonLabel:string;move:string;moveText:string;caught?:boolean;count?:number};
 type Pets={roster():Pet[];current():Pet|null;choose(id:string|null):boolean;ORDER:string[];TEMPERAMENTS:Record<string,{name:string}>};
@@ -88,11 +89,13 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   const screen=document.createElement('section');
   screen.id='rbCharacter';screen.className='rb-character';screen.hidden=true;screen.setAttribute('aria-label','Character and shop');
   document.body.append(screen);
-  let filter='all',notice='',panel:'inventory'|'shop'|'buddy'|'played'='inventory',openSlot='',petFilter='all',keepScroll=true;
+  let filter='all',notice='',panel:'inventory'|'shop'|'buddy'|'look'|'played'='inventory',openSlot='',petFilter='all',keepScroll=true;
   // Time Played: every ride boiled down, read when the panel opens.
   let playedTab:'totals'|'power'|'heart'|'lifetime'='totals',rides:StatRide[]|null=null;const totals:TotalsView={range:'week',back:0,metric:'sec'};
   async function loadRides(){if(!rideSource)return;const got=await loadStatRides(rideSource);rides=got;if(!screen.hidden&&panel==='played')render();}
   const lootPanel:LootPanel=mountLoot(()=>render(),slot=>{const g=gear().find(x=>x.part===slot),name=slot.charAt(0).toUpperCase()+slot.slice(1);return g&&g.tier>=0?tierName(g.tier)+' '+slot:'Plain '+name.toLowerCase();});
+  // The rider's look: one piece that is put back after each drawing of the screen, so its previews and focus stay.
+  const lookRoot=document.createElement('div');lookRoot.className='rb-look';const riderLook=mountRiderLook(lookRoot);
   const tierName=(t:number)=>market&&t>=0?cap(market.TIERS[t].name):t>=0?['Bronze','Silver','Gold','Mithral','Carbon dragonbone'][t]:'None';
   function gear():{part:string;tier:number;pct:number}[]{
     const s=pedalborneSave(),g=s?.gear?.you||{},hub=rc()?.summary().hubGear||{};
@@ -144,14 +147,14 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
       '<div class="rb-cbody"><section class="rb-left">'+
         '<span class="rb-card">'+badge(c,'big')+'<span class="rb-cardtext"><b class="rb-name">'+esc(c.name||'RIDER')+'</b><small>'+esc(c.titles[c.titles.length-1]||'New rider')+' · power ×'+c.atk.toFixed(2)+' · health ×'+c.hp.toFixed(2)+'</small><span class="rb-xp"><i style="width:'+Math.round(c.pct*100)+'%"></i></span><small>'+fmt(c.into)+' / '+fmt(c.need)+' XP to '+(c.paragon?'paragon '+(c.paragon+1):'level '+(c.level+1))+'</small></span></span>'+
         '<span class="rb-stats3">'+stat(c.ftp?c.ftp+' W':'–',ftpLabel(c))+stat(fmt(c.coins),'Coins')+stat(String(rides),'Rides')+stat(c.dungeon.best?c.dungeon.best+'T':'–','Best chainring')+stat(fmt(c.xp),'Total XP')+stat(String(c.titles.length),'Titles')+'</span>'+
-        weightHtml()+lootPanel.box()+'</section><section class="rb-shop">'+tabs()+(lootPanel.stage()||(panel==='inventory'?inventoryPanel():panel==='buddy'?buddyPanel():panel==='played'?playedPanel():
+        weightHtml()+lootPanel.box()+'</section><section class="rb-shop">'+tabs()+(lootPanel.stage()||(panel==='inventory'?inventoryPanel():panel==='buddy'?buddyPanel():panel==='look'?'<div data-rb-look></div>':panel==='played'?playedPanel():
         '<span class="rb-shophead"><small>Every ride earns coins · Pedalborn pays the most · gear counts in Pedalborn and The Chainrings</small></span>'+
         '<span class="rb-chips">'+chip('all','All')+PARTS.map(p=>chip(p,NAME[p])).join('')+'</span>'+(notice?'<p class="rb-notice" role="status">'+esc(notice)+'</p>':'')+
         '<span class="rb-items">'+shopCards()+'</span>'))+'</section></div>';
   }
   function tabs(){
     const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
-    return '<span class="rb-tabs" role="tablist">'+t('inventory','SADDLEBAG')+t('shop','SHOP')+t('buddy','BUDDY')+t('played','TIME PLAYED')+'</span>';
+    return '<span class="rb-tabs" role="tablist">'+t('inventory','SADDLEBAG')+t('shop','SHOP')+t('buddy','BUDDY')+t('look','LOOK')+t('played','TIME PLAYED')+'</span>';
   }
   /** Saddlebag, first called Inventory (owner, Dec 28, layout C): a tile per slot in the color of its gear; one opens at a time, in a panel under its row, to show its loot.
       Only gear wears the metal colors: the panel is plain and the loot boxes are filled with their rarity (owner, Dec 28). */
@@ -217,7 +220,9 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
     side.innerHTML=sideHtml();
     if(screen.hidden||(document.activeElement as HTMLElement|null)?.matches?.('[data-rb-weight]'))return;
     const list=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot,.rb-inv'),top=list?list.scrollTop:0,totalOpen=screen.querySelector<HTMLDetailsElement>('.rb-loottotal')?.open,kind=list?.className;
+    const at=lookRoot.contains(document.activeElement)?document.activeElement as HTMLElement:null;
     screen.innerHTML=screenHtml();
+    const spot=screen.querySelector('[data-rb-look]');if(spot){spot.replaceWith(lookRoot);riderLook.paint();at?.focus({preventScroll:true});}
     const again=screen.querySelector('.rb-pets,.rb-items,.rb-played,.rb-loot,.rb-inv');if(again&&again.className===kind&&keepScroll)again.scrollTop=top;
     const sum=screen.querySelector<HTMLDetailsElement>('.rb-loottotal');if(sum&&totalOpen)sum.open=true;
     keepScroll=true;

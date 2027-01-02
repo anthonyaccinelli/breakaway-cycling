@@ -1,5 +1,5 @@
-// "Your rider" in Rider Settings (owner, Dec 26): skin tone, jacket and helmet, with the rider as the
-// games draw them from the side and in first person. The choices live on the shared character
+// The LOOK tab of the character screen (owner, Jan 1; first in Rider Settings, Dec 26): skin tone, jacket and
+// helmet, with the rider as the games draw them from the side and in first person. The choices live on the shared character
 // (ride-character.js), so Pedalborn and Spindlkin both use them.
 type Kind='skin'|'jersey'|'helmet';
 type Kit=[string,string,string,{light:string;shade:string}];
@@ -11,20 +11,21 @@ const rgb=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 
 export function mountRiderLook(root:HTMLElement):{paint():void}{
  const R=rc();if(!R?.LOOKS){root.hidden=true;return {paint(){}};}
- root.innerHTML='<b class="rl2-title">Your rider</b><span class="rl2-views"><canvas class="rl2-side" width="34" height="32" role="img" aria-label="Your rider from the side"></canvas><canvas class="rl2-first" width="300" height="150" role="img" aria-label="Your arms in first person"></canvas></span>'+
+ root.innerHTML='<span class="rl2-views"><canvas class="rl2-first" width="300" height="150" role="img" aria-label="Your arms in first person"></canvas><canvas class="rl2-side" width="34" height="32" role="img" aria-label="Your rider from the side"></canvas></span><span class="rl2-rows">'+
   ROWS.map(([kind,label])=>'<div class="rl2-row" role="radiogroup" aria-label="'+label+'"><span>'+label+' <i data-name="'+kind+'"></i></span><span class="rl2-swatches">'+R.LOOKS[kind].map(o=>
    '<button type="button" role="radio" data-look="'+kind+'" data-id="'+o.id+'" aria-label="'+o.name+'" title="'+o.name+'"><i style="background:linear-gradient(135deg,'+o.c[0]+' 0 50%,'+(o.c[1]||o.c[0])+' 50%)"></i></button>').join('')+'</span></div>').join('')+
-  '<p>Shows in Pedalborn and Spindlkin. The helmet shows in Pedalborn\u2019s battles.</p>';
+  '<p>Your skin tone and jacket show in Classic, Spindlkin and Pedalborn. The helmet shows in Pedalborn\u2019s battles.</p></span>';
  const side=root.querySelector<HTMLCanvasElement>('.rl2-side')!,first=root.querySelector<HTMLCanvasElement>('.rl2-first')!;
- let draw:((c:HTMLCanvasElement,crank:number,wheel:number,kit:Kit)=>void)|null=null,arms:ImageData|null=null,bars:HTMLImageElement|null=null,asked=false;
+ let draw:((c:HTMLCanvasElement,crank:number,wheel:number,kit:Kit)=>void)|null=null,arms:ImageData|null=null,bars:HTMLImageElement|null=null,asked=false,fitted=-2;
  async function load(){
-  if(asked)return;asked=true;
+  // Again after new handlebars are bought.
+  const tier=rc()?.gearTier?.('handlebars')??-1;if(asked&&tier===fitted)return;asked=true;fitted=tier;
   try{
    const [road,art]=['road-view.js','rider-fpv-art.js'].map(f=>'/api/cycle-quest?asset='+f);
    draw=(await import(/* @vite-ignore */ road)).drawCyclist;paint();
    const mod=await import(/* @vite-ignore */ art) as {RIDER_ART:Art;TIER_BARS?:{src:string}[]},A=mod.RIDER_ART;
    // The handlebars the rider owns (a tier not drawn yet shows the best one below it).
-   const sets=mod.TIER_BARS||[],own=Math.min(sets.length-1,rc()?.gearTier?.('handlebars')??-1);
+   const sets=mod.TIER_BARS||[],own=Math.min(sets.length-1,tier);
    const image=async(src:string)=>{const i=new Image();i.src=src;await i.decode();return i;};
    const hoods=await image(A.hoods.src);bars=await image(own>=0?sets[own].src:A.bars.src);
    const c=document.createElement('canvas');c.width=hoods.width;c.height=hoods.height;const g=c.getContext('2d')!;g.drawImage(hoods,0,0);
