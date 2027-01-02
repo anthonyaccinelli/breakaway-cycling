@@ -235,8 +235,12 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 // Each piece loads with its own art set. metres: its height, or one for each file.
 export const FPV_ART = {
   ...OWN_ART,
-  // Pine Forest's trees are the owner's (Jan 1): the only trees there, beside the road and the trail.
-  pine: { files: ['forest/fpv/pine-a.png', 'forest/fpv/pine-b.png', 'forest/fpv/pine-c.png'], metres: [12.2, 9.8, 14] }
+  // Pine Forest's trees are the owner's tree pack (Jan 1): five heights, each in two greens, and
+  // the only trees there, beside the road and the trail.
+  pine: {
+    files: ['green', 'dark'].flatMap(c => [1, 2, 3, 4, 5].map(n => `forest/fpv/pine-${c}-${n}.png`)),
+    metres: [24, 20.4, 13.6, 9.4, 7, 24, 20.4, 13.6, 9.4, 7]
+  }
 };
 // The road's own art (owner, Dec 30): a PNG repeating down the road, at the PNG's own pixels a
 // metre across. edges: true when it spans the road and both its edges (ROAD_HALF + ROAD_EDGE
