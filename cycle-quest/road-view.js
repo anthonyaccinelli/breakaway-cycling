@@ -431,7 +431,7 @@ export function drawCyclist(
   // A long sleeve, its pale cuff and a dark glove, as in first person (owner, Dec 26).
   line(P, sh[0], sh[1], ht[0] + 2, ht[1] - 1, jersey[1]);
   P(ht[0] + 1, ht[1] - 2, '#dcc0ae');
-  P(ht[0] + 2, ht[1] - 1, '#3c2e24');
+  P(ht[0] + 2, ht[1] - 1, jersey[4]?.dark || '#3c2e24');
   P(sh[0] + 1, sh[1], jersey[1]);
   // Two jersey pixels the diagonal lines skip, so the back reads solid (owner, Dec 24).
   P(19, G - 22, jersey[0]);

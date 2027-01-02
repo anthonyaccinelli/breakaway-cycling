@@ -29,7 +29,7 @@ export interface RoadFpv{
  still:boolean;
  setSeed(seed:number):void;
  setRider(art:Record<string,{pivot:number[];src:string}>):void;
- /** The rider's jersey and skin, from the character screen's CUSTOMIZATION tab. */
+ /** The rider's tunic, skin and gloves (ride-character.js kit()). */
  wear(kit:RiderKit):void;
  fitBars(tier:number,tiers:{pivot:number[];src:string}[]):void;
  /** False until the road art has loaded. */
@@ -618,7 +618,8 @@ const SPRITES = {
 const DRAWN = {
   cloth: ['#bf977c', '#9f7355', '#6b4e39', '#543a27'], // edge light, lit side, base, folds
   skin: ['#eac468'],
-  skinShade: ['#977f43']
+  skinShade: ['#977f43'],
+  gloves: ['#604431', '#3c2e24'] // light, dark
 };
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
 // The worn middle of the trail: the same road surface, shaded, so it dips and keeps its texture
@@ -1632,7 +1633,7 @@ export class FirstPersonRoad {
   // Colours the drawn arms and sleeves: kit = [jersey, jersey shade, helmet, { light, shade }].
   // Cheap to call every frame; it repaints only when the rider has picked something new.
   wear(kit) {
-    const key = kit?.[3] ? [kit[0], kit[1], kit[3].light, kit[3].shade].join() : '';
+    const key = kit?.[3] ? [kit[0], kit[1], kit[3].light, kit[3].shade, kit[4]?.light, kit[4]?.dark].join() : '';
     if (key === this.kitKey) return;
     this.kit = key ? kit : null;
     this.kitKey = key;
@@ -1640,9 +1641,9 @@ export class FirstPersonRoad {
   }
   paint(art) {
     if (!this.kit) return;
-    const [jersey, jerseyShade, , skin] = this.kit,
+    const [jersey, jerseyShade, , skin, gloves] = this.kit,
       to = new Map();
-    // The cuff and gloves keep the colours they are drawn in.
+    // The cuff keeps the colours it is drawn in; the gloves take their gear tier's (owner, Jan 1).
     const cloth = [
       mix(hex(jersey), [255, 255, 255], 0.28),
       hex(jersey),
@@ -1652,6 +1653,7 @@ export class FirstPersonRoad {
     DRAWN.cloth.forEach((c, i) => to.set(hex(c), cloth[i]));
     for (const c of DRAWN.skin) to.set(hex(c), hex(skin.light));
     for (const c of DRAWN.skinShade) to.set(hex(c), hex(skin.shade));
+    if (gloves) [gloves.light, gloves.dark].forEach((c, i) => to.set(hex(DRAWN.gloves[i]), hex(c)));
     art.raw ||= art.d;
     art.d = art.raw.map(c => to.get(c) ?? c);
   }

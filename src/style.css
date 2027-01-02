@@ -2654,21 +2654,6 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 @media(max-height:800px){#rbCharacter .rb-opening{--foot:0px;border-width:16px;border-image-width:16px;padding:4px 8px calc(11*var(--z) + 6px)}#rbCharacter .rb-choices{gap:8px}#rbCharacter .rb-choice:not(.best){margin-top:18px}#rbCharacter .rb-choice.best{min-height:0;flex-grow:1.12}#rbCharacter .rb-choicerow{gap:14px;padding:0 2px}#rbCharacter .rb-choiceband{padding:4px 12px}#rbCharacter .rb-choice{padding-bottom:10px;gap:6px}#rbCharacter .rb-choice ul{gap:4px!important}#rbCharacter .rb-choice li{font-size:14px!important}#rbCharacter .rb-choice.best li{font-size:15px!important}#rbCharacter .rb-choice.best .rb-choicefor b{font-size:23px}}
 @media(prefers-reduced-motion:reduce){#rbCharacter .rb-choices,#rbCharacter .rb-opening::before{animation:none}}
 /* Loot fitted to a slot: filled with its rarity, so it never looks like the metal of the gear */
-@media(min-width:901px) and (max-width:1420px){#rbCharacter .rb-tabs{gap:2px}#rbCharacter .rb-tab{font-size:18px!important;padding:8px 12px!important}}
-/* The CUSTOMIZATION tab: the rider large on the left, the choices on the right (owner, Jan 1). */
-#rbCharacter .rb-look{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start;padding:6px 4px}
-#rbCharacter .rl2-views{display:grid;gap:14px}
-#rbCharacter .rl2-views canvas{display:block;box-sizing:border-box;width:100%;image-rendering:pixelated;border:1px solid #c9d1e8;border-radius:14px;background:linear-gradient(#7fb9e4 0 46%,#8fb06a 46%)}
-#rbCharacter .rl2-first{aspect-ratio:2}#rbCharacter .rl2-side{height:200px;object-fit:contain;padding:10px;background:linear-gradient(#7fb9e4 0 72%,#8fb06a 72%)!important}
-#rbCharacter .rl2-rows{display:flex;flex-direction:column;gap:22px}
-#rbCharacter .rl2-row>span:first-child{display:block;margin-bottom:9px;font-size:18px;font-weight:800;color:#ffffff}#rbCharacter .rl2-row [data-name]{font-style:normal;font-weight:400;font-size:16px;color:#c3cbe6;margin-left:4px}
-#rbCharacter .rl2-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-#rbCharacter .rl2-swatches button{display:block;width:100%;min-width:0;height:54px;min-height:0;margin:0!important;padding:4px!important;border:3px solid transparent!important;border-radius:12px!important;background:none!important;box-shadow:none!important;cursor:pointer}
-#rbCharacter .rl2-swatches i{display:block;width:100%;height:100%;border-radius:7px;box-shadow:inset 0 0 0 1px #ffffff4d}
-#rbCharacter .rl2-swatches button:hover{border-color:#c9d1e8!important}#rbCharacter .rl2-swatches button[aria-checked=true]{border-color:#ffd84a!important}#rbCharacter .rl2-swatches button:focus-visible{outline:3px solid #ffffff!important;outline-offset:2px!important}
-#rbCharacter .rb-look p{margin:0;font-size:14px;line-height:1.45;color:#c3cbe6}
-@media(max-height:800px){#rbCharacter .rl2-side{height:120px}#rbCharacter .rl2-rows{gap:14px}#rbCharacter .rl2-swatches button{height:42px}#rbCharacter .rb-look{gap:18px}}
-@media(max-width:1100px){#rbCharacter .rb-look{grid-template-columns:1fr}}
 /* "Take the coins" sits under the cards, on the beam (owner, Jan 1). */
 #rbCharacter .rb-choices>.rb-lootalt{align-self:center;margin-top:4px!important;min-width:280px;background:#05070f!important}#rbCharacter .rb-choices>.rb-lootalt:hover{background:#13226e!important}
 /* Comparing a boost with what is worn (owner, Jan 1: layout A). */

@@ -2961,7 +2961,7 @@ function partySegment() {
     };
   return null;
 }
-// Jersey, helmet and skin from the character screen's CUSTOMIZATION tab, shared with every game.
+// The tunic and gloves in the color of the gear bought, shared with every game.
 const myKit = () => globalThis.RideCharacter?.kit?.() || ['#9f7355', '#543a27', '#f4d17d'];
 function riderKit(role) {
   const base =
@@ -2969,7 +2969,7 @@ function riderKit(role) {
         ? myKit()
         : (MATES.find(m => m.role === role) || MATES[0]).jersey,
     won = Object.entries(partySim.jersey).find(([, who]) => who === role)?.[0];
-  return won ? [...KITS[won], base[2], base[3]] : base;
+  return won ? [...KITS[won], base[2], base[3], base[4]] : base;
 }
 const fmtGap = sec =>
   (sec >= 0 ? '+' : '−') + Math.abs(sec).toFixed(sec !== 0 && Math.abs(sec) < 10 ? 1 : 0) + ' s';

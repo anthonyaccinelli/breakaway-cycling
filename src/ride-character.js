@@ -50,61 +50,18 @@
     'racer-w': { name: 'Racer', wkg: 2.9 }
   };
 
-  /* How the rider looks, picked in the CUSTOMIZATION tab of the character screen (owner, Dec 26, Jan 1): the same in every game and in both
-     the side and first-person views. Skin and jersey are a light and a shade; the helmet is one colour.
-     LOOK_START is what every rider wears until they choose. */
-  var LOOK_START = { skin: 'golden', jersey: 'brown', helmet: 'gold' };
-  // The first six jerseys, on the test build for one day: each becomes the nearest earth tone.
-  var OLD_JERSEYS = { green: 'forest', red: 'maroon', blue: 'gray', yellow: 'ochre', white: 'tan', black: 'gray' };
-  var LOOKS = {
-    skin: [
-      { id: 'fair', name: 'Fair', c: ['#f7d5bf', '#c4937b'] },
-      { id: 'light', name: 'Light', c: ['#edc09a', '#b3825f'] },
-      { id: 'golden', name: 'Golden', c: ['#dcaa78', '#9d7049'] },
-      { id: 'tan', name: 'Tan', c: ['#c08a5c', '#825838'] },
-      { id: 'brown', name: 'Brown', c: ['#965f3c', '#5e3a26'] },
-      { id: 'deep', name: 'Deep', c: ['#694433', '#3f281f'] }
-    ],
-    // The sleeved jacket (owner, Dec 26: earth tones): [lit side, folds]. Brown is as he drew it.
-    jersey: [
-      { id: 'brown', name: 'Brown', c: ['#9f7355', '#543a27'] },
-      { id: 'tan', name: 'Tan', c: ['#d2b588', '#8a6b42'] },
-      { id: 'gray', name: 'Gray', c: ['#a0a09a', '#4c4d4b'] },
-      { id: 'forest', name: 'Forest green', c: ['#4f7f4f', '#1f3a24'] },
-      { id: 'maroon', name: 'Maroon', c: ['#a0434c', '#481820'] },
-      { id: 'ochre', name: 'Ochre', c: ['#d99f38', '#7d5317'] }
-    ],
-    helmet: [
-      { id: 'gold', name: 'Gold', c: ['#f4d17d'] },
-      { id: 'white', name: 'White', c: ['#f4f6fa'] },
-      { id: 'black', name: 'Black', c: ['#434957'] },
-      { id: 'red', name: 'Red', c: ['#dc3b3b'] },
-      { id: 'blue', name: 'Blue', c: ['#2f7be0'] },
-      { id: 'green', name: 'Green', c: ['#2f9a5a'] }
-    ]
+  /* What the rider wears shows in every game, in both the side and first-person views, and comes from the gear
+     bought (owner, Jan 1): the tunic and gloves take the color of their tier, as the handlebars do. Nothing is
+     picked by hand any more; a skin tone chosen while it could be (Dec 26 to Jan 1, saved in `look`) stays. */
+  var SKINS = {
+    fair: ['#f7d5bf', '#c4937b'], light: ['#edc09a', '#b3825f'], golden: ['#dcaa78', '#9d7049'],
+    tan: ['#c08a5c', '#825838'], brown: ['#965f3c', '#5e3a26'], deep: ['#694433', '#3f281f']
   };
-  function pickLook(kind, id) {
-    var list = LOOKS[kind], start = null;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) return list[i];
-      if (list[i].id === LOOK_START[kind]) start = list[i];
-    }
-    return start;
-  }
-  /* The rider's choices, by id. */
-  function look() {
-    var l = load().look || {};
-    return { skin: pickLook('skin', l.skin).id, jersey: pickLook('jersey', Object.prototype.hasOwnProperty.call(OLD_JERSEYS, l.jersey) ? OLD_JERSEYS[l.jersey] : l.jersey).id, helmet: pickLook('helmet', l.helmet).id };
-  }
-  function setLook(kind, id) {
-    if (!Object.prototype.hasOwnProperty.call(LOOKS, kind) || pickLook(kind, id).id !== id) return false;
-    var c = load(), l = look();
-    l[kind] = id;
-    c.look = l;
-    kitCache = null;
-    save(c);
-    return true;
-  }
+  var HELMET = '#f4d17d';
+  // [lit side, folds]: as he drew it, then bronze, silver, gold, mithral, carbon dragonbone.
+  var TUNICS = [['#9f7355', '#543a27'], ['#c67f2e', '#5f3612'], ['#b9c0ca', '#555c69'], ['#f0bb2e', '#85590a'], ['#9cc4ea', '#375d90'], ['#55555f', '#131318']];
+  // [light, dark], the same way.
+  var GLOVES = [['#604431', '#3c2e24'], ['#a8682a', '#673a14'], ['#aab2bd', '#646c79'], ['#dca824', '#8a6008'], ['#84b1de', '#3f679b'], ['#41414a', '#17171c']];
   function mixHex(a, b, t) {
     var out = '#';
     for (var i = 1; i < 7; i += 2) {
@@ -127,16 +84,19 @@
     var a = tierCache.own[part], b = tierCache.hub[part];
     return Math.max(Number.isInteger(a) ? a : -1, Number.isInteger(b) ? b : -1);
   }
-  /* What the games draw with: [jersey, jersey shade, helmet, skin]. skin.light and skin.shade are the
+  /* What the games draw with: [tunic, tunic shade, helmet, skin, gloves]. skin.light and skin.shade are the
      first-person arms; face, arm, near and far (the legs) are the side view's. Drawn 30 times a second, so
      it is worked out once a second at most. */
   var kitCache = null;
   function kit() {
     var now = Date.now();
     if (kitCache && now - kitCache.at < 1000 && now >= kitCache.at) return kitCache.kit;
-    var l = look(), s = pickLook('skin', l.skin).c, j = pickLook('jersey', l.jersey).c;
-    kitCache = { at: now, kit: [j[0], j[1], pickLook('helmet', l.helmet).c[0],
-      { light: s[0], shade: s[1], face: s[0], arm: mixHex(s[0], s[1], 0.22), near: s[0], far: mixHex(s[0], s[1], 0.62) }] };
+    var id = (load().look || {}).skin, s = Object.prototype.hasOwnProperty.call(SKINS, id) ? SKINS[id] : SKINS.golden;
+    var of = function (list, part) { return list[Math.min(list.length - 1, gearTier(part) + 1)]; };
+    var tunic = of(TUNICS, 'tunic'), gloves = of(GLOVES, 'gloves');
+    kitCache = { at: now, kit: [tunic[0], tunic[1], HELMET,
+      { light: s[0], shade: s[1], face: s[0], arm: mixHex(s[0], s[1], 0.22), near: s[0], far: mixHex(s[0], s[1], 0.62) },
+      { light: gloves[0], dark: gloves[1] }] };
     return kitCache.kit;
   }
 
@@ -178,7 +138,7 @@
       ftp: null, // { w, src: 'estimate'|'rides'|'test'|'legacy', at }
       weightKg: null,
       riderType: null,
-      look: null, // { skin, jersey, helmet }: ids from LOOKS
+      look: null, // { skin }: a skin tone picked while it could be (SKINS)
       gear: null, // Pedalborn rider gear: { frame, saddle, wheels, tires } as percent bonuses
       day: { date: today(), tss: 0 },
       titles: [],
@@ -650,9 +610,8 @@
     KEY: KEY,
     MAX_LEVEL: MAX_LEVEL,
     RIDER_TYPES: RIDER_TYPES,
-    LOOKS: LOOKS,
-    look: look,
-    setLook: setLook,
+    TUNICS: TUNICS,
+    GLOVES: GLOVES,
     kit: kit,
     gearTier: gearTier,
     POWER_STEP: POWER_STEP,

@@ -49,3 +49,7 @@ test('the cards pick in one step: no second screen', () => {
   assert.match(t, /'Sell for '\+coins\(x\)/); // the boost that goes says what it pays; the button only says REPLACE
   assert.match(t, /c\.out\?'REPLACE':'TAKE IT'/);
 });
+test('taking the coins instead sits under the cards', () => {
+  const t = fs.readFileSync(new URL('../src/home-loot.ts', import.meta.url), 'utf8');
+  assert.ok(t.indexOf("button('sell','Take '") > t.indexOf("button('pick',"));
+});
