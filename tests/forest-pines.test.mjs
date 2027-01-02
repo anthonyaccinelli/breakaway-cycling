@@ -33,3 +33,22 @@ test('the forest ground is the grass pack, the same in both games', () => {
   assert.equal(turf('games/spindlkin/src/spindlkin-road-fpv.ts'), turf('cycle-quest/road-fpv.js'));
   for (const g of ['grass-1', 'grass-2', 'grass-yellowish-1']) assert.ok(bytes(`art-originals/grass/${g}.png`).length);
 });
+
+// Owner, Jan 1: scattered dirt at the road's edge in every biome, and the grass pack under all of them.
+test('every biome has the same scattered edge and its own ground', () => {
+  for (const f of ['cycle-quest/road-fpv.js', 'games/spindlkin/src/spindlkin-road-fpv.ts']) {
+    const t = read(f);
+    assert.doesNotMatch(t, /\bfade: true|dressOf\(q0\.from\)\.fade|\(fades &&/);
+    assert.match(t, /else if \(surf && aw > ROAD_HALF - FADE_IN && aw < ROAD_HALF \+ FADE_OUT\)/);
+    for (const s of ['coast', 'desert', 'mountain']) assert.ok(t.includes(`${s}: '${s}/fpv/turf.png'`), s);
+  }
+  for (const s of ['coast', 'desert', 'mountain', 'lair']) assert.ok(read('cycle-quest/assets.js').includes(`'road/${s}/fpv/turf.png'`));
+});
+test('the coast gets a few of the pines, never on the ocean side', () => {
+  for (const f of ['cycle-quest/road-fpv.js', 'games/spindlkin/src/spindlkin-road-fpv.ts']) {
+    const t = read(f);
+    assert.match(t, /inland: \['pine', 0\.05\]/);
+    assert.match(t, /dress\.inland\[0\],\s+ROAD_HALF \+ 5 \+ hash/); // to the right; the sea is on the left
+    assert.match(t, /also: \['coast'\]/);
+  }
+});

@@ -94,6 +94,7 @@ const DRESS = {
     cliff: ['#624a29', '#4b3a26', '#89693a', '#33291c', '#b0925b'],
     sand: ['#d3ba83', '#b0925b', '#e2cfa7', '#89693a', '#624a29'], // dry, shade, lit, wet, shell
     density: 0.5,
+    inland: ['pine', 0.05], // now and then one of Pine Forest's trees, never on the ocean side (owner, Jan 1)
     trees: 2.5, // times as many trees as the mix alone gives (owner, Dec 30: the Oregon coast)
     props: [
       ['cpine', 0.3],
@@ -119,8 +120,6 @@ const DRESS = {
     grass: ['#bd773a', '#b36d30', '#c19f6b', '#985e2b'],
     road: ['#c19f6b', '#ae8855', '#e2c99a', '#6a4f2f'],
     haze: '#c4a676',
-    // The red ground wears into the road's dark shoulder, with no pale kerb between them (owner, Dec 31).
-    fade: true,
     hor: { far: 176, mid: 214, near: 214 },
     density: 0.6,
     props: [
@@ -237,8 +236,9 @@ const dune = g => (g.dune ||= [g[1], g[3], g[0], g[3], g[2]]); // grassy banks, 
 export const FPV_ART = {
   ...OWN_ART,
   // Pine Forest's trees are the owner's tree pack (Jan 1): five heights, each in two greens, and
-  // the only trees there, beside the road and the trail.
+  // the only trees there, beside the road and the trail. The coast has a few too.
   pine: {
+    also: ['coast'],
     files: ['green', 'dark'].flatMap(c => [1, 2, 3, 4, 5].map(n => `forest/fpv/pine-${c}-${n}.png`)),
     metres: [24, 20.4, 13.6, 9.4, 7, 24, 20.4, 13.6, 9.4, 7]
   }
@@ -249,7 +249,7 @@ export const FPV_ART = {
 // alone (ROAD_HALF * 2) and the edges stay the game's. A set without one keeps the drawn road.
 const ROAD_EDGE = 0.42; // metres
 const FADE_IN = 0.35,
-  FADE_OUT = 1.1; // metres either side of the road's edge where a fading ground takes over
+  FADE_OUT = 1.1; // metres either side of the road's edge where the ground takes over, stone by stone
 export const FPV_ROAD = {
   ...OWN_ROAD,
   forest: { file: 'forest/fpv/road.png', edges: true },
@@ -260,7 +260,13 @@ export const FPV_ROAD = {
 };
 // The ground beside the road, from the owner's grass pack (Jan 1; scripts/ground-tiles.py): three
 // tiles side by side, with the same blades in three colours. A set without one keeps its plain ground.
-const TURF = { forest: 'forest/fpv/turf.png', ...OWN_TURF };
+const TURF = {
+  forest: 'forest/fpv/turf.png',
+  desert: 'desert/fpv/turf.png',
+  coast: 'coast/fpv/turf.png',
+  mountain: 'mountain/fpv/turf.png',
+  ...OWN_TURF
+};
 const TURF_PPM = 16; // the tiles' pixels to a metre
 const TURF_TOP = 5; // the smallest copy: one pixel
 function turfTiles(p) {
@@ -692,7 +698,7 @@ export class FirstPersonRoad {
         ...M.biomes[set].clouds.map(f => this.pix(set + '/' + f))
       ]);
       for (const [name, a] of Object.entries(FPV_ART))
-        if (!this.sprites[name] && a.files[0].startsWith(set + '/')) {
+        if (!this.sprites[name] && (a.files[0].startsWith(set + '/') || a.also?.includes(set))) {
           this.sprites[name] = (await Promise.all(a.files.map(f => this.pix(f)))).map((s, i) => [s, a.metres[i] ?? a.metres]);
         }
       if (TURF[set] && !this.turf[set]) {
@@ -1227,8 +1233,8 @@ export class FirstPersonRoad {
     if (a.sy <= b.sy && !a.fall && !b.fall && !a.sea && !a.trail) return; // faces away: hidden behind the crest
     const turned = q0.from === q0.to ? 0 : MIX.ground(q0.w) * 256,
       biome = turned > 128 ? q0.to : q0.from,
-      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze), dressOf(q0.from).fade, this.turfAt(q0.from)],
-      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze), dressOf(q0.to).fade, this.turfAt(q0.to)],
+      old = [this.dress(q0.from), this.surface[artSet(q0.from)], rgb(this.dress(q0.from).haze), this.turfAt(q0.from)],
+      young = [this.dress(q0.to), this.surface[artSet(q0.to)], rgb(this.dress(q0.to).haze), this.turfAt(q0.to)],
       shoreR = this.dress(shoreline).ramp,
       sea = a.sea,
       iz0 = 1 / a.z,
@@ -1331,8 +1337,7 @@ export class FirstPersonRoad {
           C = shoreR[lv],
           surf = side[1],
           fog = side[2],
-          fades = side[3],
-          turf = side[4],
+          turf = side[3],
           soft = r.soft;
         // Each column of stones is shifted along the road by its own amount, so they never line up.
         const bigU = Math.floor(u * r.icu * 0.5),
@@ -1366,17 +1371,14 @@ export class FirstPersonRoad {
           else if (step < 0.2 && m > 50) c = C.cliff[4];
           else if (step > 0.78 && m > 40) c = C.cliff[3];
           else c = C.cliff[tone > 150 ? 2 : tone > 98 ? 0 : tone > 52 ? 1 : 3];
-        } else if (fades && surf && aw > ROAD_HALF - FADE_IN && aw < ROAD_HALF + FADE_OUT) {
+        } else if (surf && aw > ROAD_HALF - FADE_IN && aw < ROAD_HALF + FADE_OUT) {
           // Stone by stone from the road's own dark shoulder to the ground: the chance of ground grows
-          // outward, in clumps, so it reads as red dust blown over the edge rather than a line.
+          // outward, in clumps, so it reads as dirt thrown over the edge rather than a line. Every biome's (owner, Jan 1).
           const out = (aw - ROAD_HALF + FADE_IN) / (FADE_IN + FADE_OUT),
             clump = soft2(u * 1.1 + 40, r.v * 0.35) * 0.45 + n * 0.55;
           if (clump < out * out * (3 - 2 * out) * 256)
             c = turf ? turfTexel(turf, u, r, lv) : R.grass[out < 0.72 ? 3 : n < 90 ? 3 : n > 225 ? 2 : n & 1];
           else c = roadTexel(surf, Math.sign(w) * Math.min(aw, ROAD_HALF - 0.12 - (n / 255) * 0.3), r, lv, fog);
-        } else if (surf?.edges && aw < surf.half) {
-          // The art's own edge, straight: the game's grass never cuts into it.
-          c = roadTexel(surf, w, r, lv, fog);
         } else if (aw < ROAD_HALF + r.wob + rag) {
           // No ruts (owner, Dec 30: they read as tire tracks) and no centre line (owner, Dec 30,
           // later): plain road, with the edges in the colour of the grade.
@@ -1524,7 +1526,19 @@ export class FirstPersonRoad {
           list.push([tree[0], side * u, hash(k, 4, s), (at - a.v) / (b.v - a.v), biome]);
         }
       }
+    // The sea is on the left, so these stand on the right, back from the road.
+    if (!ends && dress.inland && hash(k, 1, this.seed + 9100) < dress.inland[1]) {
+      const at = (k + hash(k, 5, this.seed + 9100)) * STEP;
+      if (at >= a.v && at < b.v)
+        list.push([
+          dress.inland[0],
+          ROAD_HALF + 5 + hash(k, 3, this.seed + 9100) * 24,
+          hash(k, 4, this.seed + 9100),
+          (at - a.v) / (b.v - a.v)
+        ]);
+    }
     for (const [name, u0, r, t, home = biome] of list) {
+      if (!this.sprites[name] && !SPRITES[name]) continue; // its art is still on the way
       const set = (this.sprites[name] ||= SPRITES[name]()),
         [s, metres] = set[Math.floor(r * set.length)];
       // Where the road is kept clear, a prop's whole width stands off its edge.

@@ -144,7 +144,7 @@ test('the road art: nothing goes past its grass edge (props, their shadows, the 
   for (const set of ['forest', 'coast', 'desert', 'mountain'])
     assert.match(fpv, new RegExp(`  ${set}: \\{ file: '${set}/fpv/road\\.png', edges: true \\}`));
   assert.match(fpv, /const OWN_ROAD = \{ lair: \{ file: 'lair\/fpv\/road\.png', edges: true \} \};/);
-  assert.match(fpv, /\} else if \(surf\?\.edges && aw < surf\.half\) \{/);
+  assert.match(fpv, /\} else if \(surf && aw > ROAD_HALF - FADE_IN && aw < ROAD_HALF \+ FADE_OUT\) \{/); // scattered dirt (owner, Jan 1)
   assert.match(fpv, /&& !\(keep && Math\.abs\(q - keep\.c\) < keep\.half\)\) buf\[yy \* W \+ q\] = dark;/);
   assert.match(fpv, /!\(guard && Math\.abs\(x0 \+ i - keep\.c\) < keep\.half\)/);
   assert.match(read('cycle-quest/assets.js'), /'road\/forest\/fpv\/road\.png': 'image\/png',/);
