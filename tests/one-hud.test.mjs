@@ -46,3 +46,9 @@ test("Classic's first person: an option, its scenery stays with the route, and a
   assert.match(src, /let on=read\(CLASSIC_VIEW_KEY\)==='first-person';/, 'the elevation profile unless chosen');
   assert.match(src, /if\(plan\)\{.*drawCornerWorkout/, 'a workout replaces the route');
 });
+
+test('the numbers in the route box are plain: no outline (owner, Jan 1)', async () => {
+  const fs = await import('node:fs');
+  const t = fs.readFileSync(new URL('../src/corner-hud.js', import.meta.url), 'utf8');
+  assert.match(t, /\.ch-box\.ch-box\{[^}]*text-shadow:none\}/);
+});
