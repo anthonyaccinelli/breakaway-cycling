@@ -524,16 +524,16 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
   mapWin=mapWin?{start:mapWin.start+(target.start-mapWin.start)*k,end:mapWin.end+(target.end-mapWin.end)*k}:{...target};
   return {L,rider,focus,base,a0:mapWin.start,a1:Math.max(mapWin.start+100,mapWin.end)};
  }
- /** The HUD's route: the hills by grade, the rider's line, and a climb's name and distance. */
- function drawMinRoute(f:FullwidthFrame,dt:number){
+ /** The HUD's route, always whole, and a climb coming up or underway over the stem (owner, Jan 1);
+  * no climb in an encounter or behind the PAUSED box. */
+ function drawMinRoute(f:FullwidthFrame){
   const c=corner!.canvas;
-  if(!Array.isArray(f.samples)||f.samples.length<2||!finite(f.totalMeters)||f.totalMeters<=0){c.getContext('2d')!.clearRect(0,0,c.width,c.height);return;}
-  const route=routeOf(f),{rider,focus,base,a0,a1}=mapWindow(f,route,dt);
-  const miles=focus?(focus.onClimb?focus.climb.endMeters-rider:focus.climb.startMeters-rider)/METERS_PER_MILE:0;
-  const x=drawCornerRoute(c,{elevation:(m:number)=>elevationAt(route,m),color:(m:number,grade:number)=>ROUTE_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)]},
-   {start:a0,end:a1,rider,zoomed:(a1-a0)<(base.end-base.start)*.95,
-    label:focus?climbCategoryLabel(focus.category).replace('CAT','Cat').replace('CLIMB','climb')+(focus.onClimb?', ':' in ')+Math.max(0,miles).toFixed(1)+' mi'+(focus.onClimb?' to top':''):''});
-  c.dataset.zoom=focus?(focus.onClimb?'on-climb':'climb'):'route';c.dataset.window=Math.round(a0)+','+Math.round(a1);c.dataset.riderX=String(x);
+  if(!Array.isArray(f.samples)||f.samples.length<2||!finite(f.totalMeters)||f.totalMeters<=0){c.getContext('2d')!.clearRect(0,0,c.width,c.height);corner!.climb(null);return;}
+  const route=routeOf(f),{L,rider,focus,base}=mapWindow(f,route,0);
+  const hills={elevation:(m:number)=>elevationAt(route,m),color:(m:number,grade:number)=>ROUTE_GRADE_PALETTES[biomeAt(route,m)][gradeBucket(grade)]};
+  drawCornerRoute(c,hills,{...base,rider});
+  corner!.climb(focus&&current==='explore'&&!pauseBy?{...climbMapWindow(focus.climb,rider,L),rider,category:climbCategoryLabel(focus.category),onClimb:focus.onClimb,
+   meters:(focus.onClimb?focus.climb.endMeters:focus.climb.startMeters)-rider,speedMps:finite(f.speedMph)&&f.running!==false?f.speedMph/2.236936:0}:null,hills);
  }
  function drawMini(f:FullwidthFrame,dt:number){
   const iw=miniCanvas.width,ih=miniCanvas.height;
@@ -867,7 +867,7 @@ ${[0,1,2,3,4,5].map(i=>`    <button type="button" class="pk-fw-tile" data-fw-slo
     setFrameTint(mixHex(BIOME_BACKGROUNDS[bd.from as BiomeId]||INK,BIOME_BACKGROUNDS[bd.to as BiomeId]||INK,bd.t));
    }
    miniDt+=dt;
-   if(now>=miniDue){miniDue=now+250;(min?drawMinRoute:drawMini)(f,miniDt);miniDt=0;}
+   if(now>=miniDue){miniDue=now+250;if(min)drawMinRoute(f);else drawMini(f,miniDt);miniDt=0;}
    typeMessage(dt);
   }
   roomLights()?.place('spindlkin',sceneBiome());

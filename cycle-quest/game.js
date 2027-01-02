@@ -201,7 +201,8 @@ import {
   categorizedClimbInFocus,
   climbMapWindow,
   climbCategoryLabel,
-  elevationAt
+  elevationAt,
+  roadGradeColor
 } from '/api/cycle-quest?asset=road-view.js';
 import {
   HANDHELD_CSS,
@@ -1836,8 +1837,8 @@ riderButton.id = 'cq-open-rider';
 riderButton.textContent = 'Rider profile · FTP';
 characterMenu().append(riderButton);
 riderButton.onclick = () => riderProfile.open();
-// The ride display's route box always shows the whole route (the road above it shows what is
-// just ahead); it zooms in on categorized climbs like every ride profile (renderProfile).
+// The ride display's route box always shows the whole route; a categorized climb gets its own
+// hills over the stem (stemClimb; owner, Jan 1).
 // Endless rides follow Spindlkin's terrainViewport (owner, Dec 30): a rolling five-mile window
 // with the rider line held a fifth of the way in, so the line stays put and the road scrolls.
 const hudProfileMiles = 0,
@@ -4707,7 +4708,8 @@ function draw() {
     // Spindlkin's climb zoom: a categorized climb being ridden, or the next one within 1.5
     // miles, framed with padding and always including the rider.
     const focus =
-      !hudWindow && running && rr && !document.getElementById('route-dialog')?.open
+      // (The ride screen keeps the whole route: its climb is over the stem, stemClimb.)
+      !hudWindow && !el.classList.contains('cq-hudprofile') && running && rr && !document.getElementById('route-dialog')?.open
         ? categorizedClimbInFocus(rr.climbs, current - offset)
         : null;
     const climb = focus
@@ -6647,6 +6649,34 @@ function fillReadouts(model, text, watts, effortPct) {
     model.aria[key] = READOUTS[id].label + '. Click to choose what this box shows.';
   });
 }
+// The climb over the handlebars' stem (corner-hud.js climb): a categorized climb being ridden, or the
+// next one within 1.5 miles. Not in a fight or behind a story scene (owner, Jan 1).
+function stemClimb() {
+  const rr = running ? roadRoute() : null;
+  if (!rr) return null;
+  const offset = s.route.windowStart || 0,
+    rider = (s.routeMiles || 0) * METERS_PER_MILE - offset,
+    focus = categorizedClimbInFocus(rr.climbs, rider);
+  if (!focus) return null;
+  const ends = s.route.endless
+    ? (Array.isArray(live.climbs) ? live.climbs : []).map(c => c.end)
+    : currentSummits().map(e => e + offset);
+  return {
+    ...climbMapWindow(focus.climb, rider, s.route.distance),
+    rider,
+    category: climbCategoryLabel(focus.category),
+    onClimb: focus.onClimb,
+    meters: (focus.onClimb ? focus.climb.endMeters : focus.climb.startMeters) - rider,
+    speedMps: ((Number(live.speed) || 0) * METERS_PER_MILE) / 3600,
+    marks: ends
+      .filter(e => summitChoices.get(Math.round(e)) && !summitSeen.has(Math.round(e)))
+      .map(e => e - offset)
+  };
+}
+const stemHills = {
+  elevation: m => elevationAt(roadCache.shape, m),
+  color: (m, g) => roadGradeColor(roadBiome(), g)
+};
 function renderHud(session, L, remaining) {
   const onRidePage = view === 'ride' && root.querySelector('.cq-game')?.dataset.cqPage === 'ride';
   const visible = onRidePage;
@@ -6764,6 +6794,10 @@ function renderHud(session, L, remaining) {
           safeText(line) +
           '</p></div>'
         : '');
+    if (!model.blocks.story.includes('cq-story-big')) {
+      model.climb = stemClimb();
+      model.hills = stemHills;
+    }
     model.blocks.party = partyPanel();
     model.blocks.segment = segmentBanner();
     text.toast = '';

@@ -3,6 +3,8 @@
 // thing in the same place, riding and fighting:
 //   top left      level, coins and XP (level-ring.js, theme 'hud')
 //   top right     the route (or the workout), with watts, heart rate, grade and gear under it
+//   over the stem  a climb coming up or being ridden: its name and distance over its own hills
+//                 (owner, Jan 1), so the top right always shows the whole route
 //   bottom right  time and ascent over distance ridden / left. The ascent takes only the room its
 //                 digits need and grows to the left (owner, Jan 1).
 //   bottom left   the game's own: HP and stamina, the buddy, the workout's target
@@ -16,11 +18,11 @@ const METERS_PER_MILE = 1609.344;
 export const CORNER_HUD_CSS = `
 .ch-hud{position:absolute;inset:0;z-index:6;container-type:size;pointer-events:none}
 .ch-hud *{box-sizing:border-box}
-.ch-hud :is(.ch-box,.ch-right){--hu:min(100cqw / 1920,100cqh / 1080);--ho:calc(var(--hu) * 4);position:absolute;
+.ch-hud :is(.ch-box,.ch-right,.ch-climb){--hu:min(100cqw / 1920,100cqh / 1080);--ho:calc(var(--hu) * 4);position:absolute;
  font-family:'Jersey 10','VT323',monospace!important;font-weight:400;line-height:1;color:#fff;
  text-shadow:var(--ho) 0 0 #0c1424,calc(var(--ho) * -1) 0 0 #0c1424,0 var(--ho) 0 #0c1424,0 calc(var(--ho) * -1) 0 #0c1424,
   var(--ho) var(--ho) 0 #0c1424,calc(var(--ho) * -1) var(--ho) 0 #0c1424,var(--ho) calc(var(--ho) * -1) 0 #0c1424,calc(var(--ho) * -1) calc(var(--ho) * -1) 0 #0c1424}
-.ch-hud :is(.ch-box,.ch-right) :is(span,b,small,em){font-family:inherit!important;font-weight:400!important;font-style:normal;letter-spacing:0!important;line-height:1;color:inherit!important}
+.ch-hud :is(.ch-box,.ch-right,.ch-climb) :is(span,b,small,em){font-family:inherit!important;font-weight:400!important;font-style:normal;letter-spacing:0!important;line-height:1;color:inherit!important}
 .ch-hud .ch-box.ch-box{--hu:calc(min(100cqw / 1920,100cqh / 1080) * .8);right:24px;top:24px;width:calc(var(--hu) * 640);background:rgb(6 11 32 / 50%);border-radius:calc(var(--hu) * 18);overflow:hidden;text-shadow:none}
 .ch-hud .ch-map{position:relative;height:calc(var(--hu) * 124)}
 .ch-hud .ch-map>canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -35,7 +37,12 @@ export const CORNER_HUD_CSS = `
 .ch-hud .ch-right em{margin-left:.1em!important;font-size:.68em!important}
 .ch-hud .ch-row{display:flex;align-items:center;gap:calc(var(--hu) * 32)}
 .ch-hud .ch-up{display:flex;align-items:center;gap:calc(var(--hu) * 12)}
-.ch-hud .ch-up svg{width:calc(var(--hu) * 52);display:block}`;
+.ch-hud .ch-up svg{width:calc(var(--hu) * 52);display:block}
+.ch-hud .ch-climb{left:50%;bottom:calc(var(--hu) * 40);width:calc(var(--hu) * 500);height:calc(var(--hu) * 148);margin-left:calc(var(--hu) * -250);background:rgb(6 11 32 / 72%);border-radius:calc(var(--hu) * 15);overflow:hidden;text-shadow:none;text-align:center;animation:ch-climb-in .3s}
+.ch-hud .ch-climb[hidden]{display:none}
+.ch-hud .ch-climb>span{display:block;padding-top:calc(var(--hu) * 12);font-size:calc(var(--hu) * 36);white-space:nowrap}
+.ch-hud .ch-climb>canvas{position:absolute;left:0;bottom:0;display:block;width:100%;height:calc(var(--hu) * 100)}
+@keyframes ch-climb-in{from{opacity:0}}`;
 
 const clock = seconds => {
   const s = Math.max(0, Math.floor(Number(seconds) || 0)),
@@ -58,6 +65,13 @@ export function cornerReadouts({ watts, heartRate, grade, gear, cadence, wattsSt
       ? { value: String(Math.round(gear)), label: 'gear' }
       : { value: known(cadence) ? String(Math.round(cadence)) : '—', label: 'rpm' }
   ];
+}
+/** "CAT 4 CLIMB · 0.20 MI LEFT · ETA 2 MIN" on it, "CAT 4 CLIMB IN 0.3 MI" before it. */
+export function cornerClimb({ category, onClimb, meters, speedMps }) {
+  const left = Math.max(0, Number(meters) || 0),
+    miles = left / METERS_PER_MILE;
+  if (!onClimb) return category + ' IN ' + miles.toFixed(1) + ' MI';
+  return category + ' · ' + miles.toFixed(2) + ' MI LEFT · ETA ' + (speedMps > 0.45 ? Math.ceil(left / speedMps / 60) + ' MIN' : '—');
 }
 /** Ridden / left: "0.4 / 17.6 mi"; an endless road has no miles left. */
 export function cornerDistance(metersRidden, metersLeft) {
@@ -82,13 +96,16 @@ export function createCornerHud(host) {
   el.innerHTML =
     '<section class="ch-box" aria-label="Route and ride numbers"><div class="ch-map"><canvas width="640" height="124" role="img" aria-label="Your route"></canvas></div>' +
     '<div class="ch-reads">' + '<span><b></b><small></small></span>'.repeat(4) + '</div></section>' +
+    '<section class="ch-climb" aria-label="This climb" hidden><span></span><canvas width="640" height="128" role="img" aria-label="The climb"></canvas></section>' +
     '<section class="ch-right" aria-label="Time, ascent and distance"><span class="ch-row"><span class="ch-time"></span>' +
     '<span class="ch-up">' + PEAK + '<span class="ch-ascent"></span></span></span><span class="ch-distance"></span></section>';
   host.append(el);
   const q = s => el.querySelector(s),
     map = q('.ch-map'),
     canvas = q('canvas'),
+    climb = q('.ch-climb'),
     reads = [...el.querySelectorAll('.ch-reads>span')];
+  let climbKey = '';
   const text = (node, value) => {
     if (node.textContent !== value) node.textContent = value;
   };
@@ -102,6 +119,19 @@ export function createCornerHud(host) {
     el,
     map,
     canvas,
+    /** The climb over the stem, or null for none: cornerClimb's fields, with the stretch of road to
+     *  draw (start, end), the rider on it, and any bosses (marks), all in metres along `road`. */
+    climb(view, road) {
+      if (climb.hidden !== !view) climb.hidden = !view;
+      if (!view) return;
+      text(climb.firstChild, cornerClimb(view));
+      const canvas = climb.lastChild,
+        { start, end, rider, marks = [] } = view,
+        key = [start, end, Math.round(((rider - start) / (end - start)) * canvas.width), marks].map(String).join('|');
+      if (key === climbKey) return;
+      climbKey = key;
+      drawCornerRoute(canvas, road, { start, end, rider, zoomed: true, marks });
+    },
     /** seconds, meters, metersLeft (null: endless), ascentFeet, and cornerReadouts' fields. */
     update(ride) {
       cornerReadouts(ride).forEach((r, i) => {
@@ -116,16 +146,16 @@ export function createCornerHud(host) {
   };
 }
 
-/** The route's hills by grade, where the rider is, and a climb's name and distance.
+/** The route's hills by grade, where the rider is, and the bosses on it (marks).
  *  `road` is the game's own reading of its route: elevation(m), color(m, grade%). */
-export function drawCornerRoute(canvas, road, { start, end, rider, zoomed = false, label = '' }) {
+export function drawCornerRoute(canvas, road, { start, end, rider, zoomed = false, marks = [] }) {
   const g = canvas.getContext('2d'),
     w = canvas.width,
     h = canvas.height,
     x0 = 20,
     iw = w - 40,
     floor = h - 14,
-    top = label ? 44 : 24,
+    top = 24,
     at = i => start + ((end - start) * (i + 0.5)) / iw,
     heights = [];
   g.clearRect(0, 0, w, h);
@@ -147,7 +177,10 @@ export function drawCornerRoute(canvas, road, { start, end, rider, zoomed = fals
   const x = x0 + Math.round(Math.max(0, Math.min(1, (rider - start) / Math.max(1, end - start))) * (iw - 1));
   g.fillStyle = '#ffe777';
   g.fillRect(x - 2, 6, 4, h - 14);
-  if (label) cornerLabel(g, label, w - 20, 8, 'right');
+  g.font = '22px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'top';
+  for (const m of marks) if (m >= start && m <= end) g.fillText('⚔', x0 + ((m - start) / (end - start)) * iw, 2);
   return x;
 }
 function cornerLabel(g, label, x, y, align) {

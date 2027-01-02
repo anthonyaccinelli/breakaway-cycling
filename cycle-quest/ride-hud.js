@@ -272,6 +272,7 @@ export function mountRideHud(
       el.querySelector('[data-hud-stats]').style.gridTemplateColumns = model.readoutColumns;
     if (model.mode !== shownMode) switchMode(model);
     if (model.ride) corner?.update(model.ride);
+    corner?.climb(model.climb || null, model.hills);
     if (changed('idle', !!model.idle)) {
       el.querySelector('.cq-hud-start').hidden = !model.idle;
       el.classList.toggle('cq-hud-idle', !!model.idle);

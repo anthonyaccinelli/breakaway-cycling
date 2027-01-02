@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { cornerReadouts, cornerDistance, CORNER_HUD_CSS } from '../src/corner-hud.js';
+import { cornerReadouts, cornerDistance, cornerClimb, CORNER_HUD_CSS } from '../src/corner-hud.js';
 import { SHARED } from '../scripts/copy-shared.mjs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
@@ -51,4 +51,17 @@ test('the numbers in the route box are plain: no outline (owner, Jan 1)', async 
   const fs = await import('node:fs');
   const t = fs.readFileSync(new URL('../src/corner-hud.js', import.meta.url), 'utf8');
   assert.match(t, /\.ch-box\.ch-box\{[^}]*text-shadow:none\}/);
+});
+
+test('a climb gets its own hills over the stem, in every game, and the route stays whole (owner, Jan 1)', () => {
+  const c = { category: 'CAT 4 CLIMB', onClimb: true, meters: 321.9, speedMps: 3 };
+  assert.equal(cornerClimb(c), 'CAT 4 CLIMB · 0.20 MI LEFT · ETA 2 MIN');
+  assert.equal(cornerClimb({ ...c, speedMps: 0 }), 'CAT 4 CLIMB · 0.20 MI LEFT · ETA —');
+  assert.equal(cornerClimb({ ...c, onClimb: false, meters: 482.8 }), 'CAT 4 CLIMB IN 0.3 MI');
+  assert.match(CORNER_HUD_CSS, /\.ch-climb\{left:50%;bottom:calc\(var\(--hu\) \* 40\)/, 'level with the time and distance');
+  const quest = read('cycle-quest/game.js');
+  assert.match(quest, /!hudWindow && !el\.classList\.contains\('cq-hudprofile'\) && running/, "Pedalborn's route box never zooms");
+  assert.match(quest, /if \(!encounter\) \{[\s\S]{0,1200}model\.climb = stemClimb\(\)/, 'not in a fight');
+  assert.match(read('games/spindlkin/src/spindlkin-fullwidth.ts'), /drawCornerRoute\(c,hills,\{\.\.\.base,rider\}\)[\s\S]{0,80}current==='explore'/);
+  assert.match(read('src/classic-first-person.ts'), /corner\.climb\(focus&&/);
 });

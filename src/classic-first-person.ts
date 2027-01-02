@@ -129,26 +129,25 @@ export function mountClassicFirstPerson(bridge:FirstPersonBridge){
  });
 
  // ---- Each frame
- let size='',shape:ReturnType<typeof roadShape>|null=null,shapeKey='',climbs:unknown=null,shown:number|null=null,last=0,due=0,mapDue=0,win:{start:number;end:number}|null=null;
+ let size='',shape:ReturnType<typeof roadShape>|null=null,shapeKey='',climbs:unknown=null,shown:number|null=null,last=0,due=0,mapDue=0;
  function fit(){
   const r=stage.getBoundingClientRect(),key=Math.round(r.width)+'x'+Math.round(r.height);
   if(!r.width||key===size||!road)return;size=key;
   road.resize({width:480,height:Math.max(200,Math.min(330,Math.round(480*r.height/r.width))),view:180});
   tools.style.top=corner.el.querySelector('.ch-box')!.getBoundingClientRect().bottom-r.top+12+'px';
  }
- function drawMap(dt:number,endless:boolean){
+ function drawMap(speedMps:number,endless:boolean){
   const plan=bridge.plan(),c=corner.canvas;
-  if(plan){const w=bridge.workout();drawCornerWorkout(c,{...plan,label:w&&!w.done?w.left+' left':''});c.setAttribute('aria-label','Your workout');c.dataset.shows='workout';return;}
+  if(plan){corner.climb(null);const w=bridge.workout();drawCornerWorkout(c,{...plan,label:w&&!w.done?w.left+' left':''});c.setAttribute('aria-label','Your workout');c.dataset.shows='workout';return;}
   c.setAttribute('aria-label','Your route');c.dataset.shows='route';
   if(!shape||!view)return;
   const s=shape,rider=shown||0,total=s.totalMeters;
+  const start=endless?Math.max(0,Math.min(total-ENDLESS_WINDOW,rider-2*MILE)):0,end=endless?Math.min(total,start+ENDLESS_WINDOW):total;
+  const hills={elevation:(m:number)=>view.elevationAt(s,m),color:(m:number,g:number)=>view.roadGradeColor(view.biomeAt(s,m),g)};
+  drawCornerRoute(c,hills,{start,end,rider});
+  // A climb gets its own hills over the stem; the route above stays whole (owner, Jan 1).
   const focus=view.categorizedClimbInFocus(climbs,rider);
-  const start=endless?Math.max(0,Math.min(total-ENDLESS_WINDOW,rider-2*MILE)):0,base={start,end:endless?Math.min(total,start+ENDLESS_WINDOW):total};
-  const to=focus?view.climbMapWindow(focus.climb,rider,total):base,k=win?1-Math.exp(-dt*3):1;
-  win=win?{start:win.start+(to.start-win.start)*k,end:win.end+(to.end-win.end)*k}:{...to};
-  const miles=focus?Math.max(0,(focus.onClimb?focus.climb.endMeters:focus.climb.startMeters)-rider)/MILE:0;
-  drawCornerRoute(c,{elevation:m=>view.elevationAt(s,m),color:(m,g)=>view.roadGradeColor(view.biomeAt(s,m),g)},{start:win!.start,end:Math.max(win!.start+100,win!.end),rider,zoomed:win!.end-win!.start<(base.end-base.start)*.95,
-   label:focus?String(view.climbCategoryLabel(focus.category)).replace('CAT','Cat').replace('CLIMB','climb')+(focus.onClimb?', ':' in ')+miles.toFixed(1)+' mi'+(focus.onClimb?' to top':''):''});
+  corner.climb(focus&&{...view.climbMapWindow(focus.climb,rider,total),rider,category:view.climbCategoryLabel(focus.category),onClimb:focus.onClimb,meters:(focus.onClimb?focus.climb.endMeters:focus.climb.startMeters)-rider,speedMps},hills);
  }
  function frame(t:number){
   requestAnimationFrame(frame);
@@ -170,7 +169,7 @@ export function mountClassicFirstPerson(bridge:FirstPersonBridge){
   const key=[r.name,r.points.length,total,r.points[0].elevation,scenery].join('|');
   if(key!==shapeKey){
    shapeKey=key;biome=sceneryFor(scenery,r.name,r.points[0].elevation);
-   shape=roadShape(r.points,biome==='desert'?'redrock':biome);climbs=view.findClimbs(shape);win=null;mapDue=0;
+   shape=roadShape(r.points,biome==='desert'?'redrock':biome);climbs=view.findClimbs(shape);mapDue=0;
    text(tools.querySelector('[data-t=scenery]')!,'Scenery: '+biome);
   }
   const actual=Math.max(0,Math.min(total,bridge.distance())),speed=running?Math.max(0,bridge.speed()):0;
@@ -182,7 +181,7 @@ export function mountClassicFirstPerson(bridge:FirstPersonBridge){
   road.fitBars(rc()?.gearTier?.('handlebars')??-1,bars);
   const live=road.render({route:shape,riderMeters:shown,dt,cadenceRpm:running?bridge.cadence()||0:0,speedMps:speed,speedScale:SPEED_SCALE});
   loading.hidden=!!live;host.dataset.road=live?'live':'loading';
-  if(t>=mapDue){drawMap(.25,r.endless);mapDue=t+250;}
+  if(t>=mapDue){drawMap(speed,r.endless);mapDue=t+250;}
  }
  requestAnimationFrame(frame);
  return {setOn,get on(){return on;}};

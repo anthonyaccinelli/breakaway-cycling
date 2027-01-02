@@ -580,3 +580,26 @@ test('The road is always over the handlebars, whatever an older visit had chosen
  await expect.poll(()=>road.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let holes=0;for(let i=3;i<d.length;i+=4)if(d[i]<255)holes++;return holes;})).toBe(0);
  await expect(page.locator('[data-fw-view],.pk-fw-road,.pk-fw-sprites')).toHaveCount(0);
 });
+
+// Owner, Jan 1: the top right keeps the whole route; a climb gets its own box over the stem, level
+// with the time and distance, from 1.5 miles out. Never in an encounter.
+test('A climb shows over the handlebars while the route above stays whole',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('/?pedalkinPreview=explore');
+ await expect(fw(page)).toBeVisible({timeout:20000});
+ await driveSyntheticRoute(page);
+ const climb=page.locator('.ch-climb');
+ await setDistance(page,1000);await expect(climb).toBeHidden();
+ await setDistance(page,7000);
+ await expect(climb).toContainText(/^CAT 4 CLIMB IN 0\.\d MI$/,{timeout:10000});
+ await setDistance(page,8800);
+ await expect(climb).toContainText(/^CAT 4 CLIMB · 0\.\d\d MI LEFT · ETA —$/,{timeout:10000});
+ const m=await page.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),c=r('.ch-climb'),t=r('.ch-right'),s=r('.pk-fw-screen');
+  return {mid:Math.abs(c.left+c.width/2-s.left-s.width/2),top:Math.abs(c.top-t.top),bottom:Math.abs(c.bottom-t.bottom),gap:t.left-c.right,buddy:c.left-r('.pk-min-left').right};});
+ expect(m.mid).toBeLessThan(2);expect(m.top).toBeLessThan(3);expect(m.bottom).toBeLessThan(2);expect(m.gap).toBeGreaterThan(20);expect(m.buddy).toBeGreaterThan(20);
+ // The route box does not zoom: its rider line is 44% of the way along (8.8 of 20 km).
+ const at=await page.locator('.ch-map canvas').evaluate(c=>{const d=c.getContext('2d').getImageData(0,8,c.width,1).data;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===231&&d[i+3]===255)return (i/4+2-20)/(c.width-40);return -1;});
+ expect(Math.abs(at-.44)).toBeLessThan(.02);
+ if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+ await setDistance(page,15000);await expect(climb).toBeHidden({timeout:10000});
+});

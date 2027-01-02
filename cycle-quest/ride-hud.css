@@ -3391,13 +3391,3 @@
 #cq-preview .ch-map svg > line:not(:last-of-type) {
   display: none;
 }
-#cq-preview .ch-map .cq-climb-hud {
-  top: 6px;
-  right: 14px;
-  padding: 0 6px;
-  border: 0;
-  background: #060b20;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 28px;
-  color: #fff;
-}
