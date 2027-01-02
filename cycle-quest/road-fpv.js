@@ -583,7 +583,7 @@ const DRAWN = {
 const smooth = t => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
 // The worn middle of the trail: the same road surface, shaded, so it dips and keeps its texture
 // (owner, Jan 1). It fades out from the middle and with distance.
-const LINE_DARK = 0.42,
+const LINE_DARK = 0.3,
   LINE_IN = 0.06,
   LINE_OUT = 0.5; // metres from the middle: full shade, then none
 export class FirstPersonRoad {
