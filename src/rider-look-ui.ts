@@ -1,4 +1,4 @@
-// The LOOK tab of the character screen (owner, Jan 1; first in Rider Settings, Dec 26): skin tone, jacket and
+// The CUSTOMIZATION tab of the character screen (owner, Jan 1; first in Rider Settings, Dec 26): skin tone, jacket and
 // helmet, with the rider as the games draw them from the side and in first person. The choices live on the shared character
 // (ride-character.js), so Pedalborn and Spindlkin both use them.
 type Kind='skin'|'jersey'|'helmet';

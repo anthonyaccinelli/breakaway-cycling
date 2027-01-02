@@ -2961,7 +2961,7 @@ function partySegment() {
     };
   return null;
 }
-// Jersey, helmet and skin from the character screen's LOOK tab, shared with every game.
+// Jersey, helmet and skin from the character screen's CUSTOMIZATION tab, shared with every game.
 const myKit = () => globalThis.RideCharacter?.kit?.() || ['#9f7355', '#543a27', '#f4d17d'];
 function riderKit(role) {
   const base =

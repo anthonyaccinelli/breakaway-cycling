@@ -29,7 +29,7 @@ export interface RoadFpv{
  still:boolean;
  setSeed(seed:number):void;
  setRider(art:Record<string,{pivot:number[];src:string}>):void;
- /** The rider's jersey and skin, from the character screen's LOOK tab. */
+ /** The rider's jersey and skin, from the character screen's CUSTOMIZATION tab. */
  wear(kit:RiderKit):void;
  fitBars(tier:number,tiers:{pivot:number[];src:string}[]):void;
  /** False until the road art has loaded. */

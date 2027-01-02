@@ -1,7 +1,7 @@
 // Spokebound home (Home C) and character screen (Character 2), approved designs.
 // The sidebar shows the shared character: level, XP, FTP, coins, best dungeon, rides and the
 // rider's Pedalborn bike gear. "Open character & shop" opens stats on the left and, on the right,
-// the Saddlebag (gear and its boosts), Shop, Buddy, Look and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
+// the Saddlebag (gear and its boosts), Shop, Buddy, Customization and Time Played tabs. Buying uses Pedalborn's own buyPart() on Pedalborn's saved
 // character, so coins and gear stay in one place, and the shared character is synced after.
 // Every game pays coins now: coins earned outside Pedalborn wait on the shared character
 // (coinsBank) and go into Pedalborn's wallet at the next purchase or the next time Pedalborn
@@ -154,7 +154,7 @@ export function mountHomeCharacter(home:HTMLElement,riderWeight?:{get():number|n
   }
   function tabs(){
     const t=(id:string,label:string)=>'<button type="button" role="tab" class="rb-tab'+(panel===id?' on':'')+'" aria-selected="'+(panel===id)+'" data-rb="panel" data-p="'+id+'">'+label+'</button>';
-    return '<span class="rb-tabs" role="tablist">'+t('inventory','SADDLEBAG')+t('shop','SHOP')+t('buddy','BUDDY')+t('look','LOOK')+t('played','TIME PLAYED')+'</span>';
+    return '<span class="rb-tabs" role="tablist">'+t('inventory','SADDLEBAG')+t('shop','SHOP')+t('buddy','BUDDY')+t('look','CUSTOMIZATION')+t('played','TIME PLAYED')+'</span>';
   }
   /** Saddlebag, first called Inventory (owner, Dec 28, layout C): a tile per slot in the color of its gear; one opens at a time, in a panel under its row, to show its loot.
       Only gear wears the metal colors: the panel is plain and the loot boxes are filled with their rarity (owner, Dec 28). */

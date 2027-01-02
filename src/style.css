@@ -2654,7 +2654,8 @@ body[data-device-shortcut="true"][data-breakaway-screen="setup"] #screenSetup{vi
 @media(max-height:800px){#rbCharacter .rb-opening{--foot:0px;border-width:16px;border-image-width:16px;padding:4px 8px calc(11*var(--z) + 6px)}#rbCharacter .rb-choices{gap:8px}#rbCharacter .rb-choice:not(.best){margin-top:18px}#rbCharacter .rb-choice.best{min-height:0;flex-grow:1.12}#rbCharacter .rb-choicerow{gap:14px;padding:0 2px}#rbCharacter .rb-choiceband{padding:4px 12px}#rbCharacter .rb-choice{padding-bottom:10px;gap:6px}#rbCharacter .rb-choice ul{gap:4px!important}#rbCharacter .rb-choice li{font-size:14px!important}#rbCharacter .rb-choice.best li{font-size:15px!important}#rbCharacter .rb-choice.best .rb-choicefor b{font-size:23px}}
 @media(prefers-reduced-motion:reduce){#rbCharacter .rb-choices,#rbCharacter .rb-opening::before{animation:none}}
 /* Loot fitted to a slot: filled with its rarity, so it never looks like the metal of the gear */
-/* The LOOK tab: the rider large on the left, the choices on the right (owner, Jan 1). */
+@media(min-width:901px) and (max-width:1420px){#rbCharacter .rb-tabs{gap:2px}#rbCharacter .rb-tab{font-size:18px!important;padding:8px 12px!important}}
+/* The CUSTOMIZATION tab: the rider large on the left, the choices on the right (owner, Jan 1). */
 #rbCharacter .rb-look{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start;padding:6px 4px}
 #rbCharacter .rl2-views{display:grid;gap:14px}
 #rbCharacter .rl2-views canvas{display:block;box-sizing:border-box;width:100%;image-rendering:pixelated;border:1px solid #c9d1e8;border-radius:14px;background:linear-gradient(#7fb9e4 0 46%,#8fb06a 46%)}

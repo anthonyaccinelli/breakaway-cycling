@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('LOOK is a tab beside Buddy, and Rider Settings keeps only the numbers', () => {
+test('CUSTOMIZATION is a tab beside Buddy, and Rider Settings keeps only the numbers', () => {
   const t = read('src/home-character.ts');
-  assert.match(t, /t\('buddy','BUDDY'\)\+t\('look','LOOK'\)\+t\('played','TIME PLAYED'\)/);
+  assert.match(t, /t\('buddy','BUDDY'\)\+t\('look','CUSTOMIZATION'\)\+t\('played','TIME PLAYED'\)/);
   assert.match(t, /mountRiderLook\(lookRoot\)/);
   assert.doesNotMatch(read('src/device-start.ts'), /mountRiderLook|ds-look/);
   assert.doesNotMatch(read('src/style.css'), /#deviceStart \.rl2|ds-look/);
