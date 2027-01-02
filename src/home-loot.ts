@@ -7,10 +7,12 @@ import './ride-loot.js';
 type Line={text:string;bad:boolean;effect:string};
 type Item={id:number;slot:string;slotName:string;rank:number;rarity:string;rarityName:string;p:number;bonus:Record<string,number>;lines:Line[]};
 type Chest={id:string;from:string;p:number;e:number;l:number};
+type Row={effect:string;name:string;before:number;after:number;rival:Item|null};
+type Change={space:number;out:Item|null;rows:Row[];verdict:'up'|'mixed'|'same'|'down'};
 type Opened={items:Item[];better:boolean};
 type Loot={load():{chests:Chest[];sec:number};SLOTS:string[];SLOT_NAMES:Record<string,string>;CHEST_SECONDS:number;SPACES:number;ITEMS:unknown[];RARITIES:{coins:number}[];
-  EFFECTS:Record<string,{t:string;no?:string}>;fitted():Record<string,Item[]>;bonuses():Record<string,number>;
-  open(id?:string):Opened|null;hand():Opened|null;add(which:number,space?:number):number;sellHand():number;addTestChests(n:number):number;testing():boolean;removeTests():boolean;onChange(f:()=>void):void};
+  EFFECTS:Record<string,{t:string;no?:string;n:string}>;fitted():Record<string,Item[]>;bonuses():Record<string,number>;
+  open(id?:string):Opened|null;hand():Opened|null;compare(which:number,space?:number):Change|null;amount(effect:string,v:number):string;add(which:number,space?:number):number;sellHand():number;addTestChests(n:number):number;testing():boolean;removeTests():boolean;onChange(f:()=>void):void};
 const api=()=>(globalThis as unknown as {RideLoot?:Loot}).RideLoot;
 const esc=(t:unknown)=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));
 
@@ -39,39 +41,48 @@ const OPENING_MS=1750;
 
 /** gearName: what is equipped in a slot, such as "Gold frame". */
 export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootPanel{
-  let note='',deciding=false,picked=-1,fresh:{slot:string;space:number}|null=null,opening:{from:string;got:Opened}|null=null,timer=0;
+  let note='',deciding=false,swap:number[]=[],fresh:{slot:string;space:number}|null=null,opening:{from:string;got:Opened}|null=null,timer=0;
   const L=api();
   L?.onChange(changed);
   const lines=(it:Item)=>'<ul>'+it.lines.map(l=>'<li'+(l.bad?' class="bad"':'')+'>'+esc(l.text)+'</li>').join('')+'</ul>';
-  const tag=(it:Item)=>'<i class="rb-lootrank '+it.rarity+'">'+esc(it.rarityName)+'</i>';
-  const strength=(it:Item)=>it.p>100?'<small class="rb-lootp">Strength '+Math.round(it.p)+'%</small>':'';
   const coins=(it:Item)=>L!.RARITIES[it.rank].coins.toLocaleString()+' coins';
   const button=(act:string,label:string,main=false,space='')=>'<button type="button" class="'+(main?'rb-lootgo':'rb-lootalt')+'" data-rb="loot" data-do="'+act+'"'+(space?' data-space="'+space+'"':'')+'>'+label+'</button>';
   const paid=(what:string,n:number)=>{note=n>0?what+': +'+n.toLocaleString()+' coins':'';};
   function reveal(){clearTimeout(timer);opening=null;}
   const best=(got:Opened)=>got.items.reduce((a,b)=>b.rank>a.rank?b:a);
-  const theGear=(it:Item)=>esc(gearName(it.slot).toLowerCase());
   function stage():string{
     if(!L||!deciding)return '';
     const hand=L.hand();
     // The chest and its beam take the color of the best piece inside; each piece's own box takes its own.
     if(opening){const top=best(opening.got).rarity;return '<div class="rb-loot"><section class="rb-opening '+top+'" role="status" aria-label="Opening the chest">'+beam+chestArt(opening.from,'hop')+chestArt(top,'opens')+'<button type="button" class="rb-lootskip" data-rb="loot" data-do="skip">Skip</button></section></div>';}
     if(!hand)return '';
-    const top=best(hand),it=hand.items[picked];
-    return '<div class="rb-loot"><section class="rb-opening done '+top.rarity+'">'+beam+chestArt(top.rarity,'open')+(it?replaceHtml(it):choicesHtml(hand,top))+'</section></div>';
+    const top=best(hand);
+    return '<div class="rb-loot"><section class="rb-opening done '+top.rarity+'">'+beam+chestArt(top.rarity,'open')+choicesHtml(hand,top)+'</section></div>';
   }
-  /** The pieces in the chest, one to keep. */
+  const VERDICT={up:'Upgrade',mixed:'Trade-off',same:'No gain',down:'Worse'};
+  const brief=(it:Item)=>Object.entries(it.bonus).map(([e,v])=>esc(L!.amount(e,v))+' '+esc(L!.EFFECTS[e].n.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase()))).join(', ');
+  const plural=(it:Item)=>/s$/.test(it.slotName);
+  /** One bonus, now and with the boost; why not, when something worn already gives as much. */
+  function rowHtml(r:Row):string{
+    const how=r.after>r.before+.001?'up':r.after<r.before-.001?'down':'same',say=(v:number)=>v?esc(L!.amount(r.effect,v)):'none';
+    return '<span class="rb-change '+how+'"><span>'+esc(r.name)+'</span><b>'+say(r.before)+'<i aria-label="to">→</i>'+say(r.after)+'</b>'+
+      (r.rival?'<small>Your '+esc(r.rival.slotName.toLowerCase())+' already give'+(plural(r.rival)?'':'s')+' '+esc(L!.amount(r.effect,r.rival.bonus[r.effect]))+'. Only the stronger one counts.</small>':'')+'</span>';
+  }
+  /** The pieces in the chest, one to keep. Each card says what it would change for the rider over everything worn, and
+      which of its gear's two spaces it takes (owner, Jan 1: layout A). Both taken: the cheaper swap is picked, and
+      the other can be tapped instead. */
   function choicesHtml(hand:Opened,top:Item):string{
     const fit=L!.fitted();
-    return '<div class="rb-choices" role="status"><span class="rb-choicehead"><b>'+(hand.items.length>1?'Choose a boost':'Your boost')+'</b>'+(hand.better?'<small>Your boosts made one of these a rarity better</small>':'')+button('sell','Take '+coins(top)+' instead')+'</span><span class="rb-choicerow">'+
-      hand.items.map((it,i)=>{const free=L!.SPACES-fit[it.slot].length;
-        return '<article class="rb-choice '+it.rarity+(i===1?' best':'')+'"><span class="rb-choiceband"><b>'+esc(it.rarityName)+'</b><small><span>Strength </span>'+Math.round(it.p)+'%</small></span><span class="rb-choicefor"><b>'+esc(it.slotName)+'</b><small>'+esc(gearName(it.slot))+' · '+(free>1?'2 free spaces':free?'1 free space':'full')+'</small></span>'+lines(it)+button('pick',free?'TAKE IT':'TAKE AND REPLACE',true,String(i))+'</article>';}).join('')+'</span></div>';
-  }
-  /** The chosen piece when both spaces in its slot are taken: which of the two it replaces. */
-  function replaceHtml(it:Item):string{
-    return '<div class="rb-reveal '+it.rarity+'" role="status"><span class="rb-lootbox"><span class="rb-loottop">'+tag(it)+'<b>For your '+esc(it.slotName.toLowerCase())+'</b>'+strength(it)+'</span>'+lines(it)+'</span>'+
-      '<span class="rb-lootchoice"><span class="rb-fullrow"><small>Both spaces on your '+theGear(it)+' are taken. The boost you replace turns into coins.</small>'+button('back','Back to all three')+'</span>'+
-      '<span class="rb-swaps">'+L!.fitted()[it.slot].map((h,i)=>'<span class="rb-swap '+h.rarity+'"><span class="rb-loottop">'+tag(h)+strength(h)+'</span>'+lines(h)+button('add','Replace this · +'+coins(h),true,String(i))+'</span>').join('')+'</span></span></div>';
+    return '<div class="rb-choices"><span class="rb-choicehead"><b>'+(hand.items.length>1?'Choose a boost':'Your boost')+'</b>'+(hand.better?'<small>Your boosts made one of these a rarity better</small>':'')+button('sell','Take '+coins(top)+' instead')+'</span><span class="rb-choicerow">'+
+      hand.items.map((it,i)=>{
+        const c=L!.compare(i,swap[i])!,have=fit[it.slot],full=have.length>=L!.SPACES;
+        const spaces=Array.from({length:L!.SPACES},(_,k)=>{const x=have[k],on=k===c.space,say=(x?brief(x):'Free space')+(on?'<em>'+(x?'Gets replaced':'Goes here')+'</em>':'');
+          return full?'<button type="button" class="rb-spot'+(on?' on':'')+'" aria-pressed="'+on+'" data-rb="loot" data-do="swap" data-item="'+i+'" data-space="'+k+'">'+say+'</button>':'<span class="rb-spot'+(on?' on':'')+(x?'':' free')+'">'+say+'</span>';}).join('');
+        return '<article class="rb-choice '+it.rarity+(i===1?' best':'')+'"><span class="rb-choiceband"><b>'+esc(it.rarityName)+'</b><em class="rb-verdict '+c.verdict+'">'+VERDICT[c.verdict]+'</em></span>'+
+          '<span class="rb-choicefor"><b>'+esc(it.slotName)+'</b><small>'+esc(gearName(it.slot))+' · Strength '+Math.round(it.p)+'%</small></span>'+lines(it)+
+          '<span class="rb-changes"><b>What changes</b>'+c.rows.map(rowHtml).join('')+'</span>'+
+          '<span class="rb-spots"><b>Your '+esc(it.slotName.toLowerCase())+' now</b>'+spaces+'</span>'+
+          button('pick',c.out?'REPLACE · +'+coins(c.out).toUpperCase():'TAKE IT',true,String(i)).replace('rb-lootgo','rb-lootgo'+(c.verdict==='same'||c.verdict==='down'?' quiet':''))+'</article>';}).join('')+'</span></div>';
   }
   function box():string{
     if(!L)return '';
@@ -94,33 +105,31 @@ export function mountLoot(changed:()=>void,gearName:(slot:string)=>string):LootP
   const spaces=(slot:string)=>each(slot,(it,i)=>it?'<article class="rb-boon '+it.rarity+'"><span class="rb-choiceband"><b>'+esc(it.rarityName)+'</b>'+(fresh?.slot===slot&&fresh.space===i?'<i class="rb-new">NEW</i>':'')+'<small>Strength '+Math.round(it.p)+'%</small></span>'+lines(it)+'</article>':'<article class="rb-boon free"><b>Free space</b><small>Open chests to find boosts for it</small></article>').join('');
   // What is in hand from last time still needs a place, so it counts as waiting.
   return {box,stage,total,bars,says,spaces,waiting:()=>L?L.load().chests.length+(L.hand()?1:0):0,
-    leave(){reveal();deciding=false;picked=-1;fresh=null;note='';},
+    leave(){reveal();deciding=false;swap=[];fresh=null;note='';},
     note:()=>note?'<p class="rb-notice" role="status">'+esc(note)+'</p>':'',
     click(b){
       const a=b.dataset.do||'';
       if(!L)return null;
       if(a==='open'){
         if(opening)return null;
-        const from=L.load().chests[0]?.from||'ride',got=L.open();note='';deciding=!!got;picked=-1;fresh=null;
+        const from=L.load().chests[0]?.from||'ride',got=L.open();note='';deciding=!!got;swap=[];fresh=null;
         if(got&&!matchMedia('(prefers-reduced-motion: reduce)').matches){opening={from,got};timer=window.setTimeout(()=>{reveal();changed();},OPENING_MS);}
         return null;}
       reveal();
       if(a==='choose'){deciding=true;note='';return null;}
-      if(a==='back'){picked=-1;return null;}
-      if(a==='pick'||a==='add'||a==='sell'){
-        const which=a==='pick'?Number(b.dataset.space):picked,it=L.hand()?.items[which];
-        if(a!=='sell'&&!it)return null;
-        // A taken slot asks which of its two pieces goes.
-        if(a==='pick'&&L.fitted()[it!.slot].length>=L.SPACES){picked=which;return null;}
+      if(a==='swap'){swap[Number(b.dataset.item)]=Number(b.dataset.space);return null;}
+      if(a==='pick'||a==='sell'){
+        const which=Number(b.dataset.space),it=L.hand()?.items[which];
+        if(a==='pick'&&!it)return null;
         if(a==='sell')paid('Boosts turned into coins',L.sellHand());
         else{
-          const have=L.fitted()[it!.slot],space=a==='add'?Number(b.dataset.space):have.length,old=have[space];
-          paid(old?old.rarityName+' '+it!.slotName.toLowerCase()+' boost replaced':'',a==='add'?L.add(which,space):L.add(which));fresh={slot:it!.slot,space};
+          const {space,out}=L.compare(which,swap[which])!;
+          paid(out?out.rarityName+' '+it!.slotName.toLowerCase()+' boost replaced':'',out?L.add(which,space):L.add(which));fresh={slot:it!.slot,space};
         }
-        deciding=false;picked=-1;
+        deciding=false;swap=[];
         return a==='sell'?'':it!.slot;}
       if(a==='test'&&!isLiveSite(location.hostname)){L.addTestChests(10);note='10 test chests added, from the weakest to the strongest.';}
-      else if(a==='reset'&&!isLiveSite(location.hostname)&&L.removeTests()){deciding=false;picked=-1;fresh=null;note='Test chests and their boosts removed. Your own are back.';}
+      else if(a==='reset'&&!isLiveSite(location.hostname)&&L.removeTests()){deciding=false;swap=[];fresh=null;note='Test chests and their boosts removed. Your own are back.';}
       return null;
     }};
 }

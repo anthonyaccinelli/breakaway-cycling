@@ -30,50 +30,51 @@
   var SLOT_NAMES = { frame: 'Frame', wheels: 'Wheels', saddle: 'Saddle', tires: 'Tires', handlebars: 'Handlebars', helmet: 'Helmet', gloves: 'Gloves', tunic: 'Tunic', shoes: 'Shoes', socks: 'Socks' };
 
   /* in: the games a bonus works in (f = both fighting games, p = Pedalborn, c = The Chainrings,
-     s = Spindlkin, a = every ride). # is the value. no: the wording of a penalty. */
+     s = Spindlkin, a = every ride). # is the value. no: the wording of a penalty.
+     n: its short name, where boosts are compared. */
   var EFFECTS = {
-    dmg: { in: 'f', t: '+#% damage', no: '−#% damage' },
-    boss: { in: 'f', t: '+#% damage to bosses' },
-    climb: { in: 'f', t: '+#% damage on climbs of 3% or more, and in the second phase of a Chainrings boss' },
-    sprint: { in: 'f', t: '+#% damage while you ride above 120% FTP' },
-    tempo: { in: 'f', t: '+#% damage while you ride at 76% to 90% FTP' },
-    crit: { in: 'f', t: '#% chance each second to hit for triple damage' },
-    critdmg: { in: 'f', t: 'Triple hits land #% harder, with 5% more chance of one each second' },
-    execute: { in: 'f', t: '+#% damage to enemies under 30% health' },
-    opener: { in: 'f', t: '+#% damage to enemies over 80% health' },
-    combo: { in: 'f', t: '+#% damage for every 30 s you stay above 75% FTP, up to 5 times' },
-    berserk: { in: 'f', t: '+#% damage while you are under 35% health' },
-    burn: { in: 'f', t: 'Burn: riding above FTP sets the enemy alight for #% more damage, for 8 s' },
-    poison: { in: 'f', t: 'Poison: builds over 10 s above 90% FTP, up to #% more damage' },
-    bleed: { in: 'f', t: 'Triple hits open a wound: #% more damage for 6 s, with 5% more chance of one each second' },
-    shock: { in: 'f', t: 'Electric shock: every 20 s above 90% FTP, lightning deals # s of your damage at once' },
-    doom: { in: 'f', t: 'Every 60 s of a fight, a blow deals # s of your damage at once' },
-    ambush: { in: 'f', t: 'Your first blow of every fight deals # s of your damage at once' },
-    thorns: { in: 'f', t: 'Losing 10% health strikes back with # s of your damage' },
-    hp: { in: 'f', t: '+#% health', no: '−#% health' },
-    dr: { in: 'f', t: '−#% damage taken', no: '+#% damage taken' },
-    shield: { in: 'f', t: 'Start every fight with a shield worth #% of your health' },
-    ward: { in: 'f', t: 'Every 30 s of a fight, gain a shield worth #% of your health' },
-    dodge: { in: 'f', t: '#% chance each second to avoid all damage' },
-    lastdr: { in: 'f', t: '−#% damage taken while you are under 35% health' },
-    steal: { in: 'f', t: 'Life steal: every 10 s above 90% FTP in a fight heals #% of your health' },
-    regen: { in: 'f', t: 'Every 10 s of a fight heals #% of your health' },
-    healing: { in: 'f', t: '+#% healing received', no: '−#% healing received' },
-    wind: { in: 'f', t: 'Once per ride, get back up from a knockout with #% health' },
-    ice: { in: 'f', t: 'Ice touch: riding above 90% FTP chills the enemy, which hits #% softer for 8 s' },
-    weaken: { in: 'f', t: '5 s above 120% FTP makes the enemy hit #% softer for 15 s' },
-    freeze: { in: 'f', t: 'Every 45 s of a fight, the enemy freezes and can’t hurt you for # s' },
-    stam: { in: 'p', t: '−#% stamina drain in Pedalborn' },
-    stamregen: { in: 'p', t: '+#% stamina recovery in Pedalborn' },
-    stagger: { in: 'f', t: 'Stagger bars empty #% faster' },
-    jobs: { in: 'c', t: 'Your jobs fill #% faster in The Chainrings' },
-    meter: { in: 'c', t: 'Your class bar fills #% faster in The Chainrings' },
-    coins: { in: 'a', t: '+#% coins in every game' },
-    xp: { in: 'a', t: '+#% XP from riding in every game' },
-    lure: { in: 's', t: 'Rare and Mystic Spindlkin appear #% more often' },
-    gentle: { in: 's', t: 'Spindlkin trust you #% faster' },
-    friend: { in: 'c', t: 'Your Spindlkin buddy’s bonus is #% stronger in The Chainrings' },
-    find: { in: 'a', t: '#% chance that a chest holds a boost one rarity better' }
+    dmg: { in: 'f', n: 'Damage', t: '+#% damage', no: '−#% damage' },
+    boss: { in: 'f', n: 'Damage to bosses', t: '+#% damage to bosses' },
+    climb: { in: 'f', n: 'Damage on climbs', t: '+#% damage on climbs of 3% or more, and in the second phase of a Chainrings boss' },
+    sprint: { in: 'f', n: 'Damage above 120% FTP', t: '+#% damage while you ride above 120% FTP' },
+    tempo: { in: 'f', n: 'Damage at 76% to 90% FTP', t: '+#% damage while you ride at 76% to 90% FTP' },
+    crit: { in: 'f', n: 'Triple hit chance', t: '#% chance each second to hit for triple damage' },
+    critdmg: { in: 'f', n: 'Triple hit damage', t: 'Triple hits land #% harder, with 5% more chance of one each second' },
+    execute: { in: 'f', n: 'Damage to weak enemies', t: '+#% damage to enemies under 30% health' },
+    opener: { in: 'f', n: 'Damage to fresh enemies', t: '+#% damage to enemies over 80% health' },
+    combo: { in: 'f', n: 'Damage per 30 s above 75% FTP', t: '+#% damage for every 30 s you stay above 75% FTP, up to 5 times' },
+    berserk: { in: 'f', n: 'Damage while under 35% health', t: '+#% damage while you are under 35% health' },
+    burn: { in: 'f', n: 'Burn damage', t: 'Burn: riding above FTP sets the enemy alight for #% more damage, for 8 s' },
+    poison: { in: 'f', n: 'Poison damage', t: 'Poison: builds over 10 s above 90% FTP, up to #% more damage' },
+    bleed: { in: 'f', n: 'Open wound damage', t: 'Triple hits open a wound: #% more damage for 6 s, with 5% more chance of one each second' },
+    shock: { in: 'f', n: 'Lightning strike', t: 'Electric shock: every 20 s above 90% FTP, lightning deals # s of your damage at once' },
+    doom: { in: 'f', n: 'Heavy blow every 60 s', t: 'Every 60 s of a fight, a blow deals # s of your damage at once' },
+    ambush: { in: 'f', n: 'First blow', t: 'Your first blow of every fight deals # s of your damage at once' },
+    thorns: { in: 'f', n: 'Strike back', t: 'Losing 10% health strikes back with # s of your damage' },
+    hp: { in: 'f', n: 'Health', t: '+#% health', no: '−#% health' },
+    dr: { in: 'f', n: 'Damage protection', t: '−#% damage taken', no: '+#% damage taken' },
+    shield: { in: 'f', n: 'Starting shield', t: 'Start every fight with a shield worth #% of your health' },
+    ward: { in: 'f', n: 'Shield every 30 s', t: 'Every 30 s of a fight, gain a shield worth #% of your health' },
+    dodge: { in: 'f', n: 'Dodge chance', t: '#% chance each second to avoid all damage' },
+    lastdr: { in: 'f', n: 'Protection under 35% health', t: '−#% damage taken while you are under 35% health' },
+    steal: { in: 'f', n: 'Life steal', t: 'Life steal: every 10 s above 90% FTP in a fight heals #% of your health' },
+    regen: { in: 'f', n: 'Healing every 10 s', t: 'Every 10 s of a fight heals #% of your health' },
+    healing: { in: 'f', n: 'Healing received', t: '+#% healing received', no: '−#% healing received' },
+    wind: { in: 'f', n: 'Health after a knockout', t: 'Once per ride, get back up from a knockout with #% health' },
+    ice: { in: 'f', n: 'Ice touch', t: 'Ice touch: riding above 90% FTP chills the enemy, which hits #% softer for 8 s' },
+    weaken: { in: 'f', n: 'Weaken by sprinting', t: '5 s above 120% FTP makes the enemy hit #% softer for 15 s' },
+    freeze: { in: 'f', n: 'Freeze every 45 s', t: 'Every 45 s of a fight, the enemy freezes and can’t hurt you for # s' },
+    stam: { in: 'p', n: 'Stamina saved', t: '−#% stamina drain in Pedalborn' },
+    stamregen: { in: 'p', n: 'Stamina recovery', t: '+#% stamina recovery in Pedalborn' },
+    stagger: { in: 'f', n: 'Stagger speed', t: 'Stagger bars empty #% faster' },
+    jobs: { in: 'c', n: 'Chainrings job speed', t: 'Your jobs fill #% faster in The Chainrings' },
+    meter: { in: 'c', n: 'Class bar speed', t: 'Your class bar fills #% faster in The Chainrings' },
+    coins: { in: 'a', n: 'Coins', t: '+#% coins in every game' },
+    xp: { in: 'a', n: 'XP', t: '+#% XP from riding in every game' },
+    lure: { in: 's', n: 'Rare Spindlkin', t: 'Rare and Mystic Spindlkin appear #% more often' },
+    gentle: { in: 's', n: 'Spindlkin trust', t: 'Spindlkin trust you #% faster' },
+    friend: { in: 'c', n: 'Buddy bonus', t: 'Your Spindlkin buddy’s bonus is #% stronger in The Chainrings' },
+    find: { in: 'a', n: 'Better chest boosts', t: '#% chance that a chest holds a boost one rarity better' }
   };
   var GAME = { 'chainrings': 'fca', 'pedalborn': 'fpa', 'spindlkin': 'sa' };
 
@@ -274,6 +275,37 @@
   /* { slot: [item, item] }, with fewer where a space is free. */
   function fitted() { var d = load(), out = {}; SLOTS.forEach(function (s) { out[s] = d.fitted[s].map(function (x) { return item(x[0], x[1]); }); }); return out; }
   function wornList() { var d = load(), out = []; SLOTS.forEach(function (s) { out = out.concat(d.fitted[s]); }); return out; }
+  /* A value in a few characters: +7.5%, −15%, +3 s, and no decimals from 20 up. */
+  function amount(effect, v) { var n = Math.abs(v); return (v < 0 ? '−' : '+') + (n < 20 ? Math.round(n * 10) / 10 : Math.round(n)) + (/# s\b/.test(EFFECTS[effect].t) ? ' s' : '%'); }
+  /* What a boost is worth on a scale of its own kind, so a swap can be judged across kinds: 1 is the best there is. */
+  var most = null;
+  function worth(effect, v) {
+    if (!most) { most = {}; ITEMS.forEach(function (row) { for (var e in row[2]) most[e] = Math.max(most[e] || 0, Math.abs(row[2][e])); }); }
+    return v / (most[effect] || 1);
+  }
+  /* What taking choice `which` would change for the rider, over everything worn, since only the strongest boost of a
+     kind counts (owner, Jan 1). space: the one of the slot's two it goes in; left out, the free one or the swap
+     that costs least. { space, out, rows: [{ effect, name, before, after, rival }], verdict }, where rival is the
+     worn item that already gives as much or more, and verdict is 'up', 'mixed', 'same' or 'down'. */
+  function compare(which, space) {
+    var h = hand(), it = h && h.items[which];
+    if (!it) return null;
+    var worn = fitted(), here = worn[it.slot], all = SLOTS.reduce(function (a, s) { return a.concat(worn[s]); }, []), before = combine(all);
+    var at = function (i) {
+      var out = here[i] || null, rest = all.filter(function (x) { return x !== out; }), after = combine(rest.concat(it)), seen = {}, gain = 0, loss = 0, sum = 0;
+      var rows = Object.keys(it.bonus).concat(out ? Object.keys(out.bonus) : []).filter(function (e) { return seen[e] ? false : (seen[e] = true); }).map(function (e) {
+        var b = before[e] || 0, a = after[e] || 0, d = a - b;
+        if (d > 0.001) gain++; else if (d < -0.001) loss++;
+        sum += worth(e, d);
+        return { effect: e, name: EFFECTS[e].n, before: b, after: a,
+          rival: Math.abs(d) <= 0.001 && it.bonus[e] > 0 && rest.filter(function (x) { return x.bonus[e] >= it.bonus[e]; }).sort(function (x, y) { return y.bonus[e] - x.bonus[e]; })[0] || null };
+      }).filter(function (r) { return r.effect in it.bonus || Math.abs(r.after - r.before) > 0.001; }); // what the old one gave and something else still does is no change
+      return { space: i, out: out, rows: rows, sum: sum, verdict: gain ? (loss ? 'mixed' : 'up') : loss ? 'down' : 'same' };
+    };
+    if (here.length < SPACES) return at(here.length);
+    if (here[space]) return at(space);
+    return here.map(function (x, i) { return at(i); }).reduce(function (a, b) { return b.sum > a.sum + 1e-9 || (Math.abs(b.sum - a.sum) < 1e-9 && b.out.rank < a.out.rank) ? b : a; });
+  }
   /* From another rider's list (a party in The Chainrings): only real items, two to a slot. */
   function fromList(list) {
     var by = {}, all = [];
@@ -399,7 +431,7 @@
 
   root.RideLoot = {
     KEY: KEY, ITEMS: ITEMS, EFFECTS: EFFECTS, RARITIES: RARITIES, SLOTS: SLOTS, SLOT_NAMES: SLOT_NAMES, EVENTS: EVENTS, CHEST_SECONDS: CHEST_SECONDS, SPACES: SPACES, CHOICES: CHOICES,
-    load: load, item: item, combine: combine, merge: merge, fitted: fitted, wornList: wornList, fromList: fromList, bonuses: bonuses, open: open, hand: hand, add: add, sellHand: sellHand, reset: reset,
+    load: load, item: item, combine: combine, merge: merge, fitted: fitted, wornList: wornList, fromList: fromList, bonuses: bonuses, open: open, hand: hand, compare: compare, amount: amount, add: add, sellHand: sellHand, reset: reset,
     addRideSeconds: addRideSeconds, addOutdoor: addOutdoor, addChainring: addChainring, addBoss: addBoss, addRedZone: addRedZone, addTestChests: addTestChests, testing: testing, removeTests: removeTests,
     ringShare: ringShare, stepShare: stepShare, bestShare: bestShare, fighter: fighter,
     onChange: function (f) { listeners.push(f); }
