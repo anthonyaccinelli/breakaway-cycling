@@ -135,3 +135,5 @@ body.pk-combined-active .pk-v2-shell,body.pk-combined-active .pk-dev-shell{displ
  outline:none!important;
  box-shadow:none!important;
 }
+/* A shared route seed (route-code.js) is 13 characters or more: smaller, so the box shows all of it. */
+.pk-combined .pk-combined-field[data-combined-seed][data-long]{font-size:clamp(7px,.78vw,15px)!important;letter-spacing:0!important}

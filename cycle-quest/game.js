@@ -185,6 +185,7 @@ import {
 } from '/api/cycle-quest?asset=day-cycle.js';
 import { createPixelChange } from '/api/cycle-quest?asset=pixel-change.js';
 import { createCornerHud, CORNER_REACH } from '/api/cycle-quest?asset=corner-hud.js';
+import { copyText, questRouteCode, readRouteCode } from '/api/cycle-quest?asset=route-code.js';
 import { createFlasher } from '/api/cycle-quest?asset=enemy-flash.js';
 import { FirstPersonRoad, glowShades } from '/api/cycle-quest?asset=road-fpv.js';
 import { RIDER_ART, TIER_BARS } from '/api/cycle-quest?asset=rider-fpv-art.js';
@@ -584,6 +585,22 @@ function saveShareCard(title, data) {
   localStorage.setItem(mediaKey, JSON.stringify(cards.slice(0, 12)));
 }
 let summaryCapturing = false;
+// The ride's route seed, to send to someone who wants the same road (owner, Jan 1).
+function seedRow(seed) {
+  const row = document.createElement('div');
+  row.className = 'cq-seed-row';
+  row.innerHTML =
+    '<span>ROUTE SEED</span><b></b><button type="button">COPY</button><small role="status">Send it to a friend. Pasted under CUSTOM as the route seed, it gives them this same route.</small>';
+  row.querySelector('b').textContent = seed;
+  const copy = row.querySelector('button');
+  copy.onclick = async () => {
+    const ok = await copyText(seed);
+    copy.textContent = ok ? 'COPIED' : 'COPY';
+    if (ok) setTimeout(() => (copy.textContent = 'COPY'), 2000);
+    else row.querySelector('small').textContent = 'Your browser blocked copying. Select the seed and copy it.';
+  };
+  return row;
+}
 const summaryDialog = document.createElement('dialog');
 summaryDialog.className = 'cq-route-dialog cq-summary-dialog';
 summaryDialog.innerHTML =
@@ -1279,6 +1296,8 @@ async function finishQuestSummary(retry = false) {
   ];
   const body = summaryDialog.querySelector('#cq-summary-content');
   body.replaceChildren();
+  const seed = s.mode === 'training' ? questRouteCode(s.route) : null;
+  if (seed) body.append(seedRow(seed));
   const cardImg = document.createElement('img');
   cardImg.className = 'cq-ride-card';
   cardImg.alt = 'Shareable Pedalborn ride card';
@@ -7442,6 +7461,7 @@ function openPlanner(imported = false) {
   routeError.textContent = '';
   document.getElementById('route-summary').textContent = '';
   document.getElementById('route-preview').innerHTML = '';
+  document.getElementById('route-seed').value = '';
   routeUse.disabled = true;
   routeGenerate.hidden = imported;
   document.querySelector('.cq-routefields').hidden = imported;
@@ -7456,6 +7476,7 @@ function previewRoute(route) {
   document.getElementById('route-summary').textContent =
     route.name +
     ' · ' +
+    (route.endless ? 'never ends, first ' : '') +
     (route.distance / METERS_PER_MILE).toFixed(1) +
     ' miles · ' +
     (route.hasElevation
@@ -7473,8 +7494,7 @@ $('#story-route').onclick = () => {
 };
 // Lays a generated route on the map where the rider's pick takes it. The steps it was made from
 // go with it, so a different pick can lay the same hills somewhere else.
-function mapRoute(miles, terrain, gainFeet = null, seed = undefined, endless = false) {
-  const world = pickedWorld();
+function mapRoute(miles, terrain, gainFeet = null, seed = undefined, endless = false, world = pickedWorld()) {
   // Long enough to reach the top.
   if (world.mode === 'epic' && !endless) miles = Math.max(15, miles);
   const route = generateRoute(miles, terrain, world.mode === 'epic' ? null : gainFeet, seed);
@@ -7494,8 +7514,20 @@ function moveRoute() {
     s.routeMiles = 0;
     lastLiveDistance = 0;
     parentSend({ type: 'route', route: s.route });
-  } else s.route = { ...r, world };
+    // Under way the road stays where it was laid, so it no longer matches its steps (or a seed).
+  } else s.route = { ...r, world, recipe: null };
 }
+// A seed shared at the end of someone's ride (route-code.js): their hills, laid where theirs went.
+function sharedRoute(text) {
+  const r = readRouteCode(text, 'pedalborn');
+  if (r.error) throw Error(r.error);
+  const start = ROAD_PLACES_BY_ID.indexOf(r.place) + 1,
+    world = { mode: r.mode, start },
+    route = mapRoute(r.endless ? 5 : r.miles, r.terrain, r.gainFeet, r.seed, r.endless, world);
+  if (r.endless) route.name = 'Endless ' + route.terrain + ' ride';
+  return route;
+}
+const ROAD_PLACES_BY_ID = ['coast', 'forest', 'desert', 'mountain', 'lair']; // chapters 1 to 5
 function useRoute(route) {
   profileInspect = null;
   s.route = route;
@@ -7595,6 +7627,8 @@ terrainInput.onchange = () => {
 routeGenerate.onclick = () => {
   try {
     routeError.textContent = '';
+    const shared = document.getElementById('route-seed').value.trim();
+    if (shared) return previewRoute(Object.assign(sharedRoute(shared), { shared: true }));
     previewRoute(
       mapRoute(
         Number(distanceInput.value),
@@ -7607,6 +7641,17 @@ routeGenerate.onclick = () => {
   }
 };
 routeUse.onclick = () => {
+  if (pendingRoute?.shared) {
+    // The CHAPTER pick follows the route it came with.
+    const { mode, start } = pendingRoute.world;
+    delete pendingRoute.shared;
+    s.freeroamTier = 0;
+    s.freeroamChapter = 0;
+    s.freeroamEpic = mode === 'epic';
+    s.freeroamJourney = mode === 'journey';
+    s.freeroamJourneyStart = start;
+    s.freeroamStay = mode === 'stay' ? start : 0;
+  }
   if (pendingRoute) useRoute(pendingRoute);
 };
 $('#upload-gpx').onclick = () => {

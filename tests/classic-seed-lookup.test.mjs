@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
+import {looksLikeRouteCode,readRouteCode,routeCode} from '../src/route-code.js';
 
 const pureSource=await readFile(new URL('../src/classic-route-recipe.ts',import.meta.url),'utf8');
 const pureJs=ts.transpileModule(pureSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -27,18 +28,19 @@ function harness({manual=true,seed='937093007',lookup=null,register=async()=> 's
   findClassicRoute:async()=>lookup,
   registerClassicRoute:register,
   randomClassicSeed:newSeed,
-  isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute,
+  isClassicSeed,validatedClassicRecipe,deriveUnregisteredClassicRoute,looksLikeRouteCode,readRouteCode,
   readRouteGainTarget:(value,isAuto)=>isAuto?'':String(value).trim(),
   status:(msg)=>messages.push(msg),
   saveQuickRide:()=>saved.push(true),
-  prepareProcedural:()=>{
+  prepareProcedural:(endless=false)=>{
+   ctx.endless=endless;
    generated.push(Object.fromEntries(Object.entries(fields).map(([key,field])=>[key,field.value])));
    return true;
   }
  };
  const factory=new Function('ctx',`
   const {$,seedLock,findClassicRoute,registerClassicRoute,randomClassicSeed,isClassicSeed,
-   validatedClassicRecipe,deriveUnregisteredClassicRoute,readRouteGainTarget,status,saveQuickRide,prepareProcedural}={
+   validatedClassicRecipe,deriveUnregisteredClassicRoute,looksLikeRouteCode,readRouteCode,readRouteGainTarget,status,saveQuickRide,prepareProcedural}={
     ...ctx,$:(key)=>ctx.fields[key]
    };
   let generatedGainIsAutoFilled=false;
@@ -128,4 +130,17 @@ test('seed-loading feedback is visible and always cleared after a request',async
  assert.match(source,/button\.textContent=originalButtonLabel;/);
  const reference=await readFile(new URL('../src/classic-route-reference.ts',import.meta.url),'utf8');
  assert.match(reference,/unregistered seed\/i\.test\(message\)/,'missing-legacy-settings notice is visibly surfaced');
+});
+
+test('a seed shared at the end of a ride restores the whole route, with no lookup',async()=>{
+ const route={game:'classic',terrain:'mountain',seed:712345678,miles:16.7,gainFeet:1800,endless:false,effort:1.35};
+ const code=routeCode(route),h=harness({seed:' '+code.toLowerCase()+' '});
+ h.ctx.findClassicRoute=async()=>assert.fail('nothing to look up');
+ assert.equal(await h.generate(),true);
+ assert.deepEqual([h.generated[0].generatedSeed,h.generated[0].generatedMiles,h.generated[0].generatedGain,h.generated[0].generatedTerrain,h.generated[0].generatedDifficulty],['712345678','16.7','1800','mountain','1.35']);
+ assert.equal(h.ctx.endless,false);
+ const endless=harness({seed:routeCode({game:'classic',terrain:'flat',seed:5,endless:true,effort:1})});
+ assert.equal(await endless.generate(),true);assert.equal(endless.ctx.endless,true);
+ const wrong=harness({seed:routeCode({game:'spindlkin',terrain:'flat',seed:5,miles:9})});
+ assert.equal(await wrong.generate(),false);assert.match(wrong.messages.at(-1),/is a Spindlkin route/);assert.equal(wrong.generated.length,0);
 });

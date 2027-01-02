@@ -1,9 +1,12 @@
 import {findSpindlkin} from './pedalkin-creatures';
 import './pedalkin-finish-card.css';
 import {openHistoricalRideList} from './pedalkin-history';
+import {copyText} from './route-code';
 
 export type RideTame={id:string;name:string;count:number;newDiscovery:boolean};
-export type FinishedRide={date:string;distanceMeters:number;seconds:number;climbingFeet?:number;avgPower?:number|null;avgHeartRate?:number|null;avgCadence?:number|null;captures:RideTame[];preview?:boolean};
+export type FinishedRide={date:string;distanceMeters:number;seconds:number;climbingFeet?:number;avgPower?:number|null;avgHeartRate?:number|null;avgCadence?:number|null;captures:RideTame[];preview?:boolean;
+ /** The route's seed to share (route-code.js); none for a GPX or catalogue route. */
+ routeSeed?:string|null};
 const mi=1609.344;
 const COLORS={ink:'#102f36',deep:'#214f55',cream:'#fcf0d6',mint:'#9eca96',green:'#6aad38',gold:'#f6d58c'};
 const safe=(n:number)=>Number.isFinite(n)?Math.max(0,n):0;
@@ -91,7 +94,14 @@ export function openPedalkinFinishCard(ride:FinishedRide){
  <button type="button" data-pk-finish="share" disabled>SHARE IMAGE</button>
  <button type="button" data-pk-finish="history">RIDE HISTORY</button>
  <button type="button" data-pk-finish="close">CLOSE</button></div>
+ <div class="pk-finish-seed" role="group" aria-label="Route seed" hidden><span>ROUTE SEED</span><b></b><button type="button">COPY</button><small role="status">Send it to a friend. Pasted in Spindlkin's Seed box, it gives them this same route.</small></div>
  <div class="pk-finish-scroll"><canvas class="pk-finish-image" aria-label="Ride recap and creatures tamed during this ride"></canvas></div>`;
+ const seedRow=overlay.querySelector<HTMLElement>('.pk-finish-seed')!,seedCopy=seedRow.querySelector('button')!;
+ if(ride.routeSeed){
+  seedRow.hidden=false;seedRow.querySelector('b')!.textContent=ride.routeSeed;
+  seedCopy.onclick=async()=>{const ok=await copyText(ride.routeSeed!);seedCopy.textContent=ok?'COPIED':'COPY';
+   if(!ok)seedRow.querySelector('small')!.textContent='Your browser blocked copying. Select the seed and copy it.';else setTimeout(()=>{seedCopy.textContent='COPY';},2000);};
+ }
  document.body.append(overlay);
  const canvas=overlay.querySelector<HTMLCanvasElement>('canvas')!;
  const message=overlay.querySelector<HTMLElement>('[data-pk-finish-status]')!;

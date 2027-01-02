@@ -41,7 +41,7 @@ test('Spindlkin: a ride continued from a save point counts only its own miles, a
  assert.match(s,/'<DistanceMeters>'\+Math\.max\(0,p\.distance-rideOrigin\)\.toFixed\(2\)/);
  assert.match(s,/distanceMeters:Math\.max\(0,distance-rideOrigin\)/);
  assert.match(s,/climbingFeet:Math\.max\(0,routeClimbFeetUntil\(distance\)-routeClimbFeetUntil\(rideOrigin\)\)/);
- assert.equal((s.match(/endless:isEndless,catalogue:catalogueRide,points:/g)||[]).length,2);
+ assert.equal((s.match(/endless:isEndless,catalogue:catalogueRide,recipe,points:/g)||[]).length,2);
  assert.match(s,/catalogueRide=pendingRecovery\.catalogue\|\|null;rideOrigin=catalogueRide\?\.origin\|\|0;/);
  assert.match(s,/profile=next;isEndless=endless;lastViewportTenth=-1;distance=0;catalogueRide=null;rideOrigin=0;/);
 });

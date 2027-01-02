@@ -10,6 +10,8 @@ export type LiveRideCheckpoint={
  endless:boolean;points:RecordedPoint[];
  /** A route from the catalogue, and where this ride started on it. Older checkpoints have none. */
  catalogue?:{id:string;kind:'climb'|'rolling';name:string;origin:number;resumed:boolean}|null;
+ /** What a generated route was made from, for the seed it can be shared by. Older checkpoints have none. */
+ recipe?:{miles:number;terrain:string;seed:number;gain?:number;endless:boolean}|null;
 };
 const DB_NAME='pedalkin-live-recorder-v1',STORE='checkpoint';
 function db():Promise<IDBDatabase>{

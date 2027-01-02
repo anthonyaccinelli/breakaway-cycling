@@ -21,6 +21,7 @@ import {generateProfile,parseGpxRoute} from './standalone-route';
 import {biomeAtDistance,normalizedBiome,normalizedMode} from './spindlkin-biome-journey';
 import {EPIC_MILES,extendEndless,layProfile,oneBiome} from './spindlkin-world';
 import {validSeed,readSeededRoute,rememberSeededRoute} from './pedalkin-seed-library';
+import {looksLikeRouteCode,readRouteCode,routeCode} from './route-code';
 import {terrainViewport} from './pedalkin-terrain-viewport';
 import {gradeColoredElevationSvg} from './pedalkin-grade-preview';
 import {pedalkinTcxFilename} from './pedalkin-tcx-name';
@@ -82,7 +83,7 @@ app.innerHTML=[
  '<label>Distance <input id="generatedMiles" type="number" min="0.01" value="15"></label>',
  '<label>Terrain <select id="generatedTerrain"><option value="rolling">Rolling</option><option value="flat">Flat</option><option value="mountain">Mountain</option><option value="punchy">Punchy</option></select></label>',
  '<label>Gain (ft) <input id="generatedGain" type="number"></label>',
- '<label>Seed <input id="generatedSeed" type="number"></label><input id="lockGeneratedSeed" type="checkbox">',
+ '<label>Seed <input id="generatedSeed" type="text" maxlength="40"></label><input id="lockGeneratedSeed" type="checkbox">',
  '<input id="gpx" type="file" accept=".gpx,.xml">',
  '<button id="routeSource" type="button">Upload GPX or route catalogue</button>',
  '<button id="generateRoute">Generate</button><button id="surpriseRoute">Surprise</button><button id="endlessRoute">Endless</button>',
@@ -114,6 +115,12 @@ homeLink.onclick=event=>{
 /** What the current generated route was made from, so a new biome choice can lay the same hills elsewhere. */
 type RouteRecipe={miles:number;terrain:string;seed:number;gain?:number;endless:boolean};
 let recipe:RouteRecipe|null={miles:15,terrain:'rolling',seed:117349,endless:false};
+/** The seed the finished ride gives to share, or null for a GPX or catalogue route (route-code.js). */
+function sharedSeed():string|null{
+ const plan=profile.biomeTimeline;if(!recipe||!plan||recipe.seed!==profile.seed||isEndless!==recipe.endless)return null;
+ return routeCode({game:'spindlkin',terrain:recipe.terrain,seed:recipe.seed,miles:recipe.miles,endless:recipe.endless,
+  gainFeet:recipe.gain===undefined?null:recipe.gain*3.28084,mode:plan.mode==='single'?'stay':plan.mode,place:plan.startBiome});
+}
 function chosenTrip(){
  return {mode:normalizedMode(document.body.dataset.spindlkinBiomeMode),start:normalizedBiome(document.body.dataset.spindlkinStartingBiome)};
 }
@@ -396,9 +403,28 @@ function generated(endless=false){
   requestedGainFeet:gainText,time:Date.now()
  });
 }
+let loadedSeedText='';
+/** A seed shared at the end of someone's ride: their length, terrain, climbing and biomes, all in it. */
+function loadSharedSeed(text:string):void{
+ const r=readRouteCode(text,'spindlkin');
+ if('error' in r){status(r.error);return;}
+ if(riding||finishing){status('Finish your current ride before loading another route.');return;}
+ loadedSeedText=text;
+ if(r.miles!==null)get<HTMLInputElement>('generatedMiles').value=String(r.miles);
+ get<HTMLSelectElement>('generatedTerrain').value=r.terrain;
+ get<HTMLInputElement>('generatedGain').value=r.gainFeet===null?'':String(r.gainFeet);
+ const mode=r.mode==='stay'?'single':r.mode,startBiome=normalizedBiome(r.place);
+ document.body.dataset.spindlkinBiomeMode=mode;document.body.dataset.spindlkinStartingBiome=startBiome;
+ window.dispatchEvent(new CustomEvent('spindlkin:biome-mode-restored',{detail:{mode,startBiome,keep:false}}));
+ const made:RouteRecipe={miles:r.miles??15,terrain:r.terrain,seed:r.seed,gain:r.gainFeet===null?undefined:r.gainFeet/3.28084,endless:r.endless};
+ setRoute(layRoute(made),r.endless);recipe=made;
+ get<HTMLInputElement>('generatedSeed').dispatchEvent(new Event('change',{bubbles:true}));
+ status('Shared route ready: '+(r.endless?'endless':(profile.totalMeters/METERS_PER_MILE).toFixed(1)+' miles')+'. Select 02 Devices or 03 Ride.');
+}
 function loadEnteredSeed():void{
  if(riding){status('Finish your current ride before loading another route.');return;}
  const value=get<HTMLInputElement>('generatedSeed').value.trim();
+ if(looksLikeRouteCode(value)){loadSharedSeed(value);return;}
  const seed=Number(value);
  if(!value||!validSeed(seed)){status('Enter a valid route seed (1–1,000,000,000).');return;}
  const saved=readSeededRoute(seed);
@@ -429,8 +455,10 @@ function loadEnteredSeed():void{
 get<HTMLInputElement>('generatedSeed').addEventListener('keydown',event=>{
  if(event.key==='Enter'){event.preventDefault();loadEnteredSeed();}
 });
-get('generateRoute').onclick=()=>generated();
-get('endlessRoute').onclick=()=>generated(true);
+// A shared seed waiting in the box is loaded by either button, as by Enter.
+const sharedSeedWaiting=()=>{const text=get<HTMLInputElement>('generatedSeed').value.trim();if(!looksLikeRouteCode(text)||text===loadedSeedText)return false;loadEnteredSeed();return true;};
+get('generateRoute').onclick=()=>{if(!sharedSeedWaiting())generated();};
+get('endlessRoute').onclick=()=>{if(!sharedSeedWaiting())generated(true);};
 get('surpriseRoute').onclick=()=>{
  get<HTMLInputElement>('generatedSeed').value='';
  get<HTMLInputElement>('generatedMiles').value=String(5+Math.round(Math.random()*15));
@@ -720,14 +748,14 @@ async function finishRide():Promise<boolean>{
   const snapshot:LiveRideCheckpoint={
    version:1,savedAt:Date.now(),elapsed,distance,
    route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice(),biomeTimeline:profile.biomeTimeline},
-   endless:isEndless,catalogue:catalogueRide,points:samples
+   endless:isEndless,catalogue:catalogueRide,recipe,points:samples
   };
   await checkpointQueue; // Flush any preceding periodic checkpoint first.
   await saveLiveCheckpoint(snapshot); // Wait for the transaction COMMIT, not request success.
   const detail={
    date:saved.date,distanceMeters:saved.distanceMeters,seconds:saved.seconds,
    climbingFeet:Math.max(0,routeClimbFeetUntil(distance)-routeClimbFeetUntil(rideOrigin)),
-   terrain:profile.terrain,seed:profile.seed,endless:isEndless,points:samples,
+   terrain:profile.terrain,seed:profile.seed,endless:isEndless,points:samples,routeSeed:sharedSeed(),
    historyWrite:undefined as Promise<void>|undefined
   };
   // The illustrated Ride module owns captures and supplies the archive promise
@@ -947,7 +975,7 @@ if(layoutPreview==='finish'){
  // The preview does not finish a ride, store captures, or download a TCX.
  openPedalkinFinishCard({
   date:new Date().toISOString(),distanceMeters:20.1*METERS_PER_MILE,seconds:4832,
-  climbingFeet:770,preview:true,captures:[
+  climbingFeet:770,preview:true,routeSeed:sharedSeed(),captures:[
    {id:'dear',name:'Dear',count:1,newDiscovery:true},
    {id:'peary',name:'Peary',count:1,newDiscovery:true},
    {id:'fernie',name:'Fernie',count:2,newDiscovery:false},
@@ -1029,7 +1057,7 @@ function publishFrame(now:number){
    lastCheckpointAt=wall;
    const snapshot:LiveRideCheckpoint={version:1,savedAt:wall,elapsed,distance,
     route:{terrain:profile.terrain,seed:profile.seed,totalMeters:profile.totalMeters,samples:profile.samples.slice(),biomeTimeline:profile.biomeTimeline},
-    endless:isEndless,catalogue:catalogueRide,points:recorder.map(p=>({...p}))};
+    endless:isEndless,catalogue:catalogueRide,recipe,points:recorder.map(p=>({...p}))};
    checkpointQueue=checkpointQueue.then(()=>saveLiveCheckpoint(snapshot)).catch(err=>{
     console.warn('Pedalkin autosave failed',err);
     status('Ride is recording, but local recovery checkpoint could not be saved.');
@@ -1100,7 +1128,7 @@ void readLiveCheckpoint().then(snapshot=>{
   recorder=pendingRecovery.points.map(p=>({...p}));
   distance=pendingRecovery.distance;elapsed=pendingRecovery.elapsed;
   catalogueRide=pendingRecovery.catalogue||null;rideOrigin=catalogueRide?.origin||0;
-  isEndless=pendingRecovery.endless;
+  isEndless=pendingRecovery.endless;recipe=pendingRecovery.recipe||null;
   const savedProfile=pendingRecovery.route,samples=savedProfile.samples,segment=savedProfile.totalMeters/Math.max(1,samples.length-1);
   let gain=0,steepest=0;
   for(let i=1;i<samples.length;i++){const rise=samples[i]-samples[i-1];gain+=Math.max(0,rise);steepest=Math.max(steepest,rise/Math.max(1,segment)*100);}

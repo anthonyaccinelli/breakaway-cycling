@@ -5,6 +5,13 @@
 .pk-finish-toolbar button{font:inherit;font-weight:700;font-size:12px;min-height:44px;padding:10px 14px;background:#fcf0d6;color:#102f36;border:2px solid #102f36;border-radius:5px;cursor:pointer}
 .pk-finish-toolbar button:disabled{opacity:.45;cursor:default}
 .pk-finish-toolbar button:focus-visible{outline:3px solid #f6d58c;outline-offset:2px}
+.pk-finish-seed{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;width:100%;padding:10px 12px;background:#183f45;border-bottom:3px solid #102f36}
+.pk-finish-seed[hidden]{display:none}
+.pk-finish-seed span{font-size:14px;color:#9eca96}
+.pk-finish-seed b{font-size:20px;white-space:nowrap;user-select:all}
+.pk-finish-seed small{flex-basis:100%;text-align:center;font-size:13px}
+.pk-finish-seed button{font:inherit;font-weight:700;font-size:12px;min-height:44px;padding:10px 14px;background:#fcf0d6;color:#102f36;border:2px solid #102f36;border-radius:5px;cursor:pointer}
+.pk-finish-seed button:focus-visible{outline:3px solid #f6d58c;outline-offset:2px}
 .pk-finish-scroll{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;width:100%;padding:16px 18px}
 .pk-finish-image{display:block;width:min(100%,560px);height:auto;box-shadow:0 12px 28px #0005;image-rendering:auto}
 @media(max-width:650px){.pk-finish-toolbar{gap:6px;padding:6px}.pk-finish-toolbar span{order:3;text-align:center;flex-basis:100%}.pk-finish-toolbar button{font-size:11px;padding:8px}.pk-finish-scroll{padding:8px}}

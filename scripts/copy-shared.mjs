@@ -16,6 +16,8 @@ export const SHARED = {
   'level-ring.js': [CQ, SK], // the level ring on ride screens
   'corner-hud.js': [CQ, SK], // the ride HUD: route, readouts, time, distance and ascent
   'corner-hud.d.ts': [SK],
+  'route-code.js': [CQ, SK], // the route seed a ride ends with, to share
+  'route-code.d.ts': [SK],
   'ride-device-bridge.js': [CD, SK], // the connect-once trainer, heart rate and shifters
   'zwift-controllers.js': [CD, SK], // Zwift Click, Click v2, Play and Ride buttons
   'ride-lights.js': [CQ, CD, SK], // what the room lights should show

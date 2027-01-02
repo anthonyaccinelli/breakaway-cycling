@@ -29,6 +29,7 @@ import {mountOutdoorRides} from './outdoor-ride-ui';
 import {mountRideLights} from './ride-lights-ui';
 import './style.css';
 import './route-seed.css';
+import {looksLikeRouteCode,questRouteCode,readRouteCode,routeCode} from './route-code';
 import './homepage-fit.css';
 import './homepage-links.css';
 import './homepage-elder-stone.css';
@@ -53,7 +54,7 @@ import {mountRouteCatalogue} from './route-catalogue';
 import {finishRoute,resumableMeters,routeProgress,saveRouteProgress,type RouteFinish} from './route-progress';
 import {bestTwentyMinutes,showRouteComplete} from './route-complete';
 import {badgeSvg,isFinished,mountRouteBadges} from './route-badges';
-import {buildTcx,clock as reportClock,gainFeet as partGainFeet,renderRideReport,shareCalories,splitSamples,type ReportPart,type ReportSample,type WorkoutResult} from './ride-report';
+import {buildTcx,seedCard,clock as reportClock,gainFeet as partGainFeet,renderRideReport,shareCalories,splitSamples,type ReportPart,type ReportSample,type WorkoutResult} from './ride-report';
 import {applyOverlayLayout,installOverlayLayouts,mountOverlayPicker,overlaySize,overlayUsesAltLayout,renderOverlayLayouts,savedOverlayLayout} from './classic-overlay-layouts';
 
 // Sign in first (owner, Dec 26): the rider's saves are in place before anything below reads them.
@@ -214,6 +215,9 @@ function terrainGradeRaw(m:number){
 function terrainGrade(m:number){return Math.max(-12,Math.min(12,terrainGradeRaw(m)*gainScale));}
 // Pedalborn's endless rides cross the world map (ride-world.js): the land's own rise and fall goes
 // under these hills. Null for every other ride.
+// The seed the ride summary gives to share (route-code.js): null for a GPX, catalogue, workout or
+// Story route, which was not made from a seed.
+let sharedSeed:string|null=null;
 type QuestWorld={mode:'journey'|'stay'|'epic';start:number};
 let questWorld:QuestWorld|null=null;
 const WORLD_PLACES=['coast','forest','desert','mountain','lair'];
@@ -262,6 +266,7 @@ function prepareProcedural(isEndless:boolean):boolean{
   try{gainScale=targetGain===null?1:targetGain===0?0:solveGain(targetGain);plannedGainFeet=estimatedGain(gainScale);}
   catch(error){status(String(error));return false;}
  }
+ sharedSeed=rideExperience==='classic'?routeCode({game:'classic',terrain:proceduralTerrain,seed:proceduralSeed,miles:mi,gainFeet:isEndless?null:targetGain,endless:isEndless,effort:proceduralIntensity}):null;
  routeName=`${isEndless?'Endless':'Generated'} ${proceduralTerrain} ride (seed ${proceduralSeed})`;
  clearElevationEditor();zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;resetClimbingTotals();points=[];generatedThrough=0;distance=0;speed=0;rideStart=null;rideEnd=null;clearRideRecovery();running=false;resetRideMetrics();
  resetSimController();setRideFocus(false);$('start').textContent='Let’s Ride!';if(!isEndless&&routeLimit/STEP<=250000)appendTerrain(routeLimit);else ensureTerrain();svg();update();
@@ -286,6 +291,21 @@ async function generateClassicRoute():Promise<boolean>{
  try{
   if(seedLock.checked||userEnteredRouteSeed){
    const input=seedInput.value.trim();
+   if(looksLikeRouteCode(input)){
+    // A seed someone shared at the end of their ride holds the whole route.
+    const shared=readRouteCode(input,'classic');
+    if('error' in shared){status('Invalid route seed: '+shared.error);return false;}
+    if(shared.miles!==null)($('generatedMiles') as HTMLInputElement).value=String(shared.miles);
+    ($('generatedTerrain') as HTMLSelectElement).value=shared.terrain;
+    ($('generatedDifficulty') as HTMLSelectElement).value=String(shared.effort);
+    gainInput.value=shared.gainFeet===null?'':String(shared.gainFeet);
+    generatedGainIsAutoFilled=false;
+    seedInput.value=String(shared.seed);seedLock.checked=true;userEnteredRouteSeed=true;
+    const ready=prepareProcedural(shared.endless);
+    seedInput.value=input;userEnteredRouteSeed=true;
+    if(ready)saveQuickRide();
+    return ready;
+   }
    if(!isClassicSeed(input)){status('Invalid route seed: enter a positive numeric seed up to 1000000000.');return false;}
    const savedRecipe=await findClassicRoute(Number(input));
    // If it was never registered, derive the SAME canonical recipe everywhere.
@@ -350,7 +370,7 @@ let rideSamples:RideSample[]=[];let lastSampleSecond=-1;
 const RIDE_RECOVERY_KEY='breakaway-ride-recovery-v409';
 // The catalogue route being ridden, so its position can be kept for next time (declared early: ride autosave reads it).
 let catalogueRoute:{id:string;kind?:'climb'|'rolling';resumed?:boolean;points:Point[]}|null=null;
-type RideCheckpoint={workoutSplit?:number|null;workoutResult?:WorkoutResult|null;catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';catalogueRouteResumed?:boolean;mode?:RideExperience|'pedalkin';questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;questWorld?:{mode:'journey'|'stay'|'epic';start:number}|null;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
+type RideCheckpoint={workoutSplit?:number|null;workoutResult?:WorkoutResult|null;catalogueRouteId?:string|null;catalogueRouteKind?:'climb'|'rolling';catalogueRouteResumed?:boolean;mode?:RideExperience|'pedalkin';questStoryChapter?:number;rideSessionStartDistance?:number;rideOdometer?:number;version:1;savedAt:number;rideStart:string;rideEnd:string|null;routeName:string;points:Point[];distance:number;speed:number;procedural:boolean;endless:boolean;questWorld?:{mode:'journey'|'stay'|'epic';start:number}|null;sharedSeed?:string|null;proceduralSeed:number;proceduralTerrain:Terrain;proceduralIntensity:number;routeLimit:number;generatedThrough:number;gainScale:number;plannedGainFeet:number|null;retiredGainMeters:number;retiredLossMeters:number;elevationHistory:HistoryPoint[];historyStride:number;activeRideMs:number;energyKcal:number;avgPowerEnergy:number;avgPowerDuration:number;rideSamples:RideSample[]};
 let recoveryWriteFailed=false;
 let pendingQuestRideRecovery:RideCheckpoint|null=null;
 function recoveryMode(c:RideCheckpoint):RideExperience{
@@ -364,7 +384,7 @@ function clearRideRecovery(){try{localStorage.removeItem(RIDE_RECOVERY_KEY);}cat
 let archivedRide:string|null=null;
 function saveRideRecovery(){if(typeof logRideProgress==='function')logRideProgress();
  if(!rideStart||!points.length||archivedRide===rideStart)return;
- const checkpoint:RideCheckpoint={workoutSplit,workoutResult:workoutDone?.result||null,catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,catalogueRouteResumed:!!catalogueRoute?.resumed,mode:rideMode,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,questWorld,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
+ const checkpoint:RideCheckpoint={workoutSplit,workoutResult:workoutDone?.result||null,catalogueRouteId:catalogueRoute&&catalogueRoute.points===points?catalogueRoute.id:null,catalogueRouteKind:catalogueRoute?.kind,catalogueRouteResumed:!!catalogueRoute?.resumed,mode:rideMode,questStoryChapter,rideSessionStartDistance,rideOdometer,version:1,savedAt:Date.now(),rideStart,rideEnd,routeName,points,distance,speed,procedural,endless,questWorld,sharedSeed:editOriginal?null:sharedSeed,proceduralSeed,proceduralTerrain,proceduralIntensity,routeLimit: Number.isFinite(routeLimit)?routeLimit:-1,generatedThrough,gainScale,plannedGainFeet,retiredGainMeters,retiredLossMeters,elevationHistory,historyStride,activeRideMs,energyKcal,avgPowerEnergy,avgPowerDuration,rideSamples};
  try{localStorage.setItem(RIDE_RECOVERY_KEY,JSON.stringify(checkpoint));recoveryWriteFailed=false;}
  catch(error){if(!recoveryWriteFailed){console.warn('Ride autosave unavailable',error);status('Ride autosave unavailable — storage full or blocked. Export your TCX when finished.');}recoveryWriteFailed=true;}
 }
@@ -378,7 +398,7 @@ function restoreRideRecovery(c:RideCheckpoint){
  // A restored ride is always paused. No resistance/control command is sent until the rider reconnects and presses Resume.
  running=false;rideAwaitingPedaling=false;pedalSince=0;cycleQuestHold=false;questHoldFlat=false;questBossGrade=0;questBossActive=false;questReward=false;
  rideStart=c.rideStart;rideEnd=c.rideEnd||null;routeName=c.routeName;points=c.points;catalogueRoute=c.catalogueRouteId?{id:c.catalogueRouteId,kind:c.catalogueRouteKind,resumed:!!c.catalogueRouteResumed,points}:null;distance=c.distance;speed=0;
- questWorld=c.questWorld||null;procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
+ questWorld=c.questWorld||null;sharedSeed=typeof c.sharedSeed==='string'?c.sharedSeed:null;procedural=c.procedural;endless=c.endless;proceduralSeed=c.proceduralSeed;proceduralTerrain=c.proceduralTerrain;proceduralIntensity=c.proceduralIntensity;routeLimit=c.routeLimit===-1?Infinity:c.routeLimit;generatedThrough=c.generatedThrough;gainScale=c.gainScale;plannedGainFeet=c.plannedGainFeet;
  retiredGainMeters=c.retiredGainMeters||0;retiredLossMeters=c.retiredLossMeters||0;elevationHistory=c.elevationHistory||[];historyStride=c.historyStride||400;
  workoutSplit=Number.isFinite(c.workoutSplit)?c.workoutSplit!:null;workoutDone=c.workoutResult?{result:c.workoutResult,card:null,bonus:false}:null;
  rideSessionStartDistance=Number.isFinite(c.rideSessionStartDistance)?Math.max(0,c.rideSessionStartDistance!):c.rideSamples[0]?.distance||0;rideOdometer=checkpointOdometer(c);activeRideMs=c.activeRideMs;energyKcal=c.energyKcal;avgPowerEnergy=c.avgPowerEnergy;avgPowerDuration=c.avgPowerDuration;rideSamples=c.rideSamples;lastSampleSecond=rideSamples.at(-1)?.seconds??-1;powerHistory=[];stationarySince=0;
@@ -545,6 +565,7 @@ function showRideSummary(){
   heading:workout?.workout?.name||displayRouteName(),
   parts,all:reportSamples(parts.length>1||!workoutSplit?rideSamples:splitSamples(rideSamples,workoutSplit)[0]),split:parts.length>1?workoutSplit:null,ftp,actions:buttons
  });
+ if(sharedSeed&&!editOriginal)summaryExtras().append(seedCard(sharedSeed,rideMode==='cyclequest'?'Pedalborn, under Custom':'Classic'));
  document.body.append(root);root.hidden=false;root.classList.add('ride-summary-fullscreen');root.style.display='block';
 }
 /** Where extra end-of-ride cards go: the reward, the route save, an FTP test result. */
@@ -705,7 +726,7 @@ routeSeedInput.addEventListener('paste',()=>{userEnteredRouteSeed=true;seedLock.
 routeSeedInput.addEventListener('input',()=>{userEnteredRouteSeed=true;seedLock.checked=routeSeedInput.value.trim()!=='';});
 $('generatedGain').addEventListener('input',()=>{generatedGainIsAutoFilled=false;});
 $('generateRoute').addEventListener('click',()=>{if(document.body.dataset.rideExperience==='classic')void generateClassicRoute();else prepareProcedural(false);});
-$('endlessRoute').addEventListener('click',()=>prepareProcedural(true));
+$('endlessRoute').addEventListener('click',()=>{if(document.body.dataset.rideExperience==='classic'&&looksLikeRouteCode(routeSeedInput.value))void generateClassicRoute();else prepareProcedural(true);});
 $('surpriseRoute').addEventListener('click',()=>{
  const terrainInput=$('generatedTerrain') as HTMLSelectElement;
  const difficultyInput=$('generatedDifficulty') as HTMLSelectElement;
@@ -1369,7 +1390,7 @@ const escapeText=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 // One loader for an uploaded file and a catalogue pick.
 function loadRouteText(text:string,name:string){
  const parsed=parseGPX(text);
- if(rideStart&&!rideEnd)finishRide();procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;resetClimbingTotals();clearElevationEditor();
+ if(rideStart&&!rideEnd)finishRide();sharedSeed=null;procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;resetClimbingTotals();clearElevationEditor();
  points=parsed;routeName=name;rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();svg();update();requestAnimationFrame(()=>syncStudioRoutePreview());
  status(`Loaded ${name}: ${(points.at(-1)!.distance/METERS_PER_MILE).toFixed(1)} mi`);
 }
@@ -3220,6 +3241,7 @@ function routeFromQuest(data:any){
  if(!r.points.every((p:any,i:number)=>Number.isFinite(p.d)&&Number.isFinite(p.e)&&p.d>=0&&(!i||p.d>r.points[i-1].d)))return;
  if(r.endless===true&&(!Number.isInteger(r.seed)||!['flat','rolling','mountain','punchy'].includes(r.terrain)||!Number.isFinite(r.windowStart||0)||(r.windowStart||0)<0))return;
  if(running)pauseRide();if(rideStart&&!rideEnd)finishRide();
+ sharedSeed=questRouteCode(r);
  questProfileRevision='';questBossGrade=0;questBossActive=false;questStoryChapter=Number.isInteger(r.storyChapter)&&r.storyChapter>=1&&r.storyChapter<=10?r.storyChapter:0;
  if(r.endless===true){
   procedural=true;endless=true;routeLimit=Infinity;proceduralTerrain=r.terrain;proceduralSeed=r.seed;questWorld=readQuestWorld(r.world);proceduralIntensity=1;gainScale=1;plannedGainFeet=null;resetHills();resetClimbingTotals();clearElevationEditor();zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;
@@ -3339,7 +3361,7 @@ function loadWorkoutRoad(workout:RideWorkout):boolean{
  try{
   const road=workoutRoad(workout.segments,{ftp:riderFtp(),massKg:Math.max(35,weightKg('weight')+weightKg('bikeWeight')),crr:Math.max(0,num('crr'))});
   if(rideStart&&!rideEnd)finishRide();
-  procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;
+  sharedSeed=null;procedural=false;endless=false;zoomMeters=null;selectedClimbIndex=-1;inspectDistance=null;routeLimit=0;plannedGainFeet=null;gainScale=1;
   resetClimbingTotals();clearElevationEditor();
   points=road.points.map(p=>({...p}));routeName=('Workout · '+workout.name).slice(0,80);
   rideStart=null;rideEnd=null;clearRideRecovery();distance=0;speed=0;resetRideMetrics();svg();update();

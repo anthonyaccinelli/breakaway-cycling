@@ -47,7 +47,7 @@ export function mountPedalkinHandheldRoute():void {
     <input class="pk-v2-miles" type="number" step="any" min="0.01" aria-label="Distance (miles)"/>
     <select class="pk-v2-biome" aria-label="Biome"></select>
     <input class="pk-v2-gain" type="number" step="1" min="0" placeholder="Natural terrain" aria-label="Total elevation gain (feet)"/>
-    <input class="pk-v2-seed" type="number" step="1" min="1" max="1000000000" placeholder="Auto" aria-label="Route seed"/>
+    <input class="pk-v2-seed" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Auto" aria-label="Route seed"/>
     <label class="pk-v2-lock-control"><input class="pk-v2-lock" type="checkbox"/><span>Lock</span></label>
     <div class="pk-v2-route-stats" aria-live="polite">
       <div>Distance: <b data-pk-stat="miles">—</b></div>

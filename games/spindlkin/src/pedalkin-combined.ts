@@ -1,4 +1,5 @@
 import './pedalkin-combined.css';
+import {looksLikeRouteCode,readRouteCode} from './route-code';
 import {bindAuthoredPanelHover} from './spindlkin-svg-hover';
 import {applyMinecraftFontToArtwork} from './spindlkin-svg-font';
 import {BIOME_LABEL,describeJourney,normalizedBiome,normalizedMode} from './spindlkin-biome-journey';
@@ -33,7 +34,7 @@ export function mountCombinedRideDevices():void {
  <select class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:582.4;--w:180.2;--h:40.7':'--x:253;--y:587;--w:180;--h:41'}" data-combined-biome aria-label="Biome"><option value="pine">Pine Forest</option><option value="coast">Coast</option><option value="mountain">Mountains</option><option value="desert">High Desert</option><option value="epic">Epic Climb</option></select>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:637.4;--w:180.2;--h:40.7':'--x:253;--y:643;--w:180;--h:41'}" data-combined-miles aria-label="Route distance in miles" type="number" min="0.1" max="1000" step="0.1"/>
  <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:692.3;--w:180.2;--h:40.7':'--x:253;--y:698;--w:180;--h:41'}" data-combined-gain aria-label="Total elevation gain in feet" type="number" min="0" max="30000" step="1" placeholder="Auto"/>
- <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:747.2;--w:180.2;--h:40.7':'--x:253;--y:753;--w:180;--h:41'}" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="number" min="1" max="1000000000" placeholder="Auto"/>
+ <input class="pk-combined-field" style="${exactSubmittedArtwork?'--x:249.2;--y:747.2;--w:180.2;--h:40.7':'--x:253;--y:753;--w:180;--h:41'}" data-combined-seed aria-label="Route seed. Paste a seed and press Enter to load the route." type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Auto"/>
 
  <button class="pk-combined-hit" style="--x:487;--y:422;--w:444;--h:131" data-combined-action="generate" aria-label="Generate route"></button>
  <button class="pk-combined-hit" style="--x:487;--y:570;--w:444;--h:88" data-combined-action="surprise" aria-label="Surprise Me"></button>
@@ -167,15 +168,19 @@ export function mountCombinedRideDevices():void {
  // Seed is an action, not a passive field: Enter restores the exact route
  // saved with that seed, including distance, terrain and ascent settings.
  const seedField=q<HTMLInputElement>('[data-combined-seed]');
+ const fitSeed=()=>seedField.toggleAttribute('data-long',seedField.value.length>10);
+ for(const type of ['input','blur'])seedField.addEventListener(type,fitSeed);
+ original.seed.addEventListener('change',()=>setTimeout(fitSeed));
  seedField.addEventListener('keydown',event=>{
   if(event.key!=='Enter')return;
   event.preventDefault();
-  const seed=Number(seedField.value);
-  if(!Number.isInteger(seed)||seed<1||seed>1000000000){
+  const seed=Number(seedField.value),shared=looksLikeRouteCode(seedField.value);
+  if(shared){const read=readRouteCode(seedField.value,'spindlkin');if('error' in read){announce(read.error);return;}}
+  else if(!Number.isInteger(seed)||seed<1||seed>1000000000){
    announce('Enter a valid seed between 1 and 1,000,000,000.');
    return;
   }
-  original.seed.value=String(seed);
+  original.seed.value=shared?seedField.value.trim():String(seed);
   original.seed.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   requestAnimationFrame(refresh);
  });

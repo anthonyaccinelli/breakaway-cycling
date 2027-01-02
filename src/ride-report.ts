@@ -6,6 +6,7 @@
  * Also used, with one part and a countdown, for the "Workout complete" screen that comes up
  * the moment a workout ends.
  */
+import {copyText} from './route-code';
 export type ReportSample={seconds:number;odometer:number;elevation:number;power:number;hasPower?:boolean;cadence:number;heartRate:number|null};
 export type WorkoutResult={name:string;elapsed:number;total:number;avg:number|null;onTarget:number|null;complete:boolean};
 export type ReportPart={
@@ -209,6 +210,12 @@ const CSS=`
 .rr-root .rr-tight .rr-cell small{font-size:12px}
 .rr-root .rr-extras{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .rr-root .rr-extras>*{margin:0!important;max-width:none!important;width:auto!important}
+.rr-root .rr-seed{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:16px 20px;border:1px solid #1f3d41;border-radius:16px;background:#10262a}
+.rr-root .rr-seed span{color:#8fb0b0;font-size:15px}
+.rr-root .rr-seed b{flex:1;font:700 21px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.03em;white-space:nowrap;user-select:all}
+#rideSummary.rr-root .rr-seed button{min-height:44px!important;margin:0!important;padding:0 18px!important;border:1px solid #2a4d52!important;border-radius:10px!important;background:#12292d!important;color:#eef6f5!important;font:600 16px/1 Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif!important;cursor:pointer}
+#rideSummary.rr-root .rr-seed button:focus-visible{outline:3px solid #9be8ff!important;outline-offset:2px}
+.rr-root .rr-seed p{flex-basis:100%;margin:0;color:#8fb0b0;font-size:14px}
 .rr-root .rr-actions{display:flex;gap:12px;flex-wrap:wrap}
 #rideSummary.rr-root .rr-actions button,#workoutCompleteScreen.rr-root .rr-actions button,.rr-root .rr-actions button{height:54px!important;min-height:0!important;padding:0 24px!important;border-radius:12px!important;border:1px solid #2a4d52!important;background:#12292d!important;color:#eef6f5!important;font:600 17px/1 Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif!important;cursor:pointer;margin:0!important;box-shadow:none!important;text-transform:none!important;letter-spacing:0!important;width:auto!important}
 #rideSummary.rr-root .rr-actions button.rr-go,#workoutCompleteScreen.rr-root .rr-actions button.rr-go,.rr-root .rr-actions button.rr-go{flex:1;background:#f6b70b!important;border-color:#f6b70b!important;color:#111!important;font-weight:700!important}
@@ -234,3 +241,12 @@ const CSS=`
 .rr-root .rr-two .rr-actions button{height:52px}
 `;
 function injectStyle(){if(document.getElementById('rrStyle'))return;const s=document.createElement('style');s.id='rrStyle';s.textContent=CSS;document.head.append(s);}
+/** The ride's route seed, to send to someone who wants to ride the same road (owner, Jan 1). */
+export function seedCard(seed:string,where:string):HTMLElement{
+ const card=document.createElement('section');card.className='rr-seed';card.setAttribute('aria-label','Route seed');
+ card.innerHTML='<span>Route seed</span><b></b><button type="button">Copy</button><p role="status"></p>';
+ card.querySelector('b')!.textContent=seed;
+ const note=card.querySelector('p')!;note.textContent='Send it to a friend. Pasted as the route seed in '+where+', it gives them this same route.';
+ card.querySelector('button')!.onclick=async event=>{const b=event.currentTarget as HTMLElement,ok=await copyText(seed);b.textContent=ok?'Copied':'Copy';if(!ok)note.textContent='Your browser blocked copying. Select the seed and copy it.';else setTimeout(()=>{b.textContent='Copy';},2000);};
+ return card;
+}

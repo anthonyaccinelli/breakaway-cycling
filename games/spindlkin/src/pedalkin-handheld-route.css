@@ -253,7 +253,7 @@ body.pk-v2-route-active #screenRoute .pk-v2-stage .pk-v2-live > input.pk-v2-seed
  left:30.57%!important;top:44.43%!important;width:15.20%!important;height:4.12%!important;
 }
 /* No browser-generated numeric stepper can obscure the usable field. */
-body.pk-v2-route-active #screenRoute .pk-v2-live input[type=number]{
+body.pk-v2-route-active #screenRoute .pk-v2-live input:is([type=number],[type=text]){
  -moz-appearance:textfield!important;
  appearance:textfield!important;
 }

@@ -585,6 +585,8 @@ test('The road is always over the handlebars, whatever an older visit had chosen
 // with the time and distance, from 1.5 miles out. Never in an encounter.
 test('A climb shows over the handlebars while the route above stays whole',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
+ // From the start, so the page's own ride (at 0 miles) never mixes with this one.
+ await page.addInitScript(()=>window.addEventListener('spindlkin:fullwidth-hud',e=>{if(!e.detail?.__test)e.stopImmediatePropagation();},true));
  await page.goto('/?pedalkinPreview=explore');
  await expect(fw(page)).toBeVisible({timeout:20000});
  await driveSyntheticRoute(page);

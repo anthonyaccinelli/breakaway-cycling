@@ -54,3 +54,25 @@ test('manually pasted unknown seed generates an actual seeded route without Lock
  await next.press('Enter');
  await expect(next).toHaveValue('481025');
 });
+
+// Owner, Jan 1: "at the end of a ride, give a route seed that can be shared". The finished-ride card
+// shows it; on another computer, with nothing saved, it brings back the same road.
+test('a seed from a finished ride gives someone else the same route',async({page,browser})=>{
+ const profile=p=>p.evaluate(()=>document.getElementById('studioLiveChart').innerHTML+document.getElementById('studioPreviewMiles').textContent+document.body.dataset.spindlkinBiomeMode);
+ await page.goto('/?pedalkinPreview=finish');
+ const row=page.locator('.pk-finish-seed');
+ await expect(row).toBeVisible({timeout:20000});
+ const seed=await row.locator('b').textContent(),want=await profile(page);
+ expect(seed).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{1,4})+$/);
+ const other=await browser.newContext(),friend=await other.newPage();
+ await friend.goto('/');
+ const input=friend.locator('.pk-combined [data-combined-seed]');
+ await friend.evaluate(()=>document.querySelector('[data-combined-mode="journey"]').click());
+ await input.fill(seed.toLowerCase());await input.press('Enter');
+ await expect.poll(()=>profile(friend)).toBe(want);
+ // One wrong letter is caught and the route stays.
+ await input.fill((seed[6]==='4'?seed.slice(0,6)+'5':seed.slice(0,6)+'4')+seed.slice(7));await input.press('Enter');
+ await expect(friend.locator('[data-combined-notice]')).toContainText('not right');
+ expect(await profile(friend)).toBe(want);
+ await other.close();
+});
